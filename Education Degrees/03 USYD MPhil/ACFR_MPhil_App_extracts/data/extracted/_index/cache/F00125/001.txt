@@ -1,0 +1,88 @@
+[Page 1]
+Description of Decentralised Sensor Network Code
+
+The sensor network code simulates a single target being tracked by an arbitrary size
+network in an arbitrary network topology. The code is written to demonstrate issues of
+modularity, scalability and communication structure in arbitrary networks. The target
+motion is a general non-linear kinematic motion. The observations are generally in
+range and bearing form. The tracker is linear. The code has many unused hooks for
+looking at a range of communication strategies, different sensor types, moving sensor
+platforms, etc. The code is broadly compatible with the tracker and itracker codes
+previously developed.
+
+The script file run_net.m sets up and runs examples of different sensor networks.
+Parameters for each run are set up in the file ginit.m and passed as globals defined in
+globals.m. One external variable NEW_RUN is used to decide if a new set of
+observations is generated or if a previously simulated set is employed. The remainder
+of this document describes the operation of the code.
+
+Run_net first determines if this is a new run (set by the variable NEW_RUN). If it is
+(the default), then new tracks, observations and platform motions will be generated. If
+NEW_RUN is set to zero, then an existing set of tracks and observations will be
+employed; only the communication topology, filter parameters and network elements
+may be changed. This latter case allows comparison of different DDF strategies.
+
+The simulation begins by establishing a time-base times. This may be asynchronous.
+
+Assuming a new run, the true target motion is first simulated using the function
+generate_targets.m. This calls the functions make_target.m and target_step.m. The
+true platform locations (on which sensors will be placed) are also simulated through a
+call to generate_platforms.m. This too calls functions make_platform.m and
+platform_step.m. Any reasonable motion model can be used for the targets and the
+platforms. The sensors are then defined and placed on platforms using the function
+make_sensor.m. This defines the type of sensor, noise parameters, range and bearing
+restrictions, etc. Any reasonable sensor model can be employed here. The number of
+sensor nodes is defined in the file globals.m. Finally, a square indicator matrix
+com_net is obtained from a call to init_net.m. This matrix defines the initial
+connectivity of the sensor network. There is no restriction on the number of sensor
+nodes or on the connectivity of nodes.
+
+The system is now established and the simulation steps through time in a loop. The
+“parallel” nature of the sensor nodes is simulated by simply calling each sensor node
+function in turn. At each iteration of the time loop, the following functions are
+performed:
+
+   1. An observation is generated for each sensor node. If this is a new run, then the
+      function sensor_report.m is used to simulate an observation. If this is an old
+      run, then a sensor report is extracted from an array of previously stored
+      observations.
+   2. At each node, a local prediction is computed using the function
+      local_predict.m. This function uses continuous time filter parameters (so it
+
+[Page 2]
+can deal with asynchronous updates), and employs the Joseph form of the
+       prediction equations.
+
+   3. At each node, a local update is performed using the function local_update.m.
+      This calls the function xy_obs.m to first register the observation data in a
+      global Cartesian form. The update simply sums information.
+
+   4. A call to the function set_net_topology.m is made. This can be used to
+      dynamically change the network topology if required.
+
+   5. Each node then communicates information to all other nodes to which it is
+      connected through the function communicate.m. This function first
+      determines the common information between any two nodes through a call to
+      common_info.m. It records this information in the channel filter chan_out. In
+      addition it records the local estimate “communicated” from the connected
+      node. The logic here is that the estimated common information is maintained
+      at the receiving node to ensure robustness of the communication algorithm.
+
+   6. The function common_info.m implements either a fully connected logic or a
+      covariance-intersection (conservative) estimate of the common information.
+
+   7. The communicated information is assimilated at each node through a call to
+      the function assimilate.m. This function simply sums the information gain
+      from each channel to the local estimate.
+
+   8. Finally results are recorded for plotting.
+
+Three plotting functions are provided: post_sim.m plots true target information and
+observations. Plot_tracks.m plots the resulting tracks from all nodes on the same
+graph. Plot_errors.m plots estimation errors for position velocity and heading from a
+specified node. Finally, plot_coms.m produces a nice picture of the current
+communication topology.
+
+The code is set up to run in a relatively simple form. It can be extended and exploited
+in a large number of ways to look at a wide variety of decentralised sensor network
+issues.

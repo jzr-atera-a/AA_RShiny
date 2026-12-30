@@ -1,0 +1,472 @@
+[Document properties] Title: Adaptive Autonomous Control Using Online Value Iteration with Gaussian Processes | Author: Axel Rottmann, Wolfram Burgard | Subject: 2009 IEEE International Conference on Robotics and Automation, May 12 - 17, 2009, Kobe, Japan | Keywords: Learning and Adaptive Systems; Adaptive Control; Aerial Robotics
+
+[Page 1]
+2009 IEEE International Conference on Robotics and Automation
+Kobe International Conference Center
+Kobe, Japan, May 12-17, 2009
+
+
+                              Adaptive Autonomous Control using
+                         Online Value Iteration with Gaussian Processes
+                                                Axel Rottmann               Wolfram Burgard
+
+
+   Abstract— In this paper, we present a novel approach to                  principle. On the one hand, we train a model to represent the
+controlling a robotic system online from scratch based on                   system dynamics. This model is learned based on collected
+the reinforcement learning principle. In contrast to other ap-              experience and adapts automatically to the current behavior
+proaches, our method learns the system dynamics and the value
+function separately, which permits to identify the individual               of the system by uprating newer observations. On the other
+characteristics and is, therefore, easily adaptable to changing             hand, we keep up learning the value function according to
+conditions. The major problem in the context of learning                    the actual estimated behavior.
+control policies lies in high-dimensional state and action spaces,             In the case of low dimensional state spaces where the
+that needs to be explored in order to identify the optimal                  transitions of each dimension can be trained, our approach
+policy. In this paper, we propose an approach that learns
+the system dynamics and the value function in an alternating                leads to an efficient learning method based on reinforcement
+fashion based on Gaussian process models. Additionally, to                  learning. The goal to be achieved by the controller is
+reduce computation time and to make the system applicable to                specified by virtual rewards given to the system when certain
+online learning, we present an efficient sparsification method.             system states are reached. In our approach, the system learns
+In experiments carried out with a real miniature blimp we                   online the dynamics by gathering transitions while the agent
+demonstrate that our approach can learn height control online.
+Further results obtained with an inverted pendulum show that                interacts with the environment. Based on these observations
+our method requires less data to achieve the same performance               for each dimension an individual Gaussian process model
+as an off-line learning approach.                                           is learned by adding training points iteratively. To obtain
+                                                                            the policy given a predefined goal, the expected long-term
+                        I. I NTRODUCTION
+                                                                            reward of each state is learned via value iteration. Thereby,
+   Optimal control is one of the fundamental tasks in the                   the uncertainties from the Gaussian processes representing
+field of robotics and engineering and a variety of methods to               the dynamics are taken into account. This function encodes
+solve this task have been presented. A common framework                     for every state the next desirable state and allows for the
+is dynamic programming and most existing approaches use                     extraction of the policy. Experimental results in two different
+a discrete approximation of the state and control space.                    scenarios demonstrate that our approach can quickly learn an
+This, however, can lead to discretization errors affected                   optimal policy and, additionally, it can deal with changing
+by the relation between the time, state, and control repre-                 system characteristics during runtime.
+sentations [1]. The system dynamics, mostly in terms of                        This paper is organized as follows. After discussing related
+ordinary differential equations (ODE), provide a basis for                  work in the following section, we will briefly describe the
+dynamic programming. As they typically depend on the                        fundamentals of reinforcement learning in the context of
+current properties of the environment, it is hard to deter-                 value iteration and introduce Gaussian process models. In
+mine policies that appropriately capture all these potential                section V we will present our approach to learn online a
+circumstances. Also assuming stationary dynamics can lead                   control policy. Section VI explains our sparsification methods
+to suboptimal performance as the behavior of a system can                   and, finally, we will present experimental results obtained on
+alter during runtime. Rather, online learning techniques that               an inverted pendulum and a real blimp robot.
+are able to learn the actual policy from scratch and adapt
+themselves based on the current conditions appear to be more                                        II. R ELATED W ORK
+appropriate. To ensure optimal performance during runtime,                     The problem of controlling a system has been studied
+the controller must observe the system dynamics and in                      intensively in the past. The approach that is most closely re-
+case of large-scale mutations the control policy needs to be                lated to the one described in this paper is [2]. They also learn
+adjusted. By using fixed controllers this is infeasible. Instead,           the system dynamics and the value function using separate
+flexible procedures that identify modified performance and                  Gaussian processes. The work described here, however, is an
+change towards the optimal behavior are required.                           extension of their approach towards online learning based on
+   To deal with both, learning an optimal policy from scratch               sparsification methods. Due to the reduced time-complexity
+to avoid predefined physical models and updating the current                our approach can be applied to a wider range of applications.
+policy as a result of changed conditions, we propose an                        Recently, in [3] a model-based reinforcement learning
+online learning method based on the reinforcement learning                  framework was proposed. As well, they learn both the
+                                                                            dynamics based on previously collected experience and the
+  This work has partly been supported by the DFG within the Research
+Training Group 1103. Both authors are with the University of Freiburg,      policy by optimizing the value function. Gaussian process
+Department of Computer Science, D-79110 Freiburg, Germany                   models are used as approximation and the sparsification
+
+978-1-4244-2789-5/09/$25.00 ©2009 IEEE                                 2106
+
+     Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 03,2010 at 03:18:01 EST from IEEE Xplore. Restrictions apply.
+[Visual content - page 1: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 2]
+bases upon pseudo inputs [4]. In a related manner, [1], [5]                discretization errors or, when fine-grained grids are used,
+presented dynamic programming including Gaussian pro-                      requires a huge amount of memory and a time-consuming
+cesses (GPDP). They learn for individual state the Q-function              exploration process. Therefore, function approximation tech-
+to determine an overall value function. According to this                  niques that directly operate on the continuous space such
+value function and a classifier to distinguish between positive            as neural networks [10], [11], kernel methods [12], or
+and negative actions the optimal policy is obtained. In                    Gaussian processes [2], [7] have been proposed as powerful
+comparison to these approaches, we learn the value function                alternatives to the discrete approximations of continuous
+directly and introduce a sparsification criterion for online               functions. From a regression perspective, these techniques
+applications on real robots.                                               seek to model the dependency
+   Additionally, Gaussian processes have been applied in sev-
+                                                                                                   yi = f (xi ) + ǫi                              (3)
+eral reinforcement learning tasks. An extension of temporal
+difference learning has been presented in [6], [7]. Their                  for the unknown function f (x) and independent and iden-
+approach was successfully applied to the problem of learning               tically, normally distributed noise terms ǫi , given a training
+complex manipulation policies [8]. Additionally, they pre-                 set D = {(xi , yi )}Di=1 of d-dimensional states xi and target
+sented a sparsification method for Gaussian processes where                values yi .
+the point selection is related to our method. Finally, the                    Gaussian processes can be seen as a generalization of
+sparsification is achieved by training a low rank covariance               weighted nearest neighbor regression [13] where the de-
+matrix according to a predefined maximum error. Compared                   pendency of a function value on its local neighborhood is
+to our approach, we project a new observation according to                 described using parameterized covariance functions. In this
+the current kernel onto the other support points which yields              work, we apply the squared exponential
+in a faster adaption by changing underlying functions.                                            
+                                                                                                      1
+                                                                                                                                 
+                                                                            k(xi , xj ) = σf2 exp − (xi − xj )T Λ−1 (xi − xj ) , (4)
+             III. R EINFORCEMENT L EARNING                                                            2
+   Optimal control deals with the problem of finding a policy              where Λ = diag(ℓ1 , . . . , ℓd ) is the length-scale, σf2 the signal
+that allows an agent to act optimal towards a given goal. In               variance and xi , xj are the inputs. Given a set of data sam-
+the context of dynamic programming, the policy is typically                ples D from the unknown function and the hyper-parameters
+defined by a function π : S → A which maps each state s to                 θ = (σf2 , Λ) of the covariance function, a Gaussian predictive
+an action a. In the reinforcement learning setting, a typical              distribution over function values for a new input location x∗
+goal is to determine a value function that represents the                  can be determined by a normal distribution N (µ∗ , σ ∗ ) with
+expect long-term reward for each state. This value function                                                    −1
+for a continuous states space and a deterministic policy can               µ∗ = k(x, x∗ )T K + σn2 I                y                       (5)
+                                                                             ∗            ∗   ∗              ∗ T         2
+                                                                                                                            −1          ∗
+be expressed by the Bellman equation [9]                                   σ = k(x , x ) − k(x, x ) K + σn I                     k(x, x ) ,(6)
+                   Z
+         V π (s) =       a
+                      Ps,s     a
+                           ′ [Rs,s′ + γV
+                                         π ′
+                                          (s )] ,         (1)              where K ∈ RD×D is the covariance matrix for the training
+                      s′                                                   points, σn2 is the noise variance, Kij = k(xi , xj ), k(x, x∗ ) ∈
+where V π (s) is the expected long-term reward of state s by               RD represents the covariances between the training points
+following policy π. Furthermore, a is selected according to                and the query point x∗ with ki = k(xi , x∗ ), and y =
+the policy, a = π(s), and Ps,sa
+                                ′ is the transition probability
+                                                                           (y1 , . . . , yD ) represents the values from the training set. For
+                     ′
+of reaching state s by executing action a in state s. The                  a detailed introduction to Gaussian process regression, we
+term Ras,s′ specifies the immediate reward to be received by               would like to refer the reader to [13]
+taking action a in state s. Finally, γ ∈ [0, 1] is a discount                 In order to learn a Gaussian process one needs to acquire
+factor.                                                                    the training dataset D and to adapt the hyper-parameters θ. In
+   To solve (1) using dynamic programming, the dynamics of                 this paper, the training points are gathered during the learning
+the system represented by the term Ps,s a
+                                            ′ needs to be known.
+                                                                           task as described in the next section and the hyper-parameters
+Once the value function is determined, the optimal policy                  are optimized by maximizing the marginal data likelihood
+can easily be computed by                                                  of the observed training data. The optimization is realized
+                            Z                                              in a thread-based implementation. This yields a continuous
+                                  a       a            ′
+        π(s) = arg max          Ps,s ′ [Rs,s′ + γV (s )] .   (2)           training without having influences on the learning task.
+                           a     s′
+                                                                                               V. O NLINE C ONTROL
+To find π(s) one can use numerical methods taking advan-
+tage of the gradient w.r.t. the action [2]. For simplicity, we                To learn the optimal policy in a potentially unknown en-
+used a reasonable discretization of the action space.                      vironment, several approaches have been presented. Mostly,
+                                                                           this is done by alternating the execution of an action and the
+                 IV. G AUSSIAN P ROCESSES                                  integration of the resulting effects in the learning task. In
+  A crucial choice for any learning task is the type of                    the context of reinforcement learning, the agent is rewarded
+representation that is to be used for the core concepts. Most              or penalized according to the action it performs. In general,
+existing approaches operate on a discrete approximation                    the agent receives rewards for actions that are beneficial in
+over the state and action space. This, however, can lead to                certain states for achieving a long-term goal.
+
+                                                                      2107
+
+    Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 03,2010 at 03:18:01 EST from IEEE Xplore. Restrictions apply.
+[Visual content - page 2: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 3]
+A common choice of solving the reinforcement learning                   As proposed, (1) can be split into two integrals
+problem is the Q-learning method and modifications of                                    Z                   Z
+                                                                                 π            a     a            a      π ′
+it [7], [14]. For each state-action pair, the expected long-                   V (s) =       Ps,s′ Rs,s′ + γ    Ps,s ′V  (s ) .                   (7)
+                                                                                               s′                     s′
+term reward in reference to the subsequent states is estimated
+given a fixed policy. While the policy changes, a new                      The first integral can be computed directly for a poly-
+Q-function needs to be learned. In situations where many                   nomial or Gaussian reward function Rass′ where Ps,s          a
+                                                                                                                                            ′ =
+
+states in the succeeding sequence need to be considered,                   N (µd , Σd = diag(σ12 , . . . , σ|S|
+                                                                                                            2
+                                                                                                                )), in which mean and co-
+several re-learning iterations are necessary. Actor-critic [9]             variance are given coordinate-wise by GPcd . We identify the
+is a common method to overcome this problem.                               result of the first integral by IR .
+   Our learning approach is an extension of value iteration                   To solve the second integral, the prediction of the value
+method which bases on the Bellman Equation. As can be                      at state s′ is approximated by GP v where the input itself is
+seen in (1), the expected long-term reward of state s depends              uncertain. For a detailed description of how to carry out such
+only on the value of the following state s′ given policy                   computations, we refer to [15]. In our case, the input state s′
+π. Therefore, the value V (s) can easily be updated by                     is again distributed according to GP d by N (µd , Σd ), which
+determining the current best action according to (2) and                   leads to the predictive distribution p(V (s′ ) | Dv , θ v , µd , Σd ).
+reassigning the value V (s) based on V (s′ ). To achieve this,             In case of Gaussian like covariance functions, this leads to
+the transition function is required. Therefore, our method
+                                                                                         V π (s)    = IR + γk′ (s′ , x)K v −1 y ,                 (8)
+learns both, the system dynamics and the value function.
+The system dynamics are learned iteratively by gathering                   where x and y are given from Dv and k ′ indicates another
+transitions from states-action pairs and approximating them                covariance function with modified hyper-parameters θ ′ =
+                                                                           (σf2 , Λ′ ), with σf2 = |Λv −1 Σd + I|−1/2 σfv 2 , and Λ′ =
+                                                                               ′                ′
+by a Gaussian process. The value function is updated using
+policy evaluation according to the present dynamics model.                 Λv +Σd . Intuitively, this is the prediction of s′ with changed
+In the following, we explain how the system dynamics                       covariances between the point s′ and the training set. In the
+can efficiently be learned and how the value function can                  case of online learning, training the system dynamics GP d
+be updated in alternating steps. The Gaussian processes                    and updating the values with policy evaluation are performed
+representing the system dynamics and the value function are                in an alternating fashion.
+denoted as GP d and GP v respectively. In the same way, we                    Please note the training points Dv can be added iteratively
+define the hyper-parameters θ d and θ v as well as the training            during the learning task or equally loaded at the beginning.
+datasets Dd and Dv .                                                       The latter is very efficient if an operating range in the state
+                                                                           space can be specified. The maximum number of manageable
+A. System Dynamics                                                         states can be loaded to guarantee in-time processing. Also
+   The system dynamics are gathered while the agent is                     a combination of both the initialization with a fixed set of
+interacting with the environment and approximated using a                  points and the iterative adding of new points is conceivable.
+Gaussian process regression. Therefore, we learn for each                     An off-line method of this learning approach has been
+state coordinate sc ∈ Sc , S = (S1 , . . . , S|S| ) a Gaussian             proposed in [2]. The system dynamics are trained given some
+process GPcd : S × A → Sc . At each time step t, while                     previously gathered observations. Afterwards, the policy is
+the agent executes an action at , the transition is added to               evaluated until convergence. Compared to our approach, we
+the individual datasets Dcd .                                              learn the system dynamics and the policy in alternating
+   For learning tasks with huge numbers of state coordinates               steps and sparsification methods can easily be applied.
+|S|, this is not manageable. In most cases, where online                   Furthermore, in the case of online control, it is possible
+reinforcement learning is a suitable framework for real                    to identify changing conditions. Affected transitions in the
+systems, this model could be learned efficiently.                          system dynamics can be adapted and a new value function
+                                                                           can be evaluated.
+B. Value Function                                                                                   VI. S PARSIFICATION
+   The value function is also approximated by a Gaussian                      In order to apply the approach presented above to real
+process GP v : S → V . This function contains the expected                 learning tasks, we seek to reduce the dataset D. This leads
+long-term rewards for every state and, hence, describes how                to a smaller time-complexity conditional upon the inverse
+desirable it is to enter a certain state. To learn this function,          covariance matrix K. A common approach for sparsification
+(1) can be regarded as being an iterative update rule. This                of Gaussian process models is to use a subset of the data-
+step is called policy evaluation and, in general, the values               points only and to approximate the influence of the excluded
+are reassigned until convergence. This assignment needs to                 ones. In the case of adding points iteratively, the informative
+be done for every state. In the following, we treat only one               vector machine [16], for instance, selects points based on an
+state.                                                                     entropy criterion. This turns out to favor sampling in high-
+   Rasmussen and Kuss [2] proposed a method how to deal                    variance areas. Since a Gaussian process’ predictive variance
+                                                 a
+with uncertainties in the transition model Pss     ′ and how to            depends on the local data density only and not on the target
+take advantage of Gaussian processes in the evaluation step.               values, this basically achieves an uniform distribution of
+
+                                                                      2108
+
+    Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 03,2010 at 03:18:01 EST from IEEE Xplore. Restrictions apply.
+[Visual content - page 3: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 4]
+input points. Note that [7] basically also use this approach               Algorithm 1 Online value iteration.
+to limit their dictionary set.                                              1: for t = 0, 1, . . . do
+   As there is a direct relationship between the local data                 2:   Determine action at according to (2) and observe st+1
+density, the kernel parameters, and a Gaussian process’                     3:   Compute distances ∆d and ∆v
+predictive variance, we can approximate the variance-based                  4:   if ∆d > ν d then
+sparsification criterion by a criterion based on distances in               5:      Add for each state coordinate the transition to the
+input space. This can be quickly evaluated, ∆ = mini xTi x′ ,                       corresponding GP d
+where x′ is the new point and i ∈ {1, . . . , D} passes                     6:   else
+through the dataset of support points. If ∆ > ν as a                        7:      Map new observation onto Dd according to (9)
+defined threshold, the point is added. Equally, to factor the               8:   end if
+individual dimensions into the criterion the kernel parameters              9:   Optimize hyper-parameters θ d
+k(., .) can be used. This will improve the selection as high               10:   if ∆v > ν v then
+correlated dimensions need less points to be approximated.                 11:      Add state st to GP v and initialize the target with
+Additionally, the control-space and the available computa-
+                                                                                                V (st ) = Rastt,st+1 + γV (st+1 )
+tional resources can be used to limit the manageable number
+of points. Note that our criterion avoids the computation                   12:   end if
+of predictive variances, while resulting in a similar, close                13:   Update targets of GP v according to (8)
+to uniform distribution of support points. To model highly                  14:   Optimize hyper-parameters θ v
+nonlinear functions uniform distributions are suboptimal and                15: end for
+other covariance functions are preferable. However, using our
+approach control tasks, as presented in the experiments, can
+be performed online as the sparsification criterion can be                 behavior within a short time-frame. In the first experiment,
+determined very efficient.                                                 we apply our learning approach to the task of controlling an
+   Furthermore, in the case of control the optimal policy is               inverted pendulum. Afterwards, we analyze our method in
+bounded to the system dynamics. If the system dynamics                     stabilizing a blimp at a given goal altitude. Finally, we show
+change, the policy needs to be updated. Therefore, in contrast             that our approach can deal with changing conditions and is
+to the perspective of data fitting, we seek to approximate                 able to quickly adapt the policy. During all these experiments
+the unknown function with higher importance of recent                      we applied the ǫ-greedy policy with ǫ = 0.1.
+observations. This, however, implies that it is needless to
+                                                                           A. Inverted Pendulum
+store previous knowledge such as in most other sparsifica-
+tion methods. As well, if the kernel parameters are trained                   In the first experiment, we consider the under-powered
+simultaneously, recursive update formulas, which easily deal               pendulum. The goal is to swing up an inverted pendulum
+with new observations, could not be adhered.                               from the start state [ϕ, ϕ̇]T = [−π, 0]T to the goal state
+   To be adaptable for changing underlying functions, if a                 [0, 0]T and balance it in this position. Angle and angular
+new observation (x′ , y ′ ) is not added to the dataset, we map            velocity are denoted by ϕ and ϕ̇ respectively. The challenge
+the information according to the current kernel parameters                 lies in recognizing to first swing in one direction and
+onto all other support points. The conditional distribution                afterwards accelerate back to the start state with enough
+Dt+1 | Dt , x′ , y ′ for the target values is given by                     momentum to go towards the goal state. This means, during
+                                                                           learning the agent must incur additional negative immediate
+     yDt+1 = yDt + k(x′ , xDt )T σ −2 (y ′ − µx′ ) ,                (9)    rewards.
+                                                                              To perform this experiment, we simulate the system dy-
+where k(x′ , xD )T ∈ RD represents the covariance between
+                                                                           namics following ODE. According to [1], the acceleration is
+the new point x′ and the training points, σ 2 the noise of
+                                                                           given by
+the observed target value y ′ , and µx′ the prediction of x′
+according to the Gaussian process model. Please note only                                  −µϕ̇(t) + mgl sin(ϕ(t)) + a(t)
+                                                                                    ϕ̈(t) =                                   ,         (10)
+the target values of the dataset are modified. The input states                                           ml2
+and the total number of points remain unchanged.                           where l = 1 m is the length, m = 1 kg is the mass, µ =
+                                                                                     2
+   Since the targets of the value function are evaluated                   0.05 kg sm is the friction, and g = 9.81 sm2 is the gravitational
+according to (8), an update according to (9) is omitted. Con-              constant. Adapted from (10) and by discretizing the time, we
+sequently, only the approximation of the system dynamics is                obtain
+updated according to (9). The resulting procedure for adding                                                            2    
+                                                                                          ϕt+1           ϕt + ∆tϕ̇t + ∆t2 ϕ̈t
+value states iteratively is outlined in Algorithm 1.                           st+1 =               =                             .     (11)
+                                                                                          ϕ̇t+1              ϕ̇t + ∆tϕ̈t
+                      VII. E XPERIMENTS                                    As sampling rate we use 10 Hz and added small amounts of
+   The approach described above has been implemented and                   white noise (σ = 0.01). An episode considers 5 seconds and
+tested in two different scenarios. The goal of the experiments             we set Rass′ = −s2 as immediate reward function.
+is to demonstrate that our approach is able to learn online                  To evaluate our approach, after each episode an evaluation
+to control a system without any prior information about the                run were carried out. Therefore, in this run the pendulum
+
+                                                                      2109
+
+    Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 03,2010 at 03:18:01 EST from IEEE Xplore. Restrictions apply.
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+350                                                                          4
+
+
+                                                                                         angle (rad)
+                                                          ν=0.5                                         2                           evaluation run 1
+                                                          ν=0.7
+                           300                            DPGP                                          0
+    sum of squared error
+
+                                                  optimal policy                                       -2
+                           250                                                                         -4
+                                                                                                            0   0.5   1   1.5   2 2.5 3 3.5 4              4.5
+                           200                                                                                                   time (s)
+                                                                                                        4
+                                                                                                                                   evaluation run 2
+
+
+                                                                                         angle (rad)
+                                                                                                        2
+                           150
+                                                                                                        0
+                           100                                                                         -2
+                                                                                                       -4
+                                 0   2   4   6    8 10     12   14   16   18                                5   5.5   6   6.5   7    7.5   8   8.5     9   9.5
+                                                 episode                                                4
+
+
+                                                                                         angle (rad)
+                                                                                                        2                           evaluation run 3
+Fig. 1. Learning rate of our online value iteration approach applied to                                 0
+the inverted pendulum. As evaluation criterion, we calculate the sum of the                            -2
+squared distances to the goal position in evaluation runs.                                             -4
+                                                                                                            10 10.5 11 11.5 12 12.5 13 13.5 14 14.5
+                                                                                                                             time (s)
+were actuated by the greedy actions according to the so far
+learned policy. The sum of squared distances of the state                           Fig. 2. Evolution of the angle ϕ during the learning process for the inverted
+                                                                                    pendulum.
+angle ϕ provides as a benchmark criterion. The learning
+rate averaged over multiple runs and varying sparsification
+thresholds ν are shown in Fig. 1. The optimal policy gen-
+                                                                                    cation criterion for GP d we set ν = 0.04. Furthermore, as
+erates an error of 111.9 and was determined using dynamic
+                                                                                    immediate reward function we used the distance to the target
+programming based on the ODE. As well, the error obtained
+                                                                                    height Rass′ = −(dt )2 .
+by using a policy learned with GPDP [1] is shown. To
+achieve this policy 400 points were randomly sampled in                                To perform this experiment, we ran the blimp in a factory
+the state space. In contrast to our approach, we achieve the                        building with a vertical exploration space of 5 m. To achieve
+same behavior after the fifth episode with e.g. 110 points in                       a learning system running online on a standard laptop
+Dv , 140 points in Dd , and ν = 0.5. Fig. 2 illustrates state ϕ                     computer and to avoid the blimp having to wait for the
+of the evaluation runs. As can be seen, our approach is able                        learning system, we realized a thread-based implementation
+to balance the pendulum after to second learning episodes.                          which performs the optimization of the Gaussian processes
+                                                                                    in parallel to the learning task. The upper graph of Fig. 3
+B. Learning Online with a Real Robot                                                illustrates a typical evolution of the height during a learning
+   The second experiment is designed to demonstrate that                            task. As can be seen, at the beginning the blimp is exploiting
+our approach can be applied online with a real robot. Here,                         the states and with proceeding learning time it stabilize at the
+the goal is to stabilize the height of a blimp by learning                          goal altitude of 2 m. Furthermore, the corresponding error to
+the policy from scratch without knowing the specific system                         a base-line policy is shown in the lower graph. The base-
+dynamics or any parameters of the environment. To carry                             line policy was computed using dynamic programming with
+out this experiment, we used a miniature indoor blimp with                          a transition function based on the dynamics of the system.
+a length of 1.8 m and a diameter of 0.9 m [17]. The blimp is                        Finally, in this run 69 points were used as training set Dd and
+steered by three propellers whereof we only actuate the two                         one update step of all 100 value points needs about 0.25 s.
+main propellers. They were oriented upwards to control the
+vertical motion of the airship. A downward-facing ultrasound                        C. Identification of Changed Behavior
+sensor was used to measure the height of the system. The                               The final experiment is designed to illustrate the benefit of
+measurements were integrated on-board by a Kalman filter                            our learning approach in the context of controlling a system.
+which sequentially estimates the height and the vertical                            If the characteristics of a system alters during operation, this
+velocity. This data were send via wireless to a standard laptop                     needs to be identified and the controller should be adapted
+computer (1.6 GHz) that performs the learning task.                                 to keep up optimality. To demonstrate the behavior of our
+   We define the state space S by st = (dt , vt ), where                            learning process in such situations, we manually modified
+dt = h∗ − ht represents the distance to the goal altitude h∗                        the environmental conditions. Concretely, after 40 seconds
+and vt the vertical velocity of the blimp. The action space                         we simulate loosing buoyancy by increasing the mass of
+A is a discretized interval at ∈ [−1, 1] with a resolution of                       the blimp. As new observations are continuously integrated
+0.05. To perform this experiment, we initialize the dataset Dv                      according to (9), the dynamics are successive adapted to
+at the beginning with 100 randomly distributed points. The                          the current behavior. To perform this experiment, we started
+dynamics were learned with a fixed time interval between                            the blimp with a previously learned policy in simulation as
+the proceeding measurements of ∆t = 0.5 s. As sparsifi-                             shown in Fig. 4. The upper graph shows the altitude progress
+
+                                                                               2110
+
+             Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 03,2010 at 03:18:01 EST from IEEE Xplore. Restrictions apply.
+[Visual content - page 5: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+3                                                                                2.5
+                                           online learning                                                                         online control
+       altitude (m)   2.5
+
+
+                                                                                         altitude (m)
+                                                                                                          2
+                       2
+                      1.5                                                                               1.5
+                       1
+                                                                                                           1
+                      300                policy evaluation
+                      250                                                                                0.5
+
+
+                                                                                         action
+       error
+
+
+                      200                                                                                  0
+                      150
+                      100                                                                               -0.5
+                       50                                                                                                               ε-greedy
+                        0                                                                                 -1
+                            0   10 20 30 40 50 60 70 80 90 100                                                 0   10   20   30     40 50    60     70   80
+                                          time (s)                                                                                time (s)
+
+Fig. 3. Altitude progress of the real blimp while it learns online to stabilize   Fig. 4. Altitude progress to stabilize at 2 m using a previous learned policy.
+at 2 m. In the lower graph the corresponding error to the base-line policy        At time-step 40 m, we manually changed the environmental conditions by
+is shown.                                                                         increasing the mass of the blimp to simulate loss of buoyancy. After a short
+                                                                                  period of re-learning, the blimp stabilizes again by increasing the throttle
+                                                                                  control.
+and the lower the selected actions. At the beginning the
+system stabilize at the goal height of 2 m. As the behavior
+                                                                                   [3] C. E. Rasmussen and M. P. Deisenroth, Recent Advances in Reinforce-
+of the blimp changes suddenly at time-step 40 s, the policy                            ment Learning, ser. Lecture Notes in Computer Science. Springer-
+needs to be updated. As the dynamics are adjusted to the new                           Verlag, 2008, vol. 5323, lecture notes in artificial intelligence Proba-
+characteristics the value function is as well adapted towards                          bilistic Inference for Fast Learning in Control.
+                                                                                   [4] E. Snelson and Z. Ghahramani, “Sparse gaussian processes using
+the current conditions. As can be seen, the system re-learns                           pseudo-inputs,” in Proc. of the Advances in Neural Information
+quite fast by readjusting the value function which results in                          Proc. Systems 18. MIT Press, 2006.
+an increased throttle control.                                                     [5] M. P. Deisenroth, C. E. Rasmussen, and J. Peters, “Model-Based
+                                                                                       Reinforcement Learning with Continuous States and Actions,” in
+   If standard Monte Carlo methods are performed endless                               Proc. of the 16th Europ. Symp. on Artificial Neural Networks (ESANN),
+and, in case of Q-learning, if all state-action pairs are visited,                     2008.
+they will also converge [9]. For this reason, if the behavior                      [6] Y. Engel, S. Mannor, and R. Meir, “Bayes meets Bellman: The
+                                                                                       Gaussian Process approach to temporal difference learning,” in Proc. of
+of a system changes, in a long-term run standard learning                              the Int. Conf. on Machine Learning (ICML), 2003.
+methods will always improve towards the optimal policy.                            [7] ——, “Reinforcement learning with gaussian processes,” in Proc. of
+However, the presented approach is beneficial based on                                 the Int. Conf. on Machine Learning (ICML), 2005.
+                                                                                   [8] Y. Engel, P. Szabo, and D. Volkinshtein, “Learning to control an
+the fact that the dynamics are separately modeled and can                              octopus arm with gaussian process temporal difference methods,” in
+quickly adapt to changing conditions.                                                  Advances in Neural Information Processing Systems (NIPS), 2005.
+                                                                                   [9] R. S. Sutton and A. G. Barto, Reinforcement Learning: An Introduc-
+                     VIII. C ONCLUSIONS                                                tion. Cambridge, MA: MIT Press, 1998.
+   In this paper, we presented a novel approach to online                         [10] R. Coulom, “Reinforcement learning using neural networks, with
+                                                                                       applications to motor control,” Ph.D. dissertation, Institut National
+learning control policies of physical systems. Our method                              Polytechnique de Grenoble, 2002.
+connects both, an reinforcement learning method using Gaus-                       [11] M. Riedmiller, “Neural fitted Q iteration - first experiences with a
+sian processes to approximate the core functions as well as                            data efficient neural reinforcement learning method,” in Proc. of the
+                                                                                       Europ. Conf. on Machine Learning (ECML), 2005.
+online sparsification methods to reduce the time complexity.                      [12] N. Jong and P. Stone, “Kernel-based models for reinforcement learning
+Our approach calculates in alternating processes the effects                           in continuous state spaces,” in ICML workshop on Kernel Machines
+of actions and determines the expected long-term rewards                               and Reinforcement Learning, June 2006.
+                                                                                  [13] C. E. Rasmussen and C. Williams, Gaussian Processes for Machine
+of the individual states. Additionally, the learned system                             Learning. MIT Press, 2006.
+dynamics can be quickly adapted to changed conditions and,                        [14] A. Rottmann, C. Plagemann, P. Hilgers, and W. Burgard, “Autonomous
+therefore, an optimal behavior can be achieved even if the                             blimp control using model-free reinforcement learning in a continuous
+                                                                                       state and action space,” in Proc. of the IEEE/RSJ Int. Conf. on
+characteristics alter during runtime. In practical experiments,                        Intelligent Robots and Systems (IROS), 2007.
+we demonstrated that our method can be applied to typical                         [15] A. Girard, C. E. Rasmussen, J. Quiñonero-Candela, and R. Murray-
+control tasks such as the inverted pendulum and to a robotic                           Smith, “Multiple-step ahead prediction for non linear dynamic systems
+                                                                                       - a Gaussian process treatment wih propagation of the uncertainty,” in
+blimp system which is highly sensitive to outer influences                             Proc. of the Advances in Neural Information Processing Systems 15.
+and hard to control.                                                                   MIT Press, 2003.
+                                                                                  [16] N. Lawrence, M. Seeger, and R. Herbrich, “Fast sparse gaussian
+                                   R EFERENCES                                         process methods: The informative vector machine,” in Advances in
+                                                                                       Neural Information Processing Systems 15 (NIPS). MIT Press, 2003.
+ [1] M. P. Deisenroth, J. Peters, and C. E. Rasmussen, “Approximate               [17] A. Rottmann, M. Sippel, T. Zitterell, W. Burgard, L. Reindl, and
+     dynamic programming with gaussian processes,” in Proc. of 2008                    C. Scholl, “Towards an experimental autonomous blimp platform,”
+     American Control Conference (ACC), 2008.                                          in Proc. of the 3rd Europ. Conf. on Mobile Robots (ECMR), 2007.
+ [2] C. E. Rasmussen and M. Kuss, “Gaussian processes in reinforcement
+     learning,” in Proc. of the Advances in Neural Information Proc.
+     Systems 16 (NIPS). MIT Press, 2004.
+
+                                                                             2111
+
+     Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 03,2010 at 03:18:01 EST from IEEE Xplore. Restrictions apply.
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]

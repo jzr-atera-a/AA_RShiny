@@ -1,0 +1,1056 @@
+[Document properties] Title: ijr_087426.dvi
+
+[Page 1]
+The International Journal of Robotics
+             Research
+                                            http://ijr.sagepub.com
+
+
+  Trajectory Optimization using Reinforcement Learning for Map Exploration
+                              Thomas Kollar and Nicholas Roy
+                The International Journal of Robotics Research 2008; 27; 175
+                              DOI: 10.1177/0278364907087426
+
+                       The online version of this article can be found at:
+                      http://ijr.sagepub.com/cgi/content/abstract/27/2/175
+
+
+                                                        Published by:
+
+                                       http://www.sagepublications.com
+
+                                                         On behalf of:
+
+
+                                                   Multimedia Archives
+
+
+Additional services and information for The International Journal of Robotics Research can be found at:
+
+                              Email Alerts: http://ijr.sagepub.com/cgi/alerts
+
+                           Subscriptions: http://ijr.sagepub.com/subscriptions
+
+                         Reprints: http://www.sagepub.com/journalsReprints.nav
+
+                     Permissions: http://www.sagepub.co.uk/journalsPermissions.nav
+
+                         Citations http://ijr.sagepub.com/cgi/content/refs/27/2/175
+
+
+                              Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+Thomas Kollar
+Nicholas Roy
+                                                                                        Trajectory Optimization
+MIT Computer Science and Artificial Intelligence Lab (CSAIL),
+The Stata Center,
+                                                                                        using Reinforcement
+32 Vassar Street, 32-331,
+Cambridge, MA 02139
+                                                                                        Learning for Map
+{tkollar, nickroy}@mit.edu                                                              Exploration
+
+
+Abstract                                                                                    Early mapping algorithms have addressed the problems of
+                                                                                        using high-quality range data taken at known positions to build
+Automatically building maps from sensor data is a necessary and fun-
+                                                                                        floor plans of indoor environments (Moravec and Martin 19941
+                                                                                        Thrun 1998). More recent mapping research has focused on
+damental skill for mobile robots1 as a result, considerable research
+                                                                                        building maps with robots that do not have access to global
+attention has focused on the technical challenges inherent in the map-
+                                                                                        position information (Smith et al. 19901 Lu and Milios 19971
+ping problem. While statistical inference techniques have led to com-
+                                                                                        Hähnel et al. 20031 Dellaert and Kaess 20061 Eustice et al.
+putationally efficient mapping algorithms, the next major challenge
+                                                                                        20051 Thrun et al. 20051 Olson et al. 2006). Without a global
+in robotic mapping is to automate the data collection process. In this
+                                                                                        position sensor, the sensor data must be used to simultaneously
+paper, we address the problem of how a robot should plan to explore
+                                                                                        determine the robot position and update the map as the robot
+an unknown environment and collect data in order to maximize the
+                                                                                        moves around. This inference problem, known as the simul-
+accuracy of the resulting map. We formulate exploration as a con-
+                                                                                        taneous localization and mapping problem (or SLAM), may
+strained optimization problem and use reinforcement learning to find
+                                                                                        initially appear computationally intractable, but modern sta-
+trajectories that lead to accurate maps. We demonstrate this process
+                                                                                        tistical inference and machine learning techniques have led
+in simulation and show that the learned policy not only results in im-
+                                                                                        to computationally efficient mechanisms for accurate map-
+proved map building, but that the learned policy also transfers suc-
+                                                                                        ping without global position information. Furthermore, these
+cessfully to a real robot exploring on MIT campus.                                      innovations have led to robots that can map large-scale, out-
+KEY WORDS—reinforcement learning, trajectory optimiza-                                  door environments with a variety of different sensors and to
+tion, exploration                                                                       the creation of a commodity open-source community around
+                                                                                        mapping software (Haehnel et al. 20031 Martinez-Cantin and
+                                                                                        Castellanos 20051 Thrun and Montemerlo 20051 Davison et al.
+                                                                                        20071 Martinelli et al. 20071 Pfaff et al. 2007).
+1. Introduction                                                                             The next major challenge in robotic mapping is to automate
+                                                                                        the data collection process in order to build the highest-quality
+Building maps has become a fundamental skill that most au-                              map in the shortest time and at the lowest cost. In almost all op-
+tonomous mobile robots must have. In order to properly inter-                           erational map-building systems, the robot records the data that
+act with their environment, robots need to track their position                         will be used to build the map, but the collection process has
+over time and plan deliberate motions through the world. A ro-                          limited autonomy. Path planning and control are sometimes
+bot that is able to build and update its own maps autonomously                          employed, but human supervision is often required to ensure
+will have a tremendous advantage over those robots that rely                            that the collected data is complete (that is, the robot has ob-
+on external positioning systems and static, pre-made maps. As                           served all relevant parts of the world) and that the robot has
+a result, considerable research attention has been focused on                           collected the most useful data for maximizing the accuracy of
+the technical challenges inherent in the mapping problem.                               the map. Once the data is collected, a map is built during an
+                                                                                        off-line phase1 this map can then be used for localization and
+The International Journal of Robotics Research                                          planning.
+Vol. 27, No. 2, February 2008, pp. 175–196                                                  There are clearly multiple possible trajectories that consti-
+DOI: 10.1177/0278364907087426
+1
+c SAGE Publications 2008 Los Angeles, London, New Delhi and Singapore
+                                                                                        tute a complete exploration of the environment, but some tra-
+Figures 1–4, 7, 9–15 appear in color online: http://ijr.sagepub.com                     jectories are preferable to others. As a simple example, point
+
+
+                                                                                                                                                     175
+
+                                              Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+176    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+Fig. 1. Simultaneous localization and mapping: (a) raw measurements1 (b) mapping errors1 (c) corrected measurements1 (d) oc-
+cupancy grid. In (a)–(c), the gray dots are laser range points projected from the estimated or actual robot pose. In (a), the robot
+odometry is used to calculate the robot pose. The errors in the pose estimate lead to a completely useless map. In (b), a SLAM
+algorithm is used to estimate the robot trajectory, but the robot trajectory at two locations (shown by the arrows) puts the true
+robot pose outside the bounded location assumed by the inference algorithm, causing the mapping to fail. The map is correct on
+either side of that motion, but the completed map is inconsistent. In (c) and (d), the robot pose and measurements were corrected
+by hand to generate the globally consistent set of range scans (c) and the corresponding occupancy grid (d). In (d), the black pixel
+are obstacles, white pixels are free space and the surrounding gray pixels are unknown.
+
+
+turns for a holonomic robot are a canonically “bad” motion as                       roneous maps. Avoiding such problems will require robot con-
+most mapping algorithms are sensitive to errors in rotational                       trol algorithms that can reliably explore their environments and
+measurements. The responsibility for avoiding such trajecto-                        generate accurate maps without human intervention. This will
+ries almost always falls to the human driver1 data collected by                     enable exploration in distant environments where closed-loop
+a bad (or novice) robot driver will lead to the creation of er-                     control by a remote human is impractical.
+
+
+                                          Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                                        177
+
+
+    The problem of how to choose sensing trajectories to ob-                         optimal policy cannot be solved analytically, using knowledge
+tain the best map will be referred to as the exploration prob-                       of where good policies lie allows the learner to optimize its
+lem. A good robot exploration strategy must both cover the                           own performance from experience. It is precisely this idea that
+space sufficiently and collect data that leads to an accurate                        we use to find good exploration controllers1 although we may
+map. These constraints are to some extent in opposition. A                           not be able to directly optimize the robot trajectory, we can
+planner that maximizes the environmental coverage will spend                         learn from trajectories that have minimized the map error in
+relatively little time revisiting previous locations, whereas a                      the past. The advantage to the reinforcement learning approach
+controller that minimizes the map error will revisit previous                        is that we can produce control policies for an otherwise in-
+locations regularly to eliminate inconsistencies between dif-                        tractable optimization1 in addition, by learning a true policy
+ferent parts of the map. The optimal exploration controller will                     as opposed to computing a plan, we can amortize the cost of
+balance these constraints.                                                           learning over the lifetime of the agent. Assuming the agent dy-
+    The map-building process for a robot equipped with a laser                       namics do not change substantially, the policy, once learned,
+range scanner shown in Figures 1(a)–(d) illustrates the need for                     can be used to choose control actions in real time.
+good exploration. The pose of the robot during each range scan                           In this paper, we frame the exploration problem as a con-
+is calculated from the (noisy) odometry measurements without                         strained optimization, where the goal is to choose a trajec-
+using a SLAM algorithm, and the map is constructed assuming                          tory that maximizes the map accuracy within the constraints
+these pose estimates are correct (Figure 1(a)). The gray dots                        of planned map coverage. First, we describe the mapping prob-
+in Figures 1(a)–(c) correspond to measured obstacle positions,                       lem and choose an appropriate representation of the inference
+and the resulting map in figure 1(a) is completely unintelligi-                      problem. We then formulate the exploration problem as a se-
+ble. If a SLAM procedure is used to estimate the correct robot                       quential decision-making problem and describe the control ar-
+poses from the sensor data, then a better estimate of the map                        chitecture. We demonstrate how the policy search dynamic
+can be inferred, as shown in Figure 1(b). However, this inferred                     programming (PSDP) algorithm (Bagnell et al. 2003) can be
+map contains errors, in particular, the black arrows are point-                      used to learn good policies by decomposing the reinforcement
+ing to robot poses in the data where large-scale mapping errors                      learning problem into a sequence of one-step learning prob-
+occurred, resulting in map doubling. Note that outside of these                      lems. Finally, we give experimental results for both simulation
+two specific misalignments, most of the map is relatively cor-                       and real-world exploration problems.
+rect1 straight hallways and corners can be clearly seen. For ref-
+erence, Figure 1(c) shows the corrected map where a human
+user manually edited the pose information so that the scans
+                                                                                     2. Map Building
+aligned, and Figure 1(d) shows the final occupancy grid map                          The mapping problem can be described formally as inference
+that can be used for planning.                                                       of a map m. The environment is assumed to be stationary, such
+    A formal model of autonomous exploration is unfortunately                        that m does not change with time, and that the map consists of
+not easy to solve. From a decision-theoretic standpoint, the                         a set of features 2m 0 1 2 2 2 1 m 3m3 4, such as grid cells or landmark
+sequential decision-making problem of exploration is an in-                          positions. We wish to infer the map from a sequence of ob-
+stance of a continuous-state partially observable Markov de-                         servations, z 0:T 5 2z 0 1 2 2 2 1 z T 4, where z t is the observation at
+cision process (POMDP). Although there has been work in                              time t. These observations are generally measurements of the
+solving continuous POMDPs (Thrun 20001 Porta et al. 2006),                           features m i such as range and bearing to the feature in the ro-
+the difficulty in scaling these algorithms makes them ineffec-                       bot’s frame of reference. The subscript 0:T denotes a sequence
+tive in addressing the exploration problem. Even expressing                          of measurements taken at discrete intervals from time t 5 0 to
+the model parameters of the exploration problem as a continu-                        some end time t 5 T . Since sensing is a noisy and potentially
+ous POMDP is impractical in real-world domains, never mind                           ambiguous process, each observation z t is modeled as a sto-
+solving for a policy.                                                                chastic function p3z t 3xt 1 m4 of both the map and the vehicle
+    Without a closed-form solution to the objective function,                        pose at time t, denoted as xt 5 3xt 1 yt 1 5 t 4, and we refer to
+we cannot write down an analytic control law. One alterna-                           this distribution as the observation function or measurement
+tive strategy would be to use numerical optimization such as                         model. A distribution over maps, p3m3z 0:T 1 x0:T 4, can be in-
+model-predictive control, but the computational cost of map                          ferred from observations and known robot poses as
+prediction eliminates the use of predictive control optimiza-
+tion. This idea has been pursued with some success (Sim et al.                                                                  1
+                                                                                                                                T
+
+20041 Stachniss et al. 2005), but even a one-step optimization                                         p3m3z 0:T 1 x0:T 4 5 6         p3z t 3m1 xt 4 p3m41   (1)
+                                                                                                                                t50
+is slow to compute.
+    Reinforcement learning has been used successfully to solve                       where 6 is a normalizer. Given the distribution over m, a sin-
+large sequential decision-making problems in both fully ob-                          gle map estimate m  6 can be extracted by using a statistic of
+servable and partially observable domains. Many reinforce-                           the distribution, such as the mean or the maximum-likelihood
+ment learning algorithms rely on the idea that even when the                         estimate.
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+178    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+2.1. Mapping and Localization                                                                Formally, the EKF models the transition and observation
+                                                                                          functions as general non-linear functions g and h, such that
+It is rarely the case that mapping is carried out in an environ-
+                                                                                                              7 t 5 g37 t81 1 u t 1       t4        t      1 301 Wt 41    (4)
+ment where the robot pose is known. Without knowledge of
+the robot pose, the joint distribution of the map and robot poses                         and
+must be represented, a formulation known as the SLAM prob-                                                         z t 5 h37 t 1 qt 41         qt       1 301 Q t 41      (5)
+lem (Moutarlier and Chatila 19891 Smith et al. 19901 Leonard
+and Durrant-Whyte 1991). If the robot poses are correlated by                             where t and qt are random, unobservable noise variables. In
+the control actions u t taken by the robot using the transition                           the presence of this unobserved noise, the EKF estimates the
+function p3xt71 3xt 1 u t 4, then the joint distribution over the map                     state at time T from the estimate at time T 8 1 in two separate
+and robot poses is p3m1 x0:T 3z 0:T 1 u 0:T 4.                                            steps: a process step based only on the control input u T leading
+    If many features m i in the map m are correlated by observa-                          to an estimate p37 T 4 5 1 38T 1 9 T 4, and a measurement step
+tions taken from a single pose, then inferring the true posterior                         to complete the estimate of1 p37 T 4 5 p3m1 xT 4. The process
+can become computationally demanding. A common approx-                                    step is given by
+imation is to filter the observations, such that the inference is                                                8T        5      g38T 81 1 u t 1 04                      (6)
+over the map and just the most recent robot pose, xT , rather
+than the complete robot trajectory, x0:T . Using some statistical                                                9T        5      G T 9T 81 G TT 7 VT WT VTT 1            (7)
+identities, we can compute the joint posterior as
+                                                                                          where G T is the Jacobian of g with respect to 7 evaluated at
+               p3m1 xT 3z 0:T 1 u 0:T 4                                                   8T 81 , and VT is the Jacobian of g with respect to . For con-
+                                2                                                         venience, we use R 1 V W V T . Similarly, the measurement
+             5 6 p3z T 3xT 1 m4 p3xT 3u T 1 xT 81 4                                       step follows as
+
+                                                                                                                    8T 5 8T 7 K T 3h38T 1 04 8 z T 42                     (8)
+             9    p3m1 xT 81 3z 0:T 81 1 u 0:T 81 4 d3xT 81 42                 (2)
+                                                                                          Here K T is the Kalman gain and is given as
+Equation (2) is known as the Bayes filter, and is a popular
+form of map inference for its recursive formulation, allow-                                                      K T 5 9 T HTT 3HT 9 T HTT 7 Q TT 481 1                   (9)
+ing additional observations to be incorporated into the poste-                            where HT is the Jacobian of h with respect to 7 evaluated at
+rior efficiently. Implementing the Bayes filter requires com-                             8T . Finally, the covariance follows as
+mitting to a specific distribution of the distribution p3m1 xT 4,
+and this choice of representation will have consequences for                                                                9T 5 3I 8 K T HT 49 T 2                      (10)
+the representation of the transition p3xt 3xt81 1 u t 4 and observa-
+tion p3z t 3m1 xt 4 functions.                                                            The complete EKF update algorithm is given in Algorithm 1.
+                                                                                              The EKF approach to SLAM and mapping is attractive for
+                                                                                          a number of reasons. First, when the state vector 8 is not too
+                                                                                          large, the inference process is efficient1 the most computation-
+2.2. Extended Kalman Filter SLAM                                                          ally demanding step is the matrix inversion required to cal-
+                                                                                          culate the Kalman gain. When the state vector does become
+One of the most popular representations for mapping is the                                large, this matrix inversion can become unwieldy, but there
+Kalman filter (Kalman 1960), in which the state distribution is                           exist a number of approximation algorithms for factoring the
+assumed to be Gaussian, such that                                                         map model to ensure constant upper bounds on the map infer-
+                                                                                          ence process (Thrun et al. 20041 Bosse et al. 20051 Walter et
+                        p37 4 5 1 381 941                                      (3)        al. 2005) while minimizing the error induced in the approx-
+                                                                                          imation. Second, when the linearization of the transition and
+where 7 5 3x1 m4 is the joint state space of the map and ro-                              observation functions is a good approximation, the EKF mean
+bot pose, 8 is the mean estimate of the state, and 9 is the co-                           has been shown to be an unbiased estimate that minimizes the
+variance. The original Kalman filter formulation of the general                           expected squared error (Newman and Leonard 2003). Finally,
+tracking problem assumes that the transition and observation                              by representing the distribution over the map and robot pose
+functions are linear functions of the state with Gaussian noise.                          parametrically, statistics of the map estimate can be used in
+If the transition and observation functions are non-linear as in                          planning exploration.
+the SLAM problem, the extended Kalman filter (EKF) (Smith
+et al. 1990) approximates the transition and observation func-                            1. We denote 7 1 m1 xt 1 8t and 9 t as the variables after the control u t but before
+tions by linearizing them around the mean state at each time                              the measurement z t has been integrated. For brevity we also omit conditioning
+step.                                                                                     variables such that p37 t 4 5 p3m1 xT 4 5 p3m1 xT 3u 0:T 1 z 0:T 4.
+
+
+                                                Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                             179
+
+
+Algorithm 1 The extended Kalman 2lter.                                               mapping process is highly dependent on the Gaussian assump-
+Require: Prior mean and covariance 8t81 1 9t81 , control u t                         tion, the robot trajectory, the acquired sensor measurements,
+    and observation z t .                                                            and the distinctiveness of map features (e.g. to perform data as-
+ 1: Compute process mean,                                                            sociation). The goal of the algorithm in this paper is to choose
+                       8t 5 g38t81 1 u t 1 04                                        control actions that lead to sensor data that results in the best
+ 2: Compute process Jacobian G t .                                                   map. There are, however, competing concerns in determining
+ 3: Compute process covariance,                                                      the “best map” and how a robot should explore its environ-
+                    9 t 5 G t 9t81 G tT 7 Rt .                                       ment. Sensor measurements are expensive with respect to time,
+ 4: Compute measurement Jacobian Ht .                                                power, and certainty, and map inference is only possible for the
+ 5: Compute Kalman gain,                                                             sensed parts of the environment1 if the data only covers part of
+              K t 5 9 t HtT 3Ht 9 t HtT 7 Q t 481 .                                  the environment, then the mapping process will be incomplete
+ 6: Compute new mean,                                                                and the map m will not contain all m i features. Therefore, ex-
+                8t 5 8t 7 K t 3h38t 1 04 8 z t 4.                                    ploration planning should be designed to minimize the number
+ 7: Compute new covariance,                                                          of sensor measurements required to sense every feature of the
+                    9T 5 3I 8 K T HT 49 T .                                          map m. Conversely, complete but erroneous maps as in Fig-
+ 8: return 38t 1 9t 4.                                                               ures 1(a) and 1(b) are not useful for planning1 therefore, ex-
+                                                                                     ploration should be designed to minimize the error of the map.
+                                                                                         There are different ways to reconcile these objectives of
+                                                                                     coverage and accuracy. The most common approach is to op-
+2.3. Map Representations                                                             timize the robot trajectory with respect to an overall objective
+                                                                                     that is a weighted sum of individual terms (Bourgault et al.
+Throughout the remainder of this paper, we assume without                            2002), but this raises the question of how to choose the in-
+loss of generality that the map m is a set of features with                          dividual weights. Our approach is instead to define the cov-
+specific locations, m i      22 . While our treatment of map-                        erage problem as choosing the n best sensing locations that
+ping and exploration is independent of the map representa-                           maximize the likelihood the complete environment will be ob-
+tion, we rely on an accurate model of the joint posterior, in-                       served. If these n sensing locations serve as constraints on a
+cluding statistics of the posterior such as the covariance of the                    trajectory planner which maximizes the map accuracy subject
+map and robot trajectory, in order to minimize the expected                          to these constraints, then we have a principled way to ensure
+error. If range sensor data is available to capture the bound-                       that every map feature is contained in the map estimate m, and
+ary between free space and obstacles, a common approach is                           that the map itself is accurate. Figure 2 shows how this process
+to first use a feature-based map to infer the mean estimate of                       can be decomposed and both objectives optimized separately.
+the vehicle trajectory x0:T and then use (1) to build a grid map                     The trajectory constraints based on coverage can be calculated
+from the range measurements and the estimated mean poses.                            first, and then the constrained trajectory can be calculated to
+In practice, the occupancy grid contains a strong independence                       maximize map accuracy1 the following two sections describe
+assumption between observations of map features (known as                            how to optimize each separately.
+the “naive Bayes” assumption) that is not consistent with the
+true generative model. Using naive Bayesian independence as-
+sumptions can often allow computationally efficient and ac-                          3.1. Map Coverage
+curate inference of the mean of a distribution, but the higher-
+                                                                                     Let us first consider the problem of coverage. We define a “vis-
+order moments are generally biased and overconfident, leading
+                                                                                     ibility” function 3m i 1 z 0:T 4,
+to problems in active learning and exploration (Roy and Mc-                                            3
+Callum 2001).                                                                                          4
+                                                                                                       51 if map feature m appears at least once
+                                                                                                                              i
+
+                                                                                        3m 1 z 0:T 4 5
+                                                                                            i                in the observations z 0:T ,         (11)
+                                                                                                       4
+                                                                                                       60 otherwise.
+3. Exploration and Active Map Building
+                                                                                     The goal of a coverage planner can then be given as a search
+The SLAM problem in the previous sections describes how a                            for the trajectory that maximizes the number of sensed fea-
+robot can build a map: by collecting a series of measurements,                       tures,
+inferring a distribution over the map and using the mean of                                                     3m3
+                                                                                                                7
+the distribution as an unbiased estimate. If the EKF is to com-                                          argmax     3m i 1 z 0:T 42          (12)
+                                                                                                                             z 0:T
+pute this distribution, then the posterior mean will minimize                                                                        i51
+the error of the distribution and, given enough data, the mean                       We cannot control or predict a priori what observations z t will
+will converge to the true map. Unfortunately, few if any guar-                       be received. We can control the robot poses x0:T , but the obser-
+antees are given for the rate at which the map converges. The                        vations are generated stochastically according to the map and
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+180    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+Fig. 2. The constrained optimization of the exploration process. (a) The current partial map estimate. (b) The sensing constraints
+chosen by the map coverage process. (c) The resulting trajectory that maximizes map accuracy while satisfying the coverage
+constraints.
+
+
+the robot pose, p3z 0:T 3x0:T 1 m4. We do not know the map m,                                3.2. Map Accuracy
+so (12) must be computed in expectation over the map prior
+distribution p3m4 and observation likelihoods, such that                                     The coverage exploration optimization does not depend on
+                                         8 3m3                   9                           the robot motion, but only on the robot perception at discrete
+                                          7                                                  points in the environment1 the optimization is independent of
+      argmax E p3m4 E p3z0:T 3x0:T 1m4           3m i 1 z 0:T 4 2              (13)          the motion between these discrete sensing locations. However,
+        x0:T
+                                          i51                                                the trajectory between sensor measurements can have a sig-
+                                                                                             nificant effect on the accuracy of the map. When the robot
+This raises two problems. First, computing the double expec-                                 motion is noisy, substantial uncertainty is introduced into the
+tation over both map prior and observations is computationally                               robot pose1 when few or no observations are expected (e.g. be-
+infeasible. Second, the utility of the plan depends strongly on                              cause of sensor range limits or environmental sparsity), this
+how informative the map prior is. At the beginning of the map-                               uncertainty is propagated throughout the SLAM filter into fu-
+ping process, the map prior will be very uncertain, which will                               ture measurements, increasing the expected error of the poste-
+cause all trajectories to have approximately the same expected                               rior. By avoiding trajectories with large motion noise and tra-
+performance, as all maps are equally likely. As more observa-                                jectories with limited observations of map features, the robot
+tions are made, the map distribution will begin to converge to                               can minimize the error introduced by its own motion. Sim-
+the true map, but the mean map estimate m     6 will become an                               ilarly, many robots also have limited visibility and can see
+increasingly good approximation to the complete distribution.                                only in 180 . In this case, the robot orientation at each point
+In either case, we can approximate (13) as                                                   along the path is important for controlling the number of mea-
+                                       8 3m3                    9                            surements or choosing trajectories that maximize the number
+                                        7                                                    of observations of specific landmarks, even when traveling
+           argmax E p3z0:T 3x0:T 1m4
+                                  6              3m 1 z 0:T 4 2
+                                                    i
+                                                                               (14)
+               x0:T                                                                          through already-mapped areas of the environment.
+                                         i51
+                                                                                                 In Figure 3, two trajectories are shown. The robot does not
+Therefore, a robot coverage algorithm that chooses a set of                                  have access to the complete map in either case, although the
+destination points to maximize the likelihood of completing                                  map is drawn in for reference. In Figure 3(a) the robot trajec-
+the map based on the current estimate and then follows a tour                                tory is long and contains a tight loop. This would clearly be
+through these points will have performance comparable to any                                 a very suboptimal way of arriving at the destination point. In
+other sequential decision-making algorithm. Solving this opti-                               contrast, Figure 3(b) shows a much more reasonable trajectory
+mization problem is outside the scope of this paper, but there                               both in terms of length and in terms of the kind of path.
+are a number of geometric coverage planners in the literature                                    Assuming a standard error function such as sum of squared
+including art gallery-type results (Bourque and Dudek 20001                                  errors, an exploration planner that is to generate the most ac-
+Ganguli et al. 2006). In the remainder of this paper we assume                               curate map must optimize its trajectory x0:T as follows
+the availability of such an algorithm for determining sensor
+                                                                                                                                                   6 21
+                                                                                                                           argmin E p3m3x0:T 4 m 8 m      (15)
+locations for coverage.                                                                                                       x0:T
+
+
+                                                   Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 7: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 8]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                            181
+
+
+Fig. 3. Example trajectories. (a) An example bad trajectory, where the long looping trajectory induces considerable positional
+error. (b) The optimal trajectory between the start and goal location. The short motion and large radius of curvature minimizes
+the overall error.
+
+
+where again m6 is the mean of the map marginal distribution. In                              a set of states S1
+the SLAM problem, we do not have direct control of the robot
+pose but can only issue controls u t , so we change the objective                            a set of actions A1
+function to                                                                                  a set of observations Z1
+                 argmin E p3m3u 0:T 4 m 8 m 6 21             (16)
+                   u 0:T                                                                     a transition function T : S 9 A 9 S  2 such that
+implicitly marginalizing over states and observations. The con-                               T 3s i 1 a j 1 s k 4 5 p3s i 3a j 1 s k 41
+straints of the sensing locations are not present in the objective
+                                                                                             an emission function O : S 9 A 9 Z  2 such that
+of (16)1 they are constraints on the solution that the optimizer
+                                                                                              O3s i 1 a j 1 z k 4 5 p3z k 3a j 1 s i 41
+must satisfy. Just as in (13), this expectation of (16) is compu-
+tationally intractable without a fairly accurate map prior. Fur-                             a reward function r : S 9 A 9 S  21
+thermore, since the expectation is taken with respect to the map
+at the end of the trajectory, the same approximation as in (14)                              an initial state distribution p0 3S41
+cannot be used. Without the ability to optimize the trajectory
+                                                                                             a discount factor              [01 1].
+exactly or find a good approximation, we turn to reinforcement
+learning in the next section to find trajectories to minimize (16)                   The state at each time t is assumed to be unobservable. Assum-
+subject to the constraints of (14).                                                  ing a known action a, a received observation z and the corre-
+                                                                                     sponding transition and action functions, the Bayes filter of (2)
+                                                                                     can be used to estimate the distribution p3s4. The standard op-
+4. Reinforcement Learning for Exploration                                            timal policy for a POMDP model is one that chooses an action
+                                                                                     a based on the current distribution p3s4 to maximize the ex-
+Solving for the policy in (16) requires a sequential decision-                       pected discounted reward over the life of the agent. Given ap-
+making algorithm, where the choice of action u t depends on                          propriate choices of the state, action and observation sets and
+the current posterior distribution p3u t 1 m4. The most general                      transition, observation and reward functions, the exploration
+framework for choosing actions based on the current distribu-                        problem can be modeled as a POMDP.
+tion is the POMDP (Sondik 1971). A POMDP is described by                                The state space trivially seems to be the current robot pose
+the following:                                                                       x and the map m. Almost all algorithms for solving POMDPs
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 8: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 9]
+182    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+optimally require a discrete state space, but rather than solving                         The simplest polynomial that both interpolates the robot
+for the POMDP policy, the use of an appropriate reinforcement                          pose and the next sensing location and allows us to constrain
+learning algorithm will allow us to maintain a continuous rep-                         the start orientation is a cubic polynomial, that is, the curve
+resentation of the state. However, recall that the trajectory must                     parameterized as
+satisfy a set of constraints in terms of visiting the sensing loca-
+tions selected by the coverage planner. We therefore augment                                                   x3t4 5 ax t 3 7 bx t 2 7 cx t 7 dx 1
+the state with the set of remaining locations 2L1 1 2 2 2 1 Ln 4 that
+are to be visited, such that                                                                                   y3t4 5 a y t 3 7 b y t 2 7 c y t 7 d y 1
+
+                       S 5 X 9 M 9 2Li 41                                (17)          with t [01 1]. The curve is fixed such that the derivative at the
+                                                                                       start matches the orientation of the robot at its current position,
+where the last term is a set of sensing locations that the policy                      such that
+must visit, and n will decrease as the trajectory visits each loca-                                             y        x
+tion in turn. By putting the active constraints directly into the                                      atan2            1           5 52
+                                                                                                                t t50 t t50
+state space, there is a danger of computational intractability,
+but we again rely on the reinforcement learning algorithm to                           Using this parameterization and providing values for the x and
+avoid this problem. It should be noted that this is a hybrid state                     y positions 3x1 y4t50 , 3x1 y4t51 and derivatives
+space, where the first two components (robot pose, x, and map,
+m) are unobserved but the sensing locations 2Li 4 are chosen by                                                 x y                      x y
+                                                                                                                  1                  and     1
+the exploration planner and are therefore fully observable.                                                     t t          t50         t t     t51
+   The observations are exactly the observations z described
+                                                                                       at t 5 0 and t 5 1, one can solve for the specific constants. Al-
+in Section 2. The observation emission function is given by
+                                                                                       though there are nominally eight total parameters, five of these
+p3z3s4 5 p3z3x3s41 m3s44 where x3s4 is the robot pose com-
+                                                                                       parameters are fixed, 3x1 y1 5 4t50 is the start pose of the ro-
+ponent of state s, m3s4 is the map component of state s, and
+                                                                                       bot and 3x1 y4t51 is the destination position 3x g 1 yg 4. Thus, we
+p3z3x3s41 m3s44 is the observation function used for mapping
+                                                                                       have one free parameter at the start point (the magnitude of the
+in Section 2.
+                                                                                       derivative at t 5 0) and two free parameters (the orientation
+                                                                                       of arrival and the magnitude of this ratio) at the destination,
+4.1. The Action Space                                                                  to give a continuous action space in 23 . Figure 4 shows a set
+                                                                                       of sample action parameterizations, with a destination sensing
+The action space may initially appear to be the parameterized                          point that is 3 m in front of the robot.
+control space of the robot, which for most ground robots is                                There are three potential issues in this policy class that
+a bearing and velocity, u 5 351 4. This action has the un-                             could lead to suboptimality in the performance. First, the set
+fortunate effect of requiring extremely long plans in terms of                         of motion strategies that can be expressed by the exploration
+the number of actions required1 solving for a POMDP policy                             planner has been considerably reduced, and the true optimal
+has complexity that is roughly double exponential in the hori-                         exploration policy may no longer be feasible with this action
+                                                            t
+zon length (a loose bound on the complexity is O33 A33Z 3 4 for                        parameterization. However, this bias allows us to dramatically
+discrete and finite state, action, and observation spaces), and                        increase the computational tractability of the problem1 in pre-
+learning a policy will also scale in complexity with the horizon                       liminary experiments using richer policy classes, we experi-
+length. In order to have any hope of finding good exploration                          enced difficulties in scalability and learnability, and could not
+policies, choosing a different policy class (and action parame-                        demonstrate satisfactory convergence for learning exploration
+terization) that can express the optimal policy more compactly                         policies outside of toy examples. The choice of policy class is
+is essential.                                                                          one of the key enablers of our optimization, and we present
+    In choosing a more appropriate policy class, we can take ad-                       experimental results that suggest that this policy class results
+vantage of structure in our problem. First, we can use the pol-                        in good (if not guaranteed optimal) exploration performance.
+icy class to impose a smoothness on the trajectories. Instead of                           A second issue is that the curves are not constrained to a
+requiring that the exploration planner selects fresh control pa-                       fixed length and will take varying amounts of time to execute.
+rameters at each time t, we can induce a bias in the controls by                       The assumption of a standard discounted POMDP is that the
+representing the action as a smooth parametric curve. Second,                          actions are all of some fixed length. If this assumption is vi-
+if the policy class is a set of trajectories, we can also use this                     olated for problems with a discount factor           1, then the
+policy class to enforce the constraints imposed by the coverage                        planner may not be able to correctly compute the expected
+planner, which simplifies the optimization process. As a result,                       discounted reward. A complete plan comprised of fewer but
+we define the action for state s to be a parameterized trajectory                      longer actions will appear to be less valuable compared with a
+from the robot’s current pose (position and orientation) to the                        plan of the same overall performance but comprised of more,
+next sensing location in the state.                                                    shorter actions. The correct planning formalism would be the
+
+
+                                             Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 9: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 10]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                                           183
+
+
+                                                                                         4.2. The Reward Function
+
+                                                                                         Given access to training data with ground truth information of
+                                                                                                   6 the reward function is the squared error of the
+                                                                                         the map (m),
+                                                                                         map as in (15). For all actions, the reward function is
+                                                                                                                                              6 2
+                                                                                                                          r31 a1 4 5 m3s4 8 m                   (19)
+                                                                                             The squared error reward function is our fundamental quan-
+                                                                                         tity of interest. This reward function is not a function of the
+                                                                                         specific SLAM algorithm, and allows the controller to pre-
+                                                                                         dict the effects of unmodeled SLAM filter failures. Over-
+                                                                                         confidence, bad data associations, and filter divergence ac-
+                                                                                         count for a number of problems that may occur and are not
+                                                                                         modeled explicitly by an EKF mapper1 nevertheless, these will
+                                                                                         affect the squared error.
+                                                                                             In circumstances where the squared error cannot be com-
+                                                                                         puted owing to a lack of ground-truth data, an alternate reward
+Fig. 4. A sample set of possible actions for a destination sens-                         function based on the uncertainty of the distribution can be
+ing point that is 3 m in front of the robot. Some of the actions                         considered. There is an abundance of related work using in-
+are clearly suboptimal for this start and goal, but may be use-                          formation gain for choosing actions, among which the most
+ful for achieving a particular orientation at the destination. The                       closely related comes from Feder et al. (1999), Makarenko
+reinforcement learning problem is to identify which parame-                              et al. (2002), Sim (2006) and Stachniss (2006). Information-
+terization should be chosen given the current robot state, map,                          theoretic reward functions have also been used to choose the
+and sensing points.                                                                      next best measurement in sensor networks. If the estimator
+                                                                                         is unbiased, then as the entropy of the distribution converges
+                                                                                         to 0, the mean of the estimator will converge to the true
+                                                                                         distribution. The literature on optimal experimentation (Fe-
+                                                                                         dorov 1972) defines the following two principal information-
+semi-Markov decision process, which adds an explicit repre-                              theoretic objective functions in terms of information.
+sentation of the duration of each action. Experimentally, we
+found that the variability in the length of the actions was not                               (i) Given a Gaussian distribution with covariance 9 and
+sufficient to justify the additional computational overhead of a                                  mean 8, the D-optimal objective function is defined as
+semi-Markov model.
+                                                                                                                           I 3x4 5 det39V 4 8 det39V 3 A 42
+   It should be noted that the actions are kinematic trajectories
+and do not directly provide motor control commands. To con-
+                                                                                             (ii) Given a Gaussian distribution with covariance 9 and
+vert each action into executable motor controls u 0:T , we use
+                                                                                                  mean 8, the A-optimal objective function is defined as
+pure-pursuit control (Ollero and Heredia 1995) on the current
+robot position estimate and a point on the curve a distance d in                                                                 I 3x4 5 tr39V 4 8 tr39V 3 A 42
+front of the robot. This pure-pursuit controller also gives rise to
+the transition function corresponding to the action a. Each ac-                             For information gain, 9V 3 A is the covariance after a set of
+tion a gives rise to a distribution of possible control sequences                        observations A have been made of variables V and 9V is the
+required to follow the curve a. The probability of arriving at a                         covariance before the they were made.
+particular state si (for si defined by (17)) is                                             There is some intuition that underlies these metrics. The de-
+                                                                                         terminant of a square, symmetric matrix is the product of the
+           p3x3si 43x3s j 41 a4 5 p3x3si 43x3s j 41 u 0:T 42               (18)          eigenvalues, and so the determinant of the covariance roughly
+                                                                                         corresponds to the volume of the uncertainty ellipse at a con-
+This probability is the result of a series of EKF updates, and                           tour of constant likelihood. The determinant is directly pro-
+cannot easily be evaluated in closed form, but can be approx-                            portional to the entropy of a Gaussian. Reducing one of the
+imated using Monte Carlo integration. The map component                                  dimensions of uncertainty to zero corresponds to driving the
+m3s4 remains constant. Finally, the sensing location sequence                            determinant of the covariance matrix to zero. Similarly, the
+component of the state changes deterministically in that once a                          trace has an interpretation as the sum of the eigenvalues of the
+sensing location is visited at the end of executing action a, that                       covariance. The trace therefore roughly corresponds to the cir-
+sensing location is deterministically removed from the cover-                            cumference of the uncertainty ellipse. We compare the policies
+age plan.                                                                                for these reward functions in the next section.
+
+
+                                               Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 10: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 11]
+184    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+Algorithm 2 Policy search by dynamic programming.
+Require: Simulator with state sampling function P
+ 1: 7 5 2p 314 3s41 2 2 2 1 p 3m 1 4 3s43 p3s4          P4
+              a j 1 t71 12221 N
+ 2: Where t                       3s4 is a trace through the Markov decision process sampled m 2 times using the previously computed
+    policies:
+                                                                  a1 1 t 711222 N                     a3A3 1 t 711222 N               
+                                                                  t                  3 p314 3s4      t                     3 p 314 3s4
+                                      A1 t71 12221 N                         22                22                   22                 
+                                     t                 37 4 5 
+                                                                                2                 2                    2
+                                                                                                                                          
+                                                                                                                                          
+                                                                a1 1 t 711222 N      3m 1 4         a    1
+                                                                                                       3 A3 t  711222          3m 1 4
+                                                                t                  3 p 3s44    t                       N
+                                                                                                                            3 p 3s44
+                            A1 t71 12221 N
+ 3: 6 t 37 4 5 argmaxa A [ t         37 4], where argmax is taken with respect to the rows of the matrix.
+ 4: Train a classi2er with input 7 and output  t 37 4 and return the classi2er as the policy:
+
+                                                                        t 3 p3s44 : P3s4  A
+
+ 5:  5 2 t 1 2 2 2 1  N 41 t 5 t 8 11 goto step 1 until convergence.
+
+
+5. Policy Search Dynamic Programming                                                     immediate reward. The best distribution–action pair is kept as
+                                                                                         a training instance for a supervised learning problem at time t.
+Given the model parameters described in the previous section,                            The result is a classifier that provides an optimal action a for
+it remains to find the optimal policy mapping distributions over                         any distribution p3s4. A new one-step policy for the previous
+states p3s4 to actions a. The POMDP model of the exploration                             time step T 8 1 is then learned by sampling distributions and
+problem described above includes large and continuous state,                             actions as before. Using the policy previously obtained at time
+action and observation spaces. There are no known algorithms                             T , a two-step value is obtained for each distribution and action
+for finding the exact optimal policy for continuous POMDPs,                              at T 8 1: the value associated with each distribution and action
+only approximation algorithms (Porta et al. 2006) and these al-                          is accumulated from the immediate reward at time T 8 1 and
+gorithms are extremely unlikely to scale, either by approximat-                          the reward received by running the learned policy for time T ,
+ing the value function or by approximating the continuous pa-                            and a new policy is learned for time T 8 1. The learner then
+rameters with discretizations. Finally, the model is sufficiently                        iterates at each time t through to time T using the policies
+complex that even generating an explicit representation of the                            i for i    2t1 2 2 2 1 T 4. After sampling all of the actions for
+model parameters may be computationally intractable.                                     distribution p3s4 at time t, the best action a  is selected.
+    Although an exact computational solution is infeasible, we
+do have access to high-quality simulators and real-world data
+that can be used to characterize good solutions. By learning                             5.1. Support Vector Machine Policy Learning
+good policies, we avoid the need to represent the model and
+solve it. We instead use reinforcement learning to find good                             The primary advantage to PSDP for our purposes is that each
+policies from data.                                                                      one-step policy can be found using any learning algorithm.
+    The decision to use reinforcement learning does bring with                           This allows us to take advantage of machine learning tech-
+it the question of which algorithm to use in learning. There                             niques that are effective in generalizing from high-dimensional
+are a number of different learning algorithms, with different                            data. There are a number of classifiers that could be chosen for
+representational and learning power. The process of gather-                              use in PSDP such as neural networks, Gaussian processes, and
+ing data during exploration learning can be expensive, and                               support vector machines (SVMs). We have chosen to lever-
+the input data (the state distributions) are high-dimensional.                           age a classifier known to generalize well in high-dimensional
+PSDP (Bagnell et al. 2003) is a form of reinforcement learning                           spaces, has few parameters to tune, and is known to perform
+that decomposes the learning process into a series of one-step                           well on a variety of problems: a SVM (Burges 19981 Duan and
+learning algorithms, essentially turning the learning of sequen-                         Keerthi 2005).
+tial decision making into a form of dynamic programming. The                                SVMs start from the principle that the decision boundary
+PSDP algorithm can be seen in Algorithm 2.                                               which maximizes the space between classes is likely to be the
+    The algorithm operates by first learning a one-step policy at                        best. In its simplest form it has a linear decision boundary.
+time T (e.g. the end time) by generating a sample distribution                           However, by using the “kernel trick”, it is possible to extend
+p3i4 3s4 and action a and propagating each sampled distribution                          SVMs to non-linear decision boundaries (Haykin 1994). The
+p3i4 3s4 forward. Each distribution–action pair is labeled with                          optimization performed to find the best decision boundary can
+
+
+                                               Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 11: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 12]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                            185
+
+
+be formulated as a quadratic program that is relaxed to penalize
+errors. The parameters left free include a term to account for
+the number of errors that will be allowed as well as the kernel
+parameters.
+    To learn a policy, we take training data consisting of la-
+beled distribution–action pairs and learn to predict the best ac-
+tion for each distribution. Although we can maintain a con-
+tinuous input space, a SVM requires a discrete action space.
+The basic SVM performs binary classification and must be
+extended to the n-ary classification problem of choosing ac-
+tions. A set of classifiers is typically trained in a one-versus-
+all or one-versus-one manner (Hsu and Lin 20011 Duan and
+Keerthi 2005). In the one-versus-all framework, each binary
+classifier is trained using the data from one class against the
+data from all of the other classes, generating n binary clas-
+sifiers for each of the n classes. At prediction time, each of the
+n binary classifiers return either a class or other, referring to
+the fact that it could be any of the other classes. When there                       Fig. 5. A slice through the training data along the destination
+are multiple available classes, the class with the highest value                     angle, for destinations at a fixed distance. The x-axis is angle
+is selected as the correct class. In the one-versus-one frame-                       to destination training instances, for training instances with the
+work, each binary classifier is trained using data from only                         next sensing point at a fixed distances from the start robot pose.
+two classes, generating O3n 2 4 classifiers. At prediction time,                     The y-axis is the training label of each instance (i.e. the opti-
+each pairwise binary classifier returns the most likely of the                       mal action). It is impossible to draw a definite conclusion, but
+two classes and casts a vote for this class. The class with the                      the data does not appear linearly separable.
+most votes wins the n-ary classification and is taken to be the
+true class. Hsu and Lin (2001) showed that the one-versus-one
+framework is most appropriate for n-ary classification prob-                         around a 3 m radius circle centered on the robot. The train-
+lems such as ours. In our optimization, we also want to rule out                     ing label on each sample was found by simulating each trajec-
+trajectories that collide with obstacles. We simply ignore votes                     tory and retaining the maximum reward action, a process that
+for infeasible trajectories to obtain the next optimal trajectory                    is subject to noise. Therefore, some of the training examples
+while avoiding the need to retrain for particular environmen-                        appear to have incorrect labels. Figure 7(b) shows the policy
+tal constraints, allowing the learner to generate policies that                      learned from this data. The learner has generalized enough to
+generalize across environments.                                                      avoid many of the spurious noisy labels, but classification er-
+    In order to ensure that the SVM can learn well, an appro-                        ror does persist. The classification error in general was 20% in
+priate kernel must be chosen. Figure 5 shows a slice through                         100 class problems.
+a training dataset along the destination bearing direction at a                          As a comparison, we examined the learner on the re-
+fixed distance to the next destination sensing point. The train-                     ward functions, trace394, and the entropy of the distribu-
+ing data has some clear structure, but does not appear linearly                      tion, ent394, which would have the effect of optimizing the
+separable, suggesting the need for a non-linear kernel.                              policy for different norms on the predicted filter covariance,
+    Cross-validation was performed with the learned classifier                       rather than the experienced filter error. The trace controller
+on the test set to determine how well the trajectory explo-                          leads to trajectories that were more reflective of the desired
+ration function was learned for a linear kernel, a polynomial                        motion with much lower curvature. The controller trained on
+kernel and a Gaussian kernel. A parameter search over mis-                           the ent394 reward led to a policy that was much closer to
+classification penalty C and covariance width  for C1                              a shortest-path controller, suggesting that the ent394 reward
+22i 3[85  i  7]  Z4 was additionally performed to find                            function is not a good substitute for squared error.
+the best values. A graph of the parameter search is shown in
+Figures 6(a)–(c). The y-axis is the classification error rate on
+the test dataset for different values of C and the x-axis gives                      6. Experimental Results and Analysis
+the values of  . The best values over a range of datasets were
+C 5 4,  5 02125.                                                                    Having demonstrated that the classifier was capable of learn-
+    We can visualize the learned trajectories to the destina-                        ing the target concept, we trained a control policy and evalu-
+tion to confirm that the data matches our expectations. Fig-                         ated the performance in both simulated and real experiments.
+ure 7(a) shows a set of training data consisting of a fixed robot                    In both cases, the resulting map was significantly improved
+start pose and different destination sensing locations sampled                       with the learned trajectories.
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 12: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 13]
+186    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+Fig. 6. In these graphs we can see the effect of search for good parameters. Search for (a) a good linear kernel, (b) a polynomial
+kernel, and (c) a Gaussian kernel. Data for multiple polynomial kernels is contained in (b), but all appeared to have identical
+performance. The graphs confirm the suggestion of Figure 5, that the training data is not linearly separable in that the fastest
+graph to converge is the Gaussian kernel. This is the kernel that was used in this paper.
+
+
+Fig. 7. (a) Example training data. The robot start pose is fixed, and the optimal actions for different destinations sampled on the
+circumference of a circle 3 m in radius centered at the robot pose are plotted. (b) Example learned labels for a test set. The robot
+start pose is again fixed and the samples are again drawn from a circle of radius 3 m around the robot. (c) and (d) Outcomes of
+the controller trained on trace394 and ent394, respectively.
+
+
+                                          Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+
+[Page 14]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                           187
+
+
+6.1. Policy Training
+
+Collecting training data consisted of four phases. First, a model
+of the robot motion and sensing was built for generating simu-
+lated training data. The simulator is part of the CARMEN ro-
+bot control package and assumes a quasi-holonomic robot with
+three degrees of freedom, such that x 5 3x1 y1 54. The robot
+was also equipped with a 180 field-of-view laser range sen-
+sor. The motion model followed Eliazar and Parr (2004), such
+that the robot control was in terms of a forward translation and
+a rotation. Each control consisted of a rotation d5 1 , a trans-
+lation dr along the direction 5 , and a final rotation d5 2 . The
+motion error had a translation (down-range), rotation and slip
+(cross-range) component, where slip corresponds to a trans-
+lation in the direction perpendicular to the expected direction
+of motion. The specific parameters of the motion model were
+generated by collecting example controls and sensor data from
+the robot. The expectation-maximization model learning algo-
+rithm of Eliazar and Parr (2004) was used to fit the motion                            Fig. 8. An artificial simulated map used for initial evaluation
+model parameters to the data. The complete equations of mo-                            in simulation. The white pixels are free space and the black
+tion and the fitted model parameters are given in the appen-                           pixels are obstacles.
+dix. The sensing model was a laser range finder, with a feature
+extraction algorithm that follows the algorithm of Walter and
+Leonard (2004).
+    In order to train each one-step policy, 1,000 pairs of start                       In particular, when using a scan-matching based approach,
+pose and destination sensing locations 3x1 Li 4 were sampled                           matching the right spoke to one another can be difficult since
+randomly in a simulated map. These poses were sampled from                             many different alignments may look the same.
+an empty map containing only pre-constructed landmarks. For                                Figure 8 shows the artificial test map that was used for an
+each action a       A, the robot was placed at the start pose,                         initial evaluation of the learned exploration policy. The robot
+the action was executed, and an EKF was updated. The action                            was placed initially in the center of the (unknown) map and
+space consisted of 100 different parameterizations of a cubic                          given a fixed set of destination sensing locations. The free
+spline interpolating x and Li and the robot followed this spline                       space of the map is a star polygon with a kernel in the center
+using a pure-pursuit controller. The reward (trace or entropy)                         of the map, which meant that a coverage trajectory was a short
+was computed and the trajectory was labeled with its reward.                           loop around the inner circle. Figure 9(a) shows a Shortest-
+The best instance of 3x1 Li 4 was labeled and returned to be in-                       Path trajectory computed using a standard shortest-path mo-
+cluded in the training data.                                                           tion planner (Barraquand et al. 1992), and Figure 9(d) shows
+    Third, a SVM classifier was trained using the location of the                      the trajectory of the Learned controller.
+destination(s) as the state and an integer action number as the                            Figures 9(b) and 9(e) show maps created by using the
+class. A Gaussian kernel was used as discussed in Section 5.1.                         recorded (simulated) odometry to directly compute the envi-
+The kernel parameters used to train this classifier were C 5 4                         ronmental model from the (simulated) laser range data. In both
+and  5 02125.                                                                         cases the odometry is noisy, and the maps contain substantial
+    Finally, the SVM was loaded at runtime and novel destina-                          errors and misalignments. However, using a robust mapping
+tions given to the robot. In real time the classifier classified the                   algorithm to correct the maps, the trajectory of the learned
+current state to generate a trajectory, which the robot followed                       controller led to a substantially better map compared with the
+from its current pose to the destination.                                              shortest-path controller.
+                                                                                           For the shortest-path controller, we can clearly see a num-
+                                                                                       ber of mapping errors. Referring to Figure 8, we can see an
+6.2. Artificial Simulated Environment                                                  opening on one end of the map. This opening is not present
+                                                                                       in the map from the shortest-path controller. Furthermore, a
+To understand the significance of the difference between the                           number of the passageways are blocked off, whereas this is
+learned controller and a conventional shortest-path coverage                           not the case in the map acquired by the learned controller. Fi-
+controller touring the destination sensing locations, a set of                         nally, the environment was square1 examining the bottom right
+simulated experiments were analyzed. The first of these was                            of the shortest-path map, we can see that some of the scans
+in an artificial world that was created to be difficult to map.                        have been misaligned with respect to the square.
+
+
+                                             Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 14: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 15]
+188    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+Fig. 9. Comparison of the shortest-path exploration controller versus the learned controller. (a) Exploration trajectory using the
+shortest-path controller. (b) Raw data plotted using odometry estimates for the shortest-path trajectory. The gray dots are laser
+endpoints calculated from the robot pose based on dead reckoning (odometry) and the laser range data. (c) Final map inferred
+by a SLAM algorithm from data collected by the shortest-path controller. (d) Exploration trajectory using the learned controller.
+(e) Raw data plotted using odometry estimates for the shortest-path trajectory. (f) Final map inferred b they SLAM algorithm
+from data collected by the learned controller.
+
+
+   Since we performed these experiments in simulation, the                           use of a robust mapping algorithm for these experiments and
+true position of the robot was available. After recovering the                       the repeatability of the mapping errors leads us to believe that
+estimated pose of the robot over the entire trajectory using a                       these results will generalize across mapping algorithms.
+SLAM algorithm, the distance of the estimated trajectory from
+the true trajectory was computed and this error has been plot-
+ted in Figures 10(a) and 10(b). The robot pose error has been                        6.3. Realistic Simulated Environments
+substantially reduced by the learned controller and, moreover,
+the error in the shortest-path controller appears to be grow-                        Following these results, further tests were run in simulations
+ing. In contrast, in repeated trials, the error resulting from the                   of real-world environments. We evaluated the performance in
+learned controller remained boundedly small in repeated trials.                      exploring and mapping eight different environmental models
+   Overall, in this environment, we can conclude that the                            using maps available for the Radish dataset (Howard and Roy
+learned controller provided sensor data that was much easier                         2003). Figures 11(a) and 11(c) show example trajectories. Fig-
+to integrate at a much higher quality than the shortest-path                         ures 11(d) and 11(b) show that the shortest-path controller of-
+controller. Map errors were reduced and the true position of                         ten has large deviations from the true position, but the learned
+the robot was able to be estimated much more accurately. The                         controller matches the true trajectory very closely. The error in
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+
+[Page 16]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration             189
+
+
+Fig. 10. (a) The squared error in robot position between the estimated robot position and the ground truth position for the
+trajectory of the shortest-path controller. (b) The squared error in robot position between the estimated robot position and the
+ground truth position for the trajectory of the learned controller.
+
+
+Fig. 11. Learned trajectories for a simulated experiment using the Longwood map from the Radish dataset. (a) The trajectory of
+the shortest-path controller. (b) The robot pose error for the shortest-path controller. (c) The trajectory of the learned controller.
+(d) The robot pose error for the learned controller.
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 16: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 17]
+190     THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+Fig. 12. The average mean squared error between the estimated                        Fig. 13. The Kullback–Leibler divergence between the occu-
+and true robot pose over a variety of trajectories. The error bars                   pancy grid computed from the corrected scans and the ground
+are at 1,000 standard errors, which demonstrates that there is                       truth occupancy grid.
+substantial statistical significance between the control meth-
+ods.
+                                                                                     in Figure 12 was the most reliable estimate of the accuracy
+                                                                                     of the mapping process, but as an additional verification, we
+the learned controller was only briefly above 021 m, where the                       compared the Kullback–Leibler divergence between the occu-
+error in the shortest-path controller grew to 023 m. When the                        pancy grid computed by the SLAM algorithm and the ground
+robot revisited these locations to remap the area, the errors of                     truth occupancy grid computed from the true position of the
+023 m could have been catastrophic.                                                  robot in the simulation (Cover and Thomas 1991). Comput-
+    Finally, the average error between the estimated and ground                      ing the Kullback–Leibler divergence required searching for
+truth robot trajectories in each map was computed. These re-                         the minimum error alignment between occupancy grids, as the
+sults are shown in Figure 12. The difference between con-                            mapping process can result in a rigid transformation between
+trollers across maps is variable: for maps 1, 3, 4, 5, and 7, the                    the inferred map and the corrected map, and this alignment
+learned controller provided a significant improvement. Note                          process is subject to local minima problems. In addition, nei-
+that the error bars are plotted at 1,000 standard errors2 in order                   ther the mapping process nor the exploration process is de-
+to be visible, demonstrating substantial statistical significance                    signed explicitly to minimize this error measure. However, the
+to the differences in the mean values.                                               error in the maps as measured by the Kullback–Leibler diver-
+    In map 0, a comparatively short trajectory was followed,                         gence (Figure 13) was consistent with the analysis of the error
+so it is reasonable that this was a result of the uncertainty in                     in robot pose (Figure 12), which confirmed the performance of
+the mapping process. In map 6, the point turn controller per-                        the learned controller.
+formed better largely because the environment was very tight.
+Furthermore, even though the average map error was reduced
+by the shortest-path controller, the mapping process diverged
+                                                                                     7. Real-world Exploration
+at the end, and had the data collection not been terminated, the
+                                                                                     As a final validation, we evaluated the learned controller in a
+error induced by the learned controller appeared to be improv-                       real exploration task. The learned controller was trained using
+ing compared with the shortest-path controller. In conclusion,                       simulated data as before, but the simulator model was learned
+in five of the eight trials, the learned controller was consider-
+                                                                                     itself from real data. There are numerous instances of rein-
+ably better than the shortest-path controller in terms of squared
+                                                                                     forcement learning algorithms transferring well from simula-
+error and in others they were equivalent.                                            tion to real-world experiments when the simulator is a high-
+    As a final analysis, Figure 13 plots an estimate of the er-                      fidelity physical model of the world (Ng. et al. 2004). As a
+ror in the occupancy grid maps created by the mapper. The
+                                                                                     result, we had high confidence that our learned policy would
+difference between the estimated and true robot pose shown
+                                                                                     perform well in real exploration tasks.
+                                                                                         The robot used for the experiments is shown in Figure 14.
+                                   
+2. Standard error is defined as   N .                                              It was equipped with a single SICK laser range finder on the
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 17: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 18]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                            191
+
+
+                                                                                    map. One popular approach in the literature, described in sev-
+                                                                                    eral places (Whaite and Ferrie 19971 Feder et al. 19991 Bour-
+                                                                                    gault et al. 2002), is gradient ascent in information gain. This
+                                                                                    has substantial computational efficiency, in that the informa-
+                                                                                    tion gain need only be computed for the eight connected neigh-
+                                                                                    boring states. The major disadvantage to the gradient ascent
+                                                                                    approach is that it is subject to local minima. While it has been
+                                                                                    argued that repeated observations taken from a local minimum
+                                                                                    will eventually flatten out the information gain at that pose, it
+                                                                                    may take a considerable amount of time for this process to oc-
+                                                                                    cur, as is evidenced by the slow convergence of this approach
+                                                                                    in the experimental results. The gradient ascent approach also
+                                                                                    has no notion of “closing the loop” and cannot model long
+Fig. 14. The robot used both for the simulator model and to                         paths with large payoffs in map certainty at the end of the path.
+test the learned controller.                                                            Stachniss and Burgard (2003) describe one of the few
+                                                                                    global exploration algorithms where they explicitly compute
+                                                                                    the information available at all locations in the environment.
+                                                                                    Their algorithm is closest in spirit to our algorithm, although
+front and odometry encoders in each wheel. This robot was                           they integrate an additional notion of travel costs to gather
+particularly interesting because its construction and differen-                     data at different locations in the environment. The disadvan-
+tial drive mechanism generate noisy odometry.                                       tage to their approach is that they are limited by computational
+    The experiment was performed on the first floor of the Stata                    costs to searching for the maximally informative single loca-
+Center at the Massachusetts Institute of Technology. No com-                        tion, rather than a maximally informative trajectory through a
+pletely accurate “ground truth” map of a real-world environ-                        series of locations in the environment.
+ment exists owing to non-permanent objects, and architectural                           Some attention has already been paid to the problem of
+drawings for the Stata Center are also inaccurate owing to                          completeness during automatic data collection, or coverage
+permanent changes to the environment structure. Thus, before                        (Choset 20001 Acar et al. 2003), especially in the sensor net-
+running experiments, a map of the area was pre-generated by                         work and computational geometry communities. Coverage ex-
+hand, and a process running Monte Carlo localization onboard                        ploration can often be defined in terms of sensor placement,
+provided an estimate of ground truth. During the experiment,                        that is, determining point locations to minimize the number of
+the robot chose actions in real time and drove around a large                       sensor measurements required to sense the entire space. With
+loop that had been identified during simulation as difficult to                     the exception of some work in coverage behaviors (Choset
+map.                                                                                2001), these exploration strategies generally ignore the effect
+    Figures 15(a) and 15(c) show the estimated trajectories for                     of motion between measurement points. However, data from
+the shortest-path and learned controllers. It is clear that the                     a poorly chosen motion and sensing trajectory between mea-
+learned controller matches the estimated path quite well. As                        surement points can substantially interfere with the overall in-
+was seen in simulation, the shortest-path controller diverges as                    ference.
+it comes around the loop.                                                               The problem of active exploration is related to a number of
+    Figures 15(b) and 15(d) show the error between the esti-                        other sequential decision-making problems. The active local-
+mated robot pose during mapping and the estimated true pose.                        ization problem is one where the robot’s position is unknown
+These plots confirm that data collected by the shortest-path                        but the map is known. Fox et al. (1998) use the same criterion
+controller resulted in a much less accurate map. By the end of                      of entropy minimization to find a trajectory that localizes the
+the trajectory it was nearly 1.5 m off-course, while the learned                    robot as quickly as possible. The authors choose a purely local
+controller was no more than 0.5 m off of the true trajectory at                     gradient ascent approach, although they augment the informa-
+any given time. These results indicate not only that the trajec-                    tion gain with a notion of relative costs of different actions.
+tories can have a large influence on map creation, but also that                        Active exploration and localization are both specific in-
+learning the best trajectories from simulation helps immensely                      stances of a more general planning framework, known as the
+during the mapping process.                                                         POMDP (Sondik 1971), in which the controller makes a de-
+                                                                                    cision based on the complete state distribution, rather than the
+                                                                                    mean estimate. Exact solutions for the optimal POMDP policy
+8. Related Work                                                                     are computationally intractable, but good approximation algo-
+                                                                                    rithms have been emerged recently. The augmented Markov
+This is not the first work to consider the problem of active                        decision process (AMDP1 also known as “coastal navigation”)
+exploration for building the most accurate, lowest-uncertainty                      algorithm (Roy and Thrun 1999) in particular assumes that the
+
+
+                                          Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+
+[Page 19]
+192    THE INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH / February 2008
+
+
+Fig. 15. Learned trajectories for a real experiment in the first floor of the Stata Center at MIT. (a) The trajectory of the shortest-
+path controller. (b) The robot pose error for the shortest-path controller. (c) The trajectory of the learned controller. (d) The robot
+pose error for the Learned controller.
+
+
+state distribution is Gaussian, and uses this assumption to find                     transitions in the information volume is infeasible for reason-
+efficient approximations to the POMDP policy. The AMDP                               ably sized maps.
+approach could be applied to the active exploration problem                             More recently, non-myopic exploration algorithms have
+if the information gain were represented by an “information                          been developed by the sensor network community. The sub-
+volume”1 each voxel in the information volume would repre-                           modularity properties of information gain have been used to
+sent the current robot pose and map entropy. Given a transition                      demonstrate efficient algorithms for planning in single (Me-
+function relating a voxel and action to some posterior voxel,                        liou et al. 2007) and multi-robot domains (Singh et al. 2007).
+the planning problem would be just be a shortest-path problem                        In contrast to this work, however, these algorithms do not
+to the “lowest” reachable voxel in the information volume. The                       model the information loss due to motion and are essentially
+disadvantage to this approach is that computing the expected                         forms of coverage. The closest algorithm in spirit to our re-
+
+
+                                           Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010
+[Visual content - page 19: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 20]
+Kollar and Roy / Trajectory Optimization using Reinforcement Learning for Map Exploration                                  193
+
+
+inforcement learning algorithm uses Gaussian processes to                           in error over the course of the exploration. While other forms
+model the predicted reward of an exploring robot (Martinez-                         of reinforcement learning are often environment-specific, our
+Cantin et al. 2007). The Gaussian process learner is able to                        algorithm can generalize to many real-world environments
+learn multi-step trajectories and incorporate both predicted in-                    efficiently. As a result, once trained, our learned policy was
+formation gain from observations and information loss due to                        able to be executed in real time. We believe this is the only
+motion. However, the learning is performed on a per-step ba-                        current real-time exploration algorithm capable of maximizing
+sis. Given a new destination for the robot, a new Gaussian                          map accuracy.
+process value function must be learned. Ours is the only work                           A number of interesting questions are still to be addressed
+that we are aware of that learns a general purpose policy for                       in the exploration literature. We relied on a conventional cov-
+exploration that is independent of the environment.                                 erage planner to generate destination sensing locations, focus-
+    Finally, active learning and statistical experiment design                      ing only on the problem of map accuracy. A globally optimal
+solve very related problems, addressing the question of, given                      solution would involve a coverage planner that can utilize the
+a space of possible data (or queries, or experiments), what                         learned policy to make decisions about where to move. Sec-
+is the one additional measurement that would maximally im-                          ondly, our current formulation used the EKF formulation of
+prove the existing model (Cohn et al. 19961 Freund et al. 1997).                    mapping1 as a result, our exploration algorithm largely focused
+The active learning approaches typically maximize the infor-                        on trajectories that minimized the Gaussian noise captured by
+mation gain criterion as we do in this work, but the disadvan-                      the EKF model. We would like to extend our model to allow
+tage to these approaches is that they are not physically mo-                        the learner to better predict trajectories that may violate the
+tivated1 that is, there is no notion of “traveling” to acquire                      assumptions of the mapper, such as linearity or accurate data
+more data, there is no notion of a sequential decision-making                       association.
+process that gathers a stream of data, and there is no notion of
+the relative costs of different queries.
+
+
+                                                                                    Appendix: Motion Model
+9. Conclusion
+                                                                                    The motion model with slip is given as g37 t 1 u t 1 t 4 where the
+                                                                                    control consists of an initial rotation d5 1 , a forward translation
+We have demonstrated in this paper a novel approach for tra-
+                                                                                    dr in the current heading direction of the robot 5 , and a final
+jectory selection to explore unknown environments. We have
+                                                                                    rotation d5 2 , such that u t 5 3d5 1 1 dr1 d5 2 4. An effective con-
+shown that reinforcement learning is an effective way to iden-                                        1 d5
+                                                                                                 1 1 dr        is generated, where each effective
+                                                                                                          2 1 ds4
+                                                                                    trol u t 5 3d5
+tify control policies that can explore an unknown environment
+                                                                                    control component is a random variable depending on both the
+and collect data to minimize map error. The technical con-
+                                                                                    control and the noise process 5 3 d5 1 1 dr 1 d5 2 1 ds 4. An
+tributions are a problem formulation that allows the explo-                                                   is included in the effective control to
+ration for coverage to be balanced with the exploration for                         additional component ds
+map accuracy using a constrained optimization representation,                       represent the slip motion, that is, cross-range error. The effec-
+and a formulation of the exploration problem as a tractable                         tive control variables are calculated as
+POMDP. In particular, we demonstrate that the use of a pol-
+icy class based on smooth trajectories interpolating way-point                                                d5 1          1 301 14
+constraints leads to efficient learning. By learning with this
+policy class of smooth trajectories, the robot is biased towards                                            1
+                                                                                                            d5         5 85 1 7        d5 1   5 1
+controllers that minimize error induced by its own motion. In
+addition, by using a policy class where each action has consid-                                              85 1      5 6 515 d5 1 7 6 5 1r dr
+erable duration, the effective horizon length of the problem is
+dramatically reduced.                                                                                         25 1    5  25 15 d5 1 2 7  51r dr 2
+    Our method relies on a physically accurate simulation of
+robot kinematics, but the parameters of the simulation were
+fitted to real data, allowing us to transfer policies learned                                                   dr          1 301 14
+in simulation seamlessly onto a real robot. We demonstrated
+that our algorithm was able to generate trajectories for explo-                                                
+                                                                                                               dr       5 8r 7      dr   r
+ration in large-scale environments resulting in much more ac-
+curate maps than those resulting from a conventional shortest-                                                 8r       5 6r1r dr 7 6r15 d5
+path controller. The learned exploration controller not only
+minimized map error but also prevented unbounded growth                                                         r2     5  r1r
+                                                                                                                            2
+                                                                                                                                dr 2 7  r15 d5 2
+
+
+                                          Downloaded from http://ijr.sagepub.com at University of Sydney on March 2, 2010

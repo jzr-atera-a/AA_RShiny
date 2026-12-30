@@ -1,0 +1,1192 @@
+{
+ "course": "M04",
+ "overview": {
+  "lead": "Los circuitos MSI empaquetan funciones completas —decodificar, seleccionar, sumar— en un solo integrado.",
+  "paras": [
+   "Bloques combinacionales de mediana escala de integración y compatibilidad entre familias lógicas (TTL y CMOS).",
+   "**En la tesis CPM.** El multiplexor interno del ADC del PIC (canales AN0 a AN7) y los niveles de 5 V y 3.3 V entre el Arduino, la Jetson y el MD22 son aplicaciones directas de este módulo."
+  ],
+  "outcomes": [
+   "Usar codificadores, decodificadores y multiplexores.",
+   "Diseñar sumadores y comparadores.",
+   "Interconectar familias TTL y CMOS respetando sus niveles lógicos."
+  ],
+  "themes": [
+   "Circuitos combinacionales MSI",
+   "Codificadores y decodificadores",
+   "Multiplexores y demultiplexores",
+   "Circuitos aritméticos",
+   "Niveles lógicos"
+  ],
+  "headline": [
+   {
+    "value": "4",
+    "label": "semanas"
+   },
+   {
+    "value": "4",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "2 de 6",
+    "label": "bloque: Digital"
+   },
+   {
+    "value": "4",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Circuitos combinacionales MSI: codificadores y decodificadores"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Multiplexores y demultiplexores"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Circuitos aritméticos"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Niveles lógicos y familias TTL y CMOS"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Base de todas las etapas (Módulos I a V)"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "codificadores",
+   "kind": "unit",
+   "n": 1,
+   "title": "Circuitos combinacionales MSI: codificadores y decodificadores",
+   "tagline": "Bloques integrados que traducen entre códigos.",
+   "topics": [
+    "Escala de integración",
+    "Decodificador 74138",
+    "Decodificador BCD a 7 segmentos",
+    "Codificador de prioridad 74148"
+   ],
+   "lead": "Los circuitos **MSI** (integración de mediana escala, 12 a 99 compuertas) empaquetan funciones completas. Un **decodificador** activa una de 2ⁿ salidas según un código de n bits; un **codificador** hace lo contrario.",
+   "sections": [
+    {
+     "h": "Escalas de integración",
+     "p": [
+      "SSI: hasta 12 compuertas (7400). MSI: 12 a 99 (decodificadores, multiplexores, contadores). LSI: cientos a miles (memorias, el Z80). VLSI: millones (microprocesadores modernos)."
+     ]
+    },
+    {
+     "h": "Decodificador",
+     "p": [
+      "El 74LS138 tiene 3 entradas (A, B, C), tres habilitaciones (G1, G2A', G2B') y 8 salidas activas en bajo. Es la pieza clásica para **decodificar direcciones**: con las líneas altas del bus elige qué memoria o periférico responde (Módulo IX)."
+     ]
+    },
+    {
+     "h": "BCD a 7 segmentos",
+     "p": [
+      "El 7447 (ánodo común) o 7448 (cátodo común) convierte un dígito BCD de 4 bits en las 7 señales a–g de un exhibidor. Cada salida es una función de 4 variables simplificada con Karnaugh."
+     ]
+    },
+    {
+     "h": "Codificador de prioridad",
+     "p": [
+      "El 74148 tiene 8 entradas y entrega en 3 bits el número de la de **mayor prioridad** activa. Se usa para atender interrupciones: si piden varias, gana la más importante (Módulo VIII)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "MSI",
+     "def": "Integración de mediana escala: funciones completas en un CI."
+    },
+    {
+     "term": "Activo en bajo",
+     "def": "La señal hace su función cuando vale 0; se marca con una barra o '."
+    },
+    {
+     "term": "Habilitación",
+     "def": "Entrada que permite o bloquea el funcionamiento del CI."
+    },
+    {
+     "term": "Prioridad",
+     "def": "Orden en que se atienden entradas simultáneas."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Decodificador n a 2ⁿ",
+     "expr": "salida k activa cuando el código vale k",
+     "note": null
+    },
+    {
+     "name": "Salida del 74138",
+     "expr": "Y_k' = 0 si CBA = k y G1 = 1, G2A' = G2B' = 0",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Decodificar 8 bloques de memoria",
+    "setup": "Un Z80 con 64 KB se divide en 8 bloques de 8 KB con un 74138.",
+    "steps": [
+     "Las líneas A15, A14, A13 van a C, B, A.",
+     "Y0' activa 0000h–1FFFh (ROM), Y1' activa 2000h–3FFFh (RAM)…",
+     "Habilitación G2A' = MREQ' para que solo responda en ciclos de memoria."
+    ],
+    "result": "Un solo 74138 genera los ocho chip-select de 8 KB del mapa de memoria."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Tabla de verdad del 74LS138 (G1 = 1, G2A' = G2B' = 0)",
+     "columns": [
+      "C",
+      "B",
+      "A",
+      "Salida activa (en 0)"
+     ],
+     "rows": [
+      [
+       "0",
+       "0",
+       "0",
+       "Y0'"
+      ],
+      [
+       "0",
+       "0",
+       "1",
+       "Y1'"
+      ],
+      [
+       "0",
+       "1",
+       "0",
+       "Y2'"
+      ],
+      [
+       "0",
+       "1",
+       "1",
+       "Y3'"
+      ],
+      [
+       "1",
+       "0",
+       "0",
+       "Y4'"
+      ],
+      [
+       "1",
+       "0",
+       "1",
+       "Y5'"
+      ],
+      [
+       "1",
+       "1",
+       "0",
+       "Y6'"
+      ],
+      [
+       "1",
+       "1",
+       "1",
+       "Y7'"
+      ]
+     ]
+    },
+    {
+     "type": "layers",
+     "title": "Escalas de integración",
+     "items": [
+      {
+       "label": "VLSI",
+       "text": "Millones de transistores: CPU modernas"
+      },
+      {
+       "label": "LSI",
+       "text": "Memorias, Z80, 8255"
+      },
+      {
+       "label": "MSI",
+       "text": "74138, 74151, 7490"
+      },
+      {
+       "label": "SSI",
+       "text": "7400, 7404, 7408"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "El 74138 es el decodificador de direcciones por excelencia.",
+    "BCD a 7 segmentos: 7447 o 7448 según el exhibidor.",
+    "Codificador de prioridad: gana la entrada más alta activa."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántas salidas tiene un decodificador de 4 entradas?",
+     "a": "2⁴ = **16** (74154)."
+    },
+    {
+     "q": "¿Para qué sirve la habilitación G2A' del 74138 en un sistema con Z80?",
+     "a": "Para que solo decodifique en ciclos de memoria (conectada a MREQ')."
+    },
+    {
+     "q": "¿Qué entrega un 74148 si están activas la 2 y la 6?",
+     "a": "El código de la 6, la de mayor prioridad."
+    }
+   ]
+  },
+  {
+   "id": "mux",
+   "kind": "unit",
+   "n": 2,
+   "title": "Multiplexores y demultiplexores",
+   "tagline": "Elegir una señal entre muchas y repartir una entre varias.",
+   "topics": [
+    "Multiplexor 74151",
+    "Selección",
+    "Multiplexor como generador de funciones",
+    "Demultiplexor",
+    "Buses"
+   ],
+   "lead": "Un **multiplexor** (MUX) conecta a su salida una de 2ⁿ entradas según n líneas de selección: es un conmutador digital. Un **demultiplexor** (DEMUX) envía una entrada a una de varias salidas.",
+   "sections": [
+    {
+     "h": "Multiplexor",
+     "p": [
+      "El 74151 tiene 8 entradas de datos (D0–D7), 3 de selección (A, B, C) y salidas Y y Y'. Y = D_k cuando CBA = k. Sirve para leer muchas señales con pocas líneas o transmitir datos en serie."
+     ]
+    },
+    {
+     "h": "Generador de funciones",
+     "p": [
+      "Un MUX de 8 a 1 implementa cualquier función de 3 variables: se conectan las variables a la selección y en cada D_k el valor de la tabla de verdad (0 o 1). Con una variable más en las entradas de datos se hacen funciones de 4 variables."
+     ]
+    },
+    {
+     "h": "Demultiplexor",
+     "p": [
+      "Un decodificador con habilitación funciona como DEMUX: el dato entra por la habilitación y aparece en la salida seleccionada. El 74138 y el 74155 se usan así."
+     ]
+    },
+    {
+     "h": "Multiplexado de exhibidores",
+     "p": [
+      "Para manejar cuatro dígitos de 7 segmentos se comparten los segmentos y se enciende un dígito a la vez, cambiando más de 60 veces por segundo; el ojo ve los cuatro encendidos."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Líneas de selección",
+     "def": "Eligen qué entrada pasa a la salida."
+    },
+    {
+     "term": "Multiplexado en el tiempo",
+     "def": "Compartir un canal turnando las señales."
+    },
+    {
+     "term": "Bus",
+     "def": "Conjunto de líneas compartidas por varios dispositivos."
+    },
+    {
+     "term": "Tercer estado",
+     "def": "Salida de alta impedancia para compartir un bus."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "MUX 4 a 1",
+     "expr": "Y = S₁'S₀'D₀ + S₁'S₀D₁ + S₁S₀'D₂ + S₁S₀D₃",
+     "note": null
+    },
+    {
+     "name": "Entradas de un MUX",
+     "expr": "2ⁿ datos con n selecciones",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Función de 3 variables con un 74151",
+    "setup": "Y = Σm(0, 3, 5, 6).",
+    "steps": [
+     "Conectar A, B, C a la selección.",
+     "D0 = D3 = D5 = D6 = 1 (a V_cc); D1 = D2 = D4 = D7 = 0 (a tierra).",
+     "Y del 74151 da la función."
+    ],
+    "result": "Un solo CI reemplaza todas las compuertas de la función."
+   },
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Multiplexado de cuatro exhibidores",
+     "nodes": [
+      {
+       "id": "mcu",
+       "label": "Microcontrolador",
+       "text": "Dígito y segmentos",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "mux",
+       "label": "Selección de dígito",
+       "text": "Uno a la vez",
+       "col": 2
+      },
+      {
+       "id": "seg",
+       "label": "Bus de segmentos a–g",
+       "text": "Compartido",
+       "col": 3
+      },
+      {
+       "id": "disp",
+       "label": "4 exhibidores",
+       "text": "> 60 Hz cada uno",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "mcu",
+       "to": "mux",
+       "label": "2 bits"
+      },
+      {
+       "from": "mcu",
+       "to": "seg",
+       "label": "7 bits"
+      },
+      {
+       "from": "mux",
+       "to": "disp",
+       "label": "común"
+      },
+      {
+       "from": "seg",
+       "to": "disp",
+       "label": "a–g"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Multiplexor 4 a 1",
+     "columns": [
+      "S₁",
+      "S₀",
+      "Y"
+     ],
+     "rows": [
+      [
+       "0",
+       "0",
+       "D₀"
+      ],
+      [
+       "0",
+       "1",
+       "D₁"
+      ],
+      [
+       "1",
+       "0",
+       "D₂"
+      ],
+      [
+       "1",
+       "1",
+       "D₃"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "MUX: muchas a una; DEMUX: una a muchas.",
+    "Un MUX de 2ⁿ a 1 genera cualquier función de n variables.",
+    "El multiplexado en el tiempo ahorra líneas."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántas líneas de selección tiene un MUX de 16 a 1?",
+     "a": "**4**."
+    },
+    {
+     "q": "¿Cómo se usa un decodificador como DEMUX?",
+     "a": "Metiendo el dato por la entrada de habilitación."
+    },
+    {
+     "q": "¿Por qué un exhibidor multiplexado no parpadea?",
+     "a": "Porque cada dígito se refresca más rápido de lo que el ojo percibe."
+    }
+   ]
+  },
+  {
+   "id": "aritmeticos",
+   "kind": "unit",
+   "n": 3,
+   "title": "Circuitos aritméticos",
+   "tagline": "Sumar, restar y comparar números binarios con compuertas.",
+   "topics": [
+    "Sumador medio y completo",
+    "Sumador en cascada 7483",
+    "Complemento a 2",
+    "Restador",
+    "Comparador 7485",
+    "ALU 74181"
+   ],
+   "lead": "La suma binaria se hace bit por bit con **sumadores completos** que propagan el acarreo. Con **complemento a 2** la resta se convierte en suma, y así trabaja la ALU de cualquier microprocesador.",
+   "sections": [
+    {
+     "h": "Sumadores",
+     "p": [
+      "Medio sumador: S = A ⊕ B, C = A·B. Sumador completo (con acarreo de entrada): S = A ⊕ B ⊕ Cᵢₙ y Cₒᵤₜ = AB + Cᵢₙ(A ⊕ B). El 7483 suma dos números de 4 bits; se encadenan para 8 o 16 bits."
+     ]
+    },
+    {
+     "h": "Complemento a 2",
+     "p": [
+      "Para obtener −N en n bits se invierten todos los bits y se suma 1. Con 8 bits se representan de −128 a +127. A − B = A + (B' + 1): un sumador más inversores (XOR controladas) hace sumador-restador."
+     ]
+    },
+    {
+     "h": "Desbordamiento",
+     "p": [
+      "Si dos positivos suman un negativo (o dos negativos un positivo), el resultado no cabe: hay **desbordamiento** (bandera P/V del Z80, OF del 8086). El acarreo C, en cambio, indica desborde sin signo."
+     ]
+    },
+    {
+     "h": "Comparador y ALU",
+     "p": [
+      "El 7485 compara dos números de 4 bits (A > B, A = B, A < B). La ALU 74181 hace 16 operaciones aritméticas y 16 lógicas sobre 4 bits: es el antecesor de la unidad aritmética del microprocesador."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Acarreo",
+     "def": "Bit que pasa a la siguiente posición."
+    },
+    {
+     "term": "Complemento a 2",
+     "def": "Representación de los negativos: invertir y sumar 1."
+    },
+    {
+     "term": "Desbordamiento",
+     "def": "El resultado con signo no cabe en n bits."
+    },
+    {
+     "term": "Acarreo anticipado",
+     "def": "Calcula los acarreos en paralelo para sumar más rápido (74182)."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Sumador completo",
+     "expr": "S = A ⊕ B ⊕ Cᵢₙ;  Cₒᵤₜ = AB + Cᵢₙ(A ⊕ B)",
+     "note": null
+    },
+    {
+     "name": "Complemento a 2",
+     "expr": "−N = N' + 1",
+     "note": null
+    },
+    {
+     "name": "Rango con signo (n bits)",
+     "expr": "−2ⁿ⁻¹ … 2ⁿ⁻¹ − 1",
+     "note": null
+    },
+    {
+     "name": "Desbordamiento",
+     "expr": "V = Cₙ ⊕ Cₙ₋₁",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Restar 5 − 7 en 8 bits",
+    "setup": "Con complemento a 2.",
+    "steps": [
+     "7 = 0000 0111 → invertir: 1111 1000 → sumar 1: 1111 1001 (−7).",
+     "5 + (−7) = 0000 0101 + 1111 1001 = 1111 1110.",
+     "1111 1110 es negativo: complemento → 0000 0010 = 2."
+    ],
+    "result": "El resultado es −2, como se esperaba; sin desbordamiento."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Sumador completo",
+     "columns": [
+      "A",
+      "B",
+      "Cᵢₙ",
+      "S",
+      "Cₒᵤₜ"
+     ],
+     "rows": [
+      [
+       "0",
+       "0",
+       "0",
+       "0",
+       "0"
+      ],
+      [
+       "0",
+       "0",
+       "1",
+       "1",
+       "0"
+      ],
+      [
+       "0",
+       "1",
+       "0",
+       "1",
+       "0"
+      ],
+      [
+       "0",
+       "1",
+       "1",
+       "0",
+       "1"
+      ],
+      [
+       "1",
+       "0",
+       "0",
+       "1",
+       "0"
+      ],
+      [
+       "1",
+       "0",
+       "1",
+       "0",
+       "1"
+      ],
+      [
+       "1",
+       "1",
+       "0",
+       "0",
+       "1"
+      ],
+      [
+       "1",
+       "1",
+       "1",
+       "1",
+       "1"
+      ]
+     ]
+    },
+    {
+     "type": "chevrons",
+     "title": "Sumador de 4 bits en cascada",
+     "items": [
+      {
+       "label": "Bit 0",
+       "text": "C₀ = 0"
+      },
+      {
+       "label": "Bit 1",
+       "text": "Recibe C₁"
+      },
+      {
+       "label": "Bit 2",
+       "text": "Recibe C₂"
+      },
+      {
+       "label": "Bit 3",
+       "text": "Entrega C₄"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "S = A ⊕ B ⊕ Cᵢₙ.",
+    "Resta = suma del complemento a 2.",
+    "Acarreo: sin signo; desbordamiento: con signo."
+   ],
+   "check": [
+    {
+     "q": "¿Cuál es el complemento a 2 de 0000 0001 en 8 bits?",
+     "a": "**1111 1111** (−1)."
+    },
+    {
+     "q": "¿Hay desbordamiento al sumar 100 + 50 en 8 bits con signo?",
+     "a": "Sí: 150 > 127."
+    },
+    {
+     "q": "¿Qué CI compara dos números de 4 bits?",
+     "a": "El 7485."
+    }
+   ]
+  },
+  {
+   "id": "familias",
+   "kind": "unit",
+   "n": 4,
+   "title": "Niveles lógicos y familias TTL y CMOS",
+   "tagline": "Qué voltajes entiende cada familia y cómo conectarlas entre sí.",
+   "topics": [
+    "Niveles V_IH, V_IL, V_OH, V_OL",
+    "Margen de ruido",
+    "TTL 74LS",
+    "CMOS 4000 y 74HC",
+    "Retardo y consumo",
+    "Colector abierto y tercer estado"
+   ],
+   "lead": "Cada **familia lógica** define los voltajes que considera 0 y 1. Conectar familias distintas exige revisar niveles y corrientes; si no, el circuito falla de forma intermitente.",
+   "sections": [
+    {
+     "h": "Niveles",
+     "p": [
+      "TTL estándar a 5 V: V_IL ≤ 0.8 V, V_IH ≥ 2.0 V, V_OL ≤ 0.4 V, V_OH ≥ 2.4 V. CMOS 74HC a 5 V: V_IL ≤ 1.5 V, V_IH ≥ 3.5 V, salidas casi de riel a riel. El **margen de ruido** es la diferencia entre lo que garantiza la salida y lo que exige la entrada: TTL tiene 0.4 V."
+     ]
+    },
+    {
+     "h": "TTL",
+     "p": [
+      "Transistores bipolares; rápida (≈ 10 ns en 74LS) y robusta, pero consume más. Una entrada TTL sin conectar se lee como 1, aunque no se debe dejar al aire."
+     ]
+    },
+    {
+     "h": "CMOS",
+     "p": [
+      "MOSFET complementarios; casi no consume en reposo (solo al conmutar, P ≈ C·V²·f). La serie 4000 trabaja de 3 a 15 V; la 74HC es compatible en patas con TTL y la 74HCT además en niveles de entrada. Las entradas CMOS **nunca** se dejan al aire."
+     ]
+    },
+    {
+     "h": "Salidas especiales",
+     "p": [
+      "Colector (o drenador) abierto: necesita resistor de pull-up y permite unir salidas (AND alambrada) o cambiar de nivel; así funciona el bus I²C del Arduino y el MD22 de la tesis. Tercer estado (74LS244/245): la salida se desconecta del bus cuando no se habilita."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Margen de ruido",
+     "def": "Ruido que tolera la conexión sin error: V_OH − V_IH o V_IL − V_OL."
+    },
+    {
+     "term": "Fan-out",
+     "def": "Entradas que puede manejar una salida: 10 en TTL estándar."
+    },
+    {
+     "term": "Retardo de propagación",
+     "def": "Tiempo de la entrada a la salida (t_pd)."
+    },
+    {
+     "term": "Pull-up",
+     "def": "Resistor a V_cc que fija el 1 en una línea abierta."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Margen de ruido alto",
+     "expr": "NM_H = V_OH(mín) − V_IH(mín)",
+     "note": null
+    },
+    {
+     "name": "Margen de ruido bajo",
+     "expr": "NM_L = V_IL(máx) − V_OL(máx)",
+     "note": null
+    },
+    {
+     "name": "Potencia dinámica CMOS",
+     "expr": "P ≈ C·V_DD²·f",
+     "note": null
+    },
+    {
+     "name": "Producto velocidad-potencia",
+     "expr": "DP = t_pd × P_D",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "¿Puede una salida TTL manejar una entrada 74HC?",
+    "setup": "Salida 74LS: V_OH(mín) = 2.7 V. Entrada 74HC a 5 V: V_IH(mín) = 3.5 V.",
+    "steps": [
+     "2.7 V < 3.5 V: el 1 no está garantizado.",
+     "Opciones: usar 74HCT (V_IH = 2 V) o un pull-up de 4.7 kΩ a 5 V."
+    ],
+    "result": "Con 74HCT o un pull-up la conexión es confiable."
+   },
+   "visuals": [
+    {
+     "type": "grouped",
+     "title": "Niveles de entrada y salida garantizados (V_cc = 5 V)",
+     "labels": [
+      "V_OL máx",
+      "V_IL máx",
+      "V_IH mín",
+      "V_OH mín"
+     ],
+     "series": [
+      {
+       "name": "TTL 74LS",
+       "values": [
+        0.5,
+        0.8,
+        2.0,
+        2.7
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "CMOS 74HC",
+       "values": [
+        0.1,
+        1.5,
+        3.5,
+        4.9
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "horizontal": false,
+     "takeaway": "La salida alta de TTL (2.7 V) no llega al mínimo que exige la entrada 74HC (3.5 V)."
+    },
+    {
+     "type": "versus",
+     "title": "TTL frente a CMOS",
+     "mid": "vs",
+     "left": {
+      "title": "TTL (74LS)",
+      "items": [
+       "Bipolar, 5 V",
+       "≈ 2 mW por compuerta",
+       "Entrada al aire = 1"
+      ]
+     },
+     "right": {
+      "title": "CMOS (74HC, 4000)",
+      "items": [
+       "MOSFET, 2–6 V (4000: 3–15 V)",
+       "µW en reposo",
+       "Entrada al aire: prohibido"
+      ]
+     }
+    }
+   ],
+   "takeaways": [
+    "Revisar V_OH contra V_IH al unir familias.",
+    "CMOS: ninguna entrada al aire.",
+    "Colector abierto + pull-up permite buses compartidos como I²C."
+   ],
+   "check": [
+    {
+     "q": "¿Cuál es el margen de ruido alto de TTL estándar?",
+     "a": "2.4 − 2.0 = **0.4 V**."
+    },
+    {
+     "q": "¿Por qué el CMOS consume casi nada en reposo?",
+     "a": "Porque siempre uno de los dos MOSFET está apagado: no hay camino de corriente."
+    },
+    {
+     "q": "¿Qué necesita una salida de colector abierto?",
+     "a": "Un resistor de pull-up."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Bloques combinacionales MSI dentro de un sistema digital",
+   "tagline": "Dónde aparece cada bloque del Módulo IV.",
+   "flow": {
+    "title": "Bloques combinacionales MSI dentro de un sistema digital",
+    "lanes": [
+     {
+      "id": "e",
+      "label": "Entradas"
+     },
+     {
+      "id": "s",
+      "label": "Selección y código"
+     },
+     {
+      "id": "a",
+      "label": "Aritmética"
+     },
+     {
+      "id": "o",
+      "label": "Salidas"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "teclas",
+      "label": "Teclado o sensores",
+      "sub": "Señales 0/1",
+      "kind": "sensor",
+      "lane": "e",
+      "row": 1
+     },
+     {
+      "id": "prior",
+      "label": "Codificador 74148",
+      "sub": "Prioridad",
+      "kind": "process",
+      "lane": "e",
+      "row": 2
+     },
+     {
+      "id": "mux",
+      "label": "Multiplexor 74151",
+      "sub": "Elige una señal",
+      "kind": "process",
+      "lane": "s",
+      "row": 1
+     },
+     {
+      "id": "dec",
+      "label": "Decodificador 74138",
+      "sub": "Chip-select",
+      "kind": "controller",
+      "lane": "s",
+      "row": 2
+     },
+     {
+      "id": "sum",
+      "label": "Sumador 7483",
+      "sub": "A + B",
+      "kind": "model",
+      "lane": "a",
+      "row": 1
+     },
+     {
+      "id": "comp",
+      "label": "Comparador 7485",
+      "sub": "A ? B",
+      "kind": "monitor",
+      "lane": "a",
+      "row": 2
+     },
+     {
+      "id": "bcd",
+      "label": "BCD → 7 segmentos 7448",
+      "sub": "a–g",
+      "kind": "process",
+      "lane": "o",
+      "row": 1
+     },
+     {
+      "id": "disp",
+      "label": "Exhibidor",
+      "sub": "Dígito",
+      "kind": "result",
+      "lane": "o",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "teclas",
+      "to": "prior",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "prior",
+      "to": "sum",
+      "label": "código",
+      "style": "data"
+     },
+     {
+      "from": "teclas",
+      "to": "mux",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "mux",
+      "to": "comp",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "sum",
+      "to": "comp",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "comp",
+      "to": "dec",
+      "label": "",
+      "style": "control"
+     },
+     {
+      "from": "sum",
+      "to": "bcd",
+      "label": "BCD",
+      "style": "data"
+     },
+     {
+      "from": "bcd",
+      "to": "disp",
+      "label": "",
+      "style": "data"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Entradas a código",
+      "why": "El codificador de prioridad convierte la tecla más importante en 3 bits.",
+      "nodes": [
+       "teclas",
+       "prior"
+      ],
+      "edges": [
+       "teclas>prior"
+      ]
+     },
+     {
+      "title": "Seleccionar",
+      "why": "El multiplexor lleva una señal a la vez al comparador.",
+      "nodes": [
+       "mux",
+       "comp"
+      ],
+      "edges": [
+       "teclas>mux",
+       "mux>comp"
+      ]
+     },
+     {
+      "title": "Operar",
+      "why": "El sumador calcula y el comparador decide.",
+      "nodes": [
+       "sum",
+       "comp"
+      ],
+      "edges": [
+       "prior>sum",
+       "sum>comp"
+      ]
+     },
+     {
+      "title": "Habilitar",
+      "why": "El decodificador activa el bloque que corresponde.",
+      "nodes": [
+       "comp",
+       "dec"
+      ],
+      "edges": [
+       "comp>dec"
+      ]
+     },
+     {
+      "title": "Mostrar",
+      "why": "El resultado BCD se ve en el exhibidor.",
+      "nodes": [
+       "sum",
+       "bcd",
+       "disp"
+      ],
+      "edges": [
+       "sum>bcd",
+       "bcd>disp"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Usar MSI antes que compuertas sueltas",
+     "b": "Menos alambrado y menos errores."
+    },
+    {
+     "t": "Cuidar las familias",
+     "b": "Mezclar TTL y CMOS exige revisar niveles."
+    },
+    {
+     "t": "Pensar en buses",
+     "b": "Tercer estado y colector abierto permiten compartir líneas."
+    }
+   ],
+   "refs": [
+    "Tocci, R. J. y Widmer, N. S. (2003) *Sistemas digitales: principios y aplicaciones*. 8.ª ed. México: Pearson Educación. ISBN 970-26-0297-1.",
+    "Floyd, T. L. (2006) *Fundamentos de sistemas digitales*. 9.ª ed. Madrid: Pearson Educación. ISBN 978-84-8322-085-6.",
+    "Hermosa Donate, A. (2010) *Electrónica digital fundamental y programable*. 4.ª ed. Barcelona: Marcombo. ISBN 978-84-267-1664-4.",
+    "Mano, M. M. y Kime, C. R. (2005) *Fundamentos de diseño lógico y de computadoras*. 3.ª ed. Madrid: Pearson Prentice Hall. ISBN 978-84-205-4399-4."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Electrónica Digital II",
+   "tagline": "4 fórmulas en LaTeX.",
+   "lead": "Los bloques MSI resuelven las tareas combinacionales repetidas: decodificar, seleccionar, sumar y comparar.",
+   "cards": [
+    {
+     "t": "Decodificador",
+     "b": "n entradas → $2^n$ salidas, una activa."
+    },
+    {
+     "t": "Multiplexor",
+     "b": "$2^n$ entradas → 1 salida con $n$ selecciones."
+    },
+    {
+     "t": "Complemento a 2",
+     "b": "$-N = \\bar N + 1$."
+    },
+    {
+     "t": "Margen de ruido",
+     "b": "$NM_H = V_{OH} - V_{IH}$."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Sumador completo",
+     "tex": "S = A \\oplus B \\oplus C_{in},\\quad C_{out} = AB + C_{in}(A \\oplus B)",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Rango con signo",
+     "tex": "-2^{n-1} \\le N \\le 2^{n-1} - 1",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Potencia dinámica CMOS",
+     "tex": "P = C V_{DD}^2 f",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Desbordamiento",
+     "tex": "V = C_n \\oplus C_{n-1}",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [],
+   "example": null,
+   "pitfalls": [
+    "Confundir acarreo con desbordamiento.",
+    "Dejar entradas CMOS sin conectar."
+   ],
+   "takeaways": [
+    "El 74138 decodifica direcciones; el 74151 genera funciones."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simulador de Electrónica Digital II",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "adder",
+     "values": {}
+    },
+    {
+     "id": "logic",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Electrónica Digital II",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "Un decodificador de 3 a 8 tiene:",
+     "options": [
+      "3 entradas y 8 salidas",
+      "8 entradas y 3 salidas",
+      "3 entradas y 3 salidas",
+      "8 y 8"
+     ],
+     "answer": 0,
+     "why": "2³ = 8."
+    },
+    {
+     "q": "En complemento a 2 con 8 bits, 1111 1111 vale:",
+     "options": [
+      "−1",
+      "255",
+      "−127",
+      "−128"
+     ],
+     "answer": 0,
+     "why": "Invertir y sumar 1 da 1."
+    },
+    {
+     "q": "¿Qué CI convierte BCD a 7 segmentos de cátodo común?",
+     "options": [
+      "7448",
+      "74138",
+      "7483",
+      "74151"
+     ],
+     "answer": 0,
+     "why": "El 7447 es para ánodo común."
+    },
+    {
+     "q": "Una salida de colector abierto necesita:",
+     "options": [
+      "resistor de pull-up",
+      "capacitor a tierra",
+      "diodo en serie",
+      "nada"
+     ],
+     "answer": 0,
+     "why": "Sin pull-up no hay 1."
+    },
+    {
+     "q": "V = C₇ ⊕ C₆ en una suma de 8 bits indica:",
+     "options": [
+      "desbordamiento con signo",
+      "acarreo sin signo",
+      "paridad",
+      "cero"
+     ],
+     "answer": 0,
+     "why": "Los acarreos de los dos bits altos difieren."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Diseña la decodificación de 8 bloques de 8 KB para un Z80.",
+     "points": [
+      "74138 con A15–A13",
+      "Habilitar con MREQ'",
+      "Salidas a los CS' de ROM y RAM"
+     ]
+    }
+   ]
+  }
+ ]
+}

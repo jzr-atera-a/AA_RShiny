@@ -1,0 +1,1224 @@
+[Page 1]
+Simultaneous Planning and Scheduling
+for Multi-Autonomous Vehicles
+
+
+D.K. Liu and A.K. Kulatunga
+
+ARC Centre of Excellence for Autonomous Systems
+Faculty of Engineering, University of Technology, Sydney
+POBox 123, Broadway, NSW 2007, Australia, {dkliu, akula}@eng.uts.edu.au
+
+
+        Summary. With the increasing applications of autonomous vehicles in dynamic
+        and strictly constrained environments such as automated container terminals,
+        efficient task/resource allocation and motion coordination (i.e., path and speed
+        planning) of multi-autonomous vehicles has become the critical problem and
+        have therefore been recently recognized as the key research issues by both aca-
+        demics and industry. This chapter addresses a generic approach for integration
+        of task allocation, path planning and collision avoidance, which has so far not
+        attracted much attention in the academic literature. A Simultaneous Task Allo-
+        cation and Motion Coordination (STAMC) approach is presented. Two meta-
+        heuristic algorithms, i.e. simulated annealing and ant colony, and an auction al-
+        gorithm are investigated and applied. The proposed approach is able to solve
+        the scheduling, planning and collision avoidance problems simultaneously; im-
+        prove the usage of bottleneck areas; handle dynamic traffic conditions and
+        avoid deadlock. Simulation results demonstrated the effectiveness and effi-
+        ciency of this approach.
+
+
+1 Introduction
+
+An autonomous vehicle is a driverless system which can derive information
+about the environment from its on-board sensors, make decisions based on the
+information, and control it to meet the mission requirements. Examples of
+autonomous vehicles include automated guided vehicle (AGV) and unmanned
+aerial vehicles. AGVs are equipped to navigate a flexible guided path net-
+work, either unidirectional or bidirectional. AGVs have been widely used in
+
+
+D.K. Liu and A.K. Kulatunga: Simultaneous Planning and Scheduling for Multi-Autonomous Vehicles,
+Studies in Computational Intelligence (SCI) 49, 437–464 (2007)
+www.springerlink.com                                     © Springer-Verlag Berlin Heidelberg 2007
+
+[Page 2]
+438     D.K. Liu and A.K. Kulatunga
+
+
+material handling since their introduction in 1950s [33], including indoor and
+outdoor environments such as manufacturing, distribution, transshipment and
+transportation areas.
+   The significant increases of AGV applications in various areas, the number
+of autonomous vehicles employed, the dynamics of traffic conditions and the
+constraints in environments have resulted in a considerable increase in the
+complexity of autonomous vehicle task allocation and motion coordination
+(i.e., path and speed planning and collision avoidance) with the goal of operat-
+ing autonomous vehicles efficiently and safely. Planning and scheduling of
+autonomous vehicles, including task allocation (also called dispatching), path
+and motion planning and collision avoidance, play an important role in im-
+proving the productivity, and have therefore been recently recognized as key
+research issues in autonomous vehicle systems by both academics and indus-
+try [46,39,6].
+   The problem of AGVs planning and scheduling is to have the correct
+AGVs to perform the tasks in the right places and times. Functionally, there
+are three activities of AGVs planning and scheduling: task allocation, path
+planning and scheduling.
+
+
+1.1 Task allocation
+
+Task allocation or dispatching refers to a rule used to select a vehicle to per-
+form a task, which is usually a continuous and dynamic process as the tasks
+and idle vehicles could change instantly. When a request is received to assign
+a task to a vehicle, either work-centre-initiated or vehicle-initiated task alloca-
+tion [13] can be conducted. In work-centre-initiated task allocation, an AGV
+is selected from a set of idle AGVs. Various rules, for example, random vehi-
+cle rule, nearest vehicle rule, and least utilized vehicle rule, can be employed
+for assigning priorities to AGVs. Some of the task allocation policies in vehi-
+cle-initiated approach include shortest travel time/distance rule, maximum
+outgoing queue size rule, and modified first-comes-first-served rule [41, 48].
+Evaluations on the performance of those rules and policies have been con-
+ducted. For example, De Koster, et al. [11] evaluated the performance of sev-
+eral real-time vehicle dispatching rules in three different environments,
+namely a European distribution centre, a container terminal and a production
+site. The vehicle dispatching problem is also studied in combination with
+other related optimization problems such as container location assignment in
+the storage area [4].
+   Various algorithms and models have been proposed and studied for task al-
+location. Examples include a dynamic deployment algorithm for dispatching
+AGVs to containers in order to minimize the (un)loading time for a vessel
+[27]; an auction algorithm as a dispatching method for AGVs [28]; a dynamic
+
+[Page 3]
+Planning and Scheduling for Multi-Autonomous Vehicles     439
+
+
+model for real-time optimization of the flow of flatcars [36] which considers
+constraints for assignment of trailers and containers; a mixed integer linear
+programming model to dispatch multi-load AGVs [18], etc. Other heuristic
+and computational algorithms studied for application in vehicle task allocation
+include Markov decision processes, fuzzy logic and neural network ap-
+proaches. For real life applications with a large number of vehicles, more re-
+search for advanced heuristics and optimization approaches is required [46].
+
+
+1.2 Path planning
+
+Path planning is the selection of AGV paths with the assigned tasks before
+movement commences. For applications in known environments such as road
+networks, path planning is usually solved in two steps: (1) build a graph to
+represent the geometric structure of an environment and (2) perform a graph
+search to find a connected path between the start and destination points based
+on certain pre-specified criteria, current traffic situation and availability of the
+vehicle. The efficiency of path planning is normally analyzed in terms of dis-
+tance traveled or time required to complete the given task(s).
+   Path planning algorithms have been studied for autonomous vehicles in
+partially known environments, examples include D* [42], Delayed D* [15]
+and E* algorithm [35]. Meta-based heuristic optimization algorithms have
+been studied for applications in path planning, e.g. particle swarm optimiza-
+tion (PSO) [37] and genetic algorithm [9].
+   Finding shortest paths in known and dynamic environments appears to have
+diverging approaches. For example, Fu and Rilett investigated the dynamic
+and stochastic shortest path problem by modeling link travel time as a con-
+tinuous-time stochastic process [16]. By allowing for variation in speed, Horn
+presented an algorithm to calculate an approximation of shortest travel time
+after studying a number of Dijkstra variant algorithms [19].
+   The majority of published research on shortest path planning algorithms,
+which are often used to find the “best” paths for road vehicles in known envi-
+ronments, has dealt with static road networks that have fixed topology and
+less constraints. Roadmap approach, which is based on the concepts of con-
+figuration space and continuous path, is one of the most common approaches
+to vehicle path planning in road networks. Zhan and Noon presented a com-
+prehensive study of shortest path algorithms on 21 real road networks from 10
+different states in the U.S. [49]. In this study, Dijkstra-based algorithms out-
+performed other algorithms in one-to-one or one-to-some fastest path prob-
+lems. Husdal reported that the A* algorithm dominates the research literature
+for static networks and A* and Dijkstra algorithms are applicable in both
+static and dynamic networks [21]. Evolution based algorithms, e.g. genetic al-
+gorithms, have also been applied in path planning problems [45, 22, 2].
+
+[Page 4]
+440     D.K. Liu and A.K. Kulatunga
+
+
+1.3 Scheduling
+
+Scheduling determines arrival and departure times of AGVs at each path seg-
+ment, pick-up and delivery point and intersection to ensure collision free
+movement. An AGV’s schedule is generated by combining the paths of all
+AGVs into an overall sequence based on certain scheduling rules such as task
+priorities. During scheduling, some of the planned path(s) may need to be up-
+dated to achieve a conflict-free schedule with a high degree of concurrency in
+AGVs movement. Those updates may include changes of vehicle speeds,
+paths, start and finish time, etc. Scheduling normally repeats at regular inter-
+vals to cope with foreseen and/or unforeseen problems such as the addition of
+new tasks, traffic congestion, changes of task priority, etc.
+    Collision avoidance and deadlock prevention are important issues in
+scheduling. Most algorithms for deadlock prevention and collision avoidance
+use cyclic [31] or loop based approaches. There are some studies on path to-
+pologies in AGV systems [1, 14]. In most cases uni-directional movement of a
+vehicle along a path is assumed [31, 32]. The approach proposed in [34] deals
+with optimal routing for an AGV to do a job, e.g. moving from one place to
+another. However the path segments allocated for an AGV can not be used by
+other vehicles until the AGV completes the current job. The effectiveness and
+robustness of an incremental path planning approach proposed by [43] were
+proved by comparing with the complete path planning method. A Petri net
+based deadlock prevention method [20] was proposed for an AGV system.
+This approach can not be used for a complex or difficult planning problem
+due to its high computational cost.
+
+
+1.4 Simultaneous approaches
+
+A few research studies have been conducted for integrated scheduling prob-
+lems. The problem of integrated scheduling of various types of handling
+equipment at an automated container terminal in a dynamic environment was
+investigated [30]. In this research, an optimization based Beam Search heuris-
+tic and several dispatching rules were presented. An extensive computational
+study is carried out to investigate the performance of these solution methods
+under different scenarios, with the conclusion that the Beam Search heuristic
+performs the best on average, but that some of the relatively simple dispatch-
+ing rules perform almost as well. Bish et al. [5] modeled a transportation sys-
+tem for container terminals which uses the assumptions of constant vehicle
+velocity and uni-directional vehicle movement. An algorithm presented in
+[24] does fleet sizing and vehicle routing for container transportation based on
+Tabu search method. This algorithm initially starts up with the lower bound of
+fleet size and increases it until the criteria are satisfied. The study in [38]
+
+[Page 5]
+Planning and Scheduling for Multi-Autonomous Vehicles     441
+
+
+gives collision free routing for AGVs in a bi-directional flow path layout. Si-
+multaneous machine and AGV scheduling in flexible manufacturing system is
+introduced by Ulusoy et al. [44] in order to minimize the makespan. A genetic
+algorithm is studied for this simultaneous scheduling problem [45]. Hussain
+et al. [12] presented a generic approach to modeling integrated scheduling prob-
+lems with a finite horizon such that capacity, parking space and release time
+constraints are met. An evolution based algorithm with domain-specific op-
+erators is proposed to solve the integrated mission assignment and path plan-
+ning problem for multiple unmanned ground vehicles in a dynamic environ-
+ment [22].
+
+
+1.5 Issues and problems
+
+Research on autonomous vehicle planning and scheduling in known environ-
+ments such as container terminals has been attempting to provide more realis-
+tic and versatile solutions over the last decade. However, the following issues
+still remain unresolved:
+(1) Planning and scheduling issues are often studied separately. The integra-
+       tion of task allocation, path planning and motion coordination has not
+       been studied [46]. This integration forms a very challenging problem. It
+       is expected that this integration is able to increase the efficiency of plan-
+       ning and scheduling, and productivity.
+(2) Efficient management of congested and bottleneck areas which cause the
+       most difficulties in planning and scheduling. In a time-dependent dy-
+       namic environment, considering the limitations on space and vehicle
+       paths, the planned shortest paths of autonomous vehicles have significant
+       effect on the path planning of their successors. However, most of the ex-
+       isting shortest path algorithms plan the shortest paths without considering
+       the issues of traffic congestion and opposite direction collision in a long
+       and bi-directional flow path where only one vehicle is allowed to pass
+       each time. Avoiding congestion, deadlock and delay becomes highly sig-
+       nificant [46].
+(3) Most of the previous studies focus on selection of shortest path for a sin-
+       gle autonomous vehicle with the consideration of computational cost [8].
+       Some reported approaches claimed that the variations in speed and time
+       delays at nodes are allowed, however, those changes in speed and wait-
+       ing time are normally allowed in the scheduling stage after path planning.
+       That is to say, the planned paths can not be changed. As a result, the
+       changes in speed and waiting time can only contribute to the solution in
+       scheduling. The integration of task allocation, path and motion planning
+       for a team of autonomous vehicles is expected to provide the optimal or
+
+[Page 6]
+442     D.K. Liu and A.K. Kulatunga
+
+
+     near optimal solution for the whole system. A generic approach is re-
+     quired to solve the integrated problem.
+(4) How path and motion planning algorithms accommodate dynamic traffic
+     conditions. Practically, the traffic condition related to the movement of
+     autonomous vehicles changes from time to time. Some studies have men-
+     tioned the necessity of link weight change [40]. However, those studies
+     focus on how the changes of connection weights among nodes affect the
+     existing planed shortest paths [47], instead of how the planed paths affect
+     the changes of connection weights and how the changed weights affect
+     the successive vehicles’ paths and speeds.
+   To the best of our knowledge, the integration of task allocation, path plan-
+ning and motion coordination for multiple autonomous vehicles in dynamic
+and strictly constrained environments has not been well studied, and no ge-
+neric approach can be used to solve the integrated problem. In this research, a
+Simultaneous Path and Motion Planning (SiPaMoP) [29] approach is pre-
+sented (Section 2). This generic approach coordinates the motion of multiple
+autonomous vehicles in dynamic and strictly constrained environments by
+conducting vehicles’ path and speed planning and collision avoidance simul-
+taneously, which can efficiently manage congestion and bottleneck areas,
+avoid collisions among vehicles and between vehicles and obstacles, handle
+dynamic changes in traffic conditions and environments.
+   Based on the SiPaMoP approach, a Simultaneous Task Allocation and Mo-
+tion Coordination (STAMC) approach is further presented (Section 3). Inte-
+gration of task allocation with the SiPaMoP approach provides a way to dis-
+patch vehicles by taking path and motion planning into account, and to
+maximize the productivity. Two meta-heuristic algorithms, i.e. simulated an-
+nealing and ant colony, and an auction algorithm are investigated and applied
+in this research. Simulation studies and comparison of the performance of
+those three algorithms are conducted. The results demonstrated the effective-
+ness and efficiency of those algorithms in simultaneous autonomous vehicle
+planning and scheduling.
+
+
+2 Simultaneous Task Allocation and Motion Coordination
+
+
+2.1 The architecture of the STAMC
+
+As mentioned above, traditional centralized approaches deal with task alloca-
+tion, path planning, motion planning and collision avoidance separately as
+shown in Fig.1. The proposed simultaneous approach, i.e. STAMC shown in
+Fig.2, allocates tasks to vehicles by integrating vehicle path and motion plan-
+
+[Page 7]
+Planning and Scheduling for Multi-Autonomous Vehicles                                443
+
+
+ning and collision avoidance into one stage. Dynamic traffic conditions and
+environment changes are taken into account with the mission and commands
+in the stage.
+
+       Commands       Mission                                          Commands         Mission
+
+    Task allocation/mission planning
+                                                                       Task allocation, path      static environment
+                    tasks                                                                          and dynamic traf-
+                                                                       and motion planning
+           Path planning                                                                          fic changes
+                                 static environment                    and collision avoid-
+                                                                         ance (STAMC)
+      Scheduling and collision                                                                      SiPaMoP
+            avoidance
+                                                                                   Path & speed
+
+           Vehicle control                                             Vehicle control
+
+
+Fig. 1. Traditional sequential approach                      Fig. 2. STAMC approach
+
+   The task allocation problem for multiple autonomous vehicles consists of a
+certain multiple vehicles (Nv) and a number of tasks (NJ) to be carried out by
+the vehicles. Solving such a problem amounts to making discrete choices such
+that an optimal solution is found among a finite or a countable number of al-
+ternatives. This problem is proved to be a NP hard combinatorial optimization
+problem in that it is difficult to find an optimal solution without use of an es-
+sentially enumerative algorithm, and that computational time increases expo-
+nentially with the problem size. This problem becomes more difficult to solve
+when a large number of vehicles are used in dynamic and strictly constrained
+environments. Many algorithms have been investigated to solve the problem.
+A simulated annealing (SA) algorithm has been proved as one of the algo-
+rithms [25, 26].
+   The objective of vehicle task allocation and motion coordination is to
+minimize the maximum travel time of vehicles (makespan), or the total travel
+time of all vehicles (vehicle utilization):
+                                                                      Bs
+                                  min . MS             max
+                                                  s 1, 2 ,..., N v
+                                                                     ¦t
+                                                                      i 1
+                                                                            s ,i   or
+                                                  Nv    Bs
+                                                                                                                  (1)
+                                  min . TT        ¦¦ t
+                                                  v 1 i 1
+                                                               s ,i
+
+
+where, MS represents makespan, TT is the total travel time of all vehicles and
+Nv is the total number of vehicles. ts,i is the travel time of vehicle s performing
+task i, which is formulated in Section 2.2. Bs is the number of tasks allocated
+to vehicle s, which should satisfy:
+
+[Page 8]
+444       D.K. Liu and A.K. Kulatunga
+
+
+                                                           Nv
+
+                                                          ¦B
+                                                          s 1
+                                                                  s   NJ                        (2)
+
+Eq. (2) implies that the allocated tasks to all vehicles should be equal to the
+total number of tasks, NJ. Other constraints are task, vehicle and environ-
+mental condition dependant, mainly including a task’s start time and comple-
+tion time, requirement of safety distance between vehicles, node condition
+(staticly locked nodes or dynamicly locked nodes), vehicle maximum speed
+and capacity, task priority, etc.
+
+
+2.2 Motion coordination
+
+Motion coordination of multiple autonomous vehicles is conducted by the Si-
+multaneous Path and Motion Planning (SiPaMoP) method [29]. The SiPaMoP
+is used as a module in the proposed STAMC approach (Fig.2), which coordi-
+nates vehicles’ motion (path and speed) and avoids collision simultaneously
+with the objective of minimizing the travel time of vehicles and avoiding col-
+lisions with static and moving obstacles in a dynamic and strictly constrained
+environment. A vehicle’s path and motion are designed as:
+    Ps ,i : [ ps ,1 , ps , 2 ,..., ps , k s ,i ] : path segments of vehicle s for performing task i.
+The length of a path segment, ps,j is Ss,j. The time for vehicle s to perform task
+i is defined as:
+                         k s ,i                          k s ,i
+                                  Ss, j
+                t s ,i   ¦v
+                         j 1
+                                          vs , j z 0    ¦ t w vs , j 0  tload  tunload
+                                                          j 1
+                                                                                                (3)
+                                   s, j
+
+where, tw represents waiting time, tload is the loading time and tunload the
+unloading time. Vs ,i : [vs ,1 , vs , 2 ,..., vs , k s ,i ] is the average speed of vehicle s from
+the first path segment to the last link ks,i in the path for performing task i.
+   Based on the tasks allocated, changes in the environment and the location
+of static and moving obstacles, the SiPaMoP approach generates the path Ps,i
+and speed Vs,i simultaneously for each vehicle s (s=1, 2,…, Nv) by minimizing
+the operational time for a set of tasks. The SiPaMoP method is described
+below.
+   Assume nodes i, j and k are nodes connected serially from node i, j and then
+to k, and the weight for each connection, for example, connection between
+nodes i and j, is the travel time for a vehicle at the given speed or allowed
+maximum speed. While planning a path and speed for a vehicle to undertake a
+task, the SiPaMoP method will change the connection weight (travel time) be-
+tween nodes i and j in the way of:
+
+[Page 9]
+Planning and Scheduling for Multi-Autonomous Vehicles   445
+
+
+                            wid, j   wi , j  'w                             (4)
+
+where wi , j is the connection weight which is equivalent to the travel time be-
+tween these two nodes; wid, j is the new connection weight between nodes i
+and j. 'w is a parameter determined by
+
+                    ­ 0               if node j is free
+                 'w ®                                                        (5)
+                    ¯T  'T              otherwise
+
+where, T is the time difference between two relevant vehicles when they ap-
+proach the same node j, 'T is the minimal time difference between two ve-
+hicles according to safety requirements.
+   For example, as shown in Fig.3, vehicle V1 is traveling from node d to a
+via intermediate nodes c, j and b. The SiPaMoP algorithm is planning vehicle
+V2’s path from node h to node l, and finds that V1 and V2 will pass the same
+node j within r 'T . So the algorithm will automatically change the connec-
+tion weight between node i and node j by letting wid, j wi , j  T  'T . As a
+result of this weight increase between nodes i and j, V2 will either change its
+path, for example, travel from h to l via i, b (or c) and k, or reduce its travel
+speed from i to j to allow V1 to pass node j safely. This change in connection
+weight will automatically be removed after V2 leaves node j towards node k,
+which allows other vehicles passing the link without a change in speed if there
+is no collision in this link.
+   This dynamic change of connection weight between nodes i and j can also
+solve the collision problem in the case that V1’s path is from node d to l via c,
+j and k, and V2 travels from node h to l. In this case, V2 will pass node j after
+V1 with a minimum time difference of 'T .
+   The search mechanism of the SiPaMoP is based on the Dijkstra algorithm.
+Other search mechanism such as A* can be easily adapted. By changing the
+connection weight, the SiPaMoP method is able to vary the coming vehicle’s
+path and/or speed in one of the following three ways depending which one
+gives the least travel time:
+   (1) Changing a vehicle’s travel speed: this way keeps the same path as that
+planned without weight change but changes the vehicle’s travel speed from
+node i to node j. As we assume the paths planned previously have higher pri-
+ority than the current path being planned, and vehicles are running with their
+maximum speed when there is no collision on their path, the change in weight
+will only slow down the coming vehicle.
+   (2) Waiting until other vehicles passing node j. This happens normally in
+the bottleneck areas.
+
+[Page 10]
+446       D.K. Liu and A.K. Kulatunga
+
+
+   (3) Taking an alternative path if this path takes the vehicle less travel time;
+                                             a
+
+
+                                             b
+
+
+                        h         i          j         k        l
+
+                                 V2
+                                                 tcj
+
+
+                                        V1       c
+
+
+                                             d
+
+
+Fig. 3. A bidirectional path network
+
+
+2.3 Simulation studies on the SiPaMoP
+
+The indoor environment shown in Fig.4 is mapped as a bi-directional flow
+path network with 186 nodes and a number of links. The crosses (x) in the
+map represent the nodes where vehicles can access. The lines are the connec-
+tions among nodes and represent possible paths vehicles have to follow. An
+autonomous vehicle is supposed to move from node to node following the link
+between nodes. It can be seen from the map that there are several bottleneck
+areas which affect the system productivity significantly. Traffic congestion is
+unavoidable in these areas. This situation becomes worse when more autono-
+mous vehicles are employed. The management of these areas is a crucial issue
+in path and motion planning for a team of vehicles.
+   Four case studies are conducted below to demonstrate the performance of
+the SiPaMoP method under the assumptions of that all transportation demands
+with origin and destination are known; vehicle V1 is planned first, then vehi-
+cle V2; no target time applies to the transportation order; and all changes of
+traffic condition and the environment are known.
+   Case 1. Two vehicles collide and one changes its travel speed. In this case,
+vehicle V1’s task is to travel from node 88 to node 55, and vehicle V2 from
+node 68 to node 107. The paths for the two vehicles are first planned by ap-
+plying Dijkstra algorithm independently without considering other vehicles,
+which means that the two paths obtained may not be collision free. The
+planned paths are: V1 starts from node 88 to node 55 via node 69, and V2
+starts from node 68 to 107 via nodes 69, 88 and 109 (Fig.5a and Table 1).
+Those two vehicles collide at node 69.
+
+[Page 11]
+Planning and Scheduling for Multi-Autonomous Vehicles                                 447
+
+
+   By applying the proposed SiPaMoP method to plan the two vehicles’ paths,
+the two vehicles have the same paths (Fig.5b) as those obtained by Dijkstra
+algorithm, but the collision is avoided in the planning stage by slowing down
+V2 when it travels from nodes 68 to 69. After V1 leaves node 69, V2 resumes
+its speed to the normal value. The total travel time of V1, 7.4 (unit time), does
+not change, but V2 increases its travel time to 25.2 (unit time) from 20.2 (unit
+time) which is increased by 5 (unit time) (Table 1).
+
+
+Fig. 4. An indoor environment (left) and its path network (right) (Unit: cm)
+
+
+  1400
+                                                                      1300
+  1300                                                                           V2 slows down until V1
+             V1 and V2 collide at node 69                                        passes node 69 towards
+                                                                      1200       node 55
+  1200                                                                                                    55
+                                       55
+                                                                      1100
+  1100
+                                                                      1000                      68        69
+  1000                      68         69
+                                                                                                  V2            V1
+                                 V2          V1                       900
+   900
+                                                                      800                                 88
+   800                                 88
+
+                                                                      700
+   700
+                                                                      600
+   600                                                                                    107   108       109
+                     107    108        109
+                                                                      500
+   500
+                                                                      400
+   400
+         0        200       400        600        800   1000   1200          0        200        400      600        800   1000   1200
+
+
+Fig. 5. Case 1: vehicles V1 and V2 collide at node 69. (a) Paths obtained by Dijkstra approach
+(left), (b) Paths obtained by the SiPaMoP approach (right)
+
+[Page 12]
+448                 D.K. Liu and A.K. Kulatunga
+
+Table 1. Case 1: changing vehicle travel speed: paths and travel time (unit time)
+
+                    Vehicle 1                                                                                                       Vehicle 2
+        Dijkstra only         SiPaMoP                                                            Dijkstra only                                       SiPaMoP
+Node
+
+
+Node
+Node
+
+
+Node
+
+
+Node
+Total
+
+
+Total
+
+
+Total
+
+
+Total
+node
+
+node
+
+
+node
+
+
+node
+node
+
+
+node
+node
+Start
+
+
+Start
+
+
+Start
+
+
+Start
+time
+
+time
+
+
+time
+
+time
+
+
+time
+
+time
+
+
+time
+
+time
+End
+
+
+End
+
+
+End
+
+
+End
+ 88             69          4.4 4.4 88                        69      4.4     4.4 68 69                             4.4 4.4 68 69                         9.4     9.4
+ 69             55          3.0 7.4 69                        55      3.0     7.4 69 88                             4.4 8.8 69 88                         4.4    13.8
+                                                                                  88 109                            4.6 13.4 88 109                       4.6    18.4
+                                                                                  109 108                           4.4 17.8 109 108                      4.4    22.8
+                                                                                  108 107                           2.4 20.2 108 107                      2.4    25.2
+
+   Case 2. Two vehicles collide and one changes its path. In this case, vehicle
+V1’s task is to travel from node 3 to node 89, and vehicle V2 from node 112
+to node 38. Similar to Case 1, the paths for the two vehicles are first planned
+by applying Dijkstra algorithm. As shown in Fig.6a and Table 2, the path of
+V1 starts from node 3 to node 89 via nodes 4, 21, 37, 57 and 71, and the path
+of V2 starts from node 112 to 38 via nodes 90, 71, 57 and 37. The two vehi-
+cles collide between nodes 37 and 57.
+   With the application of the proposed SiPaMoP method, vehicle V1 does not
+change its path and travel speed (Fig.6b), but the collision is avoided in the
+planning stage by changing V2’s path between nodes 112 and 57 (Fig.6b). V2
+does not change its speed. With this change of path, V2 travels a longer path
+than the one obtained by Dijkstra algorithm in order to avoid the collision
+with V1. As a result, V2’s travel time increases from 18.3 (unit time) to 35
+(unit time) (Table 2). The change in path, in this case, is better than changing
+speed because the two vehicles collide in a bottleneck area and V2 needs to
+wait at least 18 (unit time) (the travel time of V1 from node 21 to node 71
+plus the safety distance between the two vehicles).
+
+                                                                                              V1 passes bottleneck nodes 37 and 57
+   1800         V1 and V2 collide at bottleneck                                    1800
+                                                                                              V2 changes its path
+                nodes 37 and 57
+                                        3   4                                                                       3    4
+
+   1600                                                                            1600
+                                            21                                                                           21
+
+   1400                                                                            1400
+                                            37 38                                                                        37 38
+
+                                   V1
+   1200                                                                            1200                        V1
+
+                                            57                                                                           57         58      59
+
+   1000                                           V2                               1000
+                                            71                                                                           71                 74
+
+                                                                                   800                                              V2
+      800                                                                                                           89                      93
+                                        89 90
+
+
+      600                                                                          600
+                                                 112                                                                          112        113 114
+
+
+      400                                                                          400
+
+            0             500               1000       1500        2000     2500          0            500               1000               1500   2000   2500
+
+
+Fig. 6. Case 2: changing path: (a) Paths obtained by Dijkstra approach (left); (b) Paths obtained
+by the SiPaMoP approach (right)
+
+[Page 13]
+Planning and Scheduling for Multi-Autonomous Vehicles                                                449
+
+Table 2. Case 2: changing path: paths and travel time (unit time)
+
+                  Vehicle 1                                                              Vehicle 2
+       Dijkstra only        SiPaMoP                                           Dijkstra only        SiPaMoP
+Node
+
+
+Node
+
+
+Node
+
+
+Node
+Total
+
+
+Total
+
+
+Total
+
+
+Total
+node
+
+node
+
+
+node
+
+node
+
+
+node
+
+node
+
+
+node
+
+node
+Start
+
+
+Start
+
+
+Start
+
+
+Start
+time
+
+time
+
+
+time
+
+time
+
+
+time
+
+time
+
+
+time
+
+time
+End
+
+
+End
+
+
+End
+
+
+End
+ 3        4         2.2 2.2              3          4      2.2 2.2 112          90        4.5 4.5 112 113                         4.8 4.8
+ 4        21        3.8 6.0              4          21     3.8 6.0 90           71        3.0 7.5 113 114                         2.8 7.6
+ 21       37        3.0 9.0              21         37     3.0 9.0 71           57        3.4 11.0 114 93                         4.0 11.6
+ 37       57        5.4 14.4             37         57     5.4 14.4 57          37        5.4 16.3 93 74                          3.0 14.6
+ 57       71        3.4 17.8             57         71     3.4 17.8 37          38        2.0 18.3 74 59                          3.4 18.0
+ 71       89        3.7 21.6             71         89     3.7 21.6                                59 58                          4.6 22.6
+                                                                                                   58 57                          5.0 27.6
+                                                                                                   57 37                          5.4 33.0
+                                                                                                   37 38                          2.0 35.0
+
+   Case 3. Two vehicles collide and one vehicle waits until the other passes
+safely. In Case 3, vehicle V1 travels from node 50 to node 18, and vehicle V2
+from node 35 to node 48. The paths for the two vehicles obtained by applying
+Dijkstra algorithm are: V1 starts from node 50 to node 18 via node 34 and V2
+starts from node 35 to 48 via nodes 34, 33, 54 and 49. Those two vehicles col-
+lide at node 34 (Fig.7a and Table 3). By applying the proposed SiPaMoP
+method, vehicle V1 and V2 do not change their paths and travel speeds
+(Fig.7b), but V2 delays its travel by 4.2 (unit time) in order to avoid a colli-
+sion with V1. With this extra waiting time, V2’s travel time increases from
+20.7 (unit time) to 24.9 (unit time) (Table 3). In this case, waiting at V2’s start
+node is better than decreasing V2’s speed because of the requirement of safety
+distance between the two vehicles.
+
+1800
+                          V1 and V2 collide at node 34                 1800                 V2 delays its start time
+
+1700                                    18
+                                                                       1700                                  18
+
+1600
+                                                                       1600
+                                             V2
+                                                                                                                    V2
+1500                        33          34         35
+                                                                                                       V1
+                                                                       1500                      33          34           35
+                                   V1
+1400
+                                                                       1400
+               48                       50
+                                                                                     48                      50
+1300
+                     49     54
+                                                                       1300
+                                                                                          49     54
+1200
+                                                                       1200
+
+1100
+                                                                       1100
+   2600   2800      3000         3200   3400      3600   3800   4000     2600   2800      3000        3200   3400        3600   3800   4000
+
+
+Fig. 7. Case 3: waiting: (a) Paths obtained by Dijkstra approach (left); (b) Paths obtained by the
+SiPaMoP approach (right)
+
+[Page 14]
+450       D.K. Liu and A.K. Kulatunga
+
+Table 3. Case 3: waiting: paths and travel time (unit time)
+
+                  Vehicle 1                                     Vehicle 2
+      Dijkstra only         SiPaMoP                 Dijkstra only         SiPaMoP
+Node
+
+
+Node
+
+
+Node
+
+
+Node
+Total
+
+
+Total
+
+
+Total
+
+
+Total
+node
+
+node
+
+
+node
+
+node
+
+
+node
+
+node
+
+
+node
+
+node
+Start
+Start
+
+
+Start
+
+
+Start
+time
+
+time
+
+
+time
+
+time
+
+
+time
+
+time
+
+
+time
+
+time
+End
+
+
+End
+
+
+End
+
+
+End
+ 50    34 3.2 3.2 50           34 3.2 3.2 35           34     5.0 5.0    35   34   8.8 9.2
+ 34    18 3.8 7.0 34           18 3.8 7.0 34           33     5.0 10.0   34   33   5.0 14.2
+                                          33           54     4.8 14.8   33   54   4.8 19.0
+                                          54           49     2.4 17.2   54   49   2.4 21.4
+                                          49           48     3.5 20.7   49   48   3.5 24.9
+
+   Case 4. 13 tasks and four vehicles. This case study is to show the scalabil-
+ity and efficiency of the SiPaMoP approach in complex applications. There
+are 13 tasks allocated to four vehicles with vehicle V1 allocated four tasks and
+each of the other three vehicles allocated three tasks (Table 4). The vehicles’
+current positions and tasks’ start positions and destinations are also listed in
+Table 4. Except for that the first four tasks start from time zero, all other tasks
+start immediately after their predecessor tasks [39].
+
+Table 4. Case 4: 13 tasks and four vehicles
+                       Vehicle cur-                   Start      Destina-     Start
+          Vehicle                       Task No
+                       rent position                  node      tion node     time
+             V1             176               1       176           56          0
+             V2              3                2        3           172          0
+             V3             135               3       135           25          0
+             V4             143               4       143           74          0
+             V1             56                5        56          174        19.18
+             V2             172               6       172           20        60.20
+             V3             25                7        25           53        21.61
+             V4             74                8        74           18        36.59
+             V1             174               9       174          142        45.91
+             V2             20                10       20           68        94.72
+             V3             53                11       53          170        48.46
+             V4             18                12       18           20        84.71
+             V1             142               13      142           2         92.39
+
+   For the purpose of comparison, Dijkstra algorithm is applied to plan the
+paths for the four vehicles undertaking their allocated tasks, but without con-
+sideration of collisions. Those paths obtained by Dijkstra algorithm are not
+collision free, but the makespan obtained for completing all the tasks is 151.8
+(unit time) which should be the ideal target for the SiPaMoP method. The
+closer the makespan obtained by SiPaMoP to the target time, the better the
+SiPaMoP’s performance. When the SiPaMoP method is applied, all the colli-
+
+[Page 15]
+Planning and Scheduling for Multi-Autonomous Vehicles   451
+
+
+sions are avoided in three ways (i.e. changes in path, travel speed or waiting)
+automatically in the planning stage depending on which one can reduce the
+completion time of all tasks. The makespan obtained by SiPaMoP method is
+158.6 (unit time) which is very close to the target value of 151.8 (unit time).
+
+                                                 Input
+
+
+                                       Task sequence generator
+
+
+                                       Task-vehicle pair selection   SiPaMoP
+
+
+                                       N
+                                              Are all tasks
+                                               selected?
+
+                                                      Y
+                SA Module
+                                            Makespan (MS)
+                                              calculation
+
+
+                                       N
+                                              MS<MSbest?
+
+
+                                                      Y
+
+                 Generation of a             MS and paths
+                random number r                update
+
+
+                                           Temp=Temp*CR
+              Paccept = e − ∆ / Temp
+
+                                   Y            Are end        N
+                   Paccept < r ?               conditions
+                                                 met?
+                             N
+                                                      Y
+
+                                                 Output
+
+
+Fig. 8. Flow chart of the SA based STAMC approach
+[Visual content - page 15: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 16]
+452     D.K. Liu and A.K. Kulatunga
+
+
+3 Simulated Annealing, Ant Colony and Auction Algorithms
+  based STAMC
+
+The SiPaMoP discussed above is a component in the simultaneous task allo-
+cation and motion coordination approach and is called by the task allocation
+module as shown in Fig.2. In this section, two meta-heuristic algorithms, i.e.
+simulated annealing and ant colony, and an auction algorithm are investigated
+for task allocation in the STAMC approach. Simulation studies and compari-
+sons among those three algorithms are presented below.
+
+
+3.1 Simulated annealing algorithm based STAMC
+
+Simulated Annealing (SA) algorithm was first used for combinatorial optimi-
+zation problem by Kirkpatrick et al. [23]. This algorithm has proven its ability
+to find near optimal solutions to many NP-hard combinatorial optimization
+problems such as the travel salesman problem, graph partitioning, quadratic
+assignment and scheduling problems, etc.
+   The simulated annealing algorithm accepts not only solutions with im-
+proved cost, but to a limited extent the solutions with deteriorated cost. This
+feature gives the algorithm hill climbing capability and the ability to avoid be-
+ing trapped in the local optimum. Initially the probability of accepting inferior
+solutions is large. This probability is then reduced with the search process
+proceeding. SA is effective, robust and relatively easy to implement for opti-
+mization problems.
+   There are several factors to be considered with the application of SA: a
+concise description of a task allocation problem, a quantitative objective func-
+tion and an annealing schedule of temperatures.
+   In the application of SA to autonomous vehicle task allocation, the
+makespan (MS) of a number of tasks, i.e. the maximum travel time among all
+vehicles, is the objective function to be minimized in the SA based task allo-
+cation module. The SA algorithm compares the current makespan (MS) with
+the best value obtained so far (MSbest). If the current MS is less than MSbest
+then the current MS is accepted, otherwise a random number r (0<r<1) is gen-
+erated and the accepting probability (Paccept) is calculated:
+                            Paccept= e – ǻ/Temp                              (6)
+where, ǻ is the difference between MS and MSbest and Temp is the current
+temperature of the annealing process. Next step is to reduce the annealing
+temperature by multiplying the Temp with the cooling rate (CR) set initially.
+In most cases CR is close to 1. In this research, we use the combination of
+minimum annealing temperature and the number of annealing cycles (j) as the
+convergence criteria. Fig.8 shows the flow chart of the SA based STAMC.
+
+[Page 17]
+Planning and Scheduling for Multi-Autonomous Vehicles   453
+
+
+   In the STAMC approach, the SA algorithm and SiPaMoP method conduct
+task allocation and collision free path and motion planning simultaneously.
+Task allocation is to find the tasks-vehicle pairs in an order such that the
+makespan of all available tasks is minimized. The makespan changes with dif-
+ferent task orders. In the task-vehicle pair selection, the SiPaMoP module is
+called for each pair in order to calculate collision free shortest path from the
+vehicle present node to the task start node and to task destination node. After
+all the tasks are allocated, the SA decides whether to accept the allocation or
+not. If yes, this allocation is the best so far. This allocation process continues
+until the stop criteria are satisfied.
+   In the case study below, assuming there are 8 tasks (8T) and 4 vehicles
+(4V) running in the environment shown in Fig.4. The 8 tasks, including their
+start and destination nodes, are listed in Table 5, and the 4 vehicles’ start posi-
+tions are listed in Table 6. All the tasks are assumed to have equal priority.
+Task allocation process starts with randomly selected task allocation se-
+quence. Values of the SA parameters in this case study are: start temperature
+=100, cooling rate CR = 0.9 and stop temperature T0 = 1.
+
+Table 5. Eight tasks’ start and destination nodes
+
+                           Task No          Start node   Destination node
+                              1                177             153
+                              2                 43              83
+                              3                113             115
+                              4                 91             148
+                              5                166             172
+                              6                142             138
+                              7                 85              33
+                              8                  4              76
+
+Table 6. Four vehicles’ initial positions
+
+                                   Vehicle No Start node
+                                       1         174
+                                       2         171
+                                       3          77
+                                       4         167
+
+  The simulation results of task allocation obtained by the proposed SA
+based STAMC method are listed in Table 7 and Fig.9. For the 8T-4V prob-
+lem, vehicle V1 is assigned to tasks 4 and 5, V2 task 7, V3 tasks 3, 6 and 2,
+and V4 tasks 1 and 8. The Gantt chart of the allocated task-vehicle pairs are
+shown in Fig.9. The planning order or the priority order of the 8 tasks is fi-
+nally determined to be 1, 7, 3, 6, 4, 5, 2 and 8, which results in the makespan
+
+[Page 18]
+454      D.K. Liu and A.K. Kulatunga
+
+
+of 45.96 (unit time). The processing time of each task is also listed in the last
+column in Table 7.
+
+Table 7. Simulation results obtained by SA based STAMC method
+                               Start Destination               Allocated          Planning    Processing
+        Task No
+                               node    node                     vehicle             order  time (unit time)
+            1                  177      153                       V4                  1         15.02
+            7                   85       33                       V2                  2         45.34
+            3                  113      115                       V3                  3         10.90
+            6                  142      138                       V3                  4         15.30
+            4                   91      148                       V1                  5         19.62
+            5                  166      172                       V1                  6         12.26
+            2                   43       83                       V3                  7         19.49
+            8                   4        76                       V4                  8         30.94
+
+
+                           4          task1                     T ask 8
+
+                           3       T ask 3        T ask 6              T ask 2
+                Vehicles
+
+
+                           2                          task 7
+                                                                                            1st task
+                           1           T ask 4              T ask 5                         2nd task
+                                                                                            3rd task
+                               0             10      20           30         40        50          60
+                                                    Makespan/(Time units)
+
+
+Fig. 9. Task allocation results obtained from SA based STAMC approach
+
+
+3.2 Ant colony algorithm based STAMC
+
+Ant colony algorithms were inspired by the observation of real ant colonies.
+Ants are social insects that live in colonies and whose behavior is directed
+more to the survival of the colony as a whole. An important and interesting
+behavior of ant colonies is their foraging behavior, and, in particular, how ants
+can find the shortest paths between food sources and their nest. These behav-
+iors are modeled mathematically as a meta-heuristic algorithm where artificial
+ants update pheromones while traveling.
+   Ant colony algorithms were proposed by Colorni et al [10] as a multi-agent
+approach to solve difficult combinatorial optimization problems such as the
+traveling salesman problem and the quadratic assignment problem. There is
+
+[Page 19]
+Planning and Scheduling for Multi-Autonomous Vehicles    455
+
+
+currently ongoing activity in the scientific community to extend and apply
+ant-based algorithms to many different discrete optimization problems.
+   When an ant algorithm is applied to task allocation for multi-autonomous
+vehicles, an ant represents a vehicle and starts from its start node (depot). The
+first task of each ant is allocated randomly, then each ant selects the next task
+from the available task list until all tasks are selected. Each ant’s total travel
+time is calculated based on its selected tasks, planned routes and travel speeds.
+The maximum traveling time out of all the ants is the makespan (MS).
+   For the selection of tasks that are not yet allocated, two aspects should be
+taken into account: how good the previous task-vehicle pairs are and how
+promising the next task selection is in general. The first information is stored
+in the pheromone trails W ij associated with each task-vehicle pare, whereas the
+second is the heuristic function. The measure of desirability, called visibility,
+is denoted by Kij .
+   In an ant colony optimization algorithm (ACO), each ant selects its next
+task based on the probability of selection. The probability distribution pij is
+calculated by:
+                                   (W ij )D (Kij ) E
+                          pij                                                 (7)
+                                 ¦ (W )D (K ) E
+                                 uTl
+                                        iu       iu
+
+
+where W ij is equal to the amount of pheromone of selecting task j after task i.
+The value of Kij is defined as the inverse of the complete traveling time which
+is the sum of the transient time for the vehicle from its current position to the
+start node of the task, and the task processing time (vehicle travel time from
+the task start node to end node). The probability distribution is biased by pa-
+rameters Į and ȕ that determine the relative influence of the trails and the
+visibility, respectively. Allocated tasks are removed from the task list Tl.
+   In order to improve the solutions, the pheromone trails of ants must be up-
+dated to reflect the ants’ performance and the quality of the solutions found.
+This update is a key element to the adaptive learning technique of ACO and
+helps in improving the subsequent solutions. The update is conducted by re-
+ducing the amount of pheromone elements in the pheromone table of each
+task-ant combination in order to simulate the natural evaporation of phero-
+mone and to ensure that no one task-vehicle combination becomes dominant.
+This is done by the following equation:
+                          W ij   (1  O )W ij  OW 0                          (8)
+
+[Page 20]
+456      D.K. Liu and A.K. Kulatunga
+
+
+where O ҏ is a parameter that controls the speed of evaporation and W 0 is the
+initial pheromone value. In our algorithm W 0 Ң is the inverse of the completed
+tour cost (travel time) of each ant.
+    The probability calculations are based on travel time instead of travel dis-
+tance used in other applications such as TSP problems. The travel time comes
+from the SiPaMoP module. Each ant calculates the probability to select the
+next task based on Eq. (7). The task, which gives highest probability, will be
+selected. Each ant selects one task at a time until all the tasks in the task list
+are selected. After all tasks are allocated, the makespan can be calculated and
+the best makespan so far can be updated accordingly. This process repeats un-
+til the fixed number of cycles is reached.
+    The simulation example in Section 3.1 is also used in the ACO based
+STAMC. Values of the ACO parameters in this case study are: Į = 3, ȕ = 5,
+Ȝ = 0.7. The simulation results of task allocation by the ACO based method are
+listed in Table 8 and Fig.10. For the 8T-4V problem, vehicle V1 is assigned to
+tasks 2 and 6, V2 to tasks 1 and 8, V3 to tasks 3 and 4, and V4 to tasks 5 and
+7. The Gantt chart of the allocated task-vehicle pairs are shown in Fig.10. The
+planning order or the priority order of the 8 tasks is finally determined as 2, 1,
+3, 5, 6, 8, 4 and 7. The processing time of each task is also listed in the last
+column in Table 8. The makespan obtained from this ACO based approach is
+59.94 (unit time) which is the completion time of V4.
+
+Table 8. Simulation results obtained by ACO based STAMC method
+                     Start Destination    Allocated    Planning    Processing
+         Task No
+                     node    node          vehicle       order  time (unit time)
+             2        43       83            V1            1         37.48
+             1       177      153            V2            2         19.66
+             3       113      115            V3            3         10.90
+             5       166      172            V4            4         14.32
+             6       142      138            V1            5         10.25
+             8        4        76            V2            6         30.94
+             4        91      148            V3            7         16.44
+             7        85       33            V4            8         45.62

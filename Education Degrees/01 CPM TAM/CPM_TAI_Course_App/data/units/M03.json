@@ -1,0 +1,1013 @@
+{
+ "course": "M03",
+ "overview": {
+  "lead": "Con solo dos valores, 0 y 1, y tres operaciones, se construye cualquier decisión lógica de una máquina.",
+  "paras": [
+   "Lógica binaria y técnicas de simplificación de funciones lógicas.",
+   "**En la tesis CPM.** La señal de habilitación de seguridad del nodo PIC, EN = P'·W·B·T, es una función booleana de cuatro variables diseñada con estas herramientas."
+  ],
+  "outcomes": [
+   "Usar las compuertas básicas y sus tablas de verdad.",
+   "Simplificar funciones con álgebra booleana.",
+   "Minimizar funciones con mapas de Karnaugh."
+  ],
+  "themes": [
+   "Compuertas básicas",
+   "Álgebra booleana",
+   "Mapas de Karnaugh"
+  ],
+  "headline": [
+   {
+    "value": "2",
+    "label": "semanas"
+   },
+   {
+    "value": "3",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "2 de 6",
+    "label": "bloque: Digital"
+   },
+   {
+    "value": "4",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Compuertas lógicas básicas"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Álgebra booleana"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Mapas de Karnaugh"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Base de todas las etapas (Módulos I a V)"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "compuertas",
+   "kind": "unit",
+   "n": 1,
+   "title": "Compuertas lógicas básicas",
+   "tagline": "Siete funciones con las que se construye toda la electrónica digital.",
+   "topics": [
+    "Niveles 0 y 1",
+    "AND, OR, NOT",
+    "NAND, NOR",
+    "XOR, XNOR",
+    "Tablas de verdad",
+    "Circuitos integrados 74xx"
+   ],
+   "lead": "Una **compuerta** combina entradas binarias según una regla fija. AND, OR y NOT bastan para cualquier función; NAND o NOR, solas, también (son **universales**).",
+   "sections": [
+    {
+     "h": "Lógica binaria",
+     "p": [
+      "En lógica positiva un voltaje alto (≈ 5 V en TTL) es 1 y uno bajo (≈ 0 V) es 0. Una variable binaria solo puede valer 0 o 1; n variables tienen 2ⁿ combinaciones."
+     ]
+    },
+    {
+     "h": "Las compuertas",
+     "p": [
+      "AND: 1 solo si todas las entradas son 1. OR: 1 si alguna es 1. NOT: invierte. NAND y NOR son AND y OR negadas. XOR vale 1 cuando las entradas son distintas; es la base del sumador."
+     ],
+     "bullets": [
+      "7408: cuatro AND de 2 entradas.",
+      "7432: cuatro OR.",
+      "7404: seis inversores.",
+      "7400: cuatro NAND.",
+      "7486: cuatro XOR."
+     ]
+    },
+    {
+     "h": "Compuertas universales",
+     "p": [
+      "Con solo NAND se arma NOT (entradas unidas), AND (NAND + NOT) y OR (NOT en cada entrada + NAND, por De Morgan). Por eso los primeros CI y muchos diseños se hacen con 7400."
+     ]
+    },
+    {
+     "h": "Tablas de verdad",
+     "p": [
+      "Listan la salida para cada combinación de entradas en orden binario. Son la especificación de un circuito combinacional; de ellas sale la expresión y el diagrama."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Bit",
+     "def": "Dígito binario, 0 o 1."
+    },
+    {
+     "term": "Compuerta universal",
+     "def": "NAND o NOR: con una sola se implementa cualquier función."
+    },
+    {
+     "term": "Tabla de verdad",
+     "def": "Todas las combinaciones de entrada con su salida."
+    },
+    {
+     "term": "Fan-out",
+     "def": "Cuántas entradas puede manejar una salida."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "AND",
+     "expr": "Y = A·B",
+     "note": null
+    },
+    {
+     "name": "OR",
+     "expr": "Y = A + B",
+     "note": null
+    },
+    {
+     "name": "NOT",
+     "expr": "Y = A'",
+     "note": null
+    },
+    {
+     "name": "NAND",
+     "expr": "Y = (A·B)'",
+     "note": null
+    },
+    {
+     "name": "NOR",
+     "expr": "Y = (A + B)'",
+     "note": null
+    },
+    {
+     "name": "XOR",
+     "expr": "Y = A ⊕ B = A'B + AB'",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Alarma de dos sensores",
+    "setup": "Suena (Y = 1) si la puerta está abierta (P = 1) **y** el sistema armado (A = 1), o si hay humo (H = 1).",
+    "steps": [
+     "Y = P·A + H.",
+     "Una AND (7408) para P·A y una OR (7432) con H.",
+     "Con solo NAND: Y = ((P·A)'·H')' — dos niveles de NAND."
+    ],
+    "result": "Y = P·A + H se arma con dos compuertas NAND de un 7400 y un inversor."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Tablas de verdad de las compuertas de dos entradas",
+     "columns": [
+      "A",
+      "B",
+      "AND",
+      "OR",
+      "NAND",
+      "NOR",
+      "XOR"
+     ],
+     "rows": [
+      [
+       "0",
+       "0",
+       "0",
+       "0",
+       "1",
+       "1",
+       "0"
+      ],
+      [
+       "0",
+       "1",
+       "0",
+       "1",
+       "1",
+       "0",
+       "1"
+      ],
+      [
+       "1",
+       "0",
+       "0",
+       "1",
+       "1",
+       "0",
+       "1"
+      ],
+      [
+       "1",
+       "1",
+       "1",
+       "1",
+       "0",
+       "0",
+       "0"
+      ]
+     ]
+    },
+    {
+     "type": "tree",
+     "title": "NAND como compuerta universal",
+     "root": "NAND",
+     "items": [
+      {
+       "label": "NOT",
+       "children": [
+        "Unir las dos entradas"
+       ]
+      },
+      {
+       "label": "AND",
+       "children": [
+        "NAND seguida de NOT"
+       ]
+      },
+      {
+       "label": "OR",
+       "children": [
+        "NOT en cada entrada",
+        "luego NAND (De Morgan)"
+       ]
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "AND: todas 1. OR: alguna 1. XOR: distintas.",
+    "NAND y NOR son universales.",
+    "Una tabla de verdad con n entradas tiene 2ⁿ renglones."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántos renglones tiene la tabla de una función de 4 variables?",
+     "a": "2⁴ = **16**."
+    },
+    {
+     "q": "¿Qué compuerta da 1 solo cuando las entradas son diferentes?",
+     "a": "La XOR."
+    },
+    {
+     "q": "¿Cómo se hace un inversor con una NAND?",
+     "a": "Uniendo sus dos entradas."
+    }
+   ]
+  },
+  {
+   "id": "booleana",
+   "kind": "unit",
+   "n": 2,
+   "title": "Álgebra booleana",
+   "tagline": "Las reglas para transformar y simplificar expresiones lógicas.",
+   "topics": [
+    "Postulados",
+    "Teoremas",
+    "Leyes de De Morgan",
+    "Suma de productos",
+    "Producto de sumas",
+    "Minitérminos"
+   ],
+   "lead": "El **álgebra de Boole** trata las funciones lógicas como expresiones; sus teoremas permiten **simplificar**, es decir, usar menos compuertas para hacer lo mismo.",
+   "sections": [
+    {
+     "h": "Postulados y teoremas",
+     "p": [
+      "Identidad: A + 0 = A, A·1 = A. Nulo: A + 1 = 1, A·0 = 0. Idempotencia: A + A = A. Complemento: A + A' = 1, A·A' = 0. Involución: (A')' = A. Absorción: A + A·B = A. Distributiva: A·(B + C) = AB + AC y también A + BC = (A + B)(A + C)."
+     ]
+    },
+    {
+     "h": "Leyes de De Morgan",
+     "p": [
+      "(A·B)' = A' + B' y (A + B)' = A'·B'. Para negar una expresión: cambiar cada · por + (y viceversa) y negar cada variable. Son la base para pasar de AND/OR a solo NAND o solo NOR."
+     ]
+    },
+    {
+     "h": "Formas canónicas",
+     "p": [
+      "Suma de productos (SOP): una OR de términos AND, uno por cada renglón con salida 1 (minitérminos, Σm). Producto de sumas (POS): una AND de términos OR, uno por cada renglón con salida 0 (maxitérminos, ΠM)."
+     ]
+    },
+    {
+     "h": "Simplificar",
+     "p": [
+      "Ejemplo: Y = A'B + AB = B(A' + A) = B. El álgebra funciona, pero con muchas variables es fácil equivocarse: los mapas de Karnaugh (Tema 3) lo hacen sistemático."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Minitérmino",
+     "def": "Producto de todas las variables (negadas o no) que vale 1 en un solo renglón."
+    },
+    {
+     "term": "Maxitérmino",
+     "def": "Suma de todas las variables que vale 0 en un solo renglón."
+    },
+    {
+     "term": "Literal",
+     "def": "Una variable o su complemento."
+    },
+    {
+     "term": "Dual",
+     "def": "Cambiar + por · y 0 por 1: el dual de un teorema también es teorema."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "De Morgan",
+     "expr": "(A·B)' = A' + B';  (A + B)' = A'·B'",
+     "note": null
+    },
+    {
+     "name": "Absorción",
+     "expr": "A + A·B = A;  A·(A + B) = A",
+     "note": null
+    },
+    {
+     "name": "Consenso",
+     "expr": "AB + A'C + BC = AB + A'C",
+     "note": null
+    },
+    {
+     "name": "Simplificación útil",
+     "expr": "A + A'B = A + B",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Simplificar con álgebra",
+    "setup": "Y = A'B'C + A'BC + AB'C + ABC.",
+    "steps": [
+     "Agrupar: A'C(B' + B) + AC(B' + B).",
+     "= A'C + AC = C(A' + A).",
+     "= **C**."
+    ],
+    "result": "La función de cuatro términos es simplemente Y = C."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Teoremas del álgebra de Boole",
+     "columns": [
+      "Ley",
+      "Forma OR",
+      "Forma AND"
+     ],
+     "rows": [
+      [
+       "Identidad",
+       "A + 0 = A",
+       "A·1 = A"
+      ],
+      [
+       "Nulo",
+       "A + 1 = 1",
+       "A·0 = 0"
+      ],
+      [
+       "Idempotencia",
+       "A + A = A",
+       "A·A = A"
+      ],
+      [
+       "Complemento",
+       "A + A' = 1",
+       "A·A' = 0"
+      ],
+      [
+       "Absorción",
+       "A + AB = A",
+       "A(A + B) = A"
+      ],
+      [
+       "De Morgan",
+       "(A + B)' = A'B'",
+       "(AB)' = A' + B'"
+      ]
+     ]
+    },
+    {
+     "type": "chevrons",
+     "title": "Del problema al circuito mínimo",
+     "items": [
+      {
+       "label": "Enunciado",
+       "text": "Qué debe hacer"
+      },
+      {
+       "label": "Tabla de verdad",
+       "text": "2ⁿ renglones"
+      },
+      {
+       "label": "SOP canónica",
+       "text": "Σ minitérminos"
+      },
+      {
+       "label": "Simplificar",
+       "text": "Álgebra o Karnaugh"
+      },
+      {
+       "label": "Circuito",
+       "text": "Menos compuertas"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "De Morgan: cambiar operador y negar variables.",
+    "SOP: un término por cada 1 de la tabla.",
+    "A + A'B = A + B es la simplificación más usada."
+   ],
+   "check": [
+    {
+     "q": "Aplica De Morgan a (A + B')'.",
+     "a": "A'·B."
+    },
+    {
+     "q": "Simplifica AB + AB'.",
+     "a": "A(B + B') = **A**."
+    },
+    {
+     "q": "¿Cuántos minitérminos tiene una función de 3 variables?",
+     "a": "Hasta 8, uno por renglón."
+    }
+   ]
+  },
+  {
+   "id": "karnaugh",
+   "kind": "unit",
+   "n": 3,
+   "title": "Mapas de Karnaugh",
+   "tagline": "Simplificación gráfica de funciones de hasta cuatro variables.",
+   "topics": [
+    "Código Gray",
+    "Mapas de 2, 3 y 4 variables",
+    "Agrupaciones",
+    "Condiciones no importa",
+    "Implementación"
+   ],
+   "lead": "Un **mapa de Karnaugh** acomoda la tabla de verdad de modo que las celdas vecinas difieren en una sola variable. Agrupar unos en rectángulos de 1, 2, 4 u 8 celdas elimina las variables que cambian dentro del grupo.",
+   "sections": [
+    {
+     "h": "La idea",
+     "p": [
+      "Las filas y columnas siguen el **código Gray** (00, 01, 11, 10). Dos minitérminos vecinos se combinan: A'BC + ABC = BC. El mapa es cíclico: la primera y la última columna también son vecinas."
+     ]
+    },
+    {
+     "h": "Reglas de agrupación",
+     "p": [
+      "1) Grupos de 2ᵏ celdas (1, 2, 4, 8), rectangulares. 2) Lo más grandes posible. 3) Los menos grupos posibles. 4) Cada 1 cubierto al menos una vez; se vale traslapar. Cada grupo de 2ᵏ celdas elimina k variables."
+     ]
+    },
+    {
+     "h": "Condiciones no importa",
+     "p": [
+      "Si una combinación nunca ocurre (por ejemplo, los códigos 10 a 15 en BCD), su salida se marca X y se puede tomar como 1 o 0, lo que convenga para agrandar grupos."
+     ]
+    },
+    {
+     "h": "Ejemplo práctico",
+     "p": [
+      "Un decodificador de BCD a 7 segmentos se diseña con un mapa por segmento; con las X de los códigos inválidos cada segmento queda en dos o tres términos."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Código Gray",
+     "def": "Secuencia en la que de un código al siguiente cambia un solo bit."
+    },
+    {
+     "term": "Implicante primo",
+     "def": "Grupo que no cabe en uno mayor."
+    },
+    {
+     "term": "Implicante esencial",
+     "def": "El único que cubre algún 1."
+    },
+    {
+     "term": "No importa (X)",
+     "def": "Salida libre porque la entrada nunca ocurre."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Eliminación",
+     "expr": "Un grupo de 2ᵏ celdas elimina k variables",
+     "note": null
+    },
+    {
+     "name": "Vecindad",
+     "expr": "A'BC + ABC = BC",
+     "note": null
+    },
+    {
+     "name": "Código Gray (2 bits)",
+     "expr": "00 → 01 → 11 → 10",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Mapa de 3 variables",
+    "setup": "Y = Σm(1, 3, 5, 7, 6).",
+    "steps": [
+     "Unos en las celdas 1, 3, 5, 7 (columna C = 1) y 6.",
+     "Grupo de 4: m1, m3, m5, m7 → **C**.",
+     "Grupo de 2: m6 y m7 → **AB**."
+    ],
+    "result": "Y = C + AB: dos términos en lugar de cinco."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Mapa de Karnaugh de Y = Σm(1, 3, 5, 6, 7)",
+     "columns": [
+      "",
+      "B'C'",
+      "B'C",
+      "BC",
+      "BC'"
+     ],
+     "rows": [
+      [
+       "A'",
+       "0",
+       "1",
+       "1",
+       "0"
+      ],
+      [
+       "A",
+       "0",
+       "1",
+       "1",
+       "1"
+      ]
+     ],
+     "subtitle": "Grupo de 4 (columnas C = 1) → C;  grupo de 2 (A, BC y BC') → AB"
+    },
+    {
+     "type": "steps",
+     "title": "Cómo simplificar con un mapa",
+     "items": [
+      {
+       "title": "Llenar",
+       "text": "Un 1 por cada minitérmino; X en los no importa."
+      },
+      {
+       "title": "Agrupar",
+       "text": "Rectángulos de 2ᵏ, lo más grandes posible."
+      },
+      {
+       "title": "Leer",
+       "text": "En cada grupo quedan las variables que no cambian."
+      },
+      {
+       "title": "Sumar",
+       "text": "Y = suma de los productos de cada grupo."
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "Filas y columnas en código Gray.",
+    "Grupos grandes = términos cortos.",
+    "Usa las X para agrandar grupos."
+   ],
+   "check": [
+    {
+     "q": "Un grupo de 8 celdas en un mapa de 4 variables, ¿cuántas variables deja?",
+     "a": "4 − 3 = **1** variable."
+    },
+    {
+     "q": "¿Por qué el mapa usa código Gray?",
+     "a": "Para que celdas vecinas difieran en una sola variable y se puedan combinar."
+    },
+    {
+     "q": "¿Qué es una condición no importa?",
+     "a": "Una entrada que nunca ocurre; su salida se elige libremente."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Del enunciado al circuito mínimo",
+   "tagline": "El flujo de diseño combinacional del Módulo III.",
+   "flow": {
+    "title": "Del enunciado al circuito mínimo",
+    "lanes": [
+     {
+      "id": "e",
+      "label": "Especificación"
+     },
+     {
+      "id": "a",
+      "label": "Álgebra"
+     },
+     {
+      "id": "m",
+      "label": "Simplificación"
+     },
+     {
+      "id": "i",
+      "label": "Implementación"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "enun",
+      "label": "Enunciado",
+      "sub": "Qué debe hacer",
+      "kind": "actor",
+      "lane": "e",
+      "row": 1
+     },
+     {
+      "id": "tabla",
+      "label": "Tabla de verdad",
+      "sub": "2ⁿ renglones",
+      "kind": "data",
+      "lane": "e",
+      "row": 2
+     },
+     {
+      "id": "sop",
+      "label": "SOP canónica",
+      "sub": "Σ minitérminos",
+      "kind": "model",
+      "lane": "a",
+      "row": 1
+     },
+     {
+      "id": "demorgan",
+      "label": "De Morgan",
+      "sub": "(AB)' = A' + B'",
+      "kind": "concept",
+      "lane": "a",
+      "row": 2
+     },
+     {
+      "id": "kmap",
+      "label": "Mapa de Karnaugh",
+      "sub": "Grupos de 2ᵏ",
+      "kind": "process",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "min",
+      "label": "Expresión mínima",
+      "sub": "Menos literales",
+      "kind": "result",
+      "lane": "m",
+      "row": 2
+     },
+     {
+      "id": "ttl",
+      "label": "Compuertas 74xx",
+      "sub": "AND, OR, NAND",
+      "kind": "controller",
+      "lane": "i",
+      "row": 1
+     },
+     {
+      "id": "prueba",
+      "label": "Prueba",
+      "sub": "Contra la tabla",
+      "kind": "monitor",
+      "lane": "i",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "enun",
+      "to": "tabla",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "tabla",
+      "to": "sop",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "sop",
+      "to": "kmap",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "kmap",
+      "to": "min",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "min",
+      "to": "demorgan",
+      "label": "solo NAND",
+      "style": "data"
+     },
+     {
+      "from": "demorgan",
+      "to": "ttl",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "min",
+      "to": "ttl",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "ttl",
+      "to": "prueba",
+      "label": "",
+      "style": "feedback"
+     },
+     {
+      "from": "prueba",
+      "to": "tabla",
+      "label": "corregir",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Especificar",
+      "why": "El enunciado se vuelve una tabla de verdad completa.",
+      "nodes": [
+       "enun",
+       "tabla"
+      ],
+      "edges": [
+       "enun>tabla"
+      ]
+     },
+     {
+      "title": "Escribir la expresión",
+      "why": "Cada 1 de la tabla es un minitérmino de la SOP.",
+      "nodes": [
+       "tabla",
+       "sop"
+      ],
+      "edges": [
+       "tabla>sop"
+      ]
+     },
+     {
+      "title": "Simplificar",
+      "why": "El mapa agrupa unos vecinos y elimina variables.",
+      "nodes": [
+       "sop",
+       "kmap",
+       "min"
+      ],
+      "edges": [
+       "sop>kmap",
+       "kmap>min"
+      ]
+     },
+     {
+      "title": "Elegir compuertas",
+      "why": "Con De Morgan se pasa a solo NAND si conviene.",
+      "nodes": [
+       "min",
+       "demorgan",
+       "ttl"
+      ],
+      "edges": [
+       "min>demorgan",
+       "demorgan>ttl",
+       "min>ttl"
+      ]
+     },
+     {
+      "title": "Verificar",
+      "why": "Se prueba cada combinación contra la tabla.",
+      "nodes": [
+       "ttl",
+       "prueba",
+       "tabla"
+      ],
+      "edges": [
+       "ttl>prueba",
+       "prueba>tabla"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Menos es más",
+     "b": "Cada compuerta menos es menos costo, menos retardo y menos puntos de falla."
+    },
+    {
+     "t": "Universalidad",
+     "b": "Un solo tipo de CI (7400) simplifica el inventario."
+    },
+    {
+     "t": "Verificar siempre",
+     "b": "Una tabla de verdad probada en el protoboard evita errores de álgebra."
+    }
+   ],
+   "refs": [
+    "Tocci, R. J. y Widmer, N. S. (2003) *Sistemas digitales: principios y aplicaciones*. 8.ª ed. México: Pearson Educación. ISBN 970-26-0297-1.",
+    "Hermosa Donate, A. (2010) *Electrónica digital fundamental y programable*. 4.ª ed. Barcelona: Marcombo. ISBN 978-84-267-1664-4.",
+    "Floyd, T. L. (2006) *Fundamentos de sistemas digitales*. 9.ª ed. Madrid: Pearson Educación. ISBN 978-84-8322-085-6.",
+    "Mano, M. M. y Kime, C. R. (2005) *Fundamentos de diseño lógico y de computadoras*. 3.ª ed. Madrid: Pearson Prentice Hall. ISBN 978-84-205-4399-4."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Electrónica Digital I",
+   "tagline": "4 fórmulas en LaTeX, 1 derivación(es) paso a paso.",
+   "lead": "Toda función lógica se especifica con una tabla de verdad, se escribe como suma de productos y se simplifica con álgebra de Boole o mapas de Karnaugh.",
+   "cards": [
+    {
+     "t": "De Morgan",
+     "b": "$\\overline{AB} = \\bar A + \\bar B$, $\\overline{A + B} = \\bar A\\bar B$."
+    },
+    {
+     "t": "Absorción",
+     "b": "$A + AB = A$."
+    },
+    {
+     "t": "Vecindad",
+     "b": "$\\bar ABC + ABC = BC$."
+    },
+    {
+     "t": "Universalidad",
+     "b": "NAND o NOR solas implementan todo."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "XOR",
+     "tex": "A \\oplus B = \\bar AB + A\\bar B",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Suma de productos",
+     "tex": "Y = \\sum m_i",
+     "where": null,
+     "note": "Un minitérmino por cada 1."
+    },
+    {
+     "name": "Producto de sumas",
+     "tex": "Y = \\prod M_j",
+     "where": null,
+     "note": "Un maxitérmino por cada 0."
+    },
+    {
+     "name": "Simplificación",
+     "tex": "A + \\bar AB = A + B",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [
+    {
+     "title": "$A + \\bar A B = A + B$",
+     "steps": [
+      {
+       "tex": "A + \\bar AB = (A + \\bar A)(A + B)",
+       "why": "Distributiva de la suma: $X + YZ = (X+Y)(X+Z)$."
+      },
+      {
+       "tex": "= 1\\cdot(A + B)",
+       "why": "Complemento: $A + \\bar A = 1$."
+      },
+      {
+       "tex": "= A + B",
+       "why": "Identidad."
+      }
+     ]
+    }
+   ],
+   "example": null,
+   "pitfalls": [
+    "Agrupar en un mapa celdas que no son vecinas en código Gray.",
+    "Olvidar que los bordes del mapa también son vecinos."
+   ],
+   "takeaways": [
+    "Grupos de 1, 2, 4 u 8, rectangulares y lo más grandes posible."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simulador de Electrónica Digital I",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "logic",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Electrónica Digital I",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "La salida de una NOR es 1 cuando:",
+     "options": [
+      "todas las entradas son 0",
+      "alguna entrada es 1",
+      "todas son 1",
+      "son distintas"
+     ],
+     "answer": 0,
+     "why": "Es una OR negada."
+    },
+    {
+     "q": "(A·B)' equivale a:",
+     "options": [
+      "A' + B'",
+      "A'·B'",
+      "A + B",
+      "A ⊕ B"
+     ],
+     "answer": 0,
+     "why": "Ley de De Morgan."
+    },
+    {
+     "q": "A + AB se simplifica a:",
+     "options": [
+      "A",
+      "B",
+      "A + B",
+      "AB"
+     ],
+     "answer": 0,
+     "why": "Absorción."
+    },
+    {
+     "q": "En un mapa de 4 variables, un grupo de 4 celdas da un término de:",
+     "options": [
+      "2 literales",
+      "4 literales",
+      "1 literal",
+      "3 literales"
+     ],
+     "answer": 0,
+     "why": "Elimina 2 variables."
+    },
+    {
+     "q": "¿Qué compuerta se usa como base del sumador binario?",
+     "options": [
+      "XOR",
+      "NOR",
+      "NOT",
+      "NAND"
+     ],
+     "answer": 0,
+     "why": "Suma sin acarreo = A ⊕ B."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explica cómo pasas de un enunciado a un circuito con solo NAND.",
+     "points": [
+      "Tabla de verdad",
+      "SOP y simplificación",
+      "De Morgan: doble negación",
+      "Dos niveles de NAND"
+     ]
+    }
+   ]
+  }
+ ]
+}

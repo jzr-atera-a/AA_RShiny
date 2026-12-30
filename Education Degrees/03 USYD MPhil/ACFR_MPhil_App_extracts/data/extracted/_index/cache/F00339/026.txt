@@ -1,0 +1,1098 @@
+[Page 501]
+486        10. APPROXIMATE INFERENCE
+
+
+                 is satisﬁed. We can test to see if this relation does hold, for any choice of A and B
+                 by making use of the d-separation criterion.
+                      To illustrate this, consider again the Bayesian mixture of Gaussians represented
+                 by the directed graph in Figure 10.5, in which we are assuming a variational fac-
+                 torization given by (10.42). We can see immediately that the variational posterior
+                 distribution over the parameters must factorize between π and the remaining param-
+                 eters µ and Λ because all paths connecting π to either µ or Λ must pass through
+                 one of the nodes zn all of which are in the conditioning set for our conditional inde-
+                 pendence test and all of which are head-to-tail with respect to such paths.
+
+
+           10.3. Variational Linear Regression
+
+                 As a second illustration of variational inference, we return to the Bayesian linear
+                 regression model of Section 3.3. In the evidence framework, we approximated the
+                 integration over α and β by making point estimates obtained by maximizing the log
+                 marginal likelihood. A fully Bayesian approach would integrate over the hyperpa-
+                 rameters as well as over the parameters. Although exact integration is intractable,
+                 we can use variational methods to ﬁnd a tractable approximation. In order to sim-
+                 plify the discussion, we shall suppose that the noise precision parameter β is known,
+                 and is ﬁxed to its true value, although the framework is easily extended to include
+Exercise 10.26   the distribution over β. For the linear regression model, the variational treatment
+                 will turn out to be equivalent to the evidence framework. Nevertheless, it provides a
+                 good exercise in the use of variational methods and will also lay the foundation for
+                 variational treatment of Bayesian logistic regression in Section 10.6.
+                      Recall that the likelihood function for w, and the prior over w, are given by
+                                                       
+                                                       N
+                                         p(t|w) =            N (tn |wT φn , β −1 )              (10.87)
+                                                       n=1
+                                        p(w|α) = N (w|0, α−1 I)                                 (10.88)
+                 where φn = φ(xn ). We now introduce a prior distribution over α. From our dis-
+                 cussion in Section 2.3.6, we know that the conjugate prior for the precision of a
+                 Gaussian is given by a gamma distribution, and so we choose
+                                                p(α) = Gam(α|a0 , b0 )                          (10.89)
+                 where Gam(·|·, ·) is deﬁned by (B.26). Thus the joint distribution of all the variables
+                 is given by
+                                          p(t, w, α) = p(t|w)p(w|α)p(α).                        (10.90)
+                 This can be represented as a directed graphical model as shown in Figure 10.8.
+
+                     10.3.1 Variational distribution
+                     Our ﬁrst goal is to ﬁnd an approximation to the posterior distribution p(w, α|t).
+                 To do this, we employ the variational framework of Section 10.1, with a variational
+
+[Page 502]
+10.3. Variational Linear Regression          487
+
+Figure 10.8   Probabilistic graphical model representing the joint dis-                           α
+              tribution (10.90) for the Bayesian linear regression                  φn
+              model.
+
+
+                                                                                                  w
+                                                                          β
+                                                                               tn
+                                                                                         N
+
+
+              posterior distribution given by the factorized expression
+                                               q(w, α) = q(w)q(α).                           (10.91)
+              We can ﬁnd re-estimation equations for the factors in this distribution by making use
+              of the general result (10.9). Recall that for each factor, we take the log of the joint
+              distribution over all variables and then average with respect to those variables not in
+              that factor. Consider ﬁrst the distribution over α. Keeping only terms that have a
+              functional dependence on α, we have
+                          ln q  (α) = ln p(α) + Ew [ln p(w|α)] + const
+                                                         M        α
+                             = (a0 − 1) ln α − b0 α +      ln α − E[wT w] + const.        (10.92)
+                                                         2         2
+              We recognize this as the log of a gamma distribution, and so identifying the coefﬁ-
+              cients of α and ln α we obtain
+                                              q  (α) = Gam(α|aN , bN )                      (10.93)
+              where
+                                                          M
+                                              aN   = a0 +                                 (10.94)
+                                                           2
+                                                          1
+                                            bN = b0 + E[wT w].                            (10.95)
+                                                          2
+                   Similarly, we can ﬁnd the variational re-estimation equation for the posterior
+              distribution over w. Again, using the general result (10.9), and keeping only those
+              terms that have a functional dependence on w, we have
+                   ln q  (w) = ln p(t|w) + Eα [ln p(w|α)] + const                           (10.96)
+                                       β T
+                                          N
+                                                        1
+                                = −      {w φn − tn }2 − E[α]wT w + const                    (10.97)
+                                       2                2
+                                         n=1
+                                   1
+                                = − wT E[α]I + βΦT Φ w + βwT ΦT t + const.                   (10.98)
+                                   2
+              Because this is a quadratic form, the distribution q  (w) is Gaussian, and so we can
+              complete the square in the usual way to identify the mean and covariance, giving
+                                              q  (w) = N (w|mN , SN )                       (10.99)
+
+[Page 503]
+488   10. APPROXIMATE INFERENCE
+
+
+            where
+
+                                       mN     = βSN ΦT t                                    (10.100)
+                                                                      −1
+                                        SN    =     E[α]I + βΦ Φ T
+                                                                           .                (10.101)
+
+            Note the close similarity to the posterior distribution (3.52) obtained when α was
+            treated as a ﬁxed parameter. The difference is that here α is replaced by its expecta-
+            tion E[α] under the variational distribution. Indeed, we have chosen to use the same
+            notation for the covariance matrix SN in both cases.
+                 Using the standard results (B.27), (B.38), and (B.39), we can obtain the required
+            moments as follows
+
+                                           E[α] = aN /bN                                    (10.102)
+                                        E[wwT ] = mN mT N + SN .                            (10.103)
+
+            The evaluation of the variational posterior distribution begins by initializing the pa-
+            rameters of one of the distributions q(w) or q(α), and then alternately re-estimates
+            these factors in turn until a suitable convergence criterion is satisﬁed (usually speci-
+            ﬁed in terms of the lower bound to be discussed shortly).
+                 It is instructive to relate the variational solution to that found using the evidence
+            framework in Section 3.5. To do this consider the case a0 = b0 = 0, corresponding
+            to the limit of an inﬁnitely broad prior over α. The mean of the variational posterior
+            distribution q(α) is then given by
+
+                                  aN     M/2           M
+                         E[α] =      =           = T              .                         (10.104)
+                                  bN   E[wT w]/2  mN mN + Tr(SN )
+
+            Comparison with (9.63) shows that in the case of this particularly simple model,
+            the variational approach gives precisely the same expression as that obtained by
+            maximizing the evidence function using EM except that the point estimate for α
+            is replaced by its expected value. Because the distribution q(w) depends on q(α)
+            only through the expectation E[α], we see that the two approaches will give identical
+            results for the case of an inﬁnitely broad prior.
+
+                10.3.2 Predictive distribution
+                 The predictive distribution over t, given a new input x, is easily evaluated for
+            this model using the Gaussian variational posterior for the parameters
+                                         
+                         p(t|x, t) =        p(t|x, w)p(w|t) dw
+                                         
+                                           p(t|x, w)q(w) dw
+                                         
+                                    =       N (t|wT φ(x), β −1 )N (w|mN , SN ) dw
+
+                                     = N (t|mT
+                                             N φ(x), σ (x))
+                                                      2
+                                                                                            (10.105)
+
+[Page 504]
+10.3. Variational Linear Regression           489
+
+
+                 where we have evaluated the integral by making use of the result (2.115) for the
+                 linear-Gaussian model. Here the input-dependent variance is given by
+                                                       1
+                                           σ 2 (x) =     + φ(x)T SN φ(x).                    (10.106)
+                                                       β
+                 Note that this takes the same form as the result (3.59) obtained with ﬁxed α except
+                 that now the expected value E[α] appears in the deﬁnition of SN .
+
+                     10.3.3 Lower bound
+                     Another quantity of importance is the lower bound L deﬁned by
+                            L(q) = E[ln p(w, α, t)] − E[ln q(w, α)]
+                                 = Ew [ln p(t|w)] + Ew,α [ln p(w|α)] + Eα [ln p(α)]
+                                   −Eα [ln q(w)]w − E[ln q(α)].                              (10.107)
+Exercise 10.27   Evaluation of the various terms is straightforward, making use of results obtained in
+                 previous chapters, and gives
+                                                       
+                                               N         β      β
+                          E[ln p(t|w)]w =          ln         − tT t + βmT  NΦ t
+                                                                                T
+                                               2        2π      2
+                                                 β 
+                                               − Tr ΦT Φ(mN mT       N + SN )                (10.108)
+                                                  2
+                                                 M              M
+                       E[ln p(w|α)]w,α = − ln(2π) +                (ψ(aN ) − ln bN )
+                                                  2             2
+                                                  aN   
+                                               −         mTN mN + Tr(SN )                    (10.109)
+                                                 2bN
+                            E[ln p(α)]α = a0 ln b0 + (a0 − 1) [ψ(aN ) − ln bN ]
+                                                    aN
+                                               −b0       − ln Γ(aN )                         (10.110)
+                                                    bN
+                                               1             M
+                         −E[ln q(w)]w =          ln |SN | +     [1 + ln(2π)]                 (10.111)
+                                               2              2
+                          −E[ln q(α)]α = ln Γ(aN ) − (aN − 1)ψ(aN ) − ln bN + aN . (10.112)
+                 Figure 10.9 shows a plot of the lower bound L(q) versus the degree of a polynomial
+                 model for a synthetic data set generated from a degree three polynomial. Here the
+                 prior parameters have been set to a0 = b0 = 0, corresponding to the noninformative
+                 prior p(α) ∝ 1/α, which is uniform over ln α as discussed in Section 2.3.6. As
+                 we saw in Section 10.1, the quantity L represents lower bound on the log marginal
+                 likelihood p(t|M ) for the model. If we assign equal prior probabilities p(M ) to the
+                 different values of M , then we can interpret L as an approximation to the poste-
+                 rior model probability p(M |t). Thus the variational framework assigns the highest
+                 probability to the model with M = 3. This should be contrasted with the maximum
+                 likelihood result, which assigns ever smaller residual error to models of increasing
+                 complexity until the residual error is driven to zero, causing maximum likelihood to
+                 favour severely over-ﬁtted models.
+
+[Page 505]
+490       10. APPROXIMATE INFERENCE
+
+      Figure 10.9   Plot of the lower bound L ver-
+                    sus the order M of the polyno-
+                    mial, for a polynomial model, in
+                    which a set of 10 data points is
+                    generated from a polynomial with
+                    M = 3 sampled over the inter-
+                    val (−5, 5) with additive Gaussian
+                    noise of variance 0.09. The value
+                    of the bound gives the log prob-
+                    ability of the model, and we see
+                    that the value of the bound peaks
+                    at M = 3, corresponding to the
+                    true model from which the data
+                    set was generated.
+                                                             1         3         5         7      9
+
+
+          10.4. Exponential Family Distributions
+
+                    In Chapter 2, we discussed the important role played by the exponential family of
+                    distributions and their conjugate priors. For many of the models discussed in this
+                    book, the complete-data likelihood is drawn from the exponential family. However,
+                    in general this will not be the case for the marginal likelihood function for the ob-
+                    served data. For example, in a mixture of Gaussians, the joint distribution of obser-
+                    vations xn and corresponding hidden variables zn is a member of the exponential
+                    family, whereas the marginal distribution of xn is a mixture of Gaussians and hence
+                    is not.
+                         Up to now we have grouped the variables in the model into observed variables
+                    and hidden variables. We now make a further distinction between latent variables,
+                    denoted Z, and parameters, denoted θ, where parameters are intensive (ﬁxed in num-
+                    ber independent of the size of the data set), whereas latent variables are extensive
+                    (scale in number with the size of the data set). For example, in a Gaussian mixture
+                    model, the indicator variables zkn (which specify which component k is responsible
+                    for generating data point xn ) represent the latent variables, whereas the means µk ,
+                    precisions Λk and mixing proportions πk represent the parameters.
+                         Consider the case of independent identically distributed data. We denote the
+                    data values by X = {xn }, where n = 1, . . . N , with corresponding latent variables
+                    Z = {zn }. Now suppose that the joint distribution of observed and latent variables
+                    is a member of the exponential family, parameterized by natural parameters η so that
+                                             
+                                             N
+                                                                                     
+                              p(X, Z|η) =          h(xn , zn )g(η) exp η T u(xn , zn ) .        (10.113)
+                                             n=1
+
+                    We shall also use a conjugate prior for η, which can be written as
+                                                                                     
+                                      p(η|ν0 , v0 ) = f (ν0 , χ0 )g(η)ν0 exp νo η T χ0 .        (10.114)
+                    Recall that the conjugate prior distribution can be interpreted as a prior number ν0
+                    of observations all having the value χ0 for the u vector. Now consider a variational
+
+[Page 506]
+10.4. Exponential Family Distributions              491
+
+
+                 distribution that factorizes between the latent variables and the parameters, so that
+                 q(Z, η) = q(Z)q(η). Using the general result (10.9), we can solve for the two
+                 factors as follows
+                           ln q  (Z) = Eη [ln p(X, Z|η)] + const
+                                            
+                                            N
+                                                                                     
+                                       =           ln h(xn , zn ) + E[η T ]u(xn , zn ) + const. (10.115)
+                                            n=1
+
+                 Thus we see that this decomposes into a sum of independent terms, one for each
+                                                                                             
+                  of n, and hence the solution for q (Z) will factorize over n so that q (Z) =
+                 value
+Section 10.2.5      n q (zn ). This is an example of an induced factorization. Taking the exponential
+                 of both sides, we have
+                                                                                  
+                             q  (zn ) = h(xn , zn )g (E[η]) exp E[η T ]u(xn , zn )          (10.116)
+                 where the normalization coefﬁcient has been re-instated by comparison with the
+                 standard form for the exponential family.
+                     Similarly, for the variational distribution over the parameters, we have
+                        ln q  (η) = ln p(η|ν0 , χ0 ) + EZ [ln p(X, Z|η)] + const                 (10.117)
+                                                
+                                                N
+                                                                                        
+                   = ν0 ln g(η) + η T χ0 +                ln g(η) + η T Ezn [u(xn , zn )] + const. (10.118)
+                                                n=1
+
+                 Again, taking the exponential of both sides, and re-instating the normalization coef-
+                 ﬁcient by inspection, we have
+                                                                               
+                                      q  (η) = f (νN , χN )g(η)νN exp η T χN                 (10.119)
+                 where we have deﬁned
+                                           νN     = ν0 + N                                       (10.120)
+                                                         N
+                                           χN     = χ0 +    Ezn [u(xn , zn )].                   (10.121)
+                                                               n=1
+
+                 Note that the solutions for q  (zn ) and q  (η) are coupled, and so we solve them iter-
+                 atively in a two-stage procedure. In the variational E step, we evaluate the expected
+                 sufﬁcient statistics E[u(xn , zn )] using the current posterior distribution q(zn ) over
+                 the latent variables and use this to compute a revised posterior distribution q(η) over
+                 the parameters. Then in the subsequent variational M step, we use this revised pa-
+                 rameter posterior distribution to ﬁnd the expected natural parameters E[η T ], which
+                 gives rise to a revised variational distribution over the latent variables.
+
+                     10.4.1 Variational message passing
+                     We have illustrated the application of variational methods by considering a spe-
+                 ciﬁc model, the Bayesian mixture of Gaussians, in some detail. This model can be
+
+[Page 507]
+492   10. APPROXIMATE INFERENCE
+
+
+            described by the directed graph shown in Figure 10.5. Here we consider more gen-
+            erally the use of variational methods for models described by directed graphs and
+            derive a number of widely applicable results.
+                 The joint distribution corresponding to a directed graph can be written using the
+            decomposition                           
+                                             p(x) =     p(xi |pai )                      (10.122)
+                                                         i
+
+            where xi denotes the variable(s) associated with node i, and pai denotes the parent
+            set corresponding to node i. Note that xi may be a latent variable or it may belong
+            to the set of observed variables. Now consider a variational approximation in which
+            the distribution q(x) is assumed to factorize with respect to the xi so that
+                                                      
+                                              q(x) =      qi (xi ).                      (10.123)
+                                                             i
+
+            Note that for observed nodes, there is no factor q(xi ) in the variational distribution.
+            We now substitute (10.122) into our general result (10.9) to give
+                                                  
+                                                    
+                              ln qj (xj ) = Ei=j      ln p(xi |pai ) + const.             (10.124)
+                                                     i
+
+            Any terms on the right-hand side that do not depend on xj can be absorbed into
+            the additive constant. In fact, the only terms that do depend on xj are the con-
+            ditional distribution for xj given by p(xj |paj ) together with any other conditional
+            distributions that have xj in the conditioning set. By deﬁnition, these conditional
+            distributions correspond to the children of node j, and they therefore also depend on
+            the co-parents of the child nodes, i.e., the other parents of the child nodes besides
+            node xj itself. We see that the set of all nodes on which q  (xj ) depends corresponds
+            to the Markov blanket of node xj , as illustrated in Figure 8.26. Thus the update
+            of the factors in the variational posterior distribution represents a local calculation
+            on the graph. This makes possible the construction of general purpose software for
+            variational inference in which the form of the model does not need to be speciﬁed in
+            advance (Bishop et al., 2003).
+                 If we now specialize to the case of a model in which all of the conditional dis-
+            tributions have a conjugate-exponential structure, then the variational update proce-
+            dure can be cast in terms of a local message passing algorithm (Winn and Bishop,
+            2005). In particular, the distribution associated with a particular node can be updated
+            once that node has received messages from all of its parents and all of its children.
+            This in turn requires that the children have already received messages from their co-
+            parents. The evaluation of the lower bound can also be simpliﬁed because many of
+            the required quantities are already evaluated as part of the message passing scheme.
+            This distributed message passing formulation has good scaling properties and is well
+            suited to large networks.
+
+[Page 508]
+10.5. Local Variational Methods             493
+
+
+             10.5. Local Variational Methods
+
+                      The variational framework discussed in Sections 10.1 and 10.2 can be considered a
+                      ‘global’ method in the sense that it directly seeks an approximation to the full poste-
+                      rior distribution over all random variables. An alternative ‘local’ approach involves
+                      ﬁnding bounds on functions over individual variables or groups of variables within
+                      a model. For instance, we might seek a bound on a conditional distribution p(y|x),
+                      which is itself just one factor in a much larger probabilistic model speciﬁed by a
+                      directed graph. The purpose of introducing the bound of course is to simplify the
+                      resulting distribution. This local approximation can be applied to multiple variables
+                      in turn until a tractable approximation is obtained, and in Section 10.6.1 we shall
+                      give a practical example of this approach in the context of logistic regression. Here
+                      we focus on developing the bounds themselves.
+                           We have already seen in our discussion of the Kullback-Leibler divergence that
+                      the convexity of the logarithm function played a key role in developing the lower
+                      bound in the global variational approach. We have deﬁned a (strictly) convex func-
+Section 1.6.1         tion as one for which every chord lies above the function. Convexity also plays a
+                      central role in the local variational framework. Note that our discussion will ap-
+                      ply equally to concave functions with ‘min’ and ‘max’ interchanged and with lower
+                      bounds replaced by upper bounds.
+                           Let us begin by considering a simple example, namely the function f (x) =
+                      exp(−x), which is a convex function of x, and which is shown in the left-hand plot
+                      of Figure 10.10. Our goal is to approximate f (x) by a simpler function, in particular
+                      a linear function of x. From Figure 10.10, we see that this linear function will be a
+                      lower bound on f (x) if it corresponds to a tangent. We can obtain the tangent line
+                      y(x) at a speciﬁc value of x, say x = ξ, by making a ﬁrst order Taylor expansion
+
+                                                  y(x) = f (ξ) + f  (ξ)(x − ξ)                      (10.125)
+
+                      so that y(x) ⩽ f (x) with equality when x = ξ. For our example function f (x) =
+
+Figure 10.10 In the left-hand ﬁg-
+                                        1                                  0.4
+ure the red curve shows the function                                              λξ − g(λ)
+exp(−x), and the blue line shows
+the tangent at x = ξ deﬁned by
+(10.125) with ξ = 1. This line has
+slope λ = f  (ξ) = − exp(−ξ). Note
+that any other tangent line, for ex-   0.5                                 0.2
+ample the ones shown in green, will
+have a smaller value of y at x =
+ξ. The right-hand ﬁgure shows the
+corresponding plot of the function
+λξ − g(λ), where g(λ) is given by       0                                    0
+(10.131), versus λ for ξ = 1, in             0     ξ   1.5    x     3        −1               −0.5   λ   0
+which the maximum corresponds to
+λ = − exp(−ξ) = −1/e.
+
+[Page 509]
+494          10. APPROXIMATE INFERENCE
+
+
+       y                                                              y
+                  f (x)                                                       f (x)
+                                                                −g(λ)
+
+                                             x                                                           x
+
+                 λx
+                                                                                        λx − g(λ)
+
+
+Figure 10.11 In the left-hand plot the red curve shows a convex function f (x), and the blue line represents the
+linear function λx, which is a lower bound on f (x) because f (x) > λx for all x. For the given value of slope λ the
+contact point of the tangent line having the same slope is found by minimizing with respect to x the discrepancy
+(shown by the green dashed lines) given by f (x) − λx. This deﬁnes the dual function g(λ), which corresponds
+to the (negative of the) intercept of the tangent line having slope λ.
+
+
+                          exp(−x), we therefore obtain the tangent line in the form
+                                                  y(x) = exp(−ξ) − exp(−ξ)(x − ξ)                            (10.126)
+                          which is a linear function parameterized by ξ. For consistency with subsequent
+                          discussion, let us deﬁne λ = − exp(−ξ) so that
+                                                     y(x, λ) = λx − λ + λ ln(−λ).                            (10.127)
+                          Different values of λ correspond to different tangent lines, and because all such lines
+                          are lower bounds on the function, we have f (x) ⩾ y(x, λ). Thus we can write the
+                          function in the form
+                                                  f (x) = max {λx − λ + λ ln(−λ)} .                          (10.128)
+                                                            λ
+
+                               We have succeeded in approximating the convex function f (x) by a simpler, lin-
+                          ear function y(x, λ). The price we have paid is that we have introduced a variational
+                          parameter λ, and to obtain the tightest bound we must optimize with respect to λ.
+                               We can formulate this approach more generally using the framework of convex
+                          duality (Rockafellar, 1972; Jordan et al., 1999). Consider the illustration of a convex
+                          function f (x) shown in the left-hand plot in Figure 10.11. In this example, the
+                          function λx is a lower bound on f (x) but it is not the best lower bound that can
+                          be achieved by a linear function having slope λ, because the tightest bound is given
+                          by the tangent line. Let us write the equation of the tangent line, having slope λ as
+                          λx − g(λ) where the (negative) intercept g(λ) clearly depends on the slope λ of the
+                          tangent. To determine the intercept, we note that the line must be moved vertically by
+                          an amount equal to the smallest vertical distance between the line and the function,
+                          as shown in Figure 10.11. Thus
+                                                    g(λ) = − min {f (x) − λx}
+                                                                      x
+                                                            = max {λx − f (x)} .                             (10.129)
+                                                                  x
+
+[Page 510]
+10.5. Local Variational Methods            495
+
+
+                 Now, instead of ﬁxing λ and varying x, we can consider a particular x and then
+                 adjust λ until the tangent plane is tangent at that particular x. Because the y value
+                 of the tangent line at a particular x is maximized when that value coincides with its
+                 contact point, we have
+                                               f (x) = max {λx − g(λ)} .                      (10.130)
+                                                       λ
+
+                 We see that the functions f (x) and g(λ) play a dual role, and are related through
+                 (10.129) and (10.130).
+                     Let us apply these duality relations to our simple example f (x) = exp(−x).
+                 From (10.129) we see that the maximizing value of x is given by ξ = − ln(−λ), and
+                 back-substituting we obtain the conjugate function g(λ) in the form
+
+                                                g(λ) = λ − λ ln(−λ)                          (10.131)
+
+                 as obtained previously. The function λξ − g(λ) is shown, for ξ = 1 in the right-hand
+                 plot in Figure 10.10. As a check, we can substitute (10.131) into (10.130), which
+                 gives the maximizing value of λ = − exp(−x), and back-substituting then recovers
+                 the original function f (x) = exp(−x).
+                      For concave functions, we can follow a similar argument to obtain upper bounds,
+                 in which max’ is replaced with ‘min’, so that
+
+                                            f (x) = min {λx − g(λ)}                          (10.132)
+                                                           λ
+                                            g(λ) = min {λx − f (x)} .                        (10.133)
+                                                           x
+
+                     If the function of interest is not convex (or concave), then we cannot directly
+                 apply the method above to obtain a bound. However, we can ﬁrst seek invertible
+                 transformations either of the function or of its argument which change it into a con-
+                 vex form. We then calculate the conjugate function and then transform back to the
+                 original variables.
+                     An important example, which arises frequently in pattern recognition, is the
+                 logistic sigmoid function deﬁned by
+                                                                  1
+                                                  σ(x) =               .                     (10.134)
+                                                               1 + e−x
+                 As it stands this function is neither convex nor concave. However, if we take the
+                 logarithm we obtain a function which is concave, as is easily veriﬁed by ﬁnding the
+Exercise 10.30   second derivative. From (10.133) the corresponding conjugate function then takes
+                 the form
+
+                         g(λ) = min {λx − f (x)} = −λ ln λ − (1 − λ) ln(1 − λ)               (10.135)
+                                   x
+
+                 which we recognize as the binary entropy function for a variable whose probability
+Appendix B       of having the value 1 is λ. Using (10.132), we then obtain an upper bound on the log
+                 sigmoid
+                                                 ln σ(x) ⩽ λx − g(λ)                        (10.136)
+
+[Page 511]
+496         10. APPROXIMATE INFERENCE
+
+
+      1                                                       1
+
+                                                                         ξ = 2.5
+                                   λ = 0.2
+
+
+  0.5                                                     0.5
+
+
+                         λ = 0.7
+
+
+      0                                                       0
+      −6                    0                     6           −6         −ξ        0         ξ            6
+
+Figure 10.12 The left-hand plot shows the logistic sigmoid function σ(x) deﬁned by (10.134) in red, together
+with two examples of the exponential upper bound (10.137) shown in blue. The right-hand plot shows the logistic
+sigmoid again in red together with the Gaussian lower bound (10.144) shown in blue. Here the parameter
+ξ = 2.5, and the bound is exact at x = ξ and x = −ξ, denoted by the dashed green lines.
+
+
+                      and taking the exponential, we obtain an upper bound on the logistic sigmoid itself
+                      of the form
+                                                   σ(x) ⩽ exp(λx − g(λ))                       (10.137)
+                      which is plotted for two values of λ on the left-hand plot in Figure 10.12.
+                          We can also obtain a lower bound on the sigmoid having the functional form of
+                      a Gaussian. To do this, we follow Jaakkola and Jordan (2000) and make transforma-
+                      tions both of the input variable and of the function itself. First we take the log of the
+                      logistic function and then decompose it so that
+                                                                                                
+                                  ln σ(x) = − ln(1 + e−x ) = − ln e−x/2 (ex/2 + e−x/2 )
+                                             = x/2 − ln(ex/2 + e−x/2 ).                              (10.138)
+
+                      We now note that the function f (x) = − ln(ex/2 + e−x/2 ) is a convex function of
+Exercise 10.31        the variable x2 , as can again be veriﬁed by ﬁnding the second derivative. This leads
+                      to a lower bound on f (x), which is a linear function of x2 whose conjugate function
+                      is given by                                      √ 
+                                                 g(λ) = max    λx 2
+                                                                    − f     x2    .               (10.139)
+                                                          x2
+
+
+                      The stationarity condition leads to
+                                                      dx d                1      x
+                                             0=λ−            f (x) = λ +    tanh     .               (10.140)
+                                                      dx2 dx             4x       2
+                      If we denote this value of x, corresponding to the contact point of the tangent line
+                      for this particular value of λ, by ξ, then we have
+                                                                                   
+                                                      1          ξ       1          1
+                                           λ(ξ) = − tanh            =−       σ(ξ) −     .        (10.141)
+                                                     4ξ          2       2ξ         2
+
+[Page 512]
+10.5. Local Variational Methods             497
+
+
+              Instead of thinking of λ as the variational parameter, we can let ξ play this role as
+              this leads to simpler expressions for the conjugate function, which is then given by
+
+                         g(λ) = λ(ξ)ξ 2 − f (ξ) = λ(ξ)ξ 2 + ln(eξ/2 + e−ξ/2 ).               (10.142)
+
+              Hence the bound on f (x) can be written as
+
+                        f (x) ⩾ λx2 − g(λ) = λx2 − λξ 2 − ln(eξ/2 + e−ξ/2 ).                 (10.143)
+
+              The bound on the sigmoid then becomes
+                                                                        
+                              σ(x) ⩾ σ(ξ) exp (x − ξ)/2 − λ(ξ)(x2 − ξ 2 )                    (10.144)
+
+              where λ(ξ) is deﬁned by (10.141). This bound is illustrated in the right-hand plot of
+              Figure 10.12. We see that the bound has the form of the exponential of a quadratic
+              function of x, which will prove useful when we seek Gaussian representations of
+Section 4.5   posterior distributions deﬁned through logistic sigmoid functions.
+                   The logistic sigmoid arises frequently in probabilistic models over binary vari-
+              ables because it is the function that transforms a log odds ratio into a posterior prob-
+              ability. The corresponding transformation for a multiclass distribution is given by
+Section 4.3   the softmax function. Unfortunately, the lower bound derived here for the logistic
+              sigmoid does not directly extend to the softmax. Gibbs (1997) proposes a method
+              for constructing a Gaussian distribution that is conjectured to be a bound (although
+              no rigorous proof is given), which may be used to apply local variational methods to
+              multiclass problems.
+                   We shall see an example of the use of local variational bounds in Sections 10.6.1.
+              For the moment, however, it is instructive to consider in general terms how these
+              bounds can be used. Suppose we wish to evaluate an integral of the form
+                                                     
+                                                I = σ(a)p(a) da                              (10.145)
+
+              where σ(a) is the logistic sigmoid, and p(a) is a Gaussian probability density. Such
+              integrals arise in Bayesian models when, for instance, we wish to evaluate the pre-
+              dictive distribution, in which case p(a) represents a posterior parameter distribution.
+              Because the integral is intractable, we employ the variational bound (10.144), which
+              we write in the form σ(a) ⩾ f (a, ξ) where ξ is a variational parameter. The inte-
+              gral now becomes the product of two exponential-quadratic functions and so can be
+              integrated analytically to give a bound on I
+                                              
+                                          I ⩾ f (a, ξ)p(a) da = F (ξ).                      (10.146)
+
+              We now have the freedom to choose the variational parameter ξ, which we do by
+              ﬁnding the value ξ  that maximizes the function F (ξ). The resulting value F (ξ  )
+              represents the tightest bound within this family of bounds and can be used as an
+              approximation to I. This optimized bound, however, will in general not be exact.
+
+[Page 513]
+498   10. APPROXIMATE INFERENCE
+
+
+            Although the bound σ(a) ⩾ f (a, ξ) on the logistic sigmoid can be optimized exactly,
+            the required choice for ξ depends on the value of a, so that the bound is exact for one
+            value of a only. Because the quantity F (ξ) is obtained by integrating over all values
+            of a, the value of ξ  represents a compromise, weighted by the distribution p(a).
+
+
+      10.6. Variational Logistic Regression
+
+            We now illustrate the use of local variational methods by returning to the Bayesian
+            logistic regression model studied in Section 4.5. There we focussed on the use of
+            the Laplace approximation, while here we consider a variational treatment based on
+            the approach of Jaakkola and Jordan (2000). Like the Laplace method, this also
+            leads to a Gaussian approximation to the posterior distribution. However, the greater
+            ﬂexibility of the variational approximation leads to improved accuracy compared
+            to the Laplace method. Furthermore (unlike the Laplace method), the variational
+            approach is optimizing a well deﬁned objective function given by a rigourous bound
+            on the model evidence. Logistic regression has also been treated by Dybowski and
+            Roberts (2005) from a Bayesian perspective using Monte Carlo sampling techniques.
+
+                10.6.1 Variational posterior distribution
+                 Here we shall make use of a variational approximation based on the local bounds
+            introduced in Section 10.5. This allows the likelihood function for logistic regres-
+            sion, which is governed by the logistic sigmoid, to be approximated by the expo-
+            nential of a quadratic form. It is therefore again convenient to choose a conjugate
+            Gaussian prior of the form (4.140). For the moment, we shall treat the hyperparam-
+            eters m0 and S0 as ﬁxed constants. In Section 10.6.3, we shall demonstrate how the
+            variational formalism can be extended to the case where there are unknown hyper-
+            parameters whose values are to be inferred from the data.
+                 In the variational framework, we seek to maximize a lower bound on the marginal
+            likelihood. For the Bayesian logistic regression model, the marginal likelihood takes
+            the form
+                                                     N
+                      p(t) = p(t|w)p(w) dw =                p(tn |w) p(w) dw.            (10.147)
+                                                        n=1
+
+            We ﬁrst note that the conditional distribution for t can be written as
+                                                               1−t
+                              p(t|w) = σ(a)t {1 − σ(a)}
+                                                t               1−t
+                                             1                1
+                                     =                1−
+                                         1 + e−a           1 + e−a
+                                              −a
+                                             e
+                                     = eat         = eat σ(−a)                            (10.148)
+                                           1 + e−a
+            where a = wT φ. In order to obtain a lower bound on p(t), we make use of the
+            variational lower bound on the logistic sigmoid function given by (10.144), which
+
+[Page 514]
+10.6. Variational Logistic Regression           499
+
+
+we reproduce here for convenience
+                                                              
+                   σ(z) ⩾ σ(ξ) exp (z − ξ)/2 − λ(ξ)(z 2 − ξ 2 )               (10.149)
+
+where                                             
+                                      1          1
+                               λ(ξ) =     σ(ξ) −     .                        (10.150)
+                                      2ξ         2
+We can therefore write
+                                                                
+   p(t|w) = eat σ(−a) ⩾ eat σ(ξ) exp −(a + ξ)/2 − λ(ξ)(a2 − ξ 2 ) .           (10.151)
+
+Note that because this bound is applied to each of the terms in the likelihood function
+separately, there is a variational parameter ξn corresponding to each training set
+observation (φn , tn ). Using a = wT φ, and multiplying by the prior distribution, we
+obtain the following bound on the joint distribution of t and w
+
+                       p(t, w) = p(t|w)p(w) ⩾ h(w, ξ)p(w)                     (10.152)
+
+where ξ denotes the set {ξn } of variational parameters, and
+
+                           
+                           N
+                                           
+            h(w, ξ) =            σ(ξn ) exp wT φn tn − (wT φn + ξn )/2
+                           n=1
+                                                     
+                           − λ(ξn )([wT φn ]2 − ξn2 ) .                       (10.153)
+
+Evaluation of the exact posterior distribution would require normalization of the left-
+hand side of this inequality. Because this is intractable, we work instead with the
+right-hand side. Note that the function on the right-hand side cannot be interpreted
+as a probability density because it is not normalized. Once it is normalized to give a
+variational posterior distribution q(w), however, it no longer represents a bound.
+     Because the logarithm function is monotonically increasing, the inequality A ⩾
+B implies ln A ⩾ ln B. This gives a lower bound on the log of the joint distribution
+of t and w of the form
+                                                
+                                                N
+                                                  
+                ln {p(t|w)p(w)} ⩾ ln p(w) +           ln σ(ξn ) + wT φn tn
+                                                n=1
+                                                                
+                     − (w φn + ξn )/2 − λ(ξn )([wT φn ]2 − ξn2 ) .
+                           T
+                                                                              (10.154)
+
+Substituting for the prior p(w), the right-hand side of this inequality becomes, as a
+function of w
+                1
+               − (w − m0 )T S−
+                             0 (w − m0 )
+                               1
+                2
+             
+             N
+                T                                  
+           +    w φn (tn − 1/2) − λ(ξn )wT (φn φT
+                                                n )w + const.                 (10.155)
+             n=1
+
+[Page 515]
+500        10. APPROXIMATE INFERENCE
+
+
+                 This is a quadratic function of w, and so we can obtain the corresponding variational
+                 approximation to the posterior distribution by identifying the linear and quadratic
+                 terms in w, giving a Gaussian variational posterior of the form
+                                               q(w) = N (w|mN , SN )                           (10.156)
+                 where
+                                                                                     
+                                                                 
+                                                                 N
+                                   mN     = SN       S−
+                                                      0 m0 +
+                                                       1
+                                                                       (tn − 1/2)φn            (10.157)
+                                                                 n=1
+                                                        
+                                                        N
+                                   S−
+                                    N
+                                     1
+                                          = S−1
+                                             0 +2             λ(ξn )φn φT
+                                                                        n.                     (10.158)
+                                                        n=1
+
+                 As with the Laplace framework, we have again obtained a Gaussian approximation
+                 to the posterior distribution. However, the additional ﬂexibility provided by the vari-
+                 ational parameters {ξn } leads to improved accuracy in the approximation (Jaakkola
+                 and Jordan, 2000).
+                      Here we have considered a batch learning context in which all of the training
+                 data is available at once. However, Bayesian methods are intrinsically well suited
+                 to sequential learning in which the data points are processed one at a time and then
+                 discarded. The formulation of this variational approach for the sequential case is
+Exercise 10.32   straightforward.
+                      Note that the bound given by (10.149) applies only to the two-class problem and
+                 so this approach does not directly generalize to classiﬁcation problems with K > 2
+                 classes. An alternative bound for the multiclass case has been explored by Gibbs
+                 (1997).
+
+                     10.6.2 Optimizing the variational parameters
+                      We now have a normalized Gaussian approximation to the posterior distribution,
+                 which we shall use shortly to evaluate the predictive distribution for new data points.
+                 First, however, we need to determine the variational parameters {ξn } by maximizing
+                 the lower bound on the marginal likelihood.
+                      To do this, we substitute the inequality (10.152) back into the marginal likeli-
+                 hood to give
+                                                           
+                      ln p(t) = ln p(t|w)p(w) dw ⩾ ln h(w, ξ)p(w) dw = L(ξ).                   (10.159)
+
+                 As with the optimization of the hyperparameter α in the linear regression model of
+                 Section 3.5, there are two approaches to determining the ξn . In the ﬁrst approach, we
+                 recognize that the function L(ξ) is deﬁned by an integration over w and so we can
+                 view w as a latent variable and invoke the EM algorithm. In the second approach,
+                 we integrate over w analytically and then perform a direct maximization over ξ. Let
+                 us begin by considering the EM approach.
+                     The EM algorithm starts by choosing some initial values for the parameters
+                 {ξn }, which we denote collectively by ξ old . In the E step of the EM algorithm,
+
+[Page 516]
+10.6. Variational Logistic Regression        501
+
+
+                 we then use these parameter values to ﬁnd the posterior distribution over w, which
+                 is given by (10.156). In the M step, we then maximize the expected complete-data
+                 log likelihood which is given by
+
+                                                Q(ξ, ξ old ) = E [ln h(w, ξ)p(w)]               (10.160)
+
+                 where the expectation is taken with respect to the posterior distribution q(w) evalu-
+                 ated using ξ old . Noting that p(w) does not depend on ξ, and substituting for h(w, ξ)
+                 we obtain
+                                        
+                                        N
+                                                                                          
+                    Q(ξ, ξ   old
+                                   )=                                     n E[ww ]φn − ξn ) + const
+                                              ln σ(ξn ) − ξn /2 − λ(ξn )(φT     T       2
+
+                                        n=1
+                                                                                             (10.161)
+                 where ‘const’ denotes terms that are independent of ξ. We now set the derivative with
+                 respect to ξn equal to zero. A few lines of algebra, making use of the deﬁnitions of
+                 σ(ξ) and λ(ξ), then gives
+
+                                               0 = λ (ξn )(φT
+                                                             n E[ww ]φn − ξn ).
+                                                                   T       2
+                                                                                                (10.162)
+
+                 We now note that λ (ξ) is a monotonic function of ξ for ξ ⩾ 0, and that we can
+                 restrict attention to nonnegative values of ξ without loss of generality due to the
+                 symmetry of the bound around ξ = 0. Thus λ (ξ) = 0, and hence we obtain the
+Exercise 10.33   following re-estimation equations
+
+                                          n E[ww ]φn = φn SN + mN mN φn
+                             (ξnnew )2 = φT     T       T          T
+                                                                                                (10.163)
+
+                 where we have used (10.156).
+                      Let us summarize the EM algorithm for ﬁnding the variational posterior distri-
+                 bution. We ﬁrst initialize the variational parameters ξ old . In the E step, we evaluate
+                 the posterior distribution over w given by (10.156), in which the mean and covari-
+                 ance are deﬁned by (10.157) and (10.158). In the M step, we then use this variational
+                 posterior to compute a new value for ξ given by (10.163). The E and M steps are
+                 repeated until a suitable convergence criterion is satisﬁed, which in practice typically
+                 requires only a few iterations.
+                      An alternative approach to obtaining re-estimation equations for ξ is to note
+                 that in the integral over w in the deﬁnition (10.159) of the lower bound L(ξ), the
+                 integrand has a Gaussian-like form and so the integral can be evaluated analytically.
+                 Having evaluated the integral, we can then differentiate with respect to ξn . It turns
+                 out that this gives rise to exactly the same re-estimation equations as does the EM
+Exercise 10.34   approach given by (10.163).
+                      As we have emphasized already, in the application of variational methods it is
+                 useful to be able to evaluate the lower bound L(ξ) given by (10.159). The integration
+                 over w can be performed analytically by noting that p(w) is Gaussian and h(w, ξ)
+                 is the exponential of a quadratic function of w. Thus, by completing the square
+                 and making use of the standard result for the normalization coefﬁcient of a Gaussian
+Exercise 10.35   distribution, we can obtain a closed form solution which takes the form
+
+[Page 517]
+502          10. APPROXIMATE INFERENCE
+
+
+   6                                                           6
+
+   4                                                           4
+
+   2                                                           2
+
+   0                                                           0
+                                    0.99
+                             0.75
+                             0.25
+                         1
+
+
+  −2                                                          −2
+                      0.0
+
+
+  −4                                                          −4
+
+  −6                                                          −6
+   −4          −2              0            2        4         −4        −2           0           2           4
+Figure 10.13 Illustration of the Bayesian approach to logistic regression for a simple linearly separable data
+set. The plot on the left shows the predictive distribution obtained using variational inference. We see that
+the decision boundary lies roughly mid way between the clusters of data points, and that the contours of the
+predictive distribution splay out away from the data reﬂecting the greater uncertainty in the classiﬁcation of such
+regions. The plot on the right shows the decision boundaries corresponding to ﬁve samples of the parameter
+vector w drawn from the posterior distribution p(w|t).
+
+
+                                                    1 |SN | 1 T −1           1
+                                           L(ξ) =     ln       − m N SN m N + m T S−1 m0
+                                                    2    |S0 |  2            2 0 0
+                                                        
+                                                        N
+                                                                         1
+                                                    +         ln σ(ξn ) − ξn − λ(ξn )ξn2 .               (10.164)
+                                                                         2
+                                                        n=1
+
+                            This variational framework can also be applied to situations in which the data
+                       is arriving sequentially (Jaakkola and Jordan, 2000). In this case we maintain a
+                       Gaussian posterior distribution over w, which is initialized using the prior p(w). As
+                       each data point arrives, the posterior is updated by making use of the bound (10.151)
+                       and then normalized to give an updated posterior distribution.
+                            The predictive distribution is obtained by marginalizing over the posterior dis-
+                       tribution, and takes the same form as for the Laplace approximation discussed in
+                       Section 4.5.2. Figure 10.13 shows the variational predictive distributions for a syn-
+                       thetic data set. This example provides interesting insights into the concept of ‘large
+                       margin’, which was discussed in Section 7.1 and which has qualitatively similar be-
+                       haviour to the Bayesian solution.
+
+                              10.6.3 Inference of hyperparameters
+                            So far, we have treated the hyperparameter α in the prior distribution as a known
+                       constant. We now extend the Bayesian logistic regression model to allow the value of
+                       this parameter to be inferred from the data set. This can be achieved by combining
+                       the global and local variational approximations into a single framework, so as to
+                       maintain a lower bound on the marginal likelihood at each stage. Such a combined
+                       approach was adopted by Bishop and Svensén (2003) in the context of a Bayesian
+                       treatment of the hierarchical mixture of experts model.
+
+[Page 518]
+10.6. Variational Logistic Regression          503
+
+
+     Speciﬁcally, we consider once again a simple isotropic Gaussian prior distribu-
+tion of the form
+                            p(w|α) = N (w|0, α−1 I).                       (10.165)
+Our analysis is readily extended to more general Gaussian priors, for instance if we
+wish to associate a different hyperparameter with different subsets of the parame-
+ters wj . As usual, we consider a conjugate hyperprior over α given by a gamma
+distribution
+                               p(α) = Gam(α|a0 , b0 )                       (10.166)
+governed by the constants a0 and b0 .
+    The marginal likelihood for this model now takes the form
+                                  
+                          p(t) =      p(w, α, t) dw dα                      (10.167)
+
+where the joint distribution is given by
+                          p(w, α, t) = p(t|w)p(w|α)p(α).                    (10.168)
+We are now faced with an analytically intractable integration over w and α, which
+we shall tackle by using both the local and global variational approaches in the same
+model
+    To begin with, we introduce a variational distribution q(w, α), and then apply
+the decomposition (10.2), which in this instance takes the form
+                             ln p(t) = L(q) + KL(qp)                       (10.169)
+where the lower bound L(q) and the Kullback-Leibler divergence KL(qp) are de-
+ﬁned by
+                          
+                                            p(w, α, t)
+                L(q) =         q(w, α) ln                dw dα       (10.170)
+                                             q(w, α)
+                             
+                                              p(w, α|t))
+            KL(qp) = −          q(w, α) ln                dw dα.    (10.171)
+                                               q(w, α)
+     At this point, the lower bound L(q) is still intractable due to the form of the
+likelihood factor p(t|w). We therefore apply the local variational bound to each of
+the logistic sigmoid factors as before. This allows us to use the inequality (10.152)
+and place a lower bound on L(q), which will therefore also be a lower bound on the
+log marginal likelihood
+                             ξ)
+           ln p(t) ⩾ L(q) ⩾ L(q,
+                     
+                                    h(w, ξ)p(w|α)p(α)
+                   =     q(w, α) ln                               dw dα. (10.172)
+                                         q(w, α)
+Next we assume that the variational distribution factorizes between parameters and
+hyperparameters so that
+                              q(w, α) = q(w)q(α).                        (10.173)
+
+[Page 519]
+504   10. APPROXIMATE INFERENCE
+
+
+            With this factorization we can appeal to the general result (10.9) to ﬁnd expressions
+            for the optimal factors. Consider ﬁrst the distribution q(w). Discarding terms that
+            are independent of w, we have
+
+                           ln q(w) = Eα [ln {h(w, ξ)p(w|α)p(α)}] + const
+                                   = ln h(w, ξ) + Eα [ln p(w|α)] + const.
+
+            We now substitute for ln h(w, ξ) using (10.153), and for ln p(w|α) using (10.165),
+            giving
+
+                        E[α] T          N
+                                                                      
+            ln q(w) = −     w w+                                   n w + const.
+                                    (tn − 1/2)wT φn − λ(ξn )wT φn φT
+                         2
+                                         n=1
+
+            We see that this is a quadratic function of w and so the solution for q(w) will be
+            Gaussian. Completing the square in the usual way, we obtain
+
+                                           q(w) = N (w|µN , ΣN )                        (10.174)
+
+            where we have deﬁned
+                                                  
+                                                  N
+                                  Σ−
+                                   N µN
+                                    1
+                                              =         (tn − 1/2)φn                    (10.175)
+                                                  n=1
+                                                              
+                                                              N
+                                     Σ−
+                                      N
+                                       1
+                                              = E[α]I + 2           λ(ξn )φn φT
+                                                                              n.        (10.176)
+                                                              n=1
+
+                Similarly, the optimal solution for the factor q(α) is obtained from
+
+                                 ln q(α) = Ew [ln p(w|α)] + ln p(α) + const.
+
+            Substituting for ln p(w|α) using (10.165), and for ln p(α) using (10.166), we obtain
+                                 M       α 
+                     ln q(α) =     ln α − E wT w + (a0 − 1) ln α − b0 α + const.
+                                 2       2
+            We recognize this as the log of a gamma distribution, and so we obtain
+                                                           1
+                        q(α) = Gam(α|aN , bN ) =               ab0 αa0 −1 e−b0 α        (10.177)
+                                                         Γ(a0 ) 0
+            where
+                                                     M
+                                        aN     = a0 +                                   (10.178)
+                                                      2
+                                                     1  
+                                        bN     = b0 + Ew wT w .                         (10.179)
+                                                     2
+
+[Page 520]
+10.7. Expectation Propagation            505
+
+
+                      We also need to optimize the variational parameters ξn , and this is also done by
+                                                 ξ). Omitting terms that are independent of ξ, and
+                  maximizing the lower bound L(q,
+                  integrating over α, we have
+                                                 
+                                       
+                                       L(q, ξ) = q(w) ln h(w, ξ) dw + const.                   (10.180)
+
+                  Note that this has precisely the same form as (10.159), and so we can again appeal
+                  to our earlier result (10.163), which can be obtained by direct optimization of the
+                  marginal likelihood function, leading to re-estimation equations of the form
+
+                                                       n ΣN + µN µN φn .
+                                          (ξnnew )2 = φT          T
+                                                                                              (10.181)
+                       We have obtained re-estimation equations for the three quantities q(w), q(α),
+                  and ξ, and so after making suitable initializations, we can cycle through these quan-
+Appendix B        tities, updating each in turn. The required moments are given by
+                                                               aN
+                                                   E [α] =                                     (10.182)
+                                                               bN
+                                                
+                                              E w T w = ΣN + µT         N µN .                 (10.183)
+
+
+             10.7. Expectation Propagation
+
+                  We conclude this chapter by discussing an alternative form of deterministic approx-
+                  imate inference, known as expectation propagation or EP (Minka, 2001a; Minka,
+                  2001b). As with the variational Bayes methods discussed so far, this too is based
+                  on the minimization of a Kullback-Leibler divergence but now of the reverse form,
+                  which gives the approximation rather different properties.
+                       Consider for a moment the problem of minimizing KL(pq) with respect to q(z)
+                  when p(z) is a ﬁxed distribution and q(z) is a member of the exponential family and
+                  so, from (2.194), can be written in the form
+                                                                         
+                                           q(z) = h(z)g(η) exp η T u(z) .                    (10.184)
+                  As a function of η, the Kullback-Leibler divergence then becomes
+                                   KL(pq) = − ln g(η) − η T Ep(z) [u(z)] + const             (10.185)
+                  where the constant terms are independent of the natural parameters η. We can mini-
+                  mize KL(pq) within this family of distributions by setting the gradient with respect
+                  to η to zero, giving
+                                              −∇ ln g(η) = Ep(z) [u(z)].                      (10.186)
+                  However, we have already seen in (2.226) that the negative gradient of ln g(η) is
+                  given by the expectation of u(z) under the distribution q(z). Equating these two
+                  results, we obtain
+                                             Eq(z) [u(z)] = Ep(z) [u(z)].                 (10.187)

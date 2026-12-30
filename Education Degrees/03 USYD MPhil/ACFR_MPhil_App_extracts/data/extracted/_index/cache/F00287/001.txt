@@ -1,0 +1,670 @@
+[Document properties] Title: final.dvi
+
+[Page 1]
+NONLINEAR ADAPTIVE CONTROL USING
+                       NONPARAMETRIC GAUSSIAN PROCESS PRIOR MODELS
+
+                                 Roderick Murray-Smith  Daniel Sbarbaro 
+
+
+                       Department of Computing Science, University of Glasgow, Glasgow
+                     G12 8QQ, Scotland, UK. & Hamilton Institute, NUI Maynooth, Ireland
+                                         E-mail: rod@dcs.gla.ac.uk
+                      Departamento de Ingeniería Eléctrica, Universidad de Concepción,
+                                   Chile. E-mail: dsbarbar@die.udec.cl
+
+
+          Abstract: Nonparametric Gaussian Process prior models, taken from Bayesian statistics
+          methodology are used to implement a nonlinear adaptive control law. The expected value of a
+          quadratic cost function is minimised, without ignoring the variance of the model predictions.
+          This leads to implicit regularisation of the control signal (caution), and excitation of the
+          system. The controller has dual features, since it is both tracking a reference signal and
+          learning a model of the system from observed responses. The general method and its main
+          features are illustrated on a simulation example. Copyright c 2002 IFAC.
+
+
+          Keywords: Gaussian process priors, nonparametric models, dual control, nonlinear
+          model-based predictive control.
+
+
+                1. INTRODUCTION                            based models, multiple models etc, the uncertainty is
+                                                           usually expressed as uncertainty of parameters (even
+                                                           though the parameters often have no physical interpre-
+Many authors have proposed the use of non-linear           tation), and do not take into account uncertainty about
+models as a base to build nonlinear adaptive con-
+                                                           model structure, or distance of current prediction point
+trollers. In many applications, however, these non-
+                                                           from training data used to estimate parameters. This
+linearities are not known, and non-linear parameter-       paper describes an approach based on Gaussian pro-
+ision must be used instead. A popular choice has
+                                                           cess priors, as an example of a non-parametric model
+been the use of artificial neural networks for esti-
+                                                           with useful analytic properties. These allow us to an-
+mating the nonlinearities of the system (Narendra          alytically obtain a control law which perfectly min-
+and Parthasarathy, 1990; Liang and ElMargahy, 1994;
+                                                           imises the expected value of a quadratic cost func-
+Chen and Khalil, 1995; Bittanti and Piroddi, 1997).        tion, which does not disregard the variance of the
+All these works have adopted for controller design,
+                                                           model prediction as an element to be minimised. This
+the certainty equivalence principle, where the model
+                                                           leads naturally, and automatically to a suitable com-
+is used in the control law, as if it were the true sys-    bination of regularising caution in control behaviour
+tem. In order to improve the performance of nonlinear
+                                                           in following the reference trajectory, and excitation
+adaptive controllers based on a nonlinear models, the
+                                                           of control effort, depending on model accuracy. The
+accuracy of the model predictions should also be taken     above ideas are closely related to the work done on
+into account.
+                                                           dual adaptive control, where the main effort has been
+Most engineering applications are still based on para-     concentrated on the analysis and design of adaptive
+metric models, where the functional form is fully de-      controllers based on the use of the uncertainty asso-
+scribed by a finite number of parameters, often a linear   ciated to parameters of models with fixed structure
+function. Even in the cases where flexible paramet-        (Wittenmark, 1995; Filatov and Unbehauen, 2000).
+ric models are used, such as neural networks, spline-
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+2. NON-PARAMETRIC MODELS AND                                      
+                                                                 where is the full covariance matrix for the training
+          UNCERTAINTY PREDICTION                                        
+                                                                 inputs 1 , and where 21 = T12 for the cross-
+                                                                                                   
+                                                                 covariance between 1 and 2 . Like the Gaussian
+Parametric models commonly used in control contexts              distribution, the Gaussian Process is fully specified by
+assume that the system’s functional form can be de-              a mean  and its covariance function. The covariance
+scribed by a finite set of parameters. Non-parametric            function C (i ; j ) expresses the expected covariance
+models (called ‘smoothing’ in some frameworks) do                between yi and yj – we can therefore infer 2 ’s from y
+not constrain the model to a pre-specified functional                               y
+                                                                 constant given 1 ; 1 ’s rather than building explicit
+form, and do not project the observed data down to a             parametric models.
+finite parameterisation. The weaker prior assumptions
+                                                                 As in the multinormal case, we can divide the joint
+and flexible form typically applied in a non-parametric
+                                                                 probability into a marginal Gaussian process and
+model make the approach well-suited for initial data
+                                                                 a conditional Gaussian process. The marginal term
+analysis and exploration.
+                                                                 gives us the likelihood of the training data,
+A significant advantage when modelling nonlinear dy-
+                                                                    P (y1 j1 ) = (2), 21 j1 j, 12 e(, 12 y1 1 y1 ) : (2)
+namic systems is that nonparametric approaches retain                                         N                  T ,1
+the available data and perform inference conditional
+on the current state and local data. This is advanta-            The conditional part of the model, which best relates
+geous in off-equilibrium regions, since normally in              to a traditional regression model is therefore the Gaus-
+these regions the amount of data available for iden-             sian process, which gives us the output posterior den-
+tification is much smaller than that available close             sity function conditional on the training data 1 ; 1      y
+to equilibrium conditions. The uncertainty of model                                   
+                                                                 and the test points 2 ,
+predictions can be made dependent on local data den-
+
+                                                                   P (y2 j1 ; y1 ; 2 ) = P P(y(2y; y)1 )
+sity, and the local model complexity automatically
+related to the amount of available data (more complex
+                                                                                                     1
+                                                                                             , 12 (y2 ,21 )T ,211 (y2 ,21 )
+models need more evidence to make them likely).
+Both aspects are very useful when modelling sparsely-                                     =e                                   ;
+populated transient regimes in dynamic systems, and                                                 (2) N22 j21 j 12
+will have significant effects on control behaviour.
+                                                                 where, as in the straightforward multinormal case
+                                                                 described earlier,
+             3. GAUSSIAN PROCESS PRIORS
+                                                                                 2:1 = T12 ,1 1 y1                          (3)
+An example of the use of a flexible non-parametric
+model with uncertainty predictions is a Gaussian Pro-                            2:1 = 2 , T12 ,1 1 21 ;                  (4)
+cess prior, introduced in (O’Hagan, 1978) and re-                                    
+                                                                 so we can use y ( 2 ) = 21 as the expected model
+cently reviewed in (Williams, 1998). Use of GPs in a                                               
+                                                                 output, with a variance of  ( 2 ) = 21 .
+control systems context is discussed in (Murray-Smith
+et al., 1999; Leith et al., 2000). A variation which can
+include ARMA noise models is described in (Murray-               3.1 The covariance function
+Smith and Girard, 2001).
+In the following, the full matrix of state and control           The multivariate normal assumption may seem re-
+                              
+input vectors is denoted by , and the vector of output           strictive, but we can actually model a wide range of
+             y
+points is . The discrete data of the regression model            functions, depending on the choice of covariance func-
+                 x u          y
+are k = [ (t); (t)] and k = y (t). In the example               tion. The model’s prior over possible functions can be
+                       x
+used in this paper, (t) = [~  y(t ,1); : : : ; y~(t , n)], and   adapted to a given application by altering the structure
+u (t) = [u(t , 1); : : : ; u(t , m)]. The given N1 data          or parameters of the covariance function. The choice
+                                                                 of function is only constrained in that it must always
+pairs used for identification are stacked in matrices
+ y
+  1 ; 1 and the N2 data pairs used for prediction are            generate a non-negative definite covariance matrix for
+                                                                             
+ y
+  2 ; 2 . Instead of parameterising y (t) = f ((t)) as a        any inputs , so we can represent a spectrum of sys-
+                                                                 tems from very nonlinear models, to standard linear
+parametric model, we can place a prior directly on the
+space of functions where f is assumed to belong. A               models using the same framework. The covariance
+Gaussian process represents the simplest form of prior           function will also often be viewed as being the combi-
+over functions – we assume that any p points have                nation of a covariance function due to the underlying
+a p-dimensional multivariate Normal distribution. We             model Cm and one due to measurement noise Cn . The
+will assume zero mean, so for the case with partitioned          entries of this matrix are then:
+     y           y
+data 1 and 2 we will have the multivariate Normal                     1ij = Cm (1i ; 1j ; ) + Cn (1i ; 1j ; )(5)
+distribution (we will assume zero mean),
+         
+             y1   N (0; ) ;  =  1 12  : (1)                                                
+                                                                 where Cn () could be ij N( 1 ; ), which would be
+             y2                      21 2                      adding a noise model N to the diagonal entries of 1 .
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+We discuss covariance functions for correlated noise                 1.2
+                                                                                        Mean prediction, 2 sigma isoprobability contours and training data
+
+models in (Murray-Smith and Girard, 2001).
+                                                                      1
+
+In this paper, we use a straightforward covariance
+                                                                     0.8
+function,
+                                                                     0.6
+
+                                          p
+                                          X
+C (xi ; xj ; ) = v0 (jxi , xj j; l) +         ak xik xjk + a0 ;
+                                                                     0.4
+
+
+                                          k=1                        0.2
+
+
+so that the parameter vector  = [v0 ; l1;::p ; a0 ]T .
+                                                                      0
+
+
+(d; l) is a distance measure, which should be one                  −0.2
+
+
+at d = 0 and which should be a monotonically
+decreasing function of d. The one used here was
+                                                                    −0.4
+
+
+                                  Pp                                −0.6
+
+
+        (jxi , xj j; l) = e, 2       k=1 lk (xik ,xjk ) : (6)
+                              1                         2
+                                                                    −0.8
+                                                                           0      0.1   0.2       0.3       0.4        0.5       0.6       0.7       0.8     0.9     1
+
+
+The lk ’s determine how quickly the function varies in              Fig. 1. Modelling a nonlinear function using a Gaus-
+dimension k . This estimates the relative smoothness                     sian Process prior. Model mean and 2 contours,
+of different input dimensions, and can therefore be                      with target function and training data
+viewed as an automatic relevance detection (ARD)
+tool, which helps weight the importance of different                n); u(t , 1); : : : ; u(t , m)], y(t + 1) the output,
+input dimensions. Other bases which include a nonlin-               u(t) the current control vector, f and g are smooth
+                        x
+ear transformation of , like the RBF neural networks                nonlinear functions, and g is bounded away from
+used in (Fabri and Kadirkamanathan, 1998), could be                 zero. In addition, it is also assumed that the system
+put into this framework. The parameter vector  =                   is minimum phase, as defined in (Chen and Khalil,
+[v0 ; l1;::p; a0;:::p]T can be adapted to maximise the              1995). The noise term e(t) is assumed zero mean
+likelihood using standard gradient-based optimisation               Gaussian, but with unknown variance  2 .
+algorithms. The prior associated with this covariance               The cost function proposed is the mean squared error
+function states that outputs associated with ’s closer             from a bounded reference signal yd (t), with a penalty
+together should have higher covariance than points                  term  on the control effort:
+further apart.
+                                                                        J = E f(yd (t + 1) , y(t + 1))2 g + u(t)2 : (9)
+                                                                    Using the fact that Varfy g = E fy 2 g , 2y , where
+3.2 Nonlinear regression example
+
+As an illustrative example, we use a simple one-                    y = E fyg, the cost function can be written as:
+dimensional nonlinear function
+              y = sin(10x sin(x , 0:5)3)                   (7)
+                                                                                    J = (yd (t + 1) , E fy(t + 1)g)2 +
+                                                                                        Varfy (t + 1)g + u(t)2 :
+corrupted with zero mean Gaussian noise, with stan-
+dard deviation of 0:05. To show how well the system                 Note that we have not ‘added’ the model uncertainty
+copes with small amounts of data only 30 points are                 term, Varfy (t + 1)g, to the classical quadratic cost
+used, which are sampled uniformly in x 2 [0; 1].                    function – most conventional work has ignored it, or
+In this range the function has significantly varying                have added extra terms to the cost function,or have
+derivatives. An interesting aspect of the Gaussian pro-             pursued other sub-optimal solutions (Wittenmark,
+cess is its ability to produce good estimates of predic-            1995; Filatov and Unbehauen, 2000).
+tion variance. Figure 1 shows the mean and 2 con-                  If we now wish to find the optimal u(t), we need the
+tours for y given x. Note how the 2 contours change                derivative of J ,
+over the input-space depending on the proximity of
+training data.                                                                     @J                           @y
+                                                                                  @u(t) = ,2 (yd(t + 1) , y ) @u(t) +
+       4. DERIVATION OF CONTROL LAW                                                       @ Varfy(t + 1)g + 2u(t):
+                                                                                               @u(t)                                                               (10)
+
+                                                                    With most models, estimation of Varfy (t + 1)g, or
+The objective of this paper is to control a multi-input,
+single-output, affine nonlinear system of the form,
+                                                                    @ Varfy(t+1)g would be difficult, but with the Gaussian
+     y(t + 1) = f (x(t)) + g(x(t))u(t) + e(t + 1)(8)                           @u(t)
+                                                                    process prior (assuming smooth, differentiable covari-
+
+        x
+where (t) is the state vector at time t, which in
+                                                                    ance functions – see (O’Hagan, 1992)) the following
+
+                                  x
+this paper will be defined as (t) = [y (t); : : : ; y (t ,
+                                                                    straightforward analytic solutions can be obtained:
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+@y @ 21 ,1                                   to the training set, and the new 1 increases in size to
+            @u(t) = @u(t) 1 y1                             (N1 + 1)  (N1 + 1). Obviously, this naive approach
+  Varfy (t + 1)g = 2 , 21 , 1 T
+                             1 21 ;
+                                                            will only work for relatively small data sets, and for a
+@ Varfy(t + 1)g @ 2
+                                                            more general solution, expected utility based selection
+
+      @u(t)       = @u(t) ,                                 of data for use in an active training set will be used.
+
+                              @ T21 , @ 21 ,1 T :
+                    21 ,1 1 @u (t) @u(t) 1 21             4.2 Gaussian Process, nonlinear in x
+
+4.1 Example: linear in parameters GP                        If to model systems of the form,
+
+As an introductory example, if we have a GP to                         y(t + 1) = f (x(t)) + wu(t) + e(t + 1)
+represent a linear model, for a target system of the
+                                                            we use a covariance function which is the sum of the
+form                                                        linear one used above, and one nonlinear in the state
+                                                            x(t), but not in control input u(t). I.e. C (i ; j ) =
+      y(t + 1) = w1 x(t) + w2 u(t) + e(t + 1)               Cnl (xi ; xj ) + Clin (ui ; uj ), so 1 = N1 + L1 , where
+               = [w1 w2 ]T (t) + e(t + 1)                  L1 = U1 w U1T is the covariance matrix of Clin for all
+                                                            u in the training set, and N1 is the covariance matrix
+where 1 = n I + 1 w T1 , and 21 = w 1 ,            of Cnl for all x in the training set. The variance of the
+where in                                                    output is:
+         this case we use the simple linear basis
+(t) = x(t) u(t) , and w is a diagonal matrix with
+the vector w2 as elements                                      f
+                                                            Var y (t + 1)  g = N2 + L2 , (N21 + L21 ),1 1 (N12 + L12 )
+                                                                           = u(t)Vu(t)T , 2N21 ,1 1 U1 w u(t)T
+     y = w 1 ,1 y = T b = x(t) u(t) b1
+                                        
+                    1                      b2                                  +N2 , N21 ,1 1 N12
+                            T  ,
+Varfy g = n + w  , w 1 1 1 w  ;
+                    T            1      T                                    = u(t)Vu(t)T , 2 u(t) + N2 , N21 ,1 1 N12
+                                                                        @J      ,                                 
+        = VT                             (11)                        @u(t)
+                                                                             = 2 yd (t + 1) , N21 ,1 1 y1 , u(t)b bT
+where,                                                                         , + u(t)V + u(t));
+                                                            where= N21 ,1 1 U1,w1 and
+     b =  w T ,11y                                     V = w , w U1T 1 U1w . Taking the partial
+     V = vv1121 vv1222 = w , w T1 ,1 11w
+                                                            derivative:
+
+                                                              @J      ,                  ,1           T
+for notational convenience. v21 = v12 (SISO).                @u(t) = 2 yd (t + 1) , N21 1 y1 , u(t)b b ;
+@ Varfy(t + 1)g = x(t)v + u(t)v                                      , + u(t) + u(t));
+     @u(t)             12       22                                                             b
+                                                            the constant and the vector are defined as = ,
+                                                                      @L21 ,1 = w U T ,1 . At @J = 0,
+                                                                                                                    V
+           @J = ,2(,y (t + 1) ,  x(t) u(t)  b bT                b
+                                                            and = @u    (t) 1      y   1 1            y
+                                                                                                  @u(t)
+          @u(t)         d                         2
+                  +x(t)v12 + u(t)v22 + u(t))                      u(t) = ((yd (t + 1) , N21 ,1 1 y1 )bT , )
+At @u@J(t) = 0,                                                           (bbT + + ),1 :
+
+     u(t) = ((yd (t + 1) , x(t)b1 )bT2 + x(t)v12 )          4.3 Affine in u, for given x
+            (b2 bT2 + v22 + ),1                   (12)
+                                                            The above was for a linear weighting of the control
+To understand the effect of the variance term in the        y(t + 1) = f (x(t)) + wu(t) with the control input
+cost function on the behaviour of the control law we        affecting the output through the covariance function
+will create two variables = x(t)v12 , and = v22 .           Clin (ui ; uj ) which is then U w U T . In the case of
+  is independent of the current (t); y (t); yd (t + 1).    a weighting dependent on x, y (t + 1) = f (x(t)) +
+Note that the term makes the use of a regularising          g(x(t))u(t), we can make the covariance contribu-
+constant  redundant in many applications. Only when        tion from the control inputs an affine function where
+there is no model uncertainty will        = 0. In the       the gradient will wander with state x(t). I.e. w =
+experiments in this paper  = 0.                            C (xi ; xj ), so
+u = ((yd (t + 1) , x(t)b1 )bT2 + )(b2 bT2 + + ),1                         Caff (i ; j ) = ui Cu (xi ; xj )uj    (13)
+
+After u(t) has been calculated, applied, and the output     The covariance function Cu can be parameterised in
+observed, we add the information x(t); u(t); y (t + 1)      any suitable way. Here we use the same structure
+
+[Page 5]
+as in Cnl above but we use different values of the
+hyperparameters to those used in Cnl .                      5
+                                                                                           Nonlinear GP model, Nonlinear IIR system
+
+                                                                                                                                                  Y
+                                                                                                                                                  Yd
+                                                            4                                                                                     µ
+                                                                                                                                                  µ+2σ
+                                                                                                                                                  µ−2σ
+            5. SIMULATION RESULTS                           3
+                                                                                                                                                  u
+
+
+                                                            2
+To illustrate the feasibility of the approach we used it
+to control a simple system based on noisy observed re-      1
+
+sponses. We start off with only two training points, and
+                                                            0
+add subsequent data to the model during operation.
+The model has had no prior adaptation to the system        −1
+
+before the experiment, and the covariance functions        −2
+chosen are very general. Model hyperparameters are
+adapted after each iteration using a conjugate descent     −3
+
+
+algorithm. The priority here is to show that the GP        −4
+                                                                0        20    40          60         80      100     120       140   160   180          200
+models are capable of adaptive nonlinear control, even
+when no priors have been placed on their hyperpa-
+                                                                          (a) Simulation of nonlinear GP-based controller
+rameters. A more complete Bayesian approach would
+be to use the full prior structure in O’Hagan (1978),
+which would also lead to increased robustness and                                                              α
+                                                            0.5
+higher performance in the early stages of adaptation.
+Let the non-linear system be:                                   0
+
+
+                                                           −0.5
+
+
+   y(t + 1) = f (x(t)) + g(x(t))u(t) + e(t + 1)             −1
+
+
+where x = y (t), f (x) = sin(y (t)) + cos(3y (t)) and
+g(x) = 2, subject to noise with variance 2 = 0:001
+                                                           −1.5
+                                                                     0    20    40         60         80       100     120      140   160   180          200
+
+
+                                                                                                               β
+(Fabri and Kadirkamanathan, 1998).                         10
+                                                                1
+
+
+Note how in Figure 2 is large in the early stages of       10
+                                                                0
+
+
+learning, but decreasing with the decrease in variance,    10
+                                                                −1
+
+
+showing how the regularising effect enforces caution            −2
+                                                           10
+in the face of model uncertainty, but reduces caution
+as the model accuracy increases. is also larger in the     10
+                                                                −3
+
+                                                                     0    20    40         60         80       100     120      140   160   180          200
+early stages of learning, essentially adding an excita-
+tory component. We expect will play a more sig-                                      (b)        and        (regularisation term)
+nificant role when the covariance of the control signal
+depends on the state. Figure 3 shows the development
+in the mean mapping from x(t); u(t) to y (t +1) as the     Fig. 2. Simulation results showing modelling accu-
+system acquires data.                                           racy, control signals, tracking behaviour and lev-
+                                                                els of and at each stage.
+                                                           modelling and control of nonlinear dynamic systems,
+                 6. CONCLUSIONS                            even when little attempt has been made to analyse
+                                                           the designer’s prior knowledge of the system – there
+This work has presented a novel adaptive controller        is much more that can be taken from the Bayesian
+based on non-parametric models. The control design         approach to use in the dual control and nonlinear
+is based on the expected value of a quadratic cost         control areas, e.g. use of the framework suggested in
+function, leading to a controller that not only will       (O’Hagan, 1978) for optimal experiment design with
+minimise the squared difference between the reference      Gaussian process priors could improve exploration.
+signal and the expected value of the output, but will
+                                                           The Gaussian Process approach to regression is simple
+also try to minimise the variance of the output. This
+                                                           and elegant, and can model nonlinear problems in a
+leads to a robust control action during adaptation.
+                                                           probabilistic framework. The disadvantage is its com-
+                                                           putational complexity, as estimating the mean 21 =
+Simulation results, considering linear and non-linear
+systems, demonstrate the interesting characteristics of
+this type of adaptive control algorithm.
+                                                           y^() requires a matrix inversion of the N1  N1 co-
+                                                           variance matrix, which becomes problematic for iden-
+GP’s have been successfully adopted from their statis-     tification data where N1 > 1000. In transient regimes,
+tics origins by the neural network community (Williams,    however, we have very few data points and we wish
+1998). This paper is intended to bring the GP approach     to make robust estimates of model behaviour, which
+to the attention of the control community, and to show     are now possible. The robust inference of the GP ap-
+that the basic approach is a competitive approach for      proach in sparsely populated spaces makes it partic-
+
+[Page 6]
+Training Network supported by EC TMR grant HPRN-
+                                                                                                                                                                                                                                       CT-1999-00107, and the EPSRC grant Modern sta-
+                                             8
+                                                                                                                                                                                                                                       tistical approaches to off-equilibrium modelling for
+                                             6
+                                                                                                                                                                                                                                       nonlinear system control GR/M76379/01.
+                                             4
+
+                                             2
+
+                                   y(t+1)
+                                             0
+
+                                            −2
+
+                                            −4                                                                                                                                                                                                           8. REFERENCES
+                                            −6
+
+                                            −8
+                                             3
+                                                      2
+                                                                                                                                                                                                                                       Bittanti, S. and L. Piroddi (1997). Neural implemen-
+                                                                                                                                                                                               3
+                                                               1
+                                                                    0
+                                                                                  −1                                                                       0
+                                                                                                                                                                      1
+                                                                                                                                                                                 2
+                                                                                                                                                                                                                                            tation of GMV control shemes based on affine
+                                                                    u(t)
+                                                                                        −2
+                                                                                             −3   −3
+                                                                                                                           −2
+                                                                                                                                        −1
+                                                                                                                                                                                                                                            input/output models. Proc. IEE Control Theory
+                                                                                                                                                   x(t)
+
+                                                                                                                                                                                                                                            Appl. (6), 521–530.
+                                                                                       (a) True mapping                                                                                                                                Chen, F.C. and H. Khalil (1995). Adaptive control of
+                                                                                                                                                                                                                                            a class of nonlinear discrete-time systems. IEEE.
+                                                                                                                                                                                                                                            Trans. Automatic Control 40(5), 791–801.
+                                                                                                                                                                                                                                       Fabri, S. and V. Kadirkamanathan (1998). Dual adap-
+          5
+
+          4
+                                                                                                                   4.5
+
+
+                                                                                                                   3.5
+                                                                                                                       4                                                                                                                    tive control of stochastic systems using neural
+          3
+
+          2
+                                                                                                                   2.5
+                                                                                                                       3
+                                                                                                                                                                                                                                            networks. Automatica 14(2), 245–253.
+y(t+1)
+
+
+                                                                                                          σ(t+1)
+
+
+          1
+                                                                                                                       2
+          0
+
+         −1
+                                                                                                                   1.5
+
+                                                                                                                       1
+                                                                                                                                                                                                                                       Filatov, N.M. and H. Unbehauen (2000). Survey of
+         −2
+
+         −3
+          3
+                                                                                                                   0.5
+
+                                                                                                                       0
+                                                                                                                       3
+                                                                                                                                                                                                                                            adaptive dual control methods. Proc. IEE Control
+              2                                                                                                                 2
+                  1
+                       0
+                              −1
+                                                                     −1
+                                                                                  0
+                                                                                        1
+                                                                                             2
+                                                                                                  3
+                                                                                                                                        1
+                                                                                                                                                 0
+                                                                                                                                                          −1
+                                                                                                                                                                                           −1
+                                                                                                                                                                                                           0
+                                                                                                                                                                                                                   1
+                                                                                                                                                                                                                           2
+                                                                                                                                                                                                                                   3
+
+                                                                                                                                                                                                                                            Theory Appl. (1), 119–128.
+                                            −2                                                                                                                  −2
+                       u(t)
+                                                 −3       −3
+                                                               −2
+
+                                                                           x(t)
+                                                                                                                                              u(t)
+                                                                                                                                                                      −3    −3
+                                                                                                                                                                                     −2
+
+                                                                                                                                                                                                   x(t)                                Leith, D. J., R. Murray-Smith and W. E. Leit-
+                                                                                                                                                                                                                                            head (2000). Nonlinear structure identification: A
+                       (b) At 2 datapoints                                                                                                                     (c)  (x; u)                                                                 Gaussian Process prior/Velocity-based approach.
+                                                                                                                                                                                                                                            In: Control 2000, Cambridge.
+                                                                                                                                                                                                                                       Liang, F. and H.A. ElMargahy (1994). Self-tuning
+          8                                                                                                        0.7
+                                                                                                                                                                                                                                            neurocontrol of nonlinear systems using local-
+                                                                                                                                                                                                                                            ized polynomial networks with CLI cells. In:
+          6
+                                                                                                                   0.6
+          4
+                                                                                                                   0.5
+          2
+                                                                                                                   0.4
+
+                                                                                                                                                                                                                                            Proceedings of the American Control Confer-
+y(t+1)
+
+
+                                                                                                          σ(t+1)
+
+
+          0
+                                                                                                                   0.3
+         −2
+
+         −4
+
+         −6
+                                                                                                                   0.2
+
+                                                                                                                   0.1                                                                                                                      ence. Baltimore, Maryland. pp. 2148–2152.
+                                                                                                                                                                                                                                       Murray-Smith, R. and A. Girard (2001). Gaussian
+         −8                                                                                                            0
+          3                                                                                                            3
+              2                                                                                                                 2
+                                                                                                  3                                                                                                                                3
+                  1                                                                          2                                          1                                                                                  2
+                       0
+
+                                                                                                                                                                                                                                            Process priors with ARMA noise models. In:
+                                                                                        1                                                        0                                                                 1
+                              −1                                                  0                                                                       −1                                               0
+                                                                     −1                                                                                                                    −1
+                                            −2                 −2                                                                                               −2                   −2
+                                                 −3       −3                                                                                                          −3    −3
+                       u(t)                                                                                                                   u(t)
+                                                                           x(t)                                                                                                                    x(t)
+
+                                                                                                                                                                                                                                            Irish Signals and Systems Conference, Maynooth.
+                                                                                                                                                               (e)  (x; u)
+                      (d) At 20 datapoints
+                                                                                                                                                                                                                                            pp. 147–152.
+                                                                                                                                                                                                                                       Murray-Smith, R., T. A. Johansen and R. Shorten
+                                                                                                                                                                                                                                            (1999). On transient dynamics, off-equilibrium
+                                                                                                                                                                                                                                            behaviour and identification in blended multiple
+          8
+
+          6
+                                                                                                                0.8
+                                                                                                                   1
+                                                                                                                                                                                                                                            model structures. In: European Control Confer-
+          4
+
+          2
+                                                                                                                0.6                                                                                                                         ence, Karlsruhe, 1999. pp. BA–14.
+y(t+1)
+
+
+                                                                                                       σ(t+1)
+
+
+          0
+
+         −2
+
+         −4
+                                                                                                                0.4
+                                                                                                                                                                                                                                       Narendra, K.S. and P. Parthasarathy (1990). Identifi-
+                                                                                                                0.2
+         −6
+
+         −8
+          3
+                                                                                                                   0
+                                                                                                                   3
+                                                                                                                                                                                                                                            cation and control of dynamical systems using
+                                                                                                                                                                                                                                            neural networks. IEEE. Trans. Neural Networks
+              2                                                                                                             2
+                                                                                                  3                                                                                                                            3
+                  1                                                                          2                                      1                                                                                  2
+                       0                                                                1                                                    0                                                                 1
+                              −1                                                  0                                                                  −1                                                0
+                                                                     −1                                                                                                                   −1
+
+                       u(t)
+                                            −2
+                                                 −3       −3
+                                                               −2
+
+                                                                           x(t)
+                                                                                                                                            u(t)
+                                                                                                                                                               −2
+                                                                                                                                                                     −3    −3
+                                                                                                                                                                                 −2
+
+                                                                                                                                                                                                x(t)                                        1(1), 4–27.
+                                                                                                                                                                                                                                       O’Hagan, A. (1978). On curve fitting and optimal de-
+                      (f) At 100 datapoints                                                                                                                (g) (x; u)                                                                      sign for regression. Journal of the Royal Statisti-
+                                                                                                                                                                                                                                            cal Society B 40, 1–42.
+Fig. 3. Mean surface (mesh) y (t + 1) = f (x(t); u(t))                                                                                                                                                                                 O’Hagan, A. (1992). Some Bayesian numerical anal-
+     over the space x  u, with  (x(t); u(t)) uncer-                                                                                                                                                                                       ysis. In: Bayesian Statistics 4 (J. M. Bernardo,
+     tainty surfaces.                                                                                                                                                                                                                       J. O. Berger, A. P. Dawid and A. F. M. Smith,
+                                                                                                                                                                                                                                            Eds.). pp. 345–363. Oxford University Press.
+ularly promising in multivariable and high-order sys-                                                                                                                                                                                  Williams, C. K. I. (1998). Prediction with Gaussian
+tems. Further work is underway to address the control                                                                                                                                                                                       processes: From linear regression to linear pre-
+of multivariable systems, nonminimum-phase systems                                                                                                                                                                                          diction and beyond. In: Learning and Inference
+and implementation efficiency issues.                                                                                                                                                                                                       in Graphical Models (M. I. Jordan, Ed.). pp. 599–
+                                                                                                                                                                                                                                            621. Kluwer.
+                                                                                                                                                                                                                                       Wittenmark, R. (1995). Adaptive dual control meth-
+                                                  7. ACKNOWLEDGEMENTS                                                                                                                                                                       ods: An overview. In: Proceedings of the 5th
+                                                                                                                                                                                                                                            IFAC Symposium on Adaptive systems in Control
+Both authors are grateful for support from FONDE-                                                                                                                                                                                           and Signal Processing. Budapest. pp. 67–92.
+CYT Project 700397. RM-S gratefully acknowledges
+the support of the Multi-Agent Control Research

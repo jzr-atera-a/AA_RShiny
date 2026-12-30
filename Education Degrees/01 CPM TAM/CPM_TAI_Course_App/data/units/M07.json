@@ -1,0 +1,1178 @@
+{
+ "course": "M07",
+ "overview": {
+  "lead": "El ensamblador es el idioma de la CPU: cada línea es una instrucción que la máquina ejecuta tal cual.",
+  "paras": [
+   "Programación en lenguaje ensamblador del Z80, incluyendo programas monitor para cargar y depurar código.",
+   "**En la tesis CPM.** En la placa BK300 de la tesis hay un listado en ensamblador del PIC con retardos y cambio de banco; sus registros, banderas y saltos condicionales se reconocen del ensamblador del Z80."
+  ],
+  "outcomes": [
+   "Escribir programas con instrucciones de transferencia, aritméticas y lógicas.",
+   "Usar banderas, saltos y subrutinas.",
+   "Explicar la función de un programa monitor."
+  ],
+  "themes": [
+   "Instrucciones de transferencia",
+   "Instrucciones aritméticas y lógicas",
+   "Instrucciones de control y salto",
+   "Programas monitor"
+  ],
+  "headline": [
+   {
+    "value": "4",
+    "label": "semanas"
+   },
+   {
+    "value": "4",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "3 de 6",
+    "label": "bloque: Microcomputadoras"
+   },
+   {
+    "value": "3",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Registros y modos de direccionamiento del Z80"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Instrucciones aritméticas y lógicas"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Instrucciones de control: saltos, subrutinas y pila"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Programas monitor"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Etapa 1 · Sistema PIC (PIC16F877A, BK300)"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "registros",
+   "kind": "unit",
+   "n": 1,
+   "title": "Registros y modos de direccionamiento del Z80",
+   "tagline": "Dónde están los datos que usa cada instrucción.",
+   "topics": [
+    "Registros de 8 y 16 bits",
+    "Inmediato",
+    "Registro",
+    "Directo (extendido)",
+    "Indirecto por registro",
+    "Indexado",
+    "Relativo"
+   ],
+   "lead": "El ensamblador es la representación simbólica del código de máquina: cada **mnemónico** corresponde a una instrucción. Los **modos de direccionamiento** dicen de dónde sale el operando.",
+   "sections": [
+    {
+     "h": "Registros",
+     "p": [
+      "8 bits: A, F, B, C, D, E, H, L (y sus alternos). Pares de 16 bits: BC, DE, HL (HL es el apuntador preferido). Índices: IX, IY. Especiales: SP, PC, I (vector de interrupción) y R (refresco)."
+     ]
+    },
+    {
+     "h": "Modos de direccionamiento",
+     "p": [
+      "Inmediato: `LD A,25h` (el dato va en la instrucción). Registro: `LD B,A`. Extendido o directo: `LD A,(8000h)`. Indirecto por registro: `LD A,(HL)`. Indexado: `LD A,(IX+5)`, ideal para tablas y estructuras. Relativo: `JR etiqueta` (salto de −128 a +127 bytes). Implícito: `CPL` (opera sobre A)."
+     ]
+    },
+    {
+     "h": "Formato y ensamblado",
+     "p": [
+      "Una línea: `etiqueta: mnemónico operandos ; comentario`. El ensamblador traduce a códigos hexadecimales: `LD A,25h` → 3E 25. Directivas: `ORG 8000h` (dónde se coloca el código), `EQU` (constantes), `DB`/`DW` (datos)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Mnemónico",
+     "def": "Nombre simbólico de una instrucción (LD, ADD, JP)."
+    },
+    {
+     "term": "Código de operación",
+     "def": "Byte(s) que identifican la instrucción."
+    },
+    {
+     "term": "Directiva",
+     "def": "Orden al ensamblador, no al Z80 (ORG, EQU, DB)."
+    },
+    {
+     "term": "Desplazamiento",
+     "def": "Byte con signo sumado a IX o IY, o al PC en JR."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Indexado",
+     "expr": "dirección efectiva = IX + d   (−128 ≤ d ≤ 127)",
+     "note": null
+    },
+    {
+     "name": "Relativo",
+     "expr": "PC ← PC + 2 + e   (JR)",
+     "note": null
+    },
+    {
+     "name": "Indirecto",
+     "expr": "dirección efectiva = (HL)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Sumar dos bytes de memoria",
+    "setup": "Los datos están en 8000h y 8001h; el resultado va a 8002h.",
+    "steps": [
+     "`LD HL,8000h` — HL apunta al primer dato.",
+     "`LD A,(HL)` / `INC HL` / `ADD A,(HL)`.",
+     "`INC HL` / `LD (HL),A`."
+    ],
+    "result": "Seis instrucciones con direccionamiento indirecto suman y guardan el resultado."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Modos de direccionamiento del Z80",
+     "columns": [
+      "Modo",
+      "Ejemplo",
+      "Código",
+      "Operando"
+     ],
+     "rows": [
+      [
+       "Inmediato",
+       "LD A,25h",
+       "3E 25",
+       "El byte 25h"
+      ],
+      [
+       "Registro",
+       "LD B,A",
+       "47",
+       "El contenido de A"
+      ],
+      [
+       "Extendido",
+       "LD A,(8000h)",
+       "3A 00 80",
+       "Memoria en 8000h"
+      ],
+      [
+       "Indirecto",
+       "LD A,(HL)",
+       "7E",
+       "Memoria en la dirección de HL"
+      ],
+      [
+       "Indexado",
+       "LD A,(IX+5)",
+       "DD 7E 05",
+       "Memoria en IX + 5"
+      ],
+      [
+       "Relativo",
+       "JR 10h",
+       "18 0E",
+       "PC + 2 + desplazamiento"
+      ]
+     ],
+     "subtitle": "Nótese el orden little-endian: 8000h se guarda como 00 80"
+    },
+    {
+     "type": "grid",
+     "title": "Registros del Z80",
+     "cols": 4,
+     "items": [
+      {
+       "label": "A y F",
+       "text": "Acumulador y banderas"
+      },
+      {
+       "label": "BC, DE, HL",
+       "text": "Pares de 16 bits"
+      },
+      {
+       "label": "IX, IY",
+       "text": "Índices"
+      },
+      {
+       "label": "SP y PC",
+       "text": "Pila y programa"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "HL es el apuntador natural del Z80.",
+    "El Z80 guarda los 16 bits en orden little-endian.",
+    "JR ocupa 2 bytes; JP, 3."
+   ],
+   "check": [
+    {
+     "q": "¿Qué modo usa LD A,(HL)?",
+     "a": "Indirecto por registro."
+    },
+    {
+     "q": "¿Cómo se guarda 1234h en memoria?",
+     "a": "34h y después 12h (little-endian)."
+    },
+    {
+     "q": "¿Hasta dónde llega un JR?",
+     "a": "De −128 a +127 bytes desde la siguiente instrucción."
+    }
+   ]
+  },
+  {
+   "id": "aritlog",
+   "kind": "unit",
+   "n": 2,
+   "title": "Instrucciones aritméticas y lógicas",
+   "tagline": "Lo que hace la ALU, instrucción por instrucción.",
+   "topics": [
+    "ADD, ADC, SUB, SBC",
+    "INC y DEC",
+    "AND, OR, XOR, CP",
+    "Rotaciones y corrimientos",
+    "BCD y DAA",
+    "Manipulación de bits"
+   ],
+   "lead": "Las instrucciones aritméticas y lógicas operan casi siempre sobre el **acumulador** y actualizan las **banderas**; las de rotación mueven bits y las de bits (BIT, SET, RES) leen o modifican un bit específico.",
+   "sections": [
+    {
+     "h": "Aritméticas",
+     "p": [
+      "`ADD A,B` suma; `ADC` suma con acarreo (para números de más de 8 bits); `SUB` y `SBC` restan; `INC` y `DEC` suman o restan 1 (no afectan el acarreo en registros de 8 bits); `ADD HL,DE` suma de 16 bits; `NEG` niega A en complemento a 2."
+     ]
+    },
+    {
+     "h": "Lógicas y comparación",
+     "p": [
+      "`AND`, `OR`, `XOR` operan bit a bit sobre A. `AND 0Fh` deja el nibble bajo (máscara); `OR 80h` pone el bit 7; `XOR A` pone A en cero. `CP n` resta sin guardar: solo fija banderas para un salto condicional."
+     ]
+    },
+    {
+     "h": "Rotaciones",
+     "p": [
+      "`RLCA`, `RRCA`, `RLA`, `RRA` rotan A; `SLA`, `SRA`, `SRL` corren cualquier registro (SLA multiplica por 2, SRL divide entre 2 sin signo). Son la base de la multiplicación por sumas y corrimientos."
+     ]
+    },
+    {
+     "h": "BCD y bits",
+     "p": [
+      "`DAA` ajusta A a BCD después de una suma o resta, útil para mostrar en exhibidores. `BIT 3,A` prueba un bit (Z = 1 si vale 0); `SET 3,(HL)` lo pone en 1 y `RES` en 0."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Máscara",
+     "def": "Valor que se usa con AND u OR para aislar o fijar bits."
+    },
+    {
+     "term": "ADC",
+     "def": "Suma incluyendo el acarreo anterior: aritmética de varios bytes."
+    },
+    {
+     "term": "CP",
+     "def": "Compara restando sin guardar el resultado."
+    },
+    {
+     "term": "DAA",
+     "def": "Ajuste decimal del acumulador."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "ADC",
+     "expr": "A ← A + r + C",
+     "note": null
+    },
+    {
+     "name": "SBC",
+     "expr": "A ← A − r − C",
+     "note": null
+    },
+    {
+     "name": "CP",
+     "expr": "banderas de A − r (A no cambia)",
+     "note": null
+    },
+    {
+     "name": "SLA",
+     "expr": "C ← b7;  r ← r·2",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Multiplicar por 10",
+    "setup": "A contiene un número ≤ 25.",
+    "steps": [
+     "`LD B,A` — guardar x.",
+     "`ADD A,A` (2x) / `ADD A,A` (4x) / `ADD A,B` (5x) / `ADD A,A` (10x)."
+    ],
+    "result": "Cinco instrucciones calculan 10x sin instrucción de multiplicación."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Efecto sobre las banderas",
+     "columns": [
+      "Instrucción",
+      "S",
+      "Z",
+      "H",
+      "P/V",
+      "N",
+      "C"
+     ],
+     "rows": [
+      [
+       "ADD A,r",
+       "✓",
+       "✓",
+       "✓",
+       "V",
+       "0",
+       "✓"
+      ],
+      [
+       "SUB r",
+       "✓",
+       "✓",
+       "✓",
+       "V",
+       "1",
+       "✓"
+      ],
+      [
+       "AND r",
+       "✓",
+       "✓",
+       "1",
+       "P",
+       "0",
+       "0"
+      ],
+      [
+       "OR / XOR r",
+       "✓",
+       "✓",
+       "0",
+       "P",
+       "0",
+       "0"
+      ],
+      [
+       "INC r",
+       "✓",
+       "✓",
+       "✓",
+       "V",
+       "0",
+       "–"
+      ],
+      [
+       "CP r",
+       "✓",
+       "✓",
+       "✓",
+       "V",
+       "1",
+       "✓"
+      ]
+     ],
+     "subtitle": "✓ cambia según el resultado; V desbordamiento; P paridad; – sin cambio"
+    },
+    {
+     "type": "grid",
+     "title": "Usos típicos de las lógicas",
+     "cols": 4,
+     "items": [
+      {
+       "label": "AND 0Fh",
+       "text": "Quedarse con el nibble bajo"
+      },
+      {
+       "label": "OR 80h",
+       "text": "Encender el bit 7"
+      },
+      {
+       "label": "XOR FFh",
+       "text": "Invertir todos los bits"
+      },
+      {
+       "label": "XOR A",
+       "text": "A = 0 en un byte"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "CP + salto condicional = decisión.",
+    "ADC y SBC encadenan bytes.",
+    "AND aísla bits; OR los enciende; XOR los invierte."
+   ],
+   "check": [
+    {
+     "q": "¿Qué hace AND 0Fh con A = 3Ch?",
+     "a": "A = **0Ch**."
+    },
+    {
+     "q": "¿Qué bandera queda en 1 tras XOR A?",
+     "a": "Z (cero); además P = 1."
+    },
+    {
+     "q": "¿Cómo divides A entre 2 sin signo?",
+     "a": "Con SRL A."
+    }
+   ]
+  },
+  {
+   "id": "control",
+   "kind": "unit",
+   "n": 3,
+   "title": "Instrucciones de control: saltos, subrutinas y pila",
+   "tagline": "Decidir, repetir y reutilizar código.",
+   "topics": [
+    "JP y JR",
+    "Saltos condicionales",
+    "DJNZ",
+    "CALL y RET",
+    "PUSH y POP",
+    "Instrucciones de bloque"
+   ],
+   "lead": "Las instrucciones de **control** cambian el contador de programa: saltos incondicionales y condicionales para decidir y repetir, y **CALL/RET** para subrutinas que usan la **pila**.",
+   "sections": [
+    {
+     "h": "Saltos",
+     "p": [
+      "`JP nn` salta a cualquier dirección (3 bytes). `JR e` salta relativo (2 bytes, reubicable). Condicionales: `JP Z`, `JP NZ`, `JP C`, `JP NC`, `JP M` (negativo), `JP P`, `JP PE`, `JP PO`; `JR` solo admite Z, NZ, C y NC. `DJNZ e` decrementa B y salta si no es cero: el lazo más compacto del Z80."
+     ]
+    },
+    {
+     "h": "Subrutinas",
+     "p": [
+      "`CALL nn` guarda el PC en la pila y salta; `RET` lo recupera. Hay versiones condicionales (`CALL Z`, `RET NC`). `RST n` es un CALL de un byte a 00h, 08h, … 38h, que usan los monitores para sus servicios."
+     ]
+    },
+    {
+     "h": "La pila",
+     "p": [
+      "`PUSH BC` guarda BC en la pila (SP baja 2); `POP BC` lo recupera. Una subrutina bien hecha guarda los registros que modifica y los restaura en orden inverso. El SP se inicializa al principio del programa, por ejemplo `LD SP,0FFFFh`."
+     ]
+    },
+    {
+     "h": "Instrucciones de bloque",
+     "p": [
+      "`LDIR` copia BC bytes de (HL) a (DE); `CPIR` busca A en un bloque. Con una sola instrucción se mueven tablas completas."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Salto condicional",
+     "def": "Solo salta si la bandera cumple la condición."
+    },
+    {
+     "term": "Subrutina",
+     "def": "Bloque reutilizable que termina en RET."
+    },
+    {
+     "term": "LIFO",
+     "def": "El último en entrar es el primero en salir."
+    },
+    {
+     "term": "Reubicable",
+     "def": "Código que funciona en cualquier dirección (usa JR)."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "CALL",
+     "expr": "SP ← SP − 2; (SP) ← PC; PC ← nn",
+     "note": null
+    },
+    {
+     "name": "RET",
+     "expr": "PC ← (SP); SP ← SP + 2",
+     "note": null
+    },
+    {
+     "name": "DJNZ",
+     "expr": "B ← B − 1; si B ≠ 0, PC ← PC + e",
+     "note": null
+    },
+    {
+     "name": "LDIR",
+     "expr": "(DE) ← (HL); HL++, DE++, BC−− hasta BC = 0",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Retardo de 1 ms como subrutina",
+    "setup": "Z80 a 4 MHz.",
+    "steps": [
+     "`RETARDO: PUSH BC` / `LD B,250`",
+     "`LAZO: NOP` (4 T) / `DJNZ LAZO` (13 T)",
+     "`POP BC` / `RET`"
+    ],
+    "result": "250 × 17 T = 4 250 T ≈ 1.06 ms; la subrutina conserva BC."
+   },
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Llamada a una subrutina",
+     "nodes": [
+      {
+       "id": "main",
+       "label": "Programa principal",
+       "text": "CALL RETARDO",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "pila",
+       "label": "Pila",
+       "text": "Guarda PC",
+       "col": 2
+      },
+      {
+       "id": "sub",
+       "label": "Subrutina",
+       "text": "PUSH … POP",
+       "col": 3
+      },
+      {
+       "id": "ret",
+       "label": "RET",
+       "text": "Recupera PC",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "main",
+       "to": "pila",
+       "label": "PC"
+      },
+      {
+       "from": "pila",
+       "to": "sub",
+       "label": "salta"
+      },
+      {
+       "from": "sub",
+       "to": "ret",
+       "label": ""
+      },
+      {
+       "from": "ret",
+       "to": "main",
+       "label": "regresa"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Saltos condicionales del Z80",
+     "columns": [
+      "Condición",
+      "Bandera",
+      "JP",
+      "JR"
+     ],
+     "rows": [
+      [
+       "Z / NZ",
+       "Z = 1 / 0",
+       "Sí",
+       "Sí"
+      ],
+      [
+       "C / NC",
+       "C = 1 / 0",
+       "Sí",
+       "Sí"
+      ],
+      [
+       "M / P",
+       "S = 1 / 0",
+       "Sí",
+       "No"
+      ],
+      [
+       "PE / PO",
+       "P/V = 1 / 0",
+       "Sí",
+       "No"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "DJNZ es el lazo más corto.",
+    "PUSH y POP en orden inverso.",
+    "Inicializa SP antes del primer CALL."
+   ],
+   "check": [
+    {
+     "q": "¿Qué pasa si una subrutina hace PUSH y olvida el POP?",
+     "a": "RET toma un dato equivocado como dirección: el programa se pierde."
+    },
+    {
+     "q": "¿Cuántos bytes ocupa un CALL?",
+     "a": "**3**."
+    },
+    {
+     "q": "¿Qué instrucción copia un bloque de memoria?",
+     "a": "LDIR."
+    }
+   ],
+   "cases": [
+    {
+     "name": "Tabla de 7 segmentos",
+     "context": "Un dígito en A se convierte con `LD HL,TABLA / LD E,A / LD D,0 / ADD HL,DE / LD A,(HL)`.",
+     "lesson": "El direccionamiento indirecto convierte cualquier código con una tabla."
+    }
+   ]
+  },
+  {
+   "id": "monitor",
+   "kind": "unit",
+   "n": 4,
+   "title": "Programas monitor",
+   "tagline": "El primer programa que corre en la máquina y el que permite cargar los demás.",
+   "topics": [
+    "Qué es un monitor",
+    "Arranque y reset",
+    "Comandos",
+    "Carga y depuración",
+    "Servicios RST"
+   ],
+   "lead": "Un **programa monitor** reside en EPROM y se ejecuta al encender: inicializa el sistema y ofrece comandos para examinar y modificar memoria, cargar programas, ejecutarlos y depurarlos.",
+   "sections": [
+    {
+     "h": "Arranque",
+     "p": [
+      "Tras el reset, el Z80 ejecuta en 0000h. El monitor inicializa la pila, los periféricos (PIO, CTC, SIO), los vectores de interrupción, y espera órdenes del teclado o de la terminal serie."
+     ]
+    },
+    {
+     "h": "Comandos típicos",
+     "p": [
+      "Examinar y cambiar memoria (`M 8000`), mostrar y cambiar registros (`R`), ejecutar desde una dirección (`G 8000`), cargar un programa por serie en formato Intel HEX (`L`), llenar o mover bloques y poner puntos de ruptura."
+     ]
+    },
+    {
+     "h": "Puntos de ruptura",
+     "p": [
+      "Para depurar, el monitor sustituye temporalmente una instrucción por `RST 38h`; al ejecutarse, el control regresa al monitor con todos los registros guardados para inspeccionarlos."
+     ]
+    },
+    {
+     "h": "Formato Intel HEX",
+     "p": [
+      "Cada línea: `:LLAAAATT[datos]CC` — longitud, dirección, tipo y suma de verificación. El PIC, el Arduino y los programadores de EPROM siguen usando este formato."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Monitor",
+     "def": "Programa residente para controlar y depurar la máquina."
+    },
+    {
+     "term": "Punto de ruptura",
+     "def": "Lugar donde se detiene el programa para inspeccionarlo."
+    },
+    {
+     "term": "Intel HEX",
+     "def": "Formato de texto para transferir código de máquina."
+    },
+    {
+     "term": "Suma de verificación",
+     "def": "Byte que detecta errores de transmisión."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Checksum Intel HEX",
+     "expr": "CC = (−Σ bytes de la línea) mód 256",
+     "note": null
+    },
+    {
+     "name": "RST n",
+     "expr": "CALL a la dirección 8·n (n = 0…7)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Verificar una línea Intel HEX",
+    "setup": "`:0300300002337A1E`",
+    "steps": [
+     "Bytes: 03 00 30 00 02 33 7A.",
+     "Suma = 03 + 00 + 30 + 00 + 02 + 33 + 7A = E2h.",
+     "Complemento a 2 de E2h = 1Eh."
+    ],
+    "result": "El checksum 1E coincide: la línea es válida (3 bytes en 0030h)."
+   },
+   "visuals": [
+    {
+     "type": "chevrons",
+     "title": "Ciclo de trabajo con un monitor",
+     "items": [
+      {
+       "label": "Ensamblar",
+       "text": "En la PC"
+      },
+      {
+       "label": "Cargar",
+       "text": "Intel HEX por serie"
+      },
+      {
+       "label": "Ejecutar",
+       "text": "G 8000"
+      },
+      {
+       "label": "Depurar",
+       "text": "Puntos de ruptura"
+      },
+      {
+       "label": "Grabar",
+       "text": "EPROM cuando funciona"
+      }
+     ]
+    },
+    {
+     "type": "cards",
+     "title": "Servicios típicos de un monitor por RST",
+     "cols": 3,
+     "items": [
+      {
+       "title": "RST 08h",
+       "text": "Leer una tecla o un carácter serie"
+      },
+      {
+       "title": "RST 10h",
+       "text": "Escribir un carácter"
+      },
+      {
+       "title": "RST 38h",
+       "text": "Punto de ruptura: regreso al monitor"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "El monitor vive en la dirección del reset.",
+    "Intel HEX lleva su propia suma de verificación.",
+    "RST 38h permite puntos de ruptura."
+   ],
+   "check": [
+    {
+     "q": "¿Qué hace el comando G de un monitor?",
+     "a": "Ejecuta (Go) desde la dirección indicada."
+    },
+    {
+     "q": "¿Qué dirección llama RST 28h?",
+     "a": "0028h."
+    },
+    {
+     "q": "¿Por qué Intel HEX es texto y no binario?",
+     "a": "Para transmitirlo por cualquier enlace serie y revisarlo a simple vista."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Del programa fuente al Z80 ejecutando",
+   "tagline": "La cadena de herramientas del Módulo VII.",
+   "flow": {
+    "title": "Del programa fuente al Z80 ejecutando",
+    "lanes": [
+     {
+      "id": "d",
+      "label": "Desarrollo"
+     },
+     {
+      "id": "t",
+      "label": "Transferencia"
+     },
+     {
+      "id": "z",
+      "label": "Sistema Z80"
+     },
+     {
+      "id": "r",
+      "label": "Resultado"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "fuente",
+      "label": "Programa fuente",
+      "sub": "Mnemónicos",
+      "kind": "actor",
+      "lane": "d",
+      "row": 1
+     },
+     {
+      "id": "asm",
+      "label": "Ensamblador",
+      "sub": "Códigos y etiquetas",
+      "kind": "process",
+      "lane": "d",
+      "row": 2
+     },
+     {
+      "id": "hex",
+      "label": "Archivo Intel HEX",
+      "sub": ":LLAAAATT…",
+      "kind": "data",
+      "lane": "t",
+      "row": 1
+     },
+     {
+      "id": "monitor",
+      "label": "Monitor en EPROM",
+      "sub": "Comando L",
+      "kind": "controller",
+      "lane": "z",
+      "row": 1
+     },
+     {
+      "id": "ram",
+      "label": "RAM 8000h",
+      "sub": "Programa cargado",
+      "kind": "store",
+      "lane": "z",
+      "row": 2
+     },
+     {
+      "id": "cpu",
+      "label": "Z80",
+      "sub": "Busca y ejecuta",
+      "kind": "process",
+      "lane": "z",
+      "row": 3
+     },
+     {
+      "id": "puertos",
+      "label": "Puertos de E/S",
+      "sub": "OUT / IN",
+      "kind": "actuator",
+      "lane": "r",
+      "row": 1
+     },
+     {
+      "id": "brk",
+      "label": "Punto de ruptura",
+      "sub": "RST 38h",
+      "kind": "monitor",
+      "lane": "r",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "fuente",
+      "to": "asm",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "asm",
+      "to": "hex",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "hex",
+      "to": "monitor",
+      "label": "serie",
+      "style": "data"
+     },
+     {
+      "from": "monitor",
+      "to": "ram",
+      "label": "escribe",
+      "style": "data"
+     },
+     {
+      "from": "ram",
+      "to": "cpu",
+      "label": "G 8000",
+      "style": "control"
+     },
+     {
+      "from": "cpu",
+      "to": "puertos",
+      "label": "",
+      "style": "control"
+     },
+     {
+      "from": "cpu",
+      "to": "brk",
+      "label": "",
+      "style": "event"
+     },
+     {
+      "from": "brk",
+      "to": "monitor",
+      "label": "registros",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Escribir",
+      "why": "El programa se escribe con mnemónicos y etiquetas.",
+      "nodes": [
+       "fuente"
+      ],
+      "edges": []
+     },
+     {
+      "title": "Ensamblar",
+      "why": "El ensamblador produce códigos de máquina en Intel HEX.",
+      "nodes": [
+       "fuente",
+       "asm",
+       "hex"
+      ],
+      "edges": [
+       "fuente>asm",
+       "asm>hex"
+      ]
+     },
+     {
+      "title": "Cargar",
+      "why": "El monitor recibe el archivo por serie y lo pone en RAM.",
+      "nodes": [
+       "hex",
+       "monitor",
+       "ram"
+      ],
+      "edges": [
+       "hex>monitor",
+       "monitor>ram"
+      ]
+     },
+     {
+      "title": "Ejecutar",
+      "why": "El Z80 corre el programa y maneja los puertos.",
+      "nodes": [
+       "ram",
+       "cpu",
+       "puertos"
+      ],
+      "edges": [
+       "ram>cpu",
+       "cpu>puertos"
+      ]
+     },
+     {
+      "title": "Depurar",
+      "why": "Un RST 38h regresa al monitor con los registros guardados.",
+      "nodes": [
+       "cpu",
+       "brk",
+       "monitor"
+      ],
+      "edges": [
+       "cpu>brk",
+       "brk>monitor"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Probar en RAM, grabar en EPROM",
+     "b": "Cada ciclo de borrado UV cuesta 15 min."
+    },
+    {
+     "t": "Subrutinas que conservan registros",
+     "b": "PUSH al entrar y POP al salir."
+    },
+    {
+     "t": "Comentar cada línea",
+     "b": "En ensamblador el comentario explica la intención."
+    }
+   ],
+   "refs": [
+    "Zaks, R. (1985) *Programación del Z80*. Madrid: Ediciones Anaya Multimedia. ISBN 84-7614-043-6.",
+    "Rojas Ponce, A. (1997) *Ensamblador básico*. Colombia: Alfaomega. 296 pp. ISBN 958-682-008-4.",
+    "Zilog, Inc. (2016) *Z80 CPU User Manual* (UM008011-0816). San José, CA: Zilog."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Ensamblador para el Z80",
+   "tagline": "3 fórmulas en LaTeX.",
+   "lead": "Cada instrucción mueve, opera o decide; los modos de direccionamiento dicen dónde está el dato y la pila guarda las direcciones de regreso.",
+   "cards": [
+    {
+     "t": "Little-endian",
+     "b": "$1234_{16}$ se guarda como $34_{16}$, $12_{16}$."
+    },
+    {
+     "t": "JR",
+     "b": "$PC \\leftarrow PC + 2 + e$, $-128 \\le e \\le 127$."
+    },
+    {
+     "t": "DJNZ",
+     "b": "$B \\leftarrow B-1$; salta si $B \\ne 0$."
+    },
+    {
+     "t": "Checksum",
+     "b": "$CC = -\\sum b_i \\bmod 256$."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tiempo de un lazo DJNZ",
+     "tex": "t = \\frac{N\\,(T_{cuerpo} + 13) - 5}{f}",
+     "where": null,
+     "note": "DJNZ tarda 13 T si salta y 8 T al terminar."
+    },
+    {
+     "name": "Indexado",
+     "tex": "EA = IX + d",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Pila",
+     "tex": "PUSH: SP \\leftarrow SP - 2",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [],
+   "example": null,
+   "pitfalls": [
+    "Olvidar inicializar SP.",
+    "Romper el orden de POP."
+   ],
+   "takeaways": [
+    "CP no modifica A; solo las banderas."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simulador de Ensamblador para el Z80",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "flags",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Ensamblador para el Z80",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "LD A,(HL) usa direccionamiento:",
+     "options": [
+      "indirecto por registro",
+      "inmediato",
+      "relativo",
+      "indexado"
+     ],
+     "answer": 0,
+     "why": "HL contiene la dirección."
+    },
+    {
+     "q": "¿Qué instrucción decrementa B y salta si no es cero?",
+     "options": [
+      "DJNZ",
+      "DEC B",
+      "JR NZ",
+      "LOOP"
+     ],
+     "answer": 0,
+     "why": "Lazo compacto del Z80."
+    },
+    {
+     "q": "Después de CP 10h con A = 10h, la bandera Z vale:",
+     "options": [
+      "1",
+      "0",
+      "no cambia",
+      "igual que C"
+     ],
+     "answer": 0,
+     "why": "A − 10h = 0."
+    },
+    {
+     "q": "CALL ocupa:",
+     "options": [
+      "3 bytes",
+      "1 byte",
+      "2 bytes",
+      "4 bytes"
+     ],
+     "answer": 0,
+     "why": "Código + dirección de 16 bits."
+    },
+    {
+     "q": "¿Qué hace LDIR?",
+     "options": [
+      "Copia BC bytes de (HL) a (DE)",
+      "Carga IX",
+      "Lee un puerto",
+      "Borra la pila"
+     ],
+     "answer": 0,
+     "why": "Instrucción de bloque."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Escribe una subrutina que encienda los 8 LED de un puerto uno por uno.",
+     "points": [
+      "LD A,01h",
+      "OUT (puerto),A y retardo",
+      "RLCA para rotar",
+      "Lazo con DJNZ o CP"
+     ]
+    }
+   ]
+  }
+ ]
+}

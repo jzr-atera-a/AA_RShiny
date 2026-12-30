@@ -1,0 +1,511 @@
+[Document properties] Title: Microsoft Word - RockRecognitionFinalReport 1.0.doc | Author: ericn
+
+[Page 1]
+Report on Iron Ore
+Rock Recognition Trials
+
+    November 2006
+
+
+            By
+
+        Fabio Ramos
+       Peter Hatherly
+     Sildomar Monteiro
+
+[Page 2]
+June 2008
+
+
+            2
+[Visual content - page 2: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 3]
+Summary
+This report describes the results of rock recognition analysis utilising drill performance and
+operational data gathered on a Terex Reedrill SKSS-15 blast hole drill.
+
+The analysis has concentrated on a row of 28 holes drilled 3m apart and to a depth of 12m.
+The holes intersected a number of rock types including shale, ore and banded iron
+formation (BIF). The drilling was conducted with the drill operating in percussion mode
+and with the use of a vibration absorbing shock sub.
+
+The analysis was undertaken using a variety of machine learning techniques but a
+technique known as boosting performed best. Learning data was supplied from geophysical
+logging results obtained in each of the boreholes (natural gamma, magnetic susceptibility,
+density and caliper logs). The geophysical data were obtained at a down-hole spacing of
+0.1 m, the same spacing used for the reduction of the drill sensor data. From the
+geophysical data it was possible to identify the shale, ore and BIF. An estimate of ore
+hardness was made on the basis of variation in the density values within the ore zone.
+
+The analysis of the drill sensor data was successful in that the results closely matched the
+geophysical interpretation and the geological expectations. Provision of suitable
+independent training data is an issue and future trials will need to ensure that adequate
+training data is available.
+
+
+                                                                                               3
+
+[Page 4]
+Table of Contents
+
+Summary................................................................................................................................ 3
+Table of Contents .................................................................................................................. 4
+Introduction ........................................................................................................................... 5
+The Learning Procedure ........................................................................................................ 6
+   Boosting............................................................................................................................. 6
+Experiments ........................................................................................................................... 9
+   Drill Sensors .................................................................................................................... 10
+Geophysical Interpretation of Trial Site .............................................................................. 11
+Results ................................................................................................................................. 14
+Conclusions ......................................................................................................................... 16
+References ........................................................................................................................... 17
+Appendix 1 Selected Drill Monitoring Data for Row 1 ...................................................... 18
+Appendix 2 Geophysical Logging Results for Row 1......................................................... 25
+Appendix 3 Core Photographs and Geotechnical Logs....................................................... 34
+
+
+                                                                                                                                          4
+
+[Page 5]
+Introduction
+With the availability of monitoring data relating to drill performance and operation, the
+possibility arises for using that data to estimate the properties of the rocks being drilled.
+These properties could include rock type and strength.
+
+ACFR has previously developed theory and algorithms for the analysis of multi-parameter
+data for other automation projects requiring fusion of sensor information to provide a most
+likely estimate of a required situation. It was felt that these techniques could be applied to
+the problem of estimating ground conditions using the monitoring data gathered during the
+drilling of blast holes.
+
+For a trial in November 2006, a comprehensive set of drill monitoring data were obtained
+together with geotechnical, geological and geophysical support data aimed at providing an
+insight into the ground conditions. This report concerns the analysis of the drill monitoring
+data. In keeping with the terminology of the petroleum industry, the drill monitoring data is
+termed measurement-while-drilling (MWD) data. The analysis of the MWD data to
+determine subsurface geological conditions is termed rock recognition.
+
+
+                                                                                                5
+
+[Page 6]
+The Learning Procedure
+A machine learning approach was used to combine the sensors inputs for rock recognition.
+Among the techniques tested (logistic regression, K-nearest neighbour and boosting),
+boosting performed the best.
+
+A classical supervised learning approach consists of two phases. In the learning phase, the
+algorithm is presented with input data and corresponding labels (rock recognition
+assignments). An optimisation procedure is then performed to learn a function that maps
+the inputs to the labels.
+
+Once this function is learned, new input data can be evaluated and a label obtained. This
+second phase is known as the testing phase.
+
+The final implementation of rock recognition will consist of an off-line algorithm for
+learning and an online (embedded) algorithm for testing. Importantly, the machine learning
+procedure employed in this work can easily accommodate new information. There is no
+need for a specialist on the method, the only requirement is a training set consisting of
+input data and corresponding labels. This allows extreme flexibility for using the method in
+different drills and different geologies.
+
+Boosting
+Boosting is a machine learning technique for supervised classification that employs a
+combination of “weak” simple classifiers to produce a powerful “committee” [2][1]. It has
+a sound theoretical foundation and provides probability estimates for each class. Boosting
+has become very popular due to many empirical studies showing that it tends to yield
+smaller classification error rates and be more robust to overfitting than competing methods
+such as Support Vector Machines or Neural Networks. Other advantages of boosting are
+implementation simplicity and computational efficiency. The main disadvantage is the
+difficulty in interpreting the classification boundary due to the high degree of nonlinearity.
+
+There are many different variations of boosting algorithms. The most commonly used
+version is AdaBoost (from adaptive boosting), developed by Freund and Schapire [2]. The
+idea of AdaBoost is to train many weak learners on various distributions (or set of weights)
+of the input data and then combine the classifiers produced into a single committee. A
+weak learner can be any classifier whose performance is guaranteed to be better than a
+random guess. A very common weak learner is the decision stump, which produces an
+axis-orthogonal hyperplane and can be viewed as a one-level binary decision tree. Initially,
+the weights of all training examples are set equally, but after each round of the AdaBoost
+algorithm, the weights of incorrectly classified examples are increased. The final
+committee or ensemble is a weighted majority combination of the weak classifiers. A
+formal description of the AdaBoost algorithm for binary classification is shown below.
+Empirical observations have shown that, although AdaBoost presents good generalization,
+it may overfit in some cases and its performance is degraded in the presence of noise.
+
+
+                                                                                              6
+
+[Page 7]
+AdaBoost
+
+    •   Given a training set of n labelled examples           ( x1 , y1 ) ,K , ( xn , yn )
+        where yi ∈ {−1, +1} .
+                                                          1
+    •   Initialize the weighting coefficients: wi =         for i = 1,K , n .
+                                                          n
+    •   For m = 1,K , M
+                                                                            wim
+            a. Normalize the weighting coefficients wim =
+                                                                        ∑
+                                                                            n
+                                                                            j =1
+                                                                                   wmj
+            b. Fit a classifier g m to the training data that minimizes the weighted
+                error function ε m = ∑ i =1 wim I ( yi ≠ g m ( xi ) )
+                                           n
+
+
+                                          1    ⎧1 − ε m ⎫
+            c. Evaluate the log-odds α m = log ⎨        ⎬
+                                          2    ⎩ εm ⎭
+            d. Update the weighting coefficients              wim +1 = wim exp {−α m g m ( xi ) yi }
+                                                            ⎧⎪ 1 if ∑ M α m g m ( x ) > 0
+    •   Return predictions of the final ensemble YM ( x ) = ⎨          m =1
+
+                                                             ⎪⎩−1 otherwise.
+
+
+Several methods have been proposed to extend boosting to handle the multiclass case. The
+typical strategy, called one-vs-all approach, is to reduce the multiclass problem to a set of
+independent binary problems. However, this approach has scalability issues, i.e., increase
+in computational cost as the number of classes grows, due to the independent training and
+run required by each binary classifier.
+
+For rock recognition purposes we use a version of boosting named Logitboost. Logitboost
+fits additive logistic regression models by stagewise optimization of the maximum
+likelihood. The algorithm below shows the multiclass version of LogitBoost which
+optimizes the maximum likelihood through adaptive Newton steps [1].
+
+
+                                                                                                       7
+
+[Page 8]
+LogitBoost (J classes)
+
+1. Start with weights wij = 1/N, i = 1,…, N, j = 1,…,J, Fj(x) = 0 and pj(x) = 1/J ∀ j.
+2. Repeat for m = 1, 2,…, M:
+   (a) Repeat for j = 1,…, J:
+        (i) Compute working responses and weights in the jth class,
+
+                                                  y *ij − p j (x i )
+                                     z ij =                            ,
+                                              p j (x i )(1− p j (x i ))
+                                      wij = pj(xi)(1 − pj(xi)).
+       (ii) Fit the function fmj(x) by a weighted least-squares regression of zij to xi with
+        weights wij.
+                      J −1 ⎛          1 J              ⎞
+  (b) Set f mj (x ) ←
+                        J ⎝
+                           ⎜ mj ( )
+                             f   x  −    ∑    f mk (x )⎟, and F j (x ) ← F j (x ) + f mj (x ).
+                                      J k=1            ⎠
+  (c) Update pj(x) using,
+                                                    e j( )
+                                                      F x        J
+                                     p j (x ) = J            , ∑ Fk (x ) = 0.
+                                                 ∑ e Fk (x) k=1
+                                                     k=1
+3. Output the classifier argmax j F j (x ).
+
+
+                                                                                                 8
+
+[Page 9]
+Experiments
+Figure 1 shows the arrangement of the drill holes. The site was chosen because a variety of
+down-hole conditions were expected to vary. Three rows of holes were drilled with the
+drill operating in percussion mode (down-hole hammer) with and without shock absorber,
+and rotary mode with and without shock absorber. Of the three rows of holes, row 1 was
+the most comprehensive. In this row, 28 holes 12 m deep were drilled at 3 m spacings with
+the drill in percussion mode and with the use of the shock absorber. In addition to the test
+holes drilled with the blast hole rig, 7 diamond drill holes were drilled to a depth of 12 m at
+the locations shown in Figure 1. The cores were recovered for logging and testing. At the
+completion of the drilling all blast holes and the diamond drill holes were geophysically
+logged using caliper, natural gamma, magnetic susceptibility and density (gamma gamma)
+logging tools.
+
+The detailed geology was determined by site geologists using a combination of cone
+logging, core logging and the geophysical logging results. As shown by the geological
+section for this set of holes (Figure 2), the geological conditions ranged from shale to ore
+to banded iron formation (BIF). All core were photographed and geotechnical logs were
+prepared.
+
+Appendix 2 contains the geophysical logging data for row 1. Core photographs and the
+geotechnical logs are provided in Appendix 3.
+
+
+                5280
+                                                                                                       Blast hole
+                                                                                                       Resource hole
+                                                                                                       Rock recognition row 1
+                5260                                                                                   Rock recognition row 2
+                                                                                                       Rock recognition row 3
+                                                                                                       Rock recognition core hole
+                5240
+
+
+                5220
+  Local North
+
+
+                5200
+
+
+                5180
+
+
+                5160
+
+
+                5140
+                   13040       13060        13080        13100       13120        13140        13160
+                                                       Local East
+
+
+                   Figure 1. Pattern of resource holes, test holes and subsequent blast holes drilled at the test site.
+
+
+                                                                                                                                    9
+
+[Page 10]
+Figure 2. Geological section through row 1 of the test holes.
+
+
+Drill Sensors
+The MWD sensors used for the rock recognition were:
+
+   1) Bit air pressure;
+   2) Pull-down pressure;
+   3) Rotation pressure;
+   4) Pull-down rate;
+   5) Head speed;
+   6) Pressure transducers (7 in total);
+   7) Accelerometers mounted on the mast (5 in total);
+
+A Programmable Logic Computer (PLC) was used to log the data from sensors (1-5) of the
+above list. Although the sampling frequency was variable, the average was 10 readings
+(per sensor) per second. The pressure transducers were logged at 500Hz. The
+accelerometers were logged at a much higher sampling rate of about 10kHz.
+
+As the data was considerably noisy, a feature extraction procedure was performed before
+the data were input into the classifier. For sensors 1-6, the feature extraction procedure
+consisted of grouping the measurements into sections of 0.1 m by using the sensors’ time
+stamp and the corresponding head position of the drill. From this, an average value was
+obtained. This process worked well for the sensor data for row 1 but unfortunately there
+was serious sensor failure for the subsequent rows and these data could not be analysed.
+
+For the accelerometers, the measurements were grouped into sections of 0.1m as before
+and the standard deviation was computed. The idea was to quantify the vibration in a
+simple manner. Different analyses of the accelerometer data were performed at University
+of Queensland in the frequency domain. However, no conclusive results were obtained and
+the simple feature extraction procedure above was used for the results reported. During the
+data acquisition, the drill operated in percussion and rotary mode, which caused large
+vibrations in the machine. This fact makes accelerometer data challenging to interpret.
+
+
+                                                                                         10
+
+[Page 11]
+Geophysical Interpretation of Trial Site
+Detailed analysis of MWD data for rock recognition purposes requires independent data
+for the purposes of training the learning algorithm and the evaluation of the results.
+
+While the geological data from the cone and core logging provided a general geological
+section, the data were not at the 0.1 m increments utilised for the MWD data. The
+geotechnical data was also not available at this scale. Fortunately the geophysical borehole
+logs provided the quantitative down-hole measurements that could be correlated with the
+geology and also allowed direct comparison with the MWD data at 0.1 m increments.
+
+The analysis of the geophysical logging data was undertaken as follows.
+
+The natural gamma logs are ideally suited for discriminating shale from ore and Banded
+Iron Formation (BIF). Figure 3 shows the raw data for row 1. If a cut-off of 15 API is used
+to mark the transition from the ore and BIF, the results shown in Figure 4 are obtained.
+These compare favourably with the geological section shown in Figure 2.
+
+
+     Figure 3. Smoothed natural gamma data for row 1 shown at 0.1 m depth intervals (units are API)
+
+
+       Figure 4. The occurrence of shale (bright red) defined by natural gamma data being > 15 API.
+
+
+ To discriminate ore from BIF, the magnetic susceptibility logs were used. Figure 5 shows
+ the magnetic susceptibility data. The criterion applied to distinguish BIF from the ore
+ types (the shale had already been identified) was that for the BIF, somewhere within a
+ preset distance (less than 1 m) the magnetic susceptibility needed to be above a preset
+ threshold (about 12). Figure 6 shows the results of applying this rule.
+
+
+                                                                                                      11
+[Visual content - page 11: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 12]
+Figure 5. Smoothed magnetic susceptibility data for row 1. (Dimensionless susceptibility values are by 10-5.)
+
+
+      Figure 6. Interpreted geological section showing shale (bright red), BIF (blue) and ore (brown).
+
+
+Finally, an attempt was made to estimate the hardness of the ore types on the basis of the
+density logs. Figure 7 shows the smoothed density. It can be seen that there are higher
+densities present within the ore zones in holes 11 to 15. It was assumed that these higher
+densities represented harder ore.
+
+
+                         Figure 7. Smoothed density data for row 1 (units of t/m3).
+
+The distribution of the densities within the ore zones is shown in more detail in Figure 8.
+On the basis of this distribution, hard, medium and soft ore types were assumed to be
+present. Figure 9 shows the final geophysical interpretation
+
+
+                                                                                                          12
+[Visual content - page 12: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 13]
+Figure 8. Distribution of densities within the ore zone. Interpretations of hard, medium and soft ore were
+                                     made on the basis of this distribution.
+
+
+Figure 9. Final classification of the geological section for row 1 based on the analysis of the geophysical logs.
+
+
+                                                                                                             13
+[Visual content - page 13: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 14]
+Results
+As mentioned above, there were problems in the MWD data for rows 2 and 3. It was
+therefore only possible to analyse the results from row 1. Furthermore the results shown
+below, accelerometer data has not been used.
+
+In the first experiment, the objective was to distinguish shale from the other rock types.
+The natural gamma-ray data was used to label the training data. Figure 10 shows results for
+leave-one-out cross validation; i.e., each 0.1m section is evaluated using a model trained
+with all the other sections. A direct comparison between Figure 10 and the basic shale
+model in Figure 4 shows that the boosting classifier is able to predict shale bands quite
+accurately from the MWD data. This is not totally a surprise given that shale is the softest
+rock type considered and, in general, possesses very different mechanical properties than
+the others.
+
+
+            Figure 10. Shale detection results using boosting. The red colour indicates shale.
+
+
+The second experiment was aimed at recognising four different rock types: shale, zone A
+iron ore, zone B iron ore and BIF. The same evaluation procedure as before was used, i.e.,
+leave-one-out cross validation. Figure 11 depicts the results, which can be compared to the
+geological interpretation of Figure 2. As can be observed, the shale bands are detected
+accurately except in the top of hole 28 where a sensor failure occurred. The BIF zone is on
+the right part of the section, separated from Zone B by a shale band. In this particular
+experiment, it was possible to distinguish between iron ore zones (Zones A and B),
+however, we believe this should be difficult in the general case since iron zones might have
+very similar mechanical properties.
+
+
+                           Figure11. Geological recognition using boosting.
+
+
+                                                                                                 14
+[Visual content - page 14: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 15]
+In the final experiment, the goal was to combine geology and hardness in the classification
+process. Labelling of the training data was obtained using the procedure described in the
+previous section. In summary, the system was trained to identify shale, BIF, and iron ore
+zones. Within the iron ore zones, the system classifies sections according to the hardness as
+soft, medium and hard ores.
+
+In this particular experiment, the cross validation was performed differently. Instead of the
+leave-one-section out as before, the whole testing hole was left aside, i.e., the classifier was
+trained on 27 holes and tested on the remaining hole. This process was then repeated 28
+times. Compared to the other cross validation procedure where only one section was left
+out of the training, this procedure is much more difficult and requires better generalisation
+properties therefore previous results are not directly comparable. However, comparison of
+Figure 12 with the geophysical interpretation in Figure 9 shows a favourable correlation.
+
+
+            Figure 12. Combined geological recognition and hardness results using boosting.
+
+A qualitative assessment of these results was obtained by visually inspecting the bench
+face at the trial position and the diamond drill core next to hole 12. The drill core in hole
+had large sections of relatively strong, competent ore with few fractures. By observing the
+size of the rocks on the floor formed after blasting, it was possible to note that larger rocks
+were formed around holes 12 and 13. This gave a good indication that this area had harder
+rocks which were not correctly blasted resulting in larger post blasting fragments.
+
+
+                                                                                              15
+[Visual content - page 15: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 16]
+Conclusions
+While the failure of the sensor logging for the drilling of the second and third rows was
+unfortunate, the results for row 1 which utilised percussion drilling are most encouraging
+given the degree of dampening from the shock sub. Indeed, this may be one of the first
+successful instances of rock recognition being undertaken on in the hole hammer
+percussion drilling anywhere.
+
+With the good geological control provided by the geophysical logging, the rock
+recognition tests utilising the MWD data were clearly able to delineate the ore zones from
+shale and BIF. If the variations in density shown by geophysical density logging can be
+taken to indicate the differences in the hardness of the ore, then it would seem that
+hardness can also be recognised from the MWD data.
+
+Provision of good geological control will continue to be an issue for further rock
+recognition trials. Geophysical logging will be essential. Coring and good geological
+logging are also desirable. Means of calibrating results against blast performance are
+needed.
+
+The approach to supervised learning that has been utilised here has been successful. It is
+hoped that a machine learning procedure that can easily accommodate new information
+will be the final outcome, without the need for specialist involvement. The main
+requirement will be for a training set consisting of input data and corresponding labels.
+This will allow extreme flexibility for using the method with different drills and different
+geological conditions.
+
+
+                                                                                           16
+
+[Page 17]
+References
+[1] Friedman, J., Hastie, T. and Tibshirani, R. (2000), Additive logistic regression: A
+    statistical view of boosting, Annals of Statistics. Vol. 28(2), pp. 337-407.
+
+[2] Freund, Y. and Schapire, R.E. (1996), Experiments with a New Boosting Algorithm, In
+    Thirteenth International Conference on Machine Learning., pp. 148-156.
+
+[3] Torralba, A., Murphy, K.P. and Freeman, W.T. (2007), Sharing Visual Features for
+    Multiclass and Multiview Object Detection, IEEE Transactions on Pattern Analysis
+    and Machine Intelligence. Vol. 29(5), pp. 854-869.
+
+
+                                                                                          17
+
+[Page 18]
+Appendix 1 Selected Drill Monitoring Data for Row 1
+Of the following data, the PLC fitted to the drill provided the bit pressure, the rotation
+pressure, the pull-down pressure, the pull-down rate and the head speed. In addition,
+pressure transducers were installed to monitor the following drill functions:
+
+Feed down              Transducer 1
+Feed up                Transducer 2
+Reverse rotation       Transducer 3
+Forward rotation       Transducer 4
+Rotation relief        Transducer 5
+Feed relief            Transducer 6
+Hold back              Transducer 7
+
+
+                                                                                             18
+
+[Page 19]
+19
+[Visual content - page 19: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 20]
+20
+[Visual content - page 20: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]

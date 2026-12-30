@@ -1,0 +1,994 @@
+[Page 181]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                    181
+
+optimized by gradient descent. In this chapter, all task weights are controlled by a single
+parameter  set via cross-validation.
+    The feature weights for the 30 input features are initialized to 1.0. Gradient descent with
+line searches is done using LOOCV on the training set. We use KERNEL WIDTH = 1:0,
+a value preliminary experiments indicated performed well on this problem. The KERNEL WIDTH
+is not trained via gradient descent because training the feature weights allows the distance
+metric to adjust the e ective KERNEL WIDTH . During learning, performance at each
+gradient step is evaluated on the halt set. Because halt set performance is not always mono-
+tonic, premature stopping is a potential problem. To prevent this, gradient descent is run
+for a large, xed number of steps, and the feature weights yielding best performance on the
+halt set are found by examining the entire training curve. The learned weights are then
+evaluated on the independent test set.
+
+7.7.2 Experiment 1: Learning Task Weights with MTL
+The rst experiment examines how much attention learning should pay to the extra tasks.
+Is it better to ignore the extra tasks and optimize performance only on the main task, or is
+better performance on the main task achieved by optimizing performance on all the tasks?
+
+500 Training Cases
+Figure 7.1 shows the mean rank sum error on the independent test sets for 50 trials of
+learning as a function of  for training and halt sets containing 500 patterns each. Each
+data point has error bars indicating the standard error of the mean. In the graphs and
+tables, the performance shown is for the main mortality risk prediction task.
+    The horizontal line at the top of the graph is the performance of LCWA when all feature
+weights are 1.0, before any training has been done. This is LCWA using simple unweighted
+Euclidean distance. Because there are no weights to train (i.e., no weight learning), this
+performance is independent of ; no multitask learning has yet taken place.
+    The lower curve in Figure 7.1 shows how varying  a ects MTL performance. All points
+on the curve have better performance than the the horizontal line representing untrained
+weights. Unweighted Euclidean distance (feature weights all equal to 1.0) performs worse
+
+[Page 182]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                          182
+                                              0.061
+
+
+                                               0.06
+          Rank Error (Independent Test Set)
+                                              0.059
+
+
+                                              0.058
+
+
+                                              0.057
+
+
+                                              0.056
+
+
+                                              0.055
+                                                      0       0.2          0.4      0.6        0.8        1
+                                                          Weight of Extra Tasks Compared with Main Task
+
+Figure 7.1: Rank Sum Error as a function of MTL's  (Train = 500 cases; Halt = 500
+cases).  = 0 is STL; the extra tasks are ignored. The horizontal line near the top of the
+graph is the performance before feature weights are trained. This is the performance of
+simple, unweighted Euclidean distance.
+
+than feature weights trained with gradient descent.
+    The point at  = 0 is the performance of LCWA trained with traditional single task
+learning (STL); the extra tasks are completely ignored by gradient descent when  = 0.
+STL training of the feature weights reduces rank sum error about 5% compared with weights
+equal to 1.0.
+    The points for  > 0 correspond to multitask learning. Larger values of  give more
+weight to the extra tasks.4 From the graph it is clear that learning yields better performance
+on the main task if it searches for feature weights that are good for both the main task and
+for the extra tasks. MTL does not use any extra training patterns, it uses extra training
+signals in each pattern. The optimal value of  is between 0.2{0.8. Interestingly, these s
+give similar weight to the main task and each extra task. At  = 0:5 all tasks|including the
+main task|are given equal weight. At the optimal , MTL reduces error another 5{10%.
+The improvement of MTL over STL is larger than the improvement of STL with trained
+   4
+     The vertical axis shows performance on only the main risk prediction task. The contribution of the
+extra tasks to the error metric that gradient descent is optimizing is not shown|though its e ect on what
+is learned should be apparent.
+
+[Page 183]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                                                                                                                                       183
+                                                                       Fraction of Population = 0.1                                                                             Fraction of Population = 0.2
+                                                    2.4                                                                                                      3.2
+
+
+         Percent Mortality (Independent Test Set)
+
+
+                                                                                                                  Percent Mortality (Independent Test Set)
+                                                    2.3                                                                                                      3.1
+
+
+                                                                                                                                                              3
+                                                    2.2
+
+                                                                                                                                                             2.9
+                                                    2.1
+                                                                                                                                                             2.8
+
+                                                     2
+                                                                                                                                                             2.7
+
+                                                    1.9                                                                                                      2.6
+
+
+                                                    1.8                                                                                                      2.5
+                                                          0       0.2          0.4      0.6        0.8        1                                                    0       0.2          0.4      0.6        0.8        1
+                                                              Weight of Extra Tasks Compared with Main Task                                                            Weight of Extra Tasks Compared with Main Task
+
+                                                                       Fraction of Population = 0.3                                                                             Fraction of Population = 0.4
+                                                     4                                                                                                       4.7
+         Percent Mortality (Independent Test Set)
+
+
+                                                                                                                  Percent Mortality (Independent Test Set)
+                                                    3.9                                                                                                      4.6
+
+                                                    3.8
+                                                                                                                                                             4.5
+                                                    3.7
+                                                                                                                                                             4.4
+                                                    3.6
+                                                                                                                                                             4.3
+                                                    3.5
+                                                                                                                                                             4.2
+                                                    3.4
+                                                                                                                                                             4.1
+                                                    3.3
+
+                                                    3.2                                                                                                       4
+
+                                                    3.1                                                                                                      3.9
+                                                          0       0.2          0.4      0.6        0.8        1                                                    0       0.2          0.4      0.6        0.8        1
+                                                              Weight of Extra Tasks Compared with Main Task                                                            Weight of Extra Tasks Compared with Main Task
+
+                                                                       Fraction of Population = 0.5                                                                             Fraction of Population = 0.6
+                                                    5.5                                                                                                      6.4
+         Percent Mortality (Independent Test Set)
+
+
+                                                                                                                  Percent Mortality (Independent Test Set)
+
+
+                                                    5.4                                                                                                      6.3
+
+                                                    5.3
+                                                                                                                                                             6.2
+                                                    5.2
+                                                                                                                                                             6.1
+                                                    5.1
+                                                                                                                                                              6
+                                                     5
+                                                                                                                                                             5.9
+                                                    4.9
+                                                                                                                                                             5.8
+                                                    4.8
+
+                                                    4.7                                                                                                      5.7
+
+                                                    4.6                                                                                                      5.6
+                                                          0       0.2          0.4      0.6        0.8        1                                                    0       0.2          0.4      0.6        0.8        1
+                                                              Weight of Extra Tasks Compared with Main Task                                                            Weight of Extra Tasks Compared with Main Task
+
+
+Figure 7.2: Performance on Di erent Fractions of the Population as  Varies (Train = 500;
+Halt = 500)
+
+weights over STL with untrained weights.
+    Figure 7.2 shows the performance of MTL as a function of  for the six di erent FOP
+metrics.5 The shape of the FOP curves is qualitatively similar to the Soft Rank Sum curve
+in Figure 7.1.
+    Table 7.1 summarizes the performance of STL and MTL LCWA at  = 0:5.  = 0:5 is
+not necessarily the optimal value. We choose  = 0:5 because performance is good at this
+value, because performance appears to be at for  on both sides of this value, and because
+   Because the 20% FOP contains the cases in the 10% FOP, the graphs are not statistically independent.
+   5
+
+However, because more errors (deaths) occur later in an FOP (when learning is working well), the graphs are
+more independent than the population fractions suggest. ROC curves would probably be more appropriate.
+We use FOP metrics for compatibility with previous studies using this database.
+
+[Page 184]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                     184
+
+it represents the point where all tasks are given equal weight. Di erences marked with \*",
+\**" and \***" are statistically signi cant at 0.05, 0.01, and 0.001 or better, respectively.
+MTL with   0:5 reduces FOP errors 5{10% compared with STL.
+
+Table 7.1: Error rates of STL LCWA and MTL LCWA ( = 0:5) on the pneumonia problem
+using train and test sets with 500 cases each.
+    FOP          0.1      0.2       0.3         0.4   0.5        0.6    SoftRankSum
+STL LCWA .0216 .0291              .0367        .0440 .0520     .0611         .0585
+MTL LCWA .0197 .0265              .0329        .0404 .0476     .0571        .0556
+ % Change -8.8% -8.9% -10.4% ** -8.2% ** -8.5% *** -6.5% *** -5.0% ***
+
+
+1000 Training Cases
+Figures 7.1 and 7.2 show the performance with training and halt sets sets containing 500
+patterns each. In the backprop MTL experiments with this domain in Chapter 2 we used
+train and halt sets containing 1000 patterns each. Figures 7.3 and 7.4 and Table 7.2 show
+the performance of STL and MTL LCWA with 1000 cases in the train and halt sets. The
+results of MTL LCWA with training and halt sets of size 1000 are qualitatively similar to
+those of size 500; the main di erence is that performance improves considerably with the
+larger training sets. The improvement due to doubling the size of the training sets is larger
+than the improvement due to using MTL instead of STL with the smaller training sets.
+(We return to this issue in Section 7.7.4.)
+
+Table 7.2: Error rates of STL LCWA and MTL LCWA ( = 0:5) on the pneumonia problem
+using train and test sets with 1000 cases each.
+    FOP           0.1      0.2       0.3        0.4   0.5     0.6 SoftRankSum
+STL LCWA .0147 .0216 .0285                     .0364 .0447 .0540         .0530
+MTL LCWA .0141 .0196 .0263                     .0343 .0425 .0522        .0516
+ % Change -4.1% -9.3% -7.7% * -5.8% * -4.9% * -4.0%                   -2.6% **
+
+
+7.7.3 Taking Full Advantage of LCWA
+Figures 7.3 and 7.4 showed the performance of LCWA using 1000 patterns in the training
+and halt sets. Because KNN and LCWA use the training set itself to make predictions,
+they do not need to be \retrained" if new training data becomes available. We can take
+
+[Page 185]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                            185
+                                                0.055
+
+                                               0.0545
+
+           Rank Error (Independent Test Set)    0.054
+
+                                               0.0535
+
+                                                0.053
+
+                                               0.0525
+
+                                                0.052
+
+                                               0.0515
+
+                                                0.051
+                                                        0       0.2          0.4      0.6        0.8        1
+                                                            Weight of Extra Tasks Compared with Main Task
+
+Figure 7.3: Rank Sum Error as a Function of  During MTL (Train = 1000; Halt = 1000)
+
+advantage of this to make better use of the data in the halt sets. As before, train the feature
+weights using gradient descent on the training set, and stop training when performance on
+the halt set starts to get worse. Then, instead of discarding the halt set, add the cases
+in the halt set to the training set before making predictions on unseen instances. In our
+experiments, this doubles the number of cases used to make predictions. Although the
+feature weights were trained with gradient descent on only half the data, KNN and LCWA
+will almost certainly perform better when the learned feature weights are used with more
+data.6
+    Figures 7.5 and 7.6 and Table 7.3 show the performance of LCWA using 1000 patterns
+in the train and halt set, but when the halt set is added to the case base before making
+predictions on the test set. The feature weights are trained using 1000 cases, and training
+is halted using another 1000 cases, but nal predictions are made using 2000 cases. Using
+the halt set this way improves performance considerably. MTL still improves performance,
+   6
+    It would be dicult to use a backprop halt set this same way. With backprop, one would need to retrain
+the neural net model from scratch using both the training and halt set patterns. Not only is this expensive,
+but, because learning with the extra patterns might follow a di erent trajectory, it is not clear that halting
+the net trained on both sets of data at the same number of epochs used to halt the net trained on just the
+training set is a reliable procedure.
+
+[Page 186]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                                                                                                                                           186
+                                                                         Fraction of Population = 0.1                                                                               Fraction of Population = 0.1
+                                                    0.016                                                                                                      0.024
+
+
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                    Percent Mortality (Independent Test Set)
+                                                   0.0155                                                                                                      0.023
+
+                                                    0.015
+                                                                                                                                                               0.022
+
+                                                   0.0145
+                                                                                                                                                               0.021
+                                                    0.014
+
+                                                                                                                                                                0.02
+                                                   0.0135
+
+
+                                                    0.013                                                                                                      0.019
+
+
+                                                   0.0125                                                                                                      0.018
+                                                            0       0.2          0.4      0.6        0.8        1                                                      0       0.2          0.4      0.6        0.8        1
+                                                                Weight of Extra Tasks Compared with Main Task                                                              Weight of Extra Tasks Compared with Main Task
+
+                                                                         Fraction of Population = 0.1                                                                               Fraction of Population = 0.1
+                                                    0.032                                                                                                      0.039
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                    Percent Mortality (Independent Test Set)
+                                                    0.031                                                                                                      0.038
+
+
+                                                     0.03                                                                                                      0.037
+
+
+                                                    0.029                                                                                                      0.036
+
+
+                                                    0.028                                                                                                      0.035
+
+
+                                                    0.027                                                                                                      0.034
+
+
+                                                    0.026                                                                                                      0.033
+
+
+                                                    0.025                                                                                                      0.032
+                                                            0       0.2          0.4      0.6        0.8        1                                                      0       0.2          0.4      0.6        0.8        1
+                                                                Weight of Extra Tasks Compared with Main Task                                                              Weight of Extra Tasks Compared with Main Task
+
+                                                                         Fraction of Population = 0.1                                                                               Fraction of Population = 0.1
+                                                    0.048                                                                                                      0.057
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                    Percent Mortality (Independent Test Set)
+
+
+                                                    0.047                                                                                                      0.056
+
+                                                    0.046
+                                                                                                                                                               0.055
+                                                    0.045
+                                                                                                                                                               0.054
+                                                    0.044
+                                                                                                                                                               0.053
+                                                    0.043
+                                                                                                                                                               0.052
+                                                    0.042
+
+                                                    0.041                                                                                                      0.051
+
+
+                                                     0.04                                                                                                       0.05
+                                                            0       0.2          0.4      0.6        0.8        1                                                      0       0.2          0.4      0.6        0.8        1
+                                                                Weight of Extra Tasks Compared with Main Task                                                              Weight of Extra Tasks Compared with Main Task
+
+
+Figure 7.4: Performance on Di erent Fractions of the Population as  Varies (Train = 1000;
+Halt = 1000)
+
+though with this many training patterns there is less room for improvement than there was
+with fewer patterns.
+
+Summary of Experiment 1
+Experiment 1 examined the bene t of MTL as a function of . For values of   0:5,
+MTL outperforms STL 2{15%, depending on the criterion and sample size. MTL does this
+without having access to any additional cases. It merely has more information available
+in each case. MTL uses the extra information in the cases in a way that does not require
+that information to be available for future test cases. It uses the extra feature values as
+extra tasks, not as extra inputs. As extra tasks, the extra information is used solely to
+
+[Page 187]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                          187
+                                              0.052
+
+
+                                             0.0515
+         Rank Error (Independent Test Set)
+                                              0.051
+
+
+                                             0.0505
+
+
+                                               0.05
+
+
+                                             0.0495
+
+
+                                              0.049
+                                                      0       0.2          0.4      0.6        0.8        1
+                                                          Weight of Extra Tasks Compared with Main Task
+
+Figure 7.5: Rank Sum Error as a Function of  During MTL (Train = 1000; Halt = 1000;
+RunTime = 1000+1000)
+
+Table 7.3: Error rates of STL LCWA and MTL LCWA ( = 0:5) on the pneumonia problem
+using train and test sets with 1000 cases each, and then combining the train and halt sets
+to form a runtime set with 2000 cases.
+    FOP            0.1        0.2        0.3      0.4     0.5      0.6     SoftRankSum
+STL LCWA .0091              .0146      .0201 .0282 .0368 .0483                  .0505
+MTL LCWA .0088              .0124      .0184 .0259 .0360 .0461                 .0498
+ % Change        -3.3% -15.1% ** -8.5% -8.2% -2.2% -4.6%                       -1.4%
+
+bias what is learned to capture better regularities in the domain. Before proceeding to the
+next experiment, it is interesting to note that an experiment that considered many possible
+di erent weightings for the extra tasks (including giving them no weight at all) determined
+that, for this problem at least, best performance resulted from giving the same weight to
+each extra task as to the main task. We do not believe this will be true in general. We
+suspect that in many domains it will be better to give more weight to the main task than
+to some or all of the extra tasks.
+
+7.7.4 Experiment 2: How Large Is the MTL Bene t?
+Multitask LCWA outperforms traditional single task LCWA about 5{10% on this domain
+when the training is done with 500 or 1000 cases. But the improvement in STL due to
+
+[Page 188]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                                                                                                                                            188
+                                                                         Fraction of Population = 0.1                                                                                Fraction of Population = 0.2
+                                                     0.01                                                                                                       0.016
+
+
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                    Percent Mortality (Independent Test Set)
+                                                   0.0098                                                                                                      0.0155
+
+                                                   0.0096                                                                                                       0.015
+
+                                                   0.0094                                                                                                      0.0145
+
+                                                   0.0092                                                                                                       0.014
+
+                                                    0.009                                                                                                      0.0135
+
+                                                   0.0088                                                                                                       0.013
+
+                                                   0.0086                                                                                                      0.0125
+
+                                                   0.0084                                                                                                       0.012
+
+                                                   0.0082                                                                                                      0.0115
+                                                            0       0.2          0.4      0.6        0.8        1                                                       0       0.2          0.4      0.6        0.8        1
+                                                                Weight of Extra Tasks Compared with Main Task                                                               Weight of Extra Tasks Compared with Main Task
+
+                                                                         Fraction of Population = 0.3                                                                                Fraction of Population = 0.4
+                                                   0.0225                                                                                                       0.031
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                    Percent Mortality (Independent Test Set)
+                                                    0.022
+                                                                                                                                                                 0.03
+                                                   0.0215
+
+                                                    0.021                                                                                                       0.029
+
+                                                   0.0205
+                                                                                                                                                                0.028
+                                                     0.02
+                                                                                                                                                                0.027
+                                                   0.0195
+
+                                                    0.019                                                                                                       0.026
+                                                   0.0185
+                                                                                                                                                                0.025
+                                                    0.018
+
+                                                   0.0175                                                                                                       0.024
+                                                            0       0.2          0.4      0.6        0.8        1                                                       0       0.2          0.4      0.6        0.8        1
+                                                                Weight of Extra Tasks Compared with Main Task                                                               Weight of Extra Tasks Compared with Main Task
+
+                                                                         Fraction of Population = 0.5                                                                                Fraction of Population = 0.6
+                                                     0.04                                                                                                       0.051
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                    Percent Mortality (Independent Test Set)
+
+
+                                                                                                                                                                 0.05
+                                                    0.039
+
+                                                                                                                                                                0.049
+                                                    0.038
+
+                                                                                                                                                                0.048
+                                                    0.037
+                                                                                                                                                                0.047
+
+                                                    0.036
+                                                                                                                                                                0.046
+
+                                                    0.035                                                                                                       0.045
+
+
+                                                    0.034                                                                                                       0.044
+                                                            0       0.2          0.4      0.6        0.8        1                                                       0       0.2          0.4      0.6        0.8        1
+                                                                Weight of Extra Tasks Compared with Main Task                                                               Weight of Extra Tasks Compared with Main Task
+
+
+Figure 7.6: Performance on Di erent Fractions of the Population as  Varies (Train = 1000;
+Halt = 1000; RunTime = 1000+1000)
+
+doubling the size of the training set was larger than the improvement of MTL over STL
+with the same size training set. How many more training examples are needed with STL to
+yield improvement comparable to MTL? We ran experiments using training sets containing
+200, 400, 800, 1600, and 3200 training patterns, using STL and MTL with  = 0:5.
+    Figure 7.7 shows the performance of 25 trials of traditional STL LCWA ( = 0) and
+MTL LCWA with  = 0:5 as a function of training set size. Performance improves quickly
+with increasing sample size when the sample size is small. In the region between 200 and
+1000 cases, the improvement due to MTL is equivalent to a 50{100% increase in the number
+of training patterns, but decreases when the sample size gets large. With training sets larger
+than 3200 cases each, the performance with  = 0:5 may be worse than with  = 0 because
+
+[Page 189]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                                189
+                                                 0.075
+                                                                                         "STL--lambda=0.0"
+                                                                                         "MTL--lambda=0.5"
+
+         Rank Sum Error (Independent Test Set)
+                                                  0.07
+
+
+                                                 0.065
+
+
+                                                  0.06
+
+
+                                                 0.055
+
+
+                                                  0.05
+                                                         0   500      1000      1500     2000       2500     3000
+                                                               Total Patterns Used for Training (Train+Halt)
+
+Figure 7.7: Rank Sum Error of STL ( = 0) and MTL ( = 0:5) as a Function of the Size
+of the Training+Halt Sets
+
+one does not need the inductive bias from the extra tasks if the sample size is large enough
+to insure excellent performance from optimizing the main task alone. Values of  in the
+range 0 <  < 0:5 however, may yield better performance than STL ( = 0) even with large
+training sets. (It would be interesting to see the optimal value of  as a function of the
+amount of training data for this problem. We haven't done this experiment, but reducing
+the strength of the MTL bias as more data is available should improve performance. In the
+limit with in nite data,  = 0 should be best.)
+
+7.7.5 Experiment 3: MTL without Extra Tasks
+Experiments 1 and 2 used lab tests that were available for the training data that will not
+usually be available for future patients as extra tasks to help learn good feature weights for
+the main task. Suppose there are no extra tasks. Can MTL still be used? Yes, sort of. The
+elegance of KNN and LCWA allows us to treat each input as an extra task that is used to
+help learn a better distance metric for the main task.
+    Suppose there is one main task to learn given N attributes. When predicting the main
+task, we apply KNN or LCWA with a distance metric de ned on all N attributes. But
+
+[Page 190]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                 190
+
+we treat each attribute as an extra task, predicted from all the other attributes, using a
+distance metric de ned on N-1 attributes.7 The feature weights used in this distance metric
+are the same feature weights used to predict the main task, except that the feature weight
+for each attribute is ignored when predictions for that attribute are made. Thus we have
+N+1 tasks in total.
+    Figures 7.8 and 7.9 show the performance of STL LCWA and MTL LCWA on pneu-
+monia risk prediction using train and test sets containing 500 cases each when the pre-
+hospitalization basic measurements are used as extra tasks predicted from the remaining
+attributes. In this experiment the future lab tests are not used at all; we are doing MTL
+solely using the input features as extra tasks.
+    Using the attributes themselves as extra tasks does not improve performance on the
+main risk prediction task nearly as much as using the future lab tests as extra features.
+Performance on the rank error metric is possibly worse using MTL with the attributes as
+extra tasks. MTL Performance for FOP 0.1 and 0.2 has probably improved compared with
+STL, performance for FOP 0.3, 0.4, and 0.5 is comparable to STL, and performance for
+FOP 0.6 is probably worse than STL. This is an interesting result. When  = 1:0, KNN
+MTL using features as the extra tasks is equivalent to performing unsupervised learning on
+the problem and then seeing how well the resulting clusters predict the main risk task. The
+fact that we do not see improvements in performance when doing MTL this way strongly
+suggests that unsupervised learning would not be e ective on this domain if the goal is to
+predict pneumonia risk using the unsupervised model.
+   7
+    One might imagine using the main task as an attribute, but we are not interested in learning models
+that are functions of the main task signal. Treating the main task as an attribute and giving equal weight
+to all tasks would e ectively turn MTL KNN and LCWA into unsupervised learning algorithms. In a few
+domains this might be the best thing to do. But supervised learning typically outperforms unsupervised
+learning when the main prediction task is known. MTL is an intermediate point between supervised and
+unsupervised learning. Usually MTL performs best if it takes advantage of the fact that the goal is to
+maximize performance on one task at a time.
+
+[Page 191]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                          191
+                                             0.0595
+
+
+         Rank Error (Independent Test Set)
+                                              0.059
+
+
+                                             0.0585
+
+
+                                              0.058
+
+
+                                             0.0575
+
+
+                                              0.057
+                                                      0       0.2          0.4      0.6        0.8        1
+                                                          Weight of Extra Tasks Compared with Main Task
+
+Figure 7.8: Rank Sum Error as a Function of  During MTL using the Attributes as the
+Extra Tasks (Train = 500; Halt = 500) The horizontal line is the baseline performance with
+all weights initialized to 1. The lower curve is the performance of the weights trained with
+MTL as a function of . As before,  = 0 ignores the extra tasks completely and is thus
+equivalent to STL.
+
+7.7.6 Feature Weights Learned with STL and MTL
+The goal of using MTL with LCWA is to learn feature weights that yield a distance function
+that makes the predictions returned by LCWA more accurate. The experiments in the
+previous sections clearly demonstrate that MTL using the future labs as extra MTL tasks
+signi cantly improves performance on pneumonia risk prediction. But how do the weights
+learned by STL and MTL di er? Table 7.4 lists the 30 feature weights learned by STL
+and MTL ( = 0:5) with train and halt sets containing 500 cases each at the point where
+training was stopped, i.e., where performance on the halt set was best. The rst column
+gives the feature number. The second column gives the feature weights learned by STL for
+trial 1. The third column gives the feature weights learned for the same trial with MTL.
+The fourth column gives the average of the feature weights learned with STL over the 50
+trials. The fth column is this same average for MTL. We present both the results of a
+single trial, and the average weights, because the averages tend to obliterate some of the
+detail of what is learned in the individual trials. The sixth column is the signi cance of the
+
+[Page 192]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                                                                                                                                        192
+                                                                       Fraction of Population = 0.1                                                                              Fraction of Population = 0.2
+                                                    2.4                                                                                                       3.3
+
+
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                  Percent Mortality (Independent Test Set)
+                                                    2.3                                                                                                       3.2
+
+
+                                                    2.2                                                                                                       3.1
+
+
+                                                    2.1                                                                                                        3
+
+
+                                                     2                                                                                                        2.9
+
+
+                                                    1.9                                                                                                       2.8
+
+
+                                                    1.8                                                                                                       2.7
+                                                          0       0.2          0.4      0.6        0.8        1                                                     0       0.2          0.4      0.6        0.8        1
+                                                              Weight of Extra Tasks Compared with Main Task                                                             Weight of Extra Tasks Compared with Main Task
+
+                                                                       Fraction of Population = 0.3                                                                              Fraction of Population = 0.4
+                                                    4.1                                                                                                       4.8
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                  Percent Mortality (Independent Test Set)
+                                                                                                                                                             4.75
+                                                     4
+                                                                                                                                                              4.7
+
+                                                                                                                                                             4.65
+                                                    3.9
+                                                                                                                                                              4.6
+
+                                                    3.8                                                                                                      4.55
+
+                                                                                                                                                              4.5
+                                                    3.7
+                                                                                                                                                             4.45
+
+                                                                                                                                                              4.4
+                                                    3.6
+                                                                                                                                                             4.35
+
+                                                    3.5                                                                                                       4.3
+                                                          0       0.2          0.4      0.6        0.8        1                                                     0       0.2          0.4      0.6        0.8        1
+                                                              Weight of Extra Tasks Compared with Main Task                                                             Weight of Extra Tasks Compared with Main Task
+
+                                                                       Fraction of Population = 0.5                                                                              Fraction of Population = 0.6
+                                                   5.45                                                                                                       6.3
+        Percent Mortality (Independent Test Set)
+
+
+                                                                                                                  Percent Mortality (Independent Test Set)
+
+
+                                                    5.4                                                                                                      6.25
+
+                                                                                                                                                              6.2
+                                                   5.35
+                                                                                                                                                             6.15
+                                                    5.3
+                                                                                                                                                              6.1
+                                                   5.25
+                                                                                                                                                             6.05
+                                                    5.2
+                                                                                                                                                               6
+
+                                                   5.15                                                                                                      5.95
+
+                                                    5.1                                                                                                       5.9
+                                                          0       0.2          0.4      0.6        0.8        1                                                     0       0.2          0.4      0.6        0.8        1
+                                                              Weight of Extra Tasks Compared with Main Task                                                             Weight of Extra Tasks Compared with Main Task
+
+
+Figure 7.9: Performance on Di erent Fractions of the Population as  Varies using the
+Attributes as the Extra MTL Tasks (Train = 500; Halt = 500)
+
+di erences between the weights learned by STL and MTL. \*", \**", and \***" indicate
+that the feature weight learned by 50 trials of STL is signi cantly di erent from the weight
+learned by MTL at the 0.05, 0.01, and 0.001 con dence level, respectively. Examining
+weights given to individual dimensions in a high dimension space this way is questionable.
+We do it not because the tests have any strong meaning, but because they are valuable in
+focusing one's attention on interesting di erences in the learned feature weights.
+    Feature weights are initialized to 1.0 before learning. STL typically does not learn feature
+weights that di er as much from 1.0 as those learned by MTL. Examining the feature weights
+explored by STL during gradient descent, one observes that STL does explore settings of the
+feature weights that are far from 1.0, but these typically do not yield good performance on
+
+[Page 193]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                       193
+
+the halt set. In other words, STL appears to over t signi cantly to the training set. MTL
+learns feature weights further from 1.0 that perform well on the halt sets. MTL appears to
+over t less then STL. In some cases the di erence between the feature weights learned by
+STL and MTL are considerable. See, for example, features 2 and 30.
+    One nal note. Most learned feature weights are not that far from their initial value 1.0.
+The pneumonia problem is a real problem. It is hard to believe all features are useful|let
+alone roughly similarly useful|for predicting risk. Why do none of the features have values
+near 0.0 or larger than 2.0? We suspect that the search space has many local minima, and
+this prevents search from successfully exploring regions far from the initial weights. It would
+be interesting to run these experiments many times starting from di erent initial conditions,
+or to use a search procedure more immune to local minima such as a genetic algorithm. This
+might lead to further improvements in performance, or might lead to increased over tting
+to the training sets. It might also be interesting to to run these experiments with weight
+decay regularization to keep feature weights near zero except where larger weights bene ted
+learning signi cantly.
+
+7.8 Summary and Discussion
+Soft ranks and the soft rank sum should be useful in many domains, in part because ranks of
+functions are often easier to learn than the functions themselves. Soft ranks should broaden
+the utility of rank-based error metrics by making it easier to use gradient-based learning
+methods with them.
+    Currently there is no theory to predict which extra tasks are helpful. There is also no
+theory to predict the best . We were surprised to nd   0:5 was best on this problem,
+and we do not expect   0:5 will be optimal for all sample sizes (or for all domains). KNN
+and LCWA perform well in the large sample limit. The extra information from the training
+signals for the extra tasks is unnecessary, and possibly misleading, near the asymptotic limit.
+Given large training sets,   0 would probably be best. (We are running an experiment to
+test this.) Currently, the only way to choose  is by cross validation. We have devised an
+algorithm that uses LOOCV with the halt set so that  search does not require additional
+
+[Page 194]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                     194
+
+training examples. This algorithm is ecient enough to be able to learn a separate t for
+each extra task. This is useful because it explicitly learns how useful each extra task is to
+the main task, and can learn to ignore harmful extra tasks by setting t  0 for those tasks.
+    KNN and LCWA often do not perform well in feature spaces with many dimensions.
+This is because points tend to become equidistant as dimension increases. KNN and LCWA
+depend on the di erences in the distances between cases to make estimates. Another way
+to view this is that all samples are sparse in a high dimensional space, and sparse samples
+are rarely much closer to some points than they are to all the other points. Neighborhoods
+become rural in high dimensional spaces. Because neighborhoods are less dense in high
+dimensional spaces, nding good feature weights is more important, and more dicult,
+in high dimensional spaces. We conjecture that MTL is most useful in high dimensional
+feature spaces. In the pneumonia domain, MTL improved the performance of LCWA 5-10%
+when the future lab tests were used as extra tasks. Cross-validation on , the parameter
+that determines how much emphasis is given to the extra tasks, indicates that for this
+domain optimal performance results from giving near equal weight to the main task and
+the extra tasks. Experiments with MTL using the input features as extra tasks indicate
+that unsupervised learning is not able to yield bene ts comparable to MTL with extra tasks
+in this domain.
+
+[Page 195]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                              195
+
+
+Table 7.4: Feature weights learned by STL and MTL. Columns 2 and 3 are the weights
+learned by the rst trial. Columns 4 and 5 are the average feature weights learned from the
+50 trials.
+Feature STL (trial 1) MTL (trial 1) STL (avg. 50 trials) MTL (avg. 50 trials) Signi cance
+    1         1.650           1.700             1.04912                1.42282             ***
+    2         1.141           0.525             0.89608                0.63568             ***
+    3         0.491           1.222             0.93732                0.96712
+    4         0.672           0.659             0.89578                0.62448             ***
+    5         1.478           0.739             1.01854                0.97756
+    6         0.249           0.645             0.96282                0.9648
+    7         0.677           0.874             1.02142                0.9441               *
+    8         0.974           1.314             0.96666                1.1382              ***
+    9         1.152           0.580             1.03448                0.88668             ***
+   10         0.234           0.660             0.91214                0.65284             ***
+   11         0.722           1.042             0.97104                0.80258             ***
+   12         1.123           0.859             1.00142                0.94856             **
+   13         1.906           1.571             1.0289                 1.39302             ***
+   14         1.101           1.148              0.992                 0.93146              *
+   15         1.643           1.264             1.07256                1.08256
+   16         0.996           0.773             1.00506                0.99514
+   17         0.976           1.057             0.9911                 0.91536             **
+   18         0.451           0.715             0.93096                0.79924             ***
+   19         1.000           1.000             1.00048                0.99994
+   20         0.672           0.659             0.9007                 0.62628             ***
+   21         0.770           0.408             0.99382                0.8478              **
+   22         1.009           0.994             1.00294                0.99636
+   23         0.987           0.991             0.99396                0.98934
+   24         1.000           1.000             0.99608                0.99234
+   25         0.895           0.949             0.99508                0.92924              *
+   26         0.993           0.966             0.99812                1.01138
+   27         1.063           0.606             1.01532                0.92734              *
+   28         0.639           0.851             0.99914                1.03478
+   29         1.270           1.704             1.08908                1.16508
+   30         0.900           1.868             0.99522                1.58114             ***
+
+[Page 196]
+Chapter 8
+Related Work
+8.1 Backprop Nets With Multiple Outputs
+It is common to train neural nets with multiple outputs. When this is done, usually the
+multiple outputs encode what is e ectively a single task. For example, in classi cation tasks
+it is common to use one output to code for each class (see, for example, [Le Cun et al. 1989]).
+Although it is usually bene cial to train these multiple outputs on one net instead of on
+separate nets for the reasons described in this thesis, outputs coding for the di erent classes
+of one task are not usually thought of as di erent tasks. This is unfortunate. Treating
+the multiple outputs coding for di erent classes as di erent tasks allows one to optimize
+performance for each class individually by stopping early on the individual outputs, by
+adjusting the relative learning rates of the outputs, etc. Although this thesis emphasizes
+MTL with tasks more heterogeneous than the outputs coding for a multi-class problem,
+most of what has been learned can be used to improve learning in multi-class problems.
+The bene ts of MTL in multi-class problems will probably be smaller, however, than we
+sometimes see with more heterogeneous sets of tasks.
+     Using one backprop net to train a few strongly related tasks at one time is also not new.
+The classic NETtalk [Sejnowski & Rosenberg 1986] application uses one backprop net to
+learn both phonemes and the stresses to be applied to those phonemes. Using one backprop
+net seems natural for NETtalk because the goal is to learn to control a synthesizer that
+needs both phoneme and stress commands at the same time. NETtalk is an early example
+
+                                             196
+
+[Page 197]
+CHAPTER 8. RELATED WORK                                                                                                  197
+                              1
+                                                                                                   STRESS
+                                                                                                 PHONEMES
+
+
+                            0.95
+
+
+                             0.9
+        Test Set Accuracy
+
+
+                            0.85
+
+
+                             0.8
+
+
+                            0.75
+
+
+                             0.7
+                                   0   200000   400000   600000     800000       1e+06     1.2e+06   1.4e+06   1.6e+06
+                                                         Number of Pattern Presentations
+
+
+Figure 8.1: On NETtalk, the Stress task trains very quickly and then over ts long before
+the Phoneme task reaches peak performance.
+
+of MTL. But the builders of NETtalk viewed the multiple outputs as codings for a single
+problem, not as independent tasks that bene ted each other by being trained together. For
+example, Figure 8.1 graphs the NETtalk learning curves for the phoneme and stress tasks
+separately. From the gure it is clear that the stress tasks begin to over t long before the
+phoneme tasks reach peak performance. The stress tasks reach peak performance by 5,000
+backprop passes, whereas the phoneme tasks don't reach peak performance until about
+1,100,100 backprop passes, by which time the stress task has signi cantly over tted. Better
+performance could easily have been obtained in NETtalk by doing early stopping on the
+stress and phoneme tasks individually, or by balancing the learning rates of the di erent
+outputs so they reach peak performance at roughly the same time.
+    [Dietterich, Hild & Bakiri 1990, 1995] performed a thorough comparison of NETtalk and
+ID3 on the NETtalk text-to-speech domain. One explanation they considered as to why
+backpropagation outperformed ID3 on this problem is that backpropagation bene ts from
+sharing hidden units between di erent outputs, something ID3 does not do. They conclude
+that although hidden unit sharing (i.e., MTL) does help, it is not the largest di erence
+
+[Page 198]
+CHAPTER 8. RELATED WORK                                                                  198
+
+between the two learning methods, and suggest that adding sharing to ID3 probably would
+not be worthwhile.
+
+8.2 Constructive Induction
+Constructive Induction is one of the branches of machine learning most interested in learning
+representations. Most work in this eld, however, attempts to assess representation quality
+for a single task. The best summary of the current state of the eld and its relation to MTL
+is the following comments made by Sutton in 1994 at a constructive induction workshop:
+
+        \Everyone knows that good representations are key to 99% of good learning
+     performance. Why then has constructive induction, the science of nding good
+     representations, been able to make only incremental improvements in perfor-
+     mance of machine learning systems?
+        People can learn amazingly fast because they bring good representations to
+     the problem, representations they learned on previous problems. For people,
+     then, constructive induction does make a large di erence in performance. The
+     di erence, I argue is not the di erence between people and machines, but in the
+     way we are assessing performance.
+        The standard machine learning methodology is to consider a single concept
+     to be learned. That itself is the crux of the problem. Within this paradigm,
+     constructive induction is doomed to appear a small, incremental, second-order
+     e ect. Within a single problem, constructive induction can use the rst half of
+     the training set to learn a better representation for the second half, and thus
+     potentially improve performance during the second half. But by then most of
+     the learning is already over. Most learning occurs very early in training. It
+     may be possible to detect improvements due to constructive induction in this
+     paradigm, but they will always be second order. They will always be swamped
+     by rst-order e ects such as the quality of the base learning system, or, most
+     importantly, by the quality of the original representation.
+
+[Page 199]
+CHAPTER 8. RELATED WORK                                                                     199
+
+         This is not the way to study constructive induction! We need a methodology,
+     a way of testing our methods, which will emphasize, not minimize, the e ect of
+     constructive induction. The standard one-concept learning task will never do
+     this for us and must be abandoned. Instead we should look to natural learning
+     systems, such as people, to get a better sense of the real task facing them. When
+     we do this, I think we nd the key di erence that, for all practical purposes,
+     people face not one task, but a series of tasks. The di erent tasks have di erent
+     solutions, but they often share the same useful representations.
+         This completely breaks the dilemma facing facing constructive induction,
+     which now becomes a rst order e ect. If you can come to the nth task with an
+     excellent representation learned from the preceding n-1 tasks, then you can learn
+     dramatically faster than a system that does not use constructive induction. A
+     system without constructive induction will learn no faster on the nth task than
+     on the 1st. Constructive induction becomes a major e ect, a 99% e ect rather
+     than a 1% e ect. Most importantly, we now have a sensitive measure of the
+     quality of our constructive induction methods, a measure unpolluted by tricky
+     issues such as the original learner or the original representation. All those things
+     are factored out. For the rst time we will see pure e ects due to changes in
+     representation. This, I hope, would enable us to evaluate our methods better
+     and lead to faster progress in the eld."
+
+    Some of Sutton's early work in reinforcement learning also recognizes the importance
+of learning from multiple examples. Although the methods he develops do not signi cantly
+address MTL, it is clear some of his original motivation is identical to MTL:
+
+         \Finally, a broad conclusion I make from this work has to do with the im-
+     portance of looking at a series of related tasks, such as here in a non-stationary
+     tracking task, as opposed to conventional single learning tasks. Single learning
+     tasks have certainly proved extremely useful, but they are also limited as ways
+     of exploring important issues such as representation change and identi cation
+     of relevant and irrelevant features. Such meta-learning issues may have only a
+
+[Page 200]
+CHAPTER 8. RELATED WORK                                                                     200
+
+      small, second-order e ect in a single learning task, but a very large e ect in a
+      continuing sequence of related learning tasks. Such cross-task learning may well
+      be the key to powerful human-level learning abilities." [Sutton 1992]
+
+8.3 Serial Transfer
+Transferring learned structure between related tasks is not new. The early work on sequen-
+tial transfer of learned structure between neural nets [Pratt et al. 1991; Pratt 1992; Sharkey
+& Sharkey 1992] clearly demonstrates that what is learned for one task can be used as a
+bias for other tasks. Unfortunately, this work failed to nd improvements in generalization
+performance; the main bene t was speeding up learning.
+    More recently, Mitchell and Thrun devised a serial transfer method called Explanation-
+Based Neural Nets (EBNN) [Thrun & Mitchell 1994; Thrun 1995, 1996] based on tangent
+prop [Simard et al. 1992] that yields improved generalization when trained on a sequence of
+learned tasks. EBNN trains the partial derivative of outputs with respect to the inputs at
+the same time the outputs are being trained with the target values. The partial derivative
+information is computed from previously learned related models. For example, if the partial
+derivative of the output of a previously learned model is strong and positive with respect to
+some input, EBNN biases the new model that is being trained to also have a strong, positive
+derivative with respect to this input. One noteworthy component of EBNN is the heuristic it
+uses to moderate the strength of this bias. If the current instance is not well predicted by the
+previous model, EBNN assumes that the partial derivative information from this previous
+model is less likely to be relevant to the new model and gives less weight to the tangent
+prop error term. This is important because applying a constraint directly to the output
+being used for a new task is a much stronger bias than applying it through an additional
+output that shares a large hidden layer with the new task. This ability to moderate the
+strength of the EBNN bias allows EBNN to degrade gracefully to the performance of STL
+in some cases where the previous tasks are not well related to the new task.
+    One disadvantage of EBNN compared with MTL-backprop is that EBNN does not have
+access to the internal representations learned by backprop for previously learned tasks.

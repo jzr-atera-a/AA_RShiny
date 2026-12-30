@@ -1,0 +1,802 @@
+[Page 1]
+VICTORIA UNIVERSITY OF WELLINGTON
+  Te Whare Wananga o te Upoko o te Ika a Maui
+
+
+          School of Mathematical and Computing Sciences
+                           Computer Science
+
+
+                   Multiple Output Gaussian Process
+                              Regression
+
+                           Phillip Boyle and Marcus Frean
+
+                             Technical Report CS-TR-05/2
+                                       April 2005
+
+
+ School of Mathematical and Computing Sciences                      Tel: +64 4 463 5341
+ Victoria University                                               Fax: +64 4 463 5045
+ PO Box 600, Wellington                              Email: Tech.Reports@mcs.vuw.ac.nz
+ New Zealand                                         http://www.mcs.vuw.ac.nz/research
+
+[Page 2]
+VICTORIA UNIVERSITY OF WELLINGTON
+  Te Whare Wananga o te Upoko o te Ika a Maui
+
+
+         School of Mathematical and Computing Sciences
+                           Computer Science
+ PO Box 600                                     Tel: +64 4 463 5341, Fax: +64 4 463 5045
+ Wellington                                           Email: Tech.Reports@mcs.vuw.ac.nz
+ New Zealand                                          http://www.mcs.vuw.ac.nz/research
+
+
+                  Multiple Output Gaussian Process
+                             Regression
+
+                          Phillip Boyle and Marcus Frean
+
+                             Technical Report CS-TR-05/2
+                                      April 2005
+
+
+                                       Abstract
+       Gaussian processes are usually parameterised in terms of their covariance func-
+   tions. However, this makes it difficult to deal with multiple outputs, because
+   ensuring that the covariance matrix is positive definite is problematic. An alter-
+   native formulation is to treat Gaussian processes as white noise sources convolved
+   with smoothing kernels, and to parameterise the kernel instead. Using this, we
+   extend Gaussian processes to handle multiple, coupled outputs.
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+1    Introduction
+Gaussian process regression has many desirable properties, such as ease of obtaining and
+expressing uncertainty in predictions, the ability to capture a wide variety of behaviour
+through a simple parameterisation, and a natural Bayesian interpretation [14, 3, 8]. Because
+of this they have been suggested as replacements for supervised neural networks in non-linear
+regression [7, 17], extended to handle classification tasks [10, 16, 5], and used in a variety of
+other ways (e.g. [15, 13]). A Gaussian process (GP), as a set of jointly Gaussian random
+variables, is completely characterised by a covariance matrix with entries determined by a
+covariance function. Traditionally, such models have been specified by parameterising the
+covariance function (i.e. a function specifying the covariance of output values given any two
+input vectors). In general this needs to be a positive definite function to ensure positive
+definiteness of the covariance matrix.
+     Most GP implementations model only a single output variable. Attempts to handle
+multiple outputs generally involve using an independent model for each output - a method
+known as multi-kriging [17] - but such models cannot capture the structure in outputs that
+covary. As an example, consider the two tightly coupled outputs shown at the top of Figure
+2, in which one output is simply a shifted version of the other. Here we have detailed
+knowledge of output 1, but sampling of output 2 is sparse. A model that treats the outputs as
+independent cannot exploit their obvious similarity - intuitively, we should make predictions
+about output 2 using what we learn from both output 1 and 2.
+     Joint predictions are possible (e.g. co-kriging [2]) but are problematic in that it is not
+clear how covariance functions should be defined [4]. Although there are many known positive
+definite autocovariance functions (e.g. Gaussians and many others [1, 8]), it is difficult to
+define cross-covariance functions that result in positive definite covariance matrices. Contrast
+this to neural network modelling, where the handling of multiple outputs is routine.
+     An alternative to directly parameterising covariance functions is to treat GPs as the
+outputs of stable linear Rfilters.  For a linear filter, the output in response to an input x(t)
+                            ∞
+is y(t) = h(t) ? x(t) = −∞ h(t − τ )x(τ )dτ , where h(t) defines the impulse response of the
+filter and ? denotes convolution. Provided the linear filter is stable and x(t) is Gaussian
+white noise, the output process y(t) is necessarily a Gaussian process. It is also possible
+to characterise p-dimensional stable linear filters, with M -inputs and N -outputs, by a set
+of M × N impulse responses. In general, the resulting N outputs are dependent Gaussian
+processes. Now we can model multiple dependent outputs by parameterising the set of
+impulse responses for a multiple output linear filter, and inferring the parameter values from
+data that we observe. Instead of specifying and parameterising positive definite covariance
+functions, we now specify and parameterise impulse responses. The only restriction is that
+the filter be linear and stable, and this is achieved by requiring the impulse responses to be
+absolutely integrable.
+     Constructing GPs by stimulating linear filters with Gaussian noise is equivalent to con-
+structing GPs through kernel convolutions. A Gaussian process V (s) can be constructed over
+a region S by convolving a continuous white noise process X(s) with a smoothing kernel h(s),
+V (s) = h(s)?X(s) for s ∈ S, [6]. To this can be added a second white noise source, represent-
+ing measurement uncertainty, and together this gives a model for observations Y . This view
+of GPs is shown in graphical form in Figure 1(a). The convolution approach has been used to
+formulate flexible nonstationary covariance functions [12, 11]. Furthermore, this idea can be
+extended to model multiple dependent output processes by assuming a single common latent
+process [6]. For example, two dependent processes V 1 (s) and V2 (s) are constructed from a
+
+
+                                               1
+[Visual content - page 3: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 4]
+Figure 1: (a) Gaussian process prior for a single output. The output Y is the sum of two
+Gaussian white noise processes, one of which has been convolved (?) with a kernel (h).
+(b) The model for two dependent outputs Y 1 and Y2 . All of X0 , X1 , X2 and the “noise”
+contributions are independent Gaussian white noise sources. Notice that if X 0 is forced to
+zero Y1 and Y2 become independent processes as in (a) - we use this as a control model.
+
+
+shared dependence on X(s) for s ∈ S0 , as follows
+                  Z                                 Z
+         V1 (s) =     h1 (s − λ)X(λ)dλ and V2 (s) =                     h2 (s − λ)X(λ)dλ
+                    S0 ∪S1                                     S0 ∪S2
+
+where S = S0 ∪ S1 ∪ S2 is a union of disjoint subspaces. V1 (s) is dependent on X(s), s ∈ S1
+but not X(s), s ∈ S2 . Similarly, V2 (s) is dependent on X(s), s ∈ S2 but not X(s), s ∈ S1 .
+This allows V1 (s) and V2 (s) to possess independent components.
+    In this paper, we model multiple outputs somewhat differently to [6]. Instead of assuming
+a single latent process defined over a union of subspaces, we assume multiple latent processes,
+each defined over <p . Some outputs may be dependent through a shared reliance on common
+latent processes, and some outputs may possess unique, independent features through a
+connection to a latent process that affects no other output.
+
+
+2    Two Dependent Outputs
+Consider two outputs Y1 (s) and Y2 (s) over a region <p , where s ∈ <p . We have N1 obser-
+vations of output 1 and N2 observations of output 2, giving us data D 1 = {s1,i , y1,i }Ni=1 and
+                                                                                           1
+
+                   N2
+D2 = {s2,i , y2,i }i=1 . We wish to learn a model from the combined data D = {D 1 , D2 } in
+order to predict Y1 (s0 ) or Y2 (s0 ), for s0 ∈ <p . As shown in Figure 1(b), we can model each
+output as the linear sum of three stationary Gaussian processes. One of these (V ) arises from
+a noise source unique to that output, under convolution with a kernel h. A second (U ) is
+similar, but arises from a separate noise source X 0 that influences both outputs (although via
+different kernels, k). The third is additive noise as before.
+     Thus we have Yi (s) = Ui (s) + Vi (s) + Wi (s), where Wi (s) is a stationary Gaussian white
+noise process with variance, σi2 , X0 (s), X1 (s) and X2 (s) are independent stationary Gaussian
+white noise processes, U1 (s), U2 (s), V1 (s) and V2 (s) are Gaussian processes given by U i (s) =
+ki (s) ? X0 (s) and Vi (s) = hi (s) ? Xi (s).
+
+
+                                                2
+[Visual content - page 4: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 5]
+1 T
+                                                                                                    
+    The k1 , k2 , h1 , h2 are parameterised Gaussian  kernels where k 1 (s) = v 1 exp  −  2 s A 1 s  ,
+k2 (s) = v2 exp − 21 (s − µ)T A2 (s − µ) , and hi (s) = wi exp − 21 sT Bi s . Note that k2 (s) is
+                                                                           
+
+offset from zero by µ to allow modelling of outputs that are coupled and translated relative
+to one another.
+    We wish to derive the set of functions C ij   Y (d) that define the autocovariance (i = j)
+
+and cross-covariance (i 6= j) between the outputs i and j, for a given separation d between
+arbitrary inputs sa and sb . By solving a convolution integral, (appendix), C ij      Y (d) can be
+
+expressed in a closed form , and is fully determined by the parameters of the Gaussian
+kernels and the noise variances σ12 and σ22 as follows:
+                  Y         U         V
+                 C11 (d) = C11 (d) + C11 (d) + δab σ12                    Y
+                                                                         C12        U
+                                                                             (d) = C12 (d)
+                  Y         U         V
+                 C22 (d) = C22 (d) + C22 (d) + δab σ22                    Y
+                                                                         C21        U
+                                                                             (d) = C21 (d)
+
+where
+                              p
+                            π 2 vi2
+                                                
+                   U                     1 T
+                  Cii (d) = p       exp − d Ai d
+                              |Ai |      4
+                                   p                                      
+                  U        (2π) v1 v2
+                                   2                  1
+                 C12 (d) = p           exp           − (d − µ)T Σ(d − µ)
+                            |A1 + A2 |                2
+                                   p                                      
+                  U        (2π) v1 v2
+                                   2         1
+                 C21 (d) = p           exp  − (d + µ)T Σ(d + µ)                   U
+                                                                               = C12 (−d)
+                            |A1 + A2 |       2
+                              p
+                            π 2 wi2
+                                                
+                   V                     1 T
+                  Cii (d) = p       exp − d Bi d
+                              |Bi |      4
+
+    with Σ = A1 (A1 + A2 )−1 A2 = A2 (A1 + A2 )−1 A1 .
+           Y (d) then, we can construct the covariance matrices C , C , C , and C
+    Given Cij                                                           11  12 21 22 as
+follows                     Y                         Y (s
+                                                                          
+                             Cij (si,1 − sj,1 ) · · · Cij   i,1 − sj,Nj )
+                     Cij = 
+                                     ..         ..            ..         
+                                                                                    (1)
+                                       .            .           .         
+                                   Y (s                        Y (s
+                                  Cij   i,Ni − sj,1 ) · · ·   Cij   i,Ni − sj,Nj )
+
+Together these define the positive definite symmetric covariance matrix C for the combined
+output data D:                                       
+                                              C11 C12
+                                      C=                                                (2)
+                                              C21 C22
+    We define a set of hyperparameters Θ that parameterise
+{v1 , v2 , w1 , w2 , A1 , A2 , B1 , B2 , µ, σ1 , σ2 }. Now, we can calculate the log-likelihood
+
+                                  1         1              N1 + N 2
+                            L = − log C − yT C−1 y −                log 2π
+                                  2         2                 2 
+                     where yT = y1,1 · · · y1,N1 y2,1 · · · y2,N2
+                                
+
+
+and C is a function of Θ and D.
+    Learning a model now corresponds to either maximising the log-likelihood L, or max-
+imising the posterior probability P (Θ | D). Alternatively, we can simulate the predictive
+distribution for y by taking samples from the joint P (y, Θ | D), using Markov Chain Monte
+Carlo methods [9].
+
+
+                                                       3
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+The predictive distribution at a point s 0 on output i given Θ and D is Gaussian with
+mean ŷ 0 and variance σŷ20 given by
+
+                ŷ 0 = kT C−1 y
+        and σŷ20 = κ − kT C−1 k
+       where κ = CiiY (0) = vi2 + wi2 + σi2
+                  Y 0                    Y 0                  Y 0                   Y 0
+                                                                                                       T
+       and   k = Ci1   (s − s1,1 ) . . . Ci1 (s − s1,N1 )     Ci2 (s − s2,1 ) . . . Ci2 (s − s2,N2 )
+
+2.1    Example 1 - Strongly dependent outputs over 1d input space
+Consider two outputs, observed over a 1d input space. Let A i = exp(fi ),                  Bi = exp(gi ),
+and σi = exp(βi ). Our hyperparameters are Θ = {v1 , v2 , w1 , w2 , f1 , f2 , g1 , g2 , µ, β1 , β2 } where
+each element of Θ is a scalar.
+    We set Gaussian priors over Θ, as follows:
+P (vi ) = N (vi , 0, 0.52 ),         P (wi ) = N (wi , 0, 0.52 ),            P (fi ) = N (fi , 3.5, 12 ),
+                        2
+P (gi ) = N (gi , 3.5, 1 ),                               2
+                                    P (µ) = N (µ, 0, 0.5 ),             P (βi ) = N (βi , −4, 0.752 ).
+where N (x, µ, σ 2 ) is a Gaussian distribution for variable x with mean µ and variance σ 2 .
+    We generated N = 48 data points by taking N 1 = 32 samples from output 1 and N2 = 16
+samples from output 2. The samples from output 1 were linearly spaced in the interval
+[−1, 1] and those from output 2 were uniformly spaced in the region [−1, −0.15] ∪ [0.65, 1].
+All samples were taken under additive Gaussian noise, σ = 0.025. To build our model, we
+maximised P (Θ|D) ∝ P (D | Θ) P (Θ) using a multistart conjugate gradient algorithm, with
+5 starts, sampling from P (Θ) for initial conditions.
+    The resulting dependent model is shown in Figure 2 along with an independent (control)
+model with no coupling (see Figure 1). Observe that the dependent model has learned the
+coupling and translation between the outputs, and has filled in output 2 where samples are
+missing. The control model cannot achieve such infilling as it is consists of two independent
+Gaussian processes.
+
+2.2    Example 2 - Strongly dependent outputs over 2d input space
+Consider two outputs, observed over a 2d input space. Let
+                         1                    1
+                  Ai =       I        Bi =       I     where I is the identity matrix.
+                         α2i                 τi2
+
+    Furthermore, let σi = exp(βi ). In this toy example, we set µ = 0, so our hyperparameters
+become Θ = {v1 , v2 , w1 , w2 , α1 , α2 , τ1 , τ2 β1 , β2 } where each element of Θ is a scalar.
+    We set Gaussian priors over Θ, as follows:
+P (vi ) = N (vi , 1, 0.52 ),           P (wi ) = N (wi , 0, 0.52 ),            P (αi ) = N (αi , 0.3, 0.12 ),
+P (τi ) = N (τi , 0.3, 0.12 ), P (βi ) = N (βi , −3.7, 0.52 ).
+    We generated 117 data points by taking 81 samples from output 1 and 36 samples from
+output 2. Both sets of samples formed uniform lattices over the region [−0.9, 0.9] ⊗ [−0.9, 0.9]
+and were taken with additive Gaussian noise, σ = 0.025. To build our model, we maximised
+P (Θ|D) as before.
+    The dependent model is shown in Figure 3 along with an independent control model. The
+dependent model has filled in output 2 where samples are missing. Again, the control model
+cannot achieve such in-filling as it is consists of two independent Gaussian processes.
+
+
+                                                     4
+
+[Page 7]
+Output 1 − independent model                                              Output 2 − independent model
+
+                       True function
+       0.5             Model mean                                                 0.5
+
+
+       0.4                                                                        0.4
+
+
+       0.3                                                                        0.3
+
+
+       0.2                                                                        0.2
+
+
+       0.1                                                                        0.1
+
+
+        0                                                                          0
+
+
+      −0.1                                                                       −0.1
+
+
+      −0.2                                                                       −0.2
+         −1    −0.8   −0.6     −0.4   −0.2   0   0.2   0.4   0.6   0.8   1          −1   −0.8   −0.6     −0.4   −0.2   0   0.2   0.4   0.6   0.8   1
+
+
+                             Output 1 − dependent model                                                Output 2 − dependent model
+
+
+       0.5                                                                        0.5
+
+
+       0.4                                                                        0.4
+
+
+       0.3                                                                        0.3
+
+
+       0.2                                                                        0.2
+
+
+       0.1                                                                        0.1
+
+
+        0                                                                          0
+
+
+      −0.1                                                                       −0.1
+
+
+      −0.2                                                                       −0.2
+         −1    −0.8   −0.6     −0.4   −0.2   0   0.2   0.4   0.6   0.8   1          −1   −0.8   −0.6     −0.4   −0.2   0   0.2   0.4   0.6   0.8   1
+
+
+Figure 2: Strongly dependent outputs where output 2 is simply a translated version of output
+1, with independent Gaussian noise, σ = 0.025. The solid lines represent the model, the
+dotted lines are the true function, and the dots are samples. The shaded regions represent 1σ
+error bars for the model prediction. (top) Independent model of the two outputs. (bottom)
+Dependent model.
+
+
+2.3           Example 3 - Partially Coupled Outputs
+The examples in sections 2.1 and 2.2 show GP models of two dependent outputs which had
+no independent components. The top of Figure 4 shows a case in which a pair of outputs are
+dependent, but also have features that are independent of each other.
+    Our hyperparameters Θ are the same as those from section 2.1 and again we use Gaussian
+priors. We generated 48 data points by taking 32 samples from output 1 and 16 samples from
+output 2. The samples were linearly spaced in the interval [−1, 1] for output 1 and [−1, 0]
+for output 2. All samples were taken with additive Gaussian noise, σ = 0.025.
+    As before, we then maximised P (Θ|D) and made predictions with the resulting model
+along with an independent model for comparison. As Figure 4 shows, the dependent model
+has learned the coupling between the outputs, and attempts to fill in output 2 where samples
+are missing. The in-filling is not as striking as the previous examples because output 2
+possesses an independent component, but is much better than the default GP model.
+
+
+                                                                             5
+
+[Page 8]
+Figure 3: Strongly dependent outputs where output 2 is simply a copy of output 1, with in-
+dependent Gaussian noise. (top) Independent model of the two outputs. (bottom) Dependent
+model. Output 1 is modelled well by both models. Output 2 is modelled well only by the
+dependent model
+
+
+3    Time Series Forecasting
+Consider the observation of multiple time series, where some of the series lead or predict the
+others. We simulated a set of three time series for 100 steps each (figure 5) where series 3 was
+positively coupled to a lagged version of series 1 (lag = 0.5) and negatively coupled to a lagged
+version of series 2 (lag = 0.6). Given the 300 observations, we built a dependent GP model
+of the three time series and compared them with independent GP models. The dependent
+GP model incorporated a prior belief that series 3 was coupled to series 1 and 2, with the
+lags unknown. The independent GP model assumed no coupling between its outputs, and
+consisted of three independent GP models. We queried the models for forecasts of the future
+10 values of series 3. It is clear from figure 5 that the dependent GP model does a far better
+job at forecasting the dependent series 3. The independent model becomes inaccurate after
+just a few time steps into the future. This inaccuracy is expected as knowledge of series 1
+and 2 is required to accurately predict series 3. The dependent GP model performs well as
+it has learned that series 3 is positively coupled to a lagged version of series 1 and negatively
+coupled to a lagged version of series 2.
+
+
+                                               6
+
+[Page 9]
+Output 1 and 2
+                                                     1.5
+
+
+                                                      1
+
+
+                                                     0.5
+
+
+                                                      0                                           1
+
+                                                    −0.5                                                   2
+
+                                                     −1
+
+
+                                                    −1.5
+                                                       −1        −0.8    −0.6    −0.4    −0.2         0           0.2          0.4          0.6          0.8           1
+
+
+                           Output 1 − independent model                                                                                     Output 2 − independent model
+      1.5                                                                                                  1.5
+
+
+       1                                                                                                    1
+
+
+      0.5                                                                                                  0.5
+
+
+       0                                                                                                    0
+
+
+     −0.5                                                                                                 −0.5
+
+
+      −1                                                                                                   −1
+
+
+     −1.5                                                                                                 −1.5
+        −1   −0.8   −0.6     −0.4   −0.2    0         0.2        0.4     0.6     0.8      1                  −1         −0.8         −0.6         −0.4         −0.2        0       0.2    0.4     0.6     0.8     1
+
+
+                            Output 1 − dependent model                                                                                        Output 2 − dependent model
+      1.5                                                                                                  1.5
+
+
+        1                                                                                                    1
+
+
+      0.5                                                                                                  0.5
+
+
+        0                                                                                                    0
+
+
+     −0.5                                                                                                 −0.5
+
+
+      −1                                                                                                   −1
+
+
+     −1.5                                                                                                 −1.5
+        −1   −0.8   −0.6     −0.4    −0.2       0          0.2     0.4     0.6     0.8        1              −1         −0.8         −0.6         −0.4          −0.2           0    0.2     0.4     0.6     0.8       1
+
+
+Figure 4: Dependent but unique outputs. (top) Outputs 1 and 2 are overlaid to illustrate
+the (partial) coupling between them. Note that these outputs are not entirely dependent.
+(middle) Independent model of the two outputs. (bottom) Dependent model.
+
+
+                                                                                                  7
+
+[Page 10]
+2
+
+    1
+
+    0
+
+   −1
+
+   −2
+
+   −3
+            Series 1
+    2
+
+    1
+
+    0
+
+   −1
+
+   −2
+
+   −3
+            Series 2
+    2
+
+    1
+
+    0
+
+   −1
+
+   −2
+
+   −3
+            Series 3
+        0         1       2         3          4         5         6          7         8
+
+
+Figure 5: Three coupled time series, where series 1 and series 2 predict series 3. Forecasting
+for series 3 begins after 100 time steps where t = 7.8. The dependent model forecast is shown
+with a solid line, and the independent (control) forecast is shown with a broken line. The
+dependent model does a far better job at forecasting the next 10 steps of series 3 (black dots).
+
+
+                                               8
+
+[Page 11]
+4    Multiple Outputs and Non-stationary Kernels
+The convolution framework described here for constructing GPs can be extended to build
+models capable of modelling N -outputs, each defined over a p-dimensional input space. In
+general, we can define a model where we assume M -independent Gaussian white noise pro-
+cesses X1 (s) . . . XM (s), N -outputs U1 (s) . . . UN (s), and M ×N kernels {{kmn (s)}M    N
+                                                                                       m=1 }n=1
+               p
+where s ∈ < . The autocovariance (i = j) and cross-covariance (i 6= j) functions between
+output processes i and j become (appendix A.1)
+                                          M Z
+                                          X
+                               U
+                              Cij (d) =               kmi (s)kmj (s + d)ds                              (3)
+                                                p
+                                          m=1 <
+
+and the matrix defined by equation 2 is extended to
+                                                      
+                                        C11 . . . C1N
+                                 C =  ...    ..    .. 
+                                      
+                                                 .   . 
+                                              CN 1 . . . C N N
+                                                             PN
+    If we have Ri observations of output i, then we have R =  i=1 Ri observations in
+total and C is a R × R matrix. Our combined data set becomes D = {D 1 · · · DN }, where
+Di = {(si,1 , yi,1 ) · · · (si,Ri , yi,Ri )}.
+    The log-likelihood becomes
+                          1              1               R
+                    L = − log C − yT C−1 y − log 2π
+                         2              2               2
+                   yT = (y1,1 · · · y1,R1 ) · · · (yi,1 · · · yi,Ri ) · · ·
+                                                                                                    
+          where                                                               (yN,1 · · · yN,RN )
+
+and the predictive distribution at a point s 0 on output i given Θ and D is Gaussian with
+mean ŷ 0 and variance σŷ20 given by
+
+                                    ŷ 0 = kT C−1 y
+                           and    σŷ20 = κ − kT C−1 k
+                          where κ = CiiY (0) = vi2 + wi2 + σi2
+                               kT = kT1 · · · kTj · · · kTN
+                                                           
+                         and
+                                     Y 0                     Y 0
+                               kTj = Cij
+                                                                             
+                         and              (s − sj,1 ) . . . Cij (s − sj,Rj )
+
+    The kernels used in (3) need not be Gaussian, and need not      R ∞be spatially
+                                                                             R∞     invariant, or
+stationary. We require kernels that are absolutely integrable, −∞ . . . −∞ |k(s)|dp s < ∞.
+This provides a large degree of flexibility, and is an easy condition to uphold. It would seem
+that an absolutely integrable kernel would be easier to define and parameterise than a positive
+definite function. On the other hand, we require a closed form of C ij Y (d) and this may not be
+
+attainable for some non-Gaussian kernels.
+
+
+5    Conclusion
+We have shown how the Gaussian Process framework can be extended to multiple output
+variables without assuming them to be independent. Multiple processes can be handled by
+inferring convolution kernels instead of covariance functions. This makes it easy to construct
+the required positive definite covariance matrices for covarying outputs.
+
+
+                                                      9
+
+[Page 12]
+One application of this work is to learn the spatial translations between outputs. However
+the framework developed here is more general than this, as it can model data that arises from
+multiple sources, only some of which are shared. Our examples show the infilling of sparsely
+sampled regions that becomes possible in a model that permits coupling between outputs.
+Another application is the forecasting of dependent time series. Our example shows how
+learning couplings between multiple time series may aid in forecasting, particularly when the
+series to be forecast is dependent on previous or current values of other series.
+    Dependent Gaussian processes should be particularly valuable in cases where one output
+is expensive to sample, but covaries strongly with a second that is cheap. By inferring both
+the coupling and the independent aspects of the data, the cheap observations can be used as
+a proxy for the expensive ones.
+
+
+A     Appendices
+A.1     Auto-Covariance and Cross-Covariance Functions
+Consider M independent, stationary, Gaussian white noise processes, X 1 (s) . . . XM (s) , s ∈
+<p , producing N -outputs, Y1 (s) . . . YN (s), with the nth defined as follows:
+
+                                          Yn (s) = Un (s) + Wn (s)
+
+where Wn (s) is stationary Gaussian white noise, and U n (s) is defined by a sum of convolutions:
+                                           M
+                                           X
+                               Un (s) =          hmn (s) ? Xm (s)
+                                           m=1
+                                           XM Z
+                                      =                hmn (α)Xm (s − α)dp α
+                                           m=1    <p
+
+where, hmn is the kernel connecting latent input m to output n.
+     The function Cij   Y (s , s ) defines the auto (i == j) and cross covariance (i 6= j) between
+                            a b
+Yi (sa ) and Yj (sb ), and is derived as follows:
+
+
+                                  Y                U
+                                 Cij (sa , sb ) = Cij (sa , sb ) + σi2 δij δab
+
+where σi2 is the variance of Wi (s), and
+
+
+       U
+      Cij (sa , sb ) = E {Ui (sa )Uj (sb )}            (Ui (s), Uj (s) are zero mean processes)
+                         ( M Z                               M Z
+                                                                                            )
+                           X                                X
+                     =E              hmi (α)Xm (sa − α)dp α          hnj (β)Xn (sb − β)dp β
+                                 p                                    p
+                       m=1 <                                    n=1 <
+                     M X
+                     X  M Z  Z
+                 =                        hmi (α)hnj (β)E {Xm (sa − α)Xn (sb − β)dp α dp β}
+                     m=1 n=1   <p    <p
+
+
+where we have changed the order of expectation and integration because <p |hmn (s)|2 dp s <
+                                                                         R
+
+∞ ∀m, n, i.e. hmn (s) are finite energy kernels (corresponding to stable linear filters).
+   Now, Xm (s1 ) and Xm (s2 ) are Gaussian white noise processes, that only covary if m = n
+and s1 = s2 , so
+
+
+                                                        10
+
+[Page 13]
+M Z
+                                X          Z
+              U
+                                                   hmi (α)hnj (β)δ α − [sa − sb + β] dp α dp β
+                                                                                    
+             Cij (sa , sb ) =
+                                      p       <p
+                                m=1 <
+                                XM Z
+                          =                hmj (β)hmi (β + (sa − sb ))dp β
+                                m=1   <p
+
+which is the sum of kernel correlations.
+                                                                    U (·) in terms of a separation
+   If the kernels are stationary, then we can define a stationary C ij
+vector ds = sa − sb .
+                                               M Z
+                                               X
+                                 U
+                                Cij (ds ) =                hmj (β)hmi (β + ds )dp β              (4)
+                                               m=1    <p
+
+
+A.2    Covariance functions for Gaussian Kernels
+Equation 4 defines the auto and cross covariance and is repeated here for convenience.
+                                               M Z
+                                               X
+                                 U
+                                Cij (ds ) =                hmj (β)hmi (β + ds )dp β
+                                               m=1    <p
+
+   Here, we set the kernels to parameterised Gaussians and solve the integral.
+   Let
+                                                                   
+                                          1         T
+                    hmn (s) = vmn exp − (s − µmn ) Amn (s − µmn )
+                                          2
+
+where vmn ∈ < , s, µmn ∈ <p , and Amn is a p × p positive definite matrix.
+   Now let a, b ∈ <p and A, B be p × p positive definite matrices. Define
+                                                                         
+                                     1                         1
+                         Z
+     f (s, a, b, A, B) =                     T                         T
+                               exp − (s − a) A(s − a) exp − (s − b) B(s − b) dp s
+                           < p       2                         2
+                                   Z                           
+                                  1            1
+                       = exp − c                       T
+                                          exp − (s − µ) G(s − µ) dp s
+                                  2    <p      2
+
+where G = A + B , µ = G−1 (Aa + Bb), and c = aT Aa + bT Bb − µT Gµ
+                                                                             p
+                                                           1               (2π) 2
+                                  f (s, a, b, A, B) = exp − c              p
+                                                           2                 |G|
+
+   Now,
+
+                                       c = aT Aa + bT Bb − µT Gµ
+                                           = (b − )T Σ(b − ) + g
+
+where Σ = A − AG−1 A = AG−1 B and  = Σ−1 BG−1 Aa = a and
+g = −T Σ + aT Aa − aT AG−1 Aa = 0 so,
+                                             p                         
+                                        (2π) 2       1       T
+                   f (s, a, b, A, B) = p        exp − (b − a) Σ (b − a)
+                                        |A + B|      2
+
+
+                                                           11
+
+[Page 14]
+We can now write
+                   M Z                                    
+      U
+                   X             1          T
+     Cij (ds ) =        vmj exp − (β − µmj ) Amj (β − µmj )
+                      p          2
+               m=1 <
+                                                            
+                           1             T
+              × vmi exp − (β + ds − µmi ) Ami (β + ds − µmi ) dp β
+                           2
+                   M
+                   X
+              =          f (β, µmj , ds − µmi , Amj , Ami )
+                   m=1
+                    M       p                                                       
+                   X   (2π) 2             1                   T
+              =     p                exp − (ds − [µmi − µmj ]) Σ (ds − [µmi − µmj ])
+                     |A mj +  A mi |      2
+                m=1
+
+where Σ = Ami (Ami + Amj )−1 Amj
+
+
+References
+ [1] Abrahamsen, P. A review of gaussian random fields and correlation functions. Tech. Rep. 917,
+     Norwegian Computing Center, Box 114, Blindern, N-0314 Oslo, Norway, 1997.
+ [2] Cressie, N. Statistics for Spatial Data. Wiley, 1993.
+ [3] Gibbs, M. Bayesian Gaussian Processes for Classification and Regression. PhD thesis, University
+     of Cambridge, Cambridge, U.K., 1997.
+ [4] Gibbs, M., and MacKay, D. J.               Efficient implementation of gaussian processes.
+     www.inference.phy.cam.ac.uk/mackay/abstracts/gpros.html, 1996.
+ [5] Gibbs, M. N., and MacKay, D. J. Variational gaussian process classifiers. IEEE Trans. on
+     Neural Networks 11, 6 (2000), 1458–1464.
+ [6] Higdon, D. Space and space-time modelling using process convolutions. In Quantitative meth-
+     ods for current environmental issues (2002), C. Anderson, V. Barnett, P. Chatwin, and A. El-
+     Shaarawi, Eds., Springer Verlag, pp. 37–56.
+ [7] MacKay, D. J. Gaussian processes: A replacement for supervised neural networks? In NIPS97
+     Tutorial, 1997.
+ [8] MacKay, D. J. Information theory, inference, and learning algorithms. Cambridge University
+     Press, 2003.
+ [9] Neal, R. Probabilistic inference using markov chain monte carlo methods. Tech. Report CRG-
+     TR-93-1, Dept. of Computer Science, Univ. of Toronto, 1993.
+[10] Neal, R. Monte carlo implementation of gaussian process models for bayesian regression and
+     classification. Tech. Rep. CRG-TR-97-2, Dept. of Computer Science, Univ. of Toronto, 1997.
+[11] Paciorek, C. Nonstationary Gaussian processes for regression and spatial modelling. PhD
+     thesis, Carnegie Mellon University, Pittsburgh, Pennsylvania, U.S.A., 2003.
+[12] Paciorek, C., and Schervish, M. Nonstationary covariance functions for gaussian process
+     regression. Submitted to NIPS, 2004.
+[13] Rasmussen, C., and Kuss, M. Gaussian processes in reinforcement learning. In Advances in
+     Neural Information Processing Systems (2004), vol. 16.
+[14] Rasmussen, C. E. Evaluation of Gaussian Processes and other methods for Non-Linear Regres-
+     sion. PhD thesis, Graduate Department of Computer Science, University of Toronto, 1996.
+[15] Tipping, M. E., and Bishop, C. M. Bayesian image super-resolution. In Advances in Neural
+     Information Processing Systems (2002), S. Becker S., Thrun and K. Obermayer, Eds., vol. 15,
+     pp. 1303 – 1310.
+
+                                                     12
+
+[Page 15]
+[16] Williams, C. K., and Barber, D. Bayesian classification with gaussian processes. IEEE
+     trans. Pattern Analysis and Machine Intelligence 20, 12 (1998), 1342 – 1351.
+[17] Williams, C. K., and Rasmussen, C. E. Gaussian processes for regression. In Advances
+     in Neural Information Processing Systems (1996), D. Touretzsky, M. Mozer, and M. Hasselmo,
+     Eds., vol. 8.
+
+
+                                              13

@@ -1,0 +1,856 @@
+[Page 601]
+572                                                  Chapter 15.        Probabilistic Reasoning over Time
+
+TRIPHONE   by the triphone model, in which the acoustic model for each phone is allowed to depend on
+           the preceding and succeeding phones. Thus, the [w] in "sweet is written [w(s,iy)], i.e., [w]
+           with left-context [s] and right-context [iy].
+                 The combined effect of the three-state and triphone models is to increase the number of
+           possible states of the temporal process from n phones in the original phone alphabet (n E 50
+           for the ARPAbet) to 3n3. Experience shows that the improved accuracy more than offsets the
+           extra expense in terms of inference and learning.
+
+           Words
+           We can think of each word as specifying a distinct probability distribution P(Xl,t(word),
+           where Xispecifies the phone state in the ith frame. Typically, we separate this distribution
+           into two parts. The pronunciationmodel gives a distribution over phone sequences (ignoring
+           metric time and frames), while the phone model describes how a phone maps into a sequence
+           of frames.
+                 Consider the word "tomato." According to Gershwin (1937), you say [t ow m ey t ow]
+           and I say [t ow m aa t ow]. The top of Figure 15.19 shows a transition model that provides
+           for this variation. There are only two possible paths through the model, one corresponding to
+           the phone sequence [t ow m ey t ow] and the other to [t ow m aa t ow]. The probability of a
+           path is the product of the probabilities on the arcs that make up the path:
+
+
+           The second source of phonetic variation is coarticulation. For example, the [t] phone is
+           produced with the tongue at the top of the mouth, whereas the [ow] has the tongue near the
+           bottom. When spoken quickly, the tongue often goes to an intermediate position, and we
+           get [t ah] rather than [t ow]. The bottom half of Figure 15.19 gives a more complicated
+           pronunciation model for "tomato" that takes this coarticulation effect into account. In this
+           model, there are four distinct paths, and we have
+                 P([towmeytow]I"tomato") = P ( [towmaatow]I "tomato") = 0.1 ,
+                 P([tahmeytow]I"tomato") = P([tahmaatow]IGtomato")= 0.4 .
+           Similar models can be constructed for every word we want to be able to recognize.
+                  The model for a three-state phone is shown as a state transition diagram in Figure 15.20.
+           The model is for a particular phone, [m], but all phones will have models with similar topol-
+           ogy. For each phone state, we show the associated acoustic model, assuming that the signal is
+           represented by a VQ label. For example, the model asserts that P(Et= C1IXt = [m]o,,,t) =
+           0.5. Notice the self-loops in the figure; for instance, the [mIMidstate persists with probability
+           0.9, which means that the [mIMidstate has an expected duration of 10 frames. In the model
+           we have, the duration of each phone is independent of the duration of other phones; a more
+           sophisticated model could distinguish between fast and slow speech.
+                  We can construct similar models for each phone, possibly depending on the triphone
+           context. Each word model, when combined with the phone models, gives a complete spec-
+           ification of an HMM. The model specifies the transition probabilities between phone states
+           from frame to frame, as well as the acoustic feature probabilities for each phone state.
+
+[Page 602]
+Section 15.6.   Speech Recognition                                                                          573
+
+
+                      (a) Word model with dialect variation:
+
+
+                      (b) Word model with coarticulation and dialect variations
+
+
+                 Figure 15.19 Two pronunciation models of the word "tomato." Each model is shown as
+                 a transition diagram with states as circles and arrows showing allowed transitions with their
+                 associated probabilities. (a) A model allowing for dialect differences. The 0.5 numbers are
+                 estimates based on the two authors' preferred pronunci;ations.(b) A model with a coarticula-
+                 tion effect on the first vowel, allowing either the [ow] or the [,ah]phone.
+
+
+                                 Phone HMM for [m]:
+
+
+                                 Output probabilities for the pho~neHMM:
+                                                 Onset:        Mid:       End:
+                                                 C1: 0.5       C3: 0.2    C4: 0.1
+                                                 c2: 0.2       c4: 0.7    c6: 0.5
+                                                 C3:0.3        C5:0.1     C7:0.4
+
+                  Figure 15.20 An HMM for the three-state phone [m]. Each state has several possible
+                  outputs, each with its own probability. The VQ labels C1 through C7 are arbitrary.
+
+[Page 603]
+574                                                               Chapter 15.           Probabilistic Reasoning over Time
+
+ISOLATED WORDS         If we want to recognized isolated words-that is, words spoken without any surround-
+                 ing context and with clear boundaries-then we need to find the word that maximizes
+                                                )                 .
+                         P ( w ~ r d l e ~=, a~ P(el:tjword)P(word)
+                 The prior probability P(word) can be obtained from actual text data. P(elZt1 word) is the
+                 likelihood of the sequence of acoustic features according to the word model. Section 15.2
+                 covered the computation of such likelihoods; in particular, Equation (15.5) gives a simple
+                 recursive computation whose cost is linear in t and in the number of states of the Markov
+                 chain. To find the most likely word, we can perform this calculation for each possible word
+                 model, multiply by the prior, and select the best word accordingly.
+
+                 Sentences
+                 To have a conversation with a human, a machine needs to be able to recognize continuous
+CONTINUOUS
+SPEECH           speech rather than just isolated words. One might think that continuous speech is nothing
+                 more than a sequence of words, to each of which we can apply the algorithm from the previous
+                 section. This approach fails for two reasons. First, we have already seen (page 547) that the
+                 sequence of most likely words is not the most likely sequence of words. For example, in the
+                 movie Take the Money and Run, a bank teller interprets Woody Allen's sloppily written hold-
+                 up note as saying "I have a gub." A good language model would suggest "I have a gun" as a
+                 much more likely sequence, even though the last word looks more like "gub" than "gun." The
+SEGMENTATION     second issue we must face with continuous speech is segmentation-the problem of deciding
+                 where one word ends and the next begins. Anyone who has tried to learn a foreign language
+                 will appreciate this problem: at first all the words seem to run together. Gradually, one learns
+                 to pick out words from the jumble of sounds. In this case, first impressions are correct; a
+                 spectrographic analysis shows that in fluent speech, the words really do run together with no
+                 silence between them. We learn to identify word boundaries despite the lack of silence.
+                       Let us begin with the language model, whose job in speech recognition is to specify
+                 the probability of each possible sequence of words. Using the notation wl - . . w, to denote a
+                 string of n words and wi to denote the ith word of the string, we can write an expression for
+                 the probability of a string with the use of the chain rule as follow^:^
+                        P ( w , . . . w,) = P ( w l ) P(w21w1)P(w31w1w2). . . P(w,Iwl . . . w , - ~ )
+                                          =   ne1~              ( .. .    ~ .       ~         l         ~         ~
+                 Most of these terms are quite complex and difficult to estimate or compute. Fortunately, we
+                 can approximate this formula with something simpler and still capture a large part of the
+BIGRAM           language model. One simple, popular, and effective approach is the bigram model. This
+                 model approximates P ( w , 1 wl. . . wi-l) with P(wi l ~ i - ~ In
+                                                                                 ) .other words, it makes a first-
+                 order Markov assumption for word sequences.
+                       A big advantage of the bigram model is that it is easy to train the model by counting
+                 the number of times each word pair occurs in a representative corpus of strings and using the
+                    Strictly speaking, the probability of a word sequence depends strongly on the context of the utterance; for
+                 example, "I have a gun" is much more common on notes passed to a bank teller than it is in, say, the Wall Street
+                 Journal. Few speech recognizers handle context, other than by training a special-purpose language model for a
+                 particular task.
+
+[Page 604]
+Section 15.6.        S ~ e e c hRecognition                                                                    575
+
+                              Unigram                                  Previous words
+                    Word
+                               count          of      in       is      on     to     from         model      agent
+                      the                      1
+                                              3833     0
+                                                     24'79             2
+                                                                      944                          28         24
+                      on                                      832
+                                                               33             1 3 : r              0           6
+                       of                      0       0       29     1        0                   88          7
+                       to                      0       4      450     21        4                  9          82
+                       is                      3       6        1     4         2                  47         127
+                    model                      8       1        0     1        14.                  6          4
+                    agent                      10      3        3      2        3                   0          36
+                     idea                 I     0      0        0      0        0   0               0          0
+
+                I     Figure 15.21 A partial table of unigrarn and bigram counts for the words in this book.
+                1     "The" is the most common single word with a count of 33,508 (out of 513,893 total words).
+                /     The bigrarn "of the" is the most common, at 3,833. Some counts are higher than expected
+                      (e.g. 4 for "on is") because the bigram counts ignore ]punctuation: one sentence might end
+                      with "on" and the next begin with "is."
+
+
+                counts to estimate the probabilities. For example, if "at' appears 10,000 times in the training
+                corpus and it is followed by "gun" 37 times, then ~ l ( ~ u n , ~ a ,=- l )37/10,000, where by
+                P we mean the estimated probability. After such training one would expect "I have" and
+                "a gun" to have high estimated probabilities, while "I has" and "an gun" would have low
+                probabilities. Figure 15.21 shows some bigram counts derived from the words in this book.
+TRIGRAM                                                                                                     -~).
+                      It is possible to go to a trigram model that provi~desvalues for P ( W , ~ W , - ~ W ,This
+                is a more powerful language model, capable of judging that "ate ;a banana" is more likely than
+                "ate a bandanna." For trigram models and to a lesser extent for bigram and unigram models,
+                there is a problem with counts of zero: We wouldn't want to say that a combination of words
+                is impossible just because they didn't happen to appear in the training corpus. The process
+                of smoothing gives a small non-zero probability to such clombinations. It is discussed on
+                page 835.
+                      Bigram or trigram models are not as sophisticated as some of the grammar models we
+                will see in Chapters 22 and 23, but they account for lolcal context-sensitive effects better and
+                manage to capture some local syntax. For example, the fact that the word pairs ''I has" and
+                "man have" get low scores is reflective of subject-verb agreement. The problem is that these
+                relationships can be detected only locally: "the man have" gets a low score, but "the man
+                with the yellow hat have" is not penalized.
+                      Now we consider how to combine the language model with the word models, so that we
+                can handle word sequences properly. We'll assume a bigranl language model for simplicity.
+                With such a model, we can combine all the word models ('which are composed in turn of
+                pronunciation models and phone models) into one large HPidM model. A state in a single-
+                 word HMM is a frame labeled by the current phone anid phone state (for example, [m]o,,,t);
+                a state in a continuous-speech HMM is also labeled with a word, as in [ m ] E z F . If each
+                 word has an average of p three-state phones in its pronunciation model, and there are W
+
+[Page 605]
+576                                                    Chapter   15.      Probabilistic Reasoning over Time
+
+              words, then the continuous-speech HMM has 3pW states. Transitions can occur between
+              phone states within a given phone, between phones in a given word, and between the final
+              state of one word and the initial state of another. The transitions between words occur with
+              probabilities specified by the bigram model.
+                    Once we have constructed the combined HMM, we can use it to analyze the continuous
+              speech signal. In particular, the Viterbi algorithm embodied in Equation (15.9) can be used
+              to find the most likely state sequence. From this state sequence, we can then extract a word
+              sequence simply by reading the word labels from the states. Thus, the Viterbi algorithm
+             solves the word segmentation problem by using dynamic programming to consider (in effect)
+             all possible word sequences and word boundaries simultaneously.
+                    Notice that we didn't say "we can extract the most likely word sequence." The most
+             likely word sequence is not necessarily the one that contains the most likely state sequence.
+             This is because the probability of a word sequence is the sum of the probabilities over all pos-
+             sible state sequences consistent with that word sequence. Comparing two word sequences,
+             say, "a b a c k and "aback," it might be that case that there are ten alternative state sequences
+             for "a back," each with probability 0.03, but just one state sequence for "aback," with proba-
+             bility 0.20. Viterbi chooses "aback," but "a back" is actually more likely.
+                    In practice, this difficulty is not life-threatening, but it is serious enough that other
+A* DECODER   approaches have been tried. The most common is the A* decoder, which makes ingenious
+             use of A* search (see Chapter 4) to find the most likely word sequence. The idea is to view
+             each word sequence as a path through a graph whose nodes are labeled with words. The
+             successors of a node are all the words that can come next; thus, the graph for all sentences of
+             length n or less has n layers, each of width at most W, where W is the number of possible
+             words. With a bigram model, the cost g(wl,      w2)  of an arc between nodes labeled wl to w2 is
+             given by -log P(wzJwl);     in this way, the total path cost of a sequence is
+
+                   Cost(wl- . . w,) =
+                                          n
+                                         C - log P(wi1 w,-~)
+                                        i=l
+                                                          = - log         nn
+
+                                                                         i=l
+                                                                                     ~ .
+                                                                               P ( wwi-1)
+
+             With this definition of path cost, finding the shortest path is exactly equivalent to finding the
+             most likely word sequence. For the process to be efficient, we also need a good heuristic
+             h(wi)  to estimate the cost of completing the word sequence. Obviously, this has something
+             to do with how much of the speech signal is not yet covered by the words on the current path.
+             As yet, no especially interesting heuristics have been devised for this problem.
+
+             Building a speech recognizer
+             The quality of a speech recognition system depends on the quality of all of its components-
+             the language model, the word pronunciation models, the phone models, and the signal pro-
+             cessing algorithms used to extract spectral features from the acoustic signal. We have dis-
+             cussed how the language model can be constructed, and we leave the details of signal process-
+             ing to other textbooks. We are left with the pronunciation and phone models. The structure of
+             the pronunciation models-such as the tomato models in Figure 15.19-is usually developed
+             by hand. Large pronunciation dictionaries are now available for English and other languages,
+             although their accuracy varies greatly. The structure of the three-state phone models is the
+
+[Page 606]
+Section 15.6.      Speech Recognition                                                                         577
+
+                same for a11 phones, as shown in Figure 15.20. That leaves the probabilities themselves.
+                How are these to be obtained, given that the models c~ouldrequire hundreds of thousands or
+                millions of parameters?
+                       The only plausible method is to learn the models from actual speech data, of which there
+                is certainly no shortage. The next question is how to clo the learning. We give the answer in
+                full in Chapter 20, but we can present the main ideas here. Consider the bigram language
+                model; we explained how to learn it by looking at frequencies of word pairs in actual text.
+                Can we do the same for, say, phone transition probabilities in the pronunciation model? The
+                answer is yes, but only if someone goes to the trouble of annotating every occurrence of each
+                word with the right phone sequence. This is a difficult and error-prone task, but it has been
+                carried out for some standard data sets containing several hours of speech. If we know the
+                phone sequences, we can estimate transition probabilities for the pronunciation models from
+                frequencies of phone pairs. Similarly, if we are given the phone state for each frame-an even
+                more excruciating manual labeling task-then we can estimate transition probabililies for the
+                phone models. Given the phone state and the acoustic features in each frame, we can also
+                estimate the acoustic model, either directly from frequenci~es(for VQ models) or by using
+                 statistical fitting methods (for mixture-of-Gaussian maldels; :see Chapter 20).
+                        The cost and rarity of hand-labeled data, and the fact that the available hand-labeled data
+                 sets might not represent the kinds of speakers and acou,sticconditions found in a new recogni-
+                 tion context, could doom this approach to failure. Forrfimately,the expectation-maximization
+                 or EM algorithm learns HMM transition and sensor models without the need for labeled data.
+                 Estimates derived from hand-labeled data can be used to initialize the models; after that, EM
+                 takes over and trains the models for the task at hand. The idea is simple: given an HMM and
+                 an observation sequence, we can use the smoothing algorithms from Sections 15.2 and 15.3
+                 to compute the probability of each state at each time step and. by a simple extension, the prob-
+                 ability of each state-state pair at consecutive time steps. These probabilities can be viewed
+                 as uncertain labels. From the uncertain labels, we can estlmate new transition and sensor
+                 probabilities, and the EM procedure repeats. The method is guaranteed to increase the fit
+                 between model and data on each iteration, and it generally converges to a much better set of
+                 parameter values than those provided by the initial, hand-labeled estimates.
+                        State-of-the-art speech systems use enormous dalta sets and massive computational re-
+                 sources to train their models. For isolated word recognition under good acoustic conditions
+                 (no background noise or reverberation) with a vocablulary of a few thousand words and a
+                 single speaker, accuracy can be over 99%. For unrestricted continuous speech with a va-
+                 riety of speakers, 60-80% accuracy is common, even with good acoustic conditions. With
+                 background noise and telephone transmission, accuracy degrades further. Although fielded
+                 systems have improved continuously for decades, there is still room for many new ideas.
+
+[Page 607]
+578                                                 Chapter 15.        Probabilistic Reasoning over Time
+
+
+             This chapter has addressed the general problem of representing and reasoning about proba-
+             bilistic temporal processes. The main points are as follows:
+                  The changing state of the world is handled by using a set of random variables to repre-
+                  sent the state at each point in time.
+                  Representations can be designed to satisfy the Markov property, so that the future
+                  is independent of the past given the present. Combined with the assumption that the
+                  process is stationary-that is, the dynamics do not change over time-this greatly
+                  simplifies the representation.
+                  A temporal probability model can be thought of as containing a transition model de-
+                  scribing the evolution and a sensor model describing the observation process.
+                  The principal inference tasks in temporal models are filtering, prediction, smooth-
+                  ing, and computing the most likely explanation. Each of these can be achieved using
+                  simple, recursive algorithms whose runtime is linear in the length of the sequence.
+                  Three families of temporal models were studied in more depth: hidden Markov mod-
+                  els, Kalman filters, and dynamic Bayesian networks (which include the other two as
+                  special cases).
+                  Speech recognition and tracking are two important applications for temporal proba-
+                  bility models.
+                  Unless special assumptions are made, as in Kalman filters, exact inference with many
+                  state variables appears to be intractable. In practice, the particle filtering algorithm
+                  seems to be an effective approximation algorithm.
+
+
+             AND H I S T O RI C A L N O T E S
+BIBLIOGRAPHICAL
+
+            Many of the basic ideas for estimating the state of dynamical systems came from the math-
+            ematician C. F. Gauss (1809), who formulated a deterministic least-squares algorithm for
+            the problem of estimating orbits from astronomical observations. The Russian mathemati-
+            cian A. A. Markov (1913) developed what was later called the Markov assumption in his
+            analysis of stochastic processes; he estimated a first-order Markov chain on letters from the
+            text of Eugene Onegin. Significant classified work on filtering was done during World War
+            I1 by Wiener (1942) for continuous-time processes and by Kolmogorov (1941) for discrete-
+            time processes. Although this work led to important technological developments over the
+            next 20 years, its use of a frequency-domain representation made many calculations quite
+            cumbersome. Direct state-space modeling of the stochastic process turned out to be sim-
+            pler, as shown by Swerling (1959) and Kalman (1960). The latter paper introduced what is
+            now known as the Kalman filter for forward inference in linear systems with Gaussian noise.
+            Important results on smoothing were derived by Rauch et al. (1965), and the impressively
+            named Rauch-Tung-Striebel smoother is still a standard technique today. Many early results
+
+[Page 608]
+Section 15.7.        Summary                                                                                    579
+
+                  are gathered in Gelb (1974). Bar-Shalom and Fortmann (1'988) give a more modern treat-
+                  ment with a Bayesian flavor, as well as many references to the vast literature on the subject.
+                  Chatfield (1989) covers the "classical7'approach to time series analysis.
+                         In many applications of Kalman filtering, one must deal not only with uncertain sens-
+                  ing and dynamics, but also with uncertain identity; thal. is, if there are multiple objects being
+                  monitored, the system must determine which observations viere generated by which objects
+DATAASSOCIATION   before it can update each of the state estimates. This is the problem of data association (Bar-
+                  Shalom and Fortmann, 1988; Bar-Shalom, 1992). With n observations and n tracks (a fairly
+                  benign case), there are n! possible assignments of observations to tracks; a proper probabilis-
+                  tic treatment must take, all of them into account, and this car1 be shown to be NP-hard (Cox,
+                  1993; Cox and Hingorani, 1994). Polynomial-time approximation methods based on MCMC
+                  appear to work well in practice (Pasula et al., 1999). It is interesting to note that the data asso-
+                  ciation problem is an instance of probabilistic inference in a first-order language; unlike most
+                  probabilistic inference problems, which are purely prlopositional, data association involves
+                  objects as well as the identity relation. It is therefore intimately connected to the first-order
+                   probabilistic languages that were mentioned in Chapteir 14. Recent work has shown that rea-
+                  soning about identity in general, and data association in particular, can be carried out within
+                   the first-order probabilistic framework (Pasula and Russell, 2001).
+                          The hidden Markov model and associated algorithms for inference and learning, includ-
+                   ing the forward-backward algorithm, were developed by Baum and Petrie (1966). Similar
+                   ideas also appeared independently in the Kalman filtering community (Rauch et al., 1965).
+                   The forward-backward algorithm was one of the main precursors of the general formulation
+                   of the EM algorithm (Dempster et al., 1977); see also Chapter 20. Constant-space smooth-
+                   ing appears in Binder et al. (1997b), as does the divide-and-conquer algorithm developed in
+                   Exercise 15.3.
+                          Dynamic Bayesian networks (DBNs) can be viewed as a sparse encoding of a Markov
+                   process and were first used in A1 by Dean and Kanazawa (1989b), Nicholson (1992), and
+                   Kjaerulff (1992). The last work includes a generic exlension to the HUGINbelief net system
+                   to provide the necessary facilities for dynamic Bayesian network generation and compila-
+                   tion. Dynamic Bayesian networks have become popular for modeling a variety of complex
+                   motion processes in computer vision (Huang et al., 1994; [ntille and Bobick, 1999). The
+                   link between HMMs and DBNs, and between the forward-backward algorithm and Bayesian
+                   network propagation, was made explicitly by Smyth et al. (1997). A further unification with
+                   Kalman filters (and other statistical models) appears in Roweis and Ghahramani (1999).
+                          The particle filtering algorithm described in Section 151.5 has a particularly interesting
+                   history. The first sampling algorithms for filtering were developed in the control theory com-
+                   munity by Handschin and Mayne (1969), and the resampling idea that is the core of particle
+                   filtering appeared in a Russian control journal (Zaritskji et al., 1975). It was later reinvented
+                   in statistics as sequential importance-sampling resampling, or SIR (Rubin, 1988; Liu and
+                   Chen, 1998), in control theory as particle filtering (Gordon et al., 1993; Gordon, 1994), in
+                    A1 as survival of the fittest (Kanazawa et al., 1995). (andin computer vision as condensa-
+                    tion (Isard and Blake, 1996). The paper by Kanazawa et al. (1995) includes an improvement
+                                                                           +
+                   called evidence reversal whereby the state at time t 1 is sampled conditional on both the
+
+[Page 609]
+580                                                    Chapter 15.           Probabilistic Reasoning over Time
+
+                                                         +
+        state at time t and the evidence at time t 1. This allows the evidence to influence sample
+        generation directly and was proved by Doucet (1997) to reduce the approximation error.
+              Other methods for approximate filtering include the decayed MCMC algorithm (Marthi
+       et al., 2002) and the factored approximation method of Boyen et al. (1999). Both of these
+       methods have the important property that the approximation error does not diverge over
+       time. Variational techniques (see Chapter 14) have also been developed for temporal models.
+       Ghahramani and Jordan (1997) discuss an approximation algorithm for the factorial HMM,
+       a DBN in which two or more independently evolving Markov chains are linked by a shared
+       observation stream. Jordan et al. (1998) cover a number of other applications. Properties of
+       mixing times are discussed by Pak (2001) and by (Luby and Vigoda, 1999).
+              The prehistory of speech recognition began in the 1920s with Radio Rex, a voice-
+       activated toy dog. Rex jumped in response to sound frequencies near 500 Hz, which cor-
+       responds to the [eh] vowel in "Rex!" Somewhat more serious work began after World War
+       11. At AT&T Bell Labs, a system was built for recognizing isolated digits (Davis et al., 1952)
+       by means of simple pattern matching of acoustic features. Phone transition probabilities
+       were first used in a system built at University College, London, by Fry (1959) and Denes
+       (1959). Starting in 1971, the Defense Advanced Research Projects Agency (DARPA) of the
+       United States Department of Defense funded four competing five-year projects to develop
+      high-performance speech recognition systems. The winner, and the only system to meet the
+      goal of 90% accuracy with a 1000-word vocabulary, was the H ARPY system at CMU (Low-
+      erre, 1976; Lowerre and Reddy, 1980).~The final version of H ARPY was derived from a
+      system called D RAGON built by CMU graduate student James Baker (1975); D RAGON was
+      the first to use HMMs for speech. Almost simultaneously, Jelinek (1976) at IBM had de-
+      veloped another HMM-based system. From that point onwards, probabilistic methods in
+      general, and HMMs in particular, came to dominate speech recognition research and devel-
+      opment. Recent years have been characterized by incremental progress, larger data sets and
+      models, and more rigorous competitions on more realistic speech tasks. Some researchers
+      have explored the possibility of using DBNs instead of HMMs for speech, with the aim of
+      using the greater expressive power of DBNs to capture more of the complex hidden state of
+      the speech apparatus (Zweig and Russell, 1998; Richardson et al., 2000).
+             Several good textbooks on speech recognition are available (Rabiner and Juang, 1993;
+      Jelinek, 1997; Gold and Morgan, 2000; Huang et al., 2001). Waibel and Lee (1990) collect
+      important papers in the area, including some tutorial ones. The presentation in this chapter
+      drew on the survey by Kay, Gawron, and Norvig (1994) and on the textbook by Jurafsky and
+      Martin (2000). Speech recognition research is published in Computer Speech and Language,
+      Speech Communications, and the IEEE Transactions on Acoustics, Speech, and Signal Pro-
+      cessing and at the DARPA Workshops on Speech and Natural Language Processing and the
+      Eurospeech, ICSLP, and ASRU conferences.
+
+         The second-ranked system in the competition, HEARSAY-I1     (Erman et al., 1980),had a great deal of influence
+      on other branches of A1 research because of its use of the blackboard architecture. It was a rule-based expert
+      system with a number of more or less independent, modular knowledge sources that communicated via a common
+      blackboard from which they could write and read. Blackboard systems are the foundation of modern user
+      interface architectures.
+
+[Page 610]
+Section 15.7.      Summary                                                                                     581
+                                                                           --
+
+
+                15.1 Show that any second-order Markov process can be rewritten as a first-order Markov
+                process with an augmented set of state variables. Can this always be done parsimoniously;
+                that is, without increasing the number of parameters needed to specify the transition model?
+
+
+                15.2 In this exercise, we examine what happens to the probabilities in the umbrella world
+                in the limit of long time sequences.
+                  a. Suppose we observe an unending sequence of days on which the umbrella appears.
+                     Show that, as the days go by, the probability of rain on the current day increases mono-
+                     tonically towards a fixed point. Calculate this fixed point.
+                  b. Now consider forecasting further and further into the future, given just the first two
+                                                                                            l , for lc = 1 . . . 2 0
+                     umbrella observations. First, compute the probability P ( r 2 + k \ ~u2)
+                     and plot the results. You should see that the probability converges towards a fixed point.
+                     Calculate the exact value of this fixed point.
+
+                15.3 This exercise develops a space-efficient variant of the forward-backward algorithm
+                described in Figure 15.4. We wish to compute P(Xklel,t)for lc = 1, . . . , t. This will be done
+                with a divide-and-conquer approach.
+                                                                                                    +
+                   a. Suppose, for simplicity, that t is odd, and let the halfway point be h = (t 1)/2. Show
+                      that P(Xk        can be computed for I; = 1, . . . , h given just the initial forward message
+                      fpo, the backward message bh+pt,and the evidence el:,;.
+                   b. Show a similar result for the second half of the sequence.
+                   c. Given the results of (a) and (b), a recursive divide-and-conquer algorithm can be con-
+                      structed by first running forward along the sequence and then backwards from the end,
+                      storing just the required messages at the middle ,and thie ends. Then the algorithm is
+                      called on each half. Write out the algorithm in detail.
+                   d. Compute the time and space complexity of the algorithm as a function o f t , the length of
+                      the sequence. How does this change if we divide the input into more than two pieces?
+
+                15.4 On page 547, we outlined a flawed procedure for finding the most likely state sequence,
+                given an observation sequence. The procedure involves finding the most likely state at each
+                time step, using smoothing, and returning the sequence compose dl of these states. Show that,
+                for some temporal probability models and observation sequei~ces,this procedure returns an
+                impossible state sequence (i.e., the posterior probability of the: sequence is zero).
+                15.5 Often, we wish to monitor a continuous-state system whose behavior switches unpre-
+                dictably among a set of k distinct "modes." For example:, an aircraft trying to evade a missile
+                can execute a series of distinct maneuvers that the missile may attempt to track. A Bayesian
+                network representation of such a switching Kalman filter model is shown in Figure 15.22.
+
+[Page 611]
+582                                               Chapter 15.          Probabilistic Reasoning over Time
+
+
+           Figure 15.22 A Bayesian network representation of a switching Kalman filter. The
+           switching variable St is a discrete state variable whose value determines the transition
+           model for the continuous state variables Xt. For any discrete state i, the transition model
+           P(Xt+l (Xt, St= i) is a linear Gaussian model, just as in a regular Kalman filter. The tran-
+           sition model for the discrete state, P(St+l ISt), can be thought of as a matrix, as in a hidden
+           Markov model.
+
+        a. Suppose that the discrete state St has k possible values and that the prior continuous
+           state estimate P(Xo) is a multivariate Gaussian distribution. Show that the prediction
+           P(X1) is a mixture of Gaussians-that is, a weighted sum of Gaussians such that the
+           weights sum to 1.
+        b. Show that if the current continuous state estimate P(Xt(el,t)is a mixture of m Gaus-
+                     ,
+           s i a n ~then in the general case the updated state estimate P(Xt+1lel:t+1) will be a mix-
+           ture of km Gaussians.
+        c. What aspect of the temporal process do the weights in the Gaussian mixture represent?
+      Together, the results in (a) and (b) show that the representation of the posterior grows without
+      limit even for switching Kalman filters, which are the simplest hybrid dynamic models.
+      15.6 Complete the missing step in the derivation of Equation (15.17), the first update step
+      for the one-dimensional Kalman filter.
+      15.7 Let us examine the behavior of the variance update in Equation (15.18).
+        a. Plot the value of a? as a function o f t , given various values for a; and 02.
+        b. Show that the update has a fixed point a 2 such that a:        a 2 as t -+ oo,and calculate
+           the value of 02.
+        c. Give a qualitative explanation for what happens as a: -+ 0 and as a: --+ 0.
+
+      15.8 Show how to represent an HMM as a recursive relational probabilistic model, as sug-
+      gested in Section 14.6.
+      15.9 In this exercise, we analyze in more detail the persistent-failure model for the battery
+      sensor in Figure 15.13(a).
+        a. Figure 15.13(b) stops at t = 32. Describe qualitatively what should happen as t i. oo
+           if the sensor continues to read 0.
+
+[Page 612]
+Section 15.7.     Summary                                                                                 583
+
+                  b. Suppose that the external temperature affects the .battery sensor in such a way that tran-
+                     sient failures become more likely as temperature increases. Show how to augment the
+                     DBN structure in Figure 15.13(a), and explain any required changes to the CPTs.
+                  c. Given the new network structure, can battery readings be used by the robot to infer the
+                     current temperature?
+
+                15.10 Consider applying the variable elimination algorithm to the umbrella DBN unrolled
+                for three slices, where the query is P(R31Ul,U2,Us). Shtow that the complexity of the
+                algorithm--the size of the largest factor-is the same, regardless of whether the rain vari-
+                ables are eliminated in forward or backward order.
+                15.11 The model of "tomato" in Figure 15.19 allows for a ~coarticulationon the first vowel
+                by giving two possible phones. An alternative approach is to use a triphone model in which
+                the [ow(t,m)] phone automatically includes the change in vowel sound. Draw a complete
+                triphone model for "tomato," including the dialect variation.
+                15.12 Calculate the most probable path through the HMM. in Figure 15.20 for the output
+                sequence [C1,C2,C3,C4,C4,C6,C7].Also give its probability.
+
+[Page 613]
+16 mcmms             MAKING SIMPLE
+
+
+                In which we see how an agent should make decisions so that it gets what it wants-
+                on average, at least.
+
+
+          In this chapter, we return to the idea of utility theory that was introduced in Chapter 13 and
+          show how it is combined with probability theory to yield a decision-theoretic agent-an agent
+          that can make rational decisions based on what it believes and what it wants. Such an agent
+          can make decisions in contexts where uncertainty and conflicting goals leave a logical agent
+          with no way to decide. In effect, a goal-based agent has a binary distinction between good
+          (goal) and bad (non-goal) states, while a decision-theoretic agent has a continuous measure
+          of state quality.
+                 Section 16.1 introduces the basic principle of decision theory: the maximization of
+          expected utility. Section 16.2 shows that the behavior of any rational agent can be captured
+          by supposing a utility function that is being maximized. Section 16.3 discusses the nature of
+          utility functions in more detail, and in particular their relation to individual quantities such as
+          money. Section 16.4 shows how to handle utility functions that depend on several quantities.
+          In Section 16.5, we describe the implementation of decision-making systems. In particular,
+          we introduce a formalism called decision networks (also known as influence diagrams)
+          that extends Bayesian networks by incorporating actions and utilities. The remainder of the
+          chapter discusses issues that arise in applications of decision theory to expert systems.
+
+
+16.1   C OMBI NI NG BELIEFS AND D ESIRES UNDER U NC ERTAI NT Y
+
+          In the Port-Royal Logic, written in 1662, the French philosopher Arnauld stated
+               To judge what one must do to obtain a good or avoid an evil, it is necessary to consider
+               not only the good and the evil in itself, but also the probability that it happens or does not
+               happen; and to view geometrically the proportion that all these things have together.
+
+          Modern texts talk of utility rather than good and evil, but the principle is exactly the same. An
+          agent's preferences between world states are captured by a utility function, which assigns
+
+[Page 614]
+Section 16.1.           Combining Beliefs and Desires under Uncertainty                                         585
+
+                     a single number to express the desirability of a state. Utilities are combined with outcome
+                     probabilities of actions to give an expected utility for each action.
+                           We will use the notation U ( S )to denote the utility of state S according to the agent
+                     that is making the decisions. For now, we will consider states as complete snapshots of the
+                     world, similar to the situations of Chapter 10. This will simplify our initial discussions, but
+                     it can become rather cumbersome to specify the utility of each possible state separately. In
+                     Section 16.4, we will see how states can be decomposed under some circumstances for the
+                     purpose of assigning utilities.
+                            A nondeterministic action A will have possible outcome states Result,( A ) ,where the
+                     index i ranges over the different outcomes. Prior to the execution of A, the agent assigns prob-
+                     ability P(Result,(A) I Do ( A ) ,E ) to each outcome, where E summarizes the agent's available
+                     evidence about the world and Do(A) is the proposition that action A is executed in the current
+EXPECTEDUTILITY      state. Then we can calculate the expected utility of the action given the evidence, E'U(A1E),
+                     using the following formula:
+                             EU(A1E)= ~ ( ~ e s u l t , ( ~ ) E        l ~) U(Result,(A))
+                                                                             o ( ~ ) ,     .                   (16.1)
+                                           2
+
+UTILITY
+          EXPECTED   The principle of maximum expected utility (MEU) says that a rational agent should choose
+                     an action that maximizes the agent's expected utility. If we wanted to choose the best se-
+                     quence of actions using this equation we would have to enumerate all action sequences and
+                     choose the best; this is clearly infeasible for long sequences. Therefore, this chapter will
+                     focus on simple decisions (usually a single action) and the next chapter will introduce new
+                     techniques for efficiently dealing with action sequences.
+                            In a sense, the MEU principle could be seen as defining all of AI. All an intelligent
+                     agent has to do is calculate the various quantities, maximize utility over its actions, and away
+                     it goes. But this does not mean that the A1 problem is solved by the definition!
+                            Although the MEU principle defines the right action to take in any decision problem,
+                     the computations involved can be prohibitive, and it is som~etimesdifficult even to formu-
+                     late the problem completely. Knowing the initial state of the world requires perception,
+                     learning, knowledge representation, and inference. Computing P(Result,(A) 1 Do ( A ) ,E )
+                     requires a complete causal model of the world and, as we saw in Chapter 14, NP-hard in-
+                     ference in Bayesian networks. Computing the utility of each state, U(Result,(il)),often
+                     requires searching or planning, because an agent does not know how good a state is until it
+                     knows where it can get to from that state. So, decision theory is not a panacea that solves the
+                     A1 problem. On the other hand, it does provide a framework mto which we can see where all
+                     the components of an A1 system fit.
+                            The MEU principle has a clear relation to the ideal of performance measures introduced
+                     in Chapter 2. The basic idea is very simple. Consider t~heenvironments that could lead to an
+                     agent having a given percept history, and consider the different agents that we could design.
+                     I f an agent maximizes a utility function that correctly reflects the performance measure by
+                     which its behavior is being judged, then it will achieve the higrhestpossible performance score
+                     if we average over the environments in which the agent cou1,d be placed. This is the central
+                     justification for the MEU principle itself. While the claim may seem tautological, it does in
+                     fact embody a very important transition from a global, external criterion of rationality-the
+
+[Page 615]
+5 86                                                           Chapter   16.      Making Simple Decisions
+
+            performance measure over environment histories-to a local, internal criterion involving the
+            maximization of a utility function applied to the next state.
+ONE-SHOT
+DECISIONS        In this chapter, we will be concerned only with single or one-shot decisions, whereas
+            Chapter 2 defined performance measures over environment histories, which usually involve
+            many decisions. In the next chapter, which covers the case of sequential decisions, we will
+            show how these two views can be reconciled.
+
+
+            Intuitively, the principle of Maximum Expected Utility (MEU) seems like a reasonable way
+            to make decisions, but it is by no means obvious that it is the only rational way. After all, why
+            should maximizing the average utility be so special? Why not try to maximize the sum of
+            the cubes of the possible utilities, or try to minimize the worst possible loss? Also, couldn't
+            an agent act rationally just by expressing preferences between states, without giving them
+            numeric values? Finally, why should a utility function with the required properties exist at
+            all? Perhaps a rational agent can have a preference structure that is too complex to be captured
+            by something as simple as a single real number for each state.
+
+            Constraints on rational preferences
+            These questions can be answered by writing down some constraints on the preferences that a
+            rational agent should have and then showing that the MEU principle can be derived from the
+            constraints. We use the following notation to describe an agent's preferences:
+                  A + B A is preferred to B.
+                     -
+                   A B the agent is indifferent between A and B.
+                  A k B the agent prefers A to B or is indifferent between them.
+            Now the obvious question is, what sorts of things are A and B? If the agent's actions are
+            deterministic, then A and B will typically be the concrete, fully specified outcome states
+LOTTERIES   of those actions. In the more general, nondeterministic case, A and B will be lotteries. A
+            lottery is essentially a probability distribution over a set of actual outcomes (the "prizes" of
+            the lottery). A lottery L with possible outcomes C1,. . . , C, that can occur with probabilities
+            P I , . . . , p, is written
+                    L= ~ I , C ~  I ;2 , C 2 .;. . Pn,Cn].
+            (A lottery with only one outcome can be written either as A or as [I,A].) In general, each
+            outcome of a lottery can be either an atomic state or another lottery. The primary issue
+            for utility theory is to understand how preferences between complex lotteries are related to
+            preferences between the underlying states in those lotteries.
+                   To do this, we impose reasonable constraints on the preference relation, much as we
+            imposed rationality constraints on degrees of belief in order to obtain the axioms of probabil-
+            ity in Chapter 13. One reasonable constraint is that preference should be transitive: that is, if
+            A + B and B + C , then we would expect that A + C. We argue for transitivity by showing
+
+[Page 616]
+Section 16.2.      The Basis of Utility Theory                                                             587
+
+                that an agent whose preferences do not respect transitivity lcvould behave irrationally. Sup-
+                pose, for example, that an agent has the nontransitive preferences A + B + C + A, where
+                A, B , and C are goods that can be freely exchanged. If the agent currently has A, then we
+                could offer to trade C for A and some cash. The agent prefers C , and so would be willing
+                to give up some amount of cash to make this trade. We could then offer to trade B for C ,
+                extracting more cash, and finally trade A for B. This brings us back where we started from,
+                except that the agent has less money (Figure 16.l(a)). We can keep going around the cycle
+                until the agent has no money at all. Clearly, this case the agent has not acted rationally.
+
+
+                                                                        is equivalent to
+
+
+                     Figure 16.1 (a) A cycle of exchanges showing that the nontransitive preferences A +
+                     B > C > A result in irrational behavior. (b) The decoinposability axiom.
+
+
+                     The following six constraints are known as the axioms of utility theory. They specify
+                the most obvious semantic constraints on preferences and lotteries.
+ORDERABILITY       0 Orderability: Given any two states, a rational agent miust either prefer one to the other
+                      or else rate the two as equally preferable. That is, the agent cannot avoid deciding. As
+                      we said on page 474, refusing to bet is like refusing to allow time to pass.
+                             (A > B) V ( B + A) V (A     -   B) .
+TRANSITIVITY       0 Transitivity: Given any three states, if an agent pirefers A to B and prefers B to C , then
+                      the agent must prefer A to C.
+                             (A + B ) A ( B > C ) =+ ( A + C ) .
+ CONTINUITY        0 Continuity: If some state B is between A and C in preference, then there is some
+                      proba.bility p for which the rational agent will be indifferent between getting B for sure
+                      and the lottery that yields A with probability p and C with probability 1 - p.
+
+[Page 617]
+588                                                                        Chapter     16.      Making Simple Decisions
+
+SUBSTITUTABILITY       0 Substitutability: If an agent is indifferent between two lotteries, A and B , then the
+                          agent is indifferent between two more complex lotteries that are the same except that B
+                          is substituted for A in one of them. This holds regardless of the probabilities and the
+                          other outcome(s) in the lotteries.
+                                 A - B + [p,A;1 - p , C ] -- b , B ; 1 - p , C ] .
+MONOTONICITY          0 Monotonicity: Suppose there are two lotteries that have the same two outcomes, A and
+                          B. If an agent prefers A to B, then the agent must prefer the lottery that has a higher
+                          probability for A (and vice versa).
+                              A F B + ( p > q @ b , A ; l - p , B I k [ q , A ;1 - q , B ] ) .
+DECOMPOSABILITY       0 Decomposability: Compound lotteries can be reduced to simpler ones using the laws
+                        of probability. This has been called the "no fun in gambling" rule because it says that
+                        two consecutive lotteries can be compressed into a single equivalent lottery, as shown
+                        in Figure 16.l(b).'
+                                 [P,A;l - p , [ q , B ; l-q,CIl         b,A; (l-p)q,B; (l-p)(l-q),CI.
+                   And then there was Utility
+                   Notice that the axioms of utility theory do not say anything about utility: They talk only about
+                   preferences. Preference is assumed to be a basic property of rational agents. The existence of
+                   a utility functionfollows from the axioms of utility:
+                      1. Utility principle
+                         If an agent's preferences obey the axioms of utility, then there exists a real-valued func-
+                         tion U that operates on states such that U ( A )> U ( B )if and only if A is preferred to
+                         B , and U ( A )= U ( B )if and only if the agent is indifferent between A and B.
+                                U(A)> U ( B ) # A F B ;
+                                U(A)= U ( B ) # A B .
+                      2. Maximum Expected Utility principle
+                                                           -
+                         The utility of a lottery is the sum of the probability of each outcome times the utility of
+                         that outcome.
+                                 U ( [ PSI;.
+                                        I,        , = C p i u ( S i ).
+                                             ;~ nSn])
+                                                                 i
+                   In other words, once the probabilities and utilities of the possible outcome states are specified,
+                   the utility of a compound lottery involving those states is completely determined. Because
+                   the outcome of a nondeterministic action is a lottery, this gives us the MEU decision rule
+                   from Equation (16.1).
+                         It is important to remember that the existence of a utility function that describes an
+                   agent's preference behavior does not necessarily mean that the agent is explicitly maximizing
+                   that utility function in its own deliberations. As we showed in Chapter 2, rational behavior
+                   can be generated in any number of ways, some of which are more efficient than explicit
+                      We can account for the enjoyment of gambling by encoding gambling events into the state description; for
+                   example, "Have $10 and gambled" could be preferred to "Have $10 and didn't gamble."
+
+[Page 618]
+Section 16.3.      Utility Functions                                                                        589
+
+                utility maximization. By observing a rational agent's preferences, however, it is possible to
+                construct the utility function that represents what it is that the agent's actions are actually
+                trying to achieve.
+
+
+                Utility is a function that maps from states to real numbers. Is that all we can say about utility
+                functions? Strictly speaking, that is it. Beyond the constraints listed earlier, an agent can
+                have any preferences it likes. For example, an agent might prefer to have a prime number
+                of dollars in its bank account; in which case, if it had $16 it would give away $3. It might
+                prefer a dented 1973 Ford Pinto to a shiny new Mercedes. Preferences can also inleract: for
+                example, it might only prefer prime numbers of dollars when it owns the Pinto, but when it
+                owns the Mercedes, it might prefer more dollars to less.
+                       If all utility functions were as arbitrary as this, however, then utility theory would not
+                be of much help because we would have to observe the agent's preferences in every possible
+                combination of circumstances before being able to make any predictions about its behavior.
+                Fortunately, the preferences of real agents are usually more systematic. Conversely, there are
+                systematic ways of designing utility functions that, when installed in an artificial agent, cause
+                it to generate the kinds of behavior we want.
+
+                The utility of money
+                Utility theory has its roots in economics, and economics provides one obvious candidate
+                for a utility measure: money (or more specifically, an agent's total net assets). The almost
+                universal exchangeability of money for all kinds of goods arid services suggests that money
+                plays a significant role in human utility functions. (In fact, most people think of economics
+                as the study of money, when actually the root of the word c7cordomyrefers to management,
+                and its current emphasis is on the management of choice.)
+                      If we restrict our attention to actions that only affect the amount of money that an agent
+                has, then it will usually be the case that the agent prefers more money to less, all other things
+MONOTONIC
+PREFERENCE      being equal. We say that the agent exhibits a monotonic preference for definite amounts of
+                money. This is not, however, sufficient to guarantee that money behaves as a utility function,
+                because it says nothing about preferences between lotteries involving money.
+                      Suppose you have triumphed over the other competitors in a television game show. The
+                host now ofTers you a choice: either you can take the $1,000,000 prize or you can gamble it
+                on the flip of a coin. If the coin comes up heads, you end up with nothing, but if it comes
+                up tails, you get $3,000,000. If you're like most people, you would decline the gamble and
+                pocket the million. Are you being irrational?
+EXPECTED
+MONETAWVALUE           Assuming you believe that the coin is fair, the expected monetary value (EMV) of the
+                gamble is &($o) -t &($3,000,000)= $1,500,000, and the EMV of taking the orignnal prize
+                is of course $1,000,000, which is less. But that does not necessarily mean that accepting
+                the gamble is a better decision. Suppose we use S, to denote the state of possessing total
+
+[Page 619]
+590                                                        Chapter 16.             Making Simple Decisions
+
+      wealth $n, and that your current wealth is $k. Then the expected utilities of the two actions
+      of accepting and declining the gamble are
+             EU(Accept) = $ u ( s ~ )   + ~ ~ ( ~ k + 3 , 0 0 0 , 0, 0 0 )
+              EU(Decline) = u(Sk+1,000,000).
+      To determine what to do, we need to assign utilities to the outcome states. Utility is not
+      directly proportional to monetary value, because the utility-the positive change in lifestyle-
+      for your first million is very high (or so we are told), whereas the utility for an additional
+      million is much smaller. Suppose you assign a utility of 5 to your current financial status
+                                          and an 8 to the state Sk+l,ooo,ooo.
+      (Sk), a 10 to the state Sk+s,ooo,ooo,                                 Then the rational action
+      would be to decline, because the expected utility of accepting is only 7.5 (less than the 8 for
+      declining). On the other hand, suppose that you happen to have $500,000,000 in the bank
+      already (and appear on game shows just for fun, one assumes). In this case, the gamble is
+      probably acceptable, because the additional benefit of the 503rd million is probably about the
+      same as that of the 501st million.
+             In a pioneering study of actual utility functions, Grayson (1960) found that the utility
+      of money was almost exactly proportional to the logarithm of the amount. (This idea was
+      first suggested by Bernoulli (1738); see Exercise 16.3.) One particular curve, for a certain
+      Mr. Beard, is shown in Figure 16.2(a). The data obtained for Mr. Beard's preferences are
+      consistent with a utility function
+            U(Sk+n) = -263.31      + 22.091og(n + 150,000)
+      for the range between n = -$150,000 and n = $800,000.
+            We should not assume that this is the definitive utility function for monetary value,
+      but it is likely that most people have a utility function that is concave for positive wealth.
+      Going into debt is usually considered disastrous, but preferences between different levels of
+      debt can display a reversal of the concavity associated with positive wealth. For example,
+
+
+                   (a)                                                       (b)
+          Figure 16.2 The utility of money. (a) Empirical data for Mr. Beard over a limited range.
+          (b) A typical curve for the full range.
+
+[Page 620]
+Section 16.3.         Utility Functions                                                                                         591
+
+                   someone already $10,000,000 in debt might well accept a gamble on a fair coin with a gain
+                   of $10,000,000 for heads and a loss of $20,000,000 for tails.' This yields the S-shaped curve
+                   shown in Figure 16.2(b).
+                         If we restrict our attention to the positive part of (he curves, where the slope is decreas-
+                   ing, then for any lottery L, the utility of being faced with that lottery is less than the utility of
+                   being handed the expected monetary value of the lottery as a sure thing:
+                          U ( L ) < ~ ( S E M V ~. L ) )
+RISK-AVERSE        That is, agents with curves of this shape are risk-av~erse:they prefer a sure thing with a
+                   payoff that is less than the expected monetary value of a gamble. On the other hand, in the
+RISK-SEEKING       "desperate" region at large negative wealth in Figure 16.2(b), the behavior is risk-seeking.
+CERTAINTY          The value an agent will accept in lieu of a lottery is called the certainty equivalent of the
+EQUIVALENT
+                   lottery. Studies have shown that most people will accept about $400 in lieu of a gamble that
+                   gives $1000 half the time and $0 the other half-that is, the certainty equivalent of the lottery
+                   is $400. The difference between the expected monetary value of a lottery and its certainty
+INSURANCE
+PREMIUM            equivalent is called the insurance premium. Risk aversion is the basis for the insurance
+                   industry, because it means that insurance premiums are positive. People would rather pay a
+                   small insurance premium than gamble the price of their house against the chance of a fire.
+                   From the insurance company's point of view, the price of the house is very small compared
+                   with the firm's total reserves. This means that the insurer's utility curve is approximately
+                   linear over such a small region, and the gamble costs the conlpany almost nothing.
+                          Notice that for small changes in wealth relative to the current wealth, almost any curve
+RISK-NEUTRAL       will be approximately linear. An agent that has a linear curve is said to be risk-neutral. For
+                   gambles with small sums, therefore, we expect risk neutral~ty.In a sense, this justifies the
+                   simplified procedure that proposed small gambles to assess probabilities and to justify the
+                    axioms of probability in Chapter 13.
+
+                   Utility scales and utility assessment
+                   The axioms of utility do not specify a unique utility fun'ction for an agent, given its preference
+                   behavior. For example, we can transform a utility funcition U (S) into
+                           U 1 ( S )= k l   + k2U(S) ,
+                   where kl is a constant and k2 is any positive constant. Clearly, this linear transformation
+                   leaves the agent's behavior unchanged.
+                          In deterministic contexts, where there are states but no lotteries, behavior is unchanged
+                   by any morzotonic transformation. For example, we can take the cube root of all the utilities
+                   without affecting the preference ordering on actions. Ail agent in a deterministic environment
+ VALUE FUNCTION    is said to have a value function or ordinal utility fiinctioa; the function really provides
+ ORDINAL UTILITY
+ FUNCTION          just rankings of states rather than meaningful nunlerical values.. We saw this distinction in
+                   Chapter 6 for games: evaluation functions in deterministic games such as chess are value
+                   functions, whereas evaluation functions in nondeterministic games like backgammon are true
+                   utility functions.
+                      Such behavior might be called desperate, but it is rational if one is already in a desperate situation.

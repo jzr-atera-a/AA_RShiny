@@ -1,0 +1,1171 @@
+[Page 161]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.4 Support Vector Machines                                                                      143
+
+
+where the λi ’s are non-negative Lagrange multipliers. Notice that the solution
+is a linear combination of the xi ’s.
+    The key feature of equation 6.34 is that λi is zero for every xi except those
+which lie on the hyperplanes H+ or H− ; these points are called the support
+vectors. The fact that not all of the training points contribute to the final         support vectors
+solution is referred to as the sparsity of the solution. The support vectors
+lie closest to the decision boundary. Note that if all of the other training
+points were removed (or moved around, but not crossing H+ or H− ) the same
+maximum margin hyperplane would be found. The quadratic programming
+problem for finding the λi ’s is convex, i.e. there are no local minima. Notice
+the similarity of this to the convexity of the optimization problem for Gaussian
+process classifiers, as described in section 3.4.
+   To make predictions for a new input x∗ we compute
+                                          n
+                                         X                            
+               sgn(w · x∗ + w0 ) = sgn            λi yi (xi · x∗ ) + w0 .   (6.35)
+                                            i=1
+
+In the QP problem and in eq. (6.35) the training points {xi } and the test point
+x∗ enter the computations only in terms of inner products. Thus by using the
+kernel trick we can replace occurrences of the inner product by the kernel to             kernel trick
+obtain the equivalent result in feature space.
+
+
+The Non-Separable Case
+
+For linear classifiers in the original x space there will be some datasets that
+are not linearly separable. One way to generalize the SVM problem in this
+case is to allow violations of the constraint yi (w · xi + w0 ) ≥ 1 but to impose a
+penalty when this occurs. This leads to the soft margin support vector machine           soft margin
+problem, the minimization of
+                                        n
+                            1          X
+                              |w|2 + C     (1 − yi fi )+                    (6.36)
+                            2          i=1
+
+with respect to w and w0 , where fi = f (xi ) = w · xi + w0 and (z)+ = z if
+z > 0 and 0 otherwise. Here C > 0 is a parameter that specifies the relative
+importance of the two terms. This convex optimization problem can again be
+solved using QP methods and yields a solution of the form given in eq. (6.34). In
+this case the support vectors (those with λi 6= 0) are not only those data points
+which lie on the separating hyperplanes, but also those that incur penalties.
+This can occur in two ways (i) the data point falls in between H+ and H− but
+on the correct side of the decision surface, or (ii) the data point falls on the
+wrong side of the decision surface.
+   In a feature space of dimension N , if N > n then there will always be
+separating hyperplane. However, this hyperplane may not give rise to good
+generalization performance, especially if some of the labels are incorrect, and
+thus the soft margin SVM formulation is often used in practice.
+
+[Page 162]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+144                                                  Relationships between GPs and Other Models
+
+                                                      log(1 + exp(−z))
+                                                      −log Φ(z)
+                             2                        max(1−z, 0)                           g (z)
+
+
+                             1
+
+
+                             0
+                                                                             .
+                             −2           0     1                        4        −      0 −              z
+                                               (a)                                       (b)
+                       Figure 6.3: (a) A comparison of the hinge error, gλ and gΦ . (b) The -insensitive
+                       error function used in SVR.
+
+
+                          For both the hard and soft margin SVM QP problems a wide variety of
+                       algorithms have been developed for their solution; see Schölkopf and Smola
+                       [2002, ch. 10] for details. Basic interior point methods involve inversions of n×n
+                       matrices and thus scale as O(n3 ), as with Gaussian process prediction. However,
+                       there are other algorithms, such as the sequential minimal optimization (SMO)
+                       algorithm due to Platt [1999], which often have better scaling in practice.
+                           Above we have described SVMs for the two-class (binary) classification prob-
+                       lem. There are many ways of generalizing SVMs to the multi-class problem,
+                       see Schölkopf and Smola [2002, sec. 7.6] for further details.
+
+
+                       Comparing Support Vector and Gaussian Process Classifiers
+                                                                                                  P
+                                                         obtain a solution of the form w = i αi xi
+                       For the soft margin classifier we P
+                       (with αi = λi yi ) and thus |w|2 = i,j αi αj (xi · xj ). Kernelizing this we obtain
+                       |w|2 = α> Kα = f > K −1 f , as5 Kα = f . Thus the soft margin objective
+                       function can be written as
+                                                                 n
+                                                     1 > −1     X
+                                                       f K f +C     (1 − yi fi )+ .                             (6.37)
+                                                     2          i=1
+
+                       For the binary GP classifier, to obtain the MAP value f̂ of p(f |y) we minimize
+                       the quantity
+                                                               n
+                                                 1 > −1       X
+                                                   f K f−         log p(yi |fi ),               (6.38)
+                                                 2            i=1
+
+                       cf. eq. (3.12). (The final two terms in eq. (3.12) are constant if the kernel is
+                       fixed.)
+                           For log-concave likelihoods (such as those derived from the logistic or pro-
+                       bit response functions) there is a strong similarity between the two optimiza-
+                       tion problems in that they are both convex. Let gλ (z) , log(1 + e−z ), gΦ =
+                          5 Here the offset w has been absorbed into the kernel so it is not an explicit extra param-
+                                             0
+                       eter.
+
+[Page 163]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.4 Support Vector Machines                                                                             145
+
+
+− log Φ(z), and ghinge (z) , (1 − z)+ where z = yi fi . We refer to ghinge as the
+hinge error function, due to its shape. As shown in Figure 6.3(a) all three data         hinge error function
+fit terms are monotonically decreasing functions of z. All three functions tend
+to infinity as z → −∞ and decay to zero as z → ∞. The key difference is that
+the hinge function takes on the value 0 for z ≥ 1, while the other two just decay
+slowly. It is this flat part of the hinge function that gives rise to the sparsity of
+the SVM solution.
+    Thus there is a close correspondence between the MAP solution of the GP
+classifier and the SVM solution. Can this correspondence be made closer by
+considering the hinge function as a negative log likelihood? The answer to this
+is no [Seeger, 2000, Sollich, 2002]. If Cghinge (z) defined a negative log likelihood,
+then exp(−Cghinge (f )) + exp(−Cghinge (−f )) should be a constant independent
+of f , but this is not the case. To see this, consider the quantity
+            ν(f ; C) = κ(C)[exp(−C(1 − f )+ ) + exp(−C(1 + f )+ )].            (6.39)
+κ(C) cannot be chosen so as to make ν(f ; C) = 1 independent of the value
+of f for C > 0. By comparison, for the logistic and probit likelihoods the
+analogous expression is equal to 1. Sollich [2002] suggests choosing κ(C) =
+1/(1 + exp(−2C)) which ensures that ν(f, C) ≤ 1 (with equality only when
+f = ±1). He also gives an ingenious interpretation (involving a “don’t know”
+class to soak up the unassigned probability mass) that does yield the SVM
+solution as the MAP solution to a certain Bayesian problem, although we find
+this construction rather contrived. Exercise 6.7.2 invites you to plot ν(f ; C) as
+a function of f for various values of C.
+    One attraction of the GP classifier is that it produces an output with a
+clear probabilistic interpretation, a prediction for p(y = +1|x). One can try
+to interpret the function value f (x) output by the SVM probabilistically, and
+Platt [2000] suggested that probabilistic predictions can be generated from the
+SVM by computing σ(af (x) + b) for some constants a, b that are fitted using
+some “unbiased version” of the training set (e.g. using cross-validation). One
+disadvantage of this rather ad hoc procedure is that unlike the GP classifiers
+it does not take into account the predictive variance of f (x) (cf. eq. (3.25)).
+Seeger [2003, sec. 4.7.2] shows that better error-reject curves can be obtained
+on an experiment using the MNIST digit classification problem when the effect
+of this uncertainty is taken into account.
+
+
+6.4.2     Support Vector Regression
+The SVM was originally introduced for the classification problem, then extended
+to deal with the regression case. The key concept is that of the -insensitive
+error function. This is defined as
+                                  
+                                    |z| −  if |z| ≥ ,
+                        g (z) =                                          (6.40)
+                                    0       otherwise.
+This function is plotted in Figure 6.3(b). As in eq. (6.21) we can interpret
+exp(−g (z)) as a likelihood model for the regression residuals (c.f. the squared
+
+[Page 164]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+146                                                Relationships between GPs and Other Models
+
+
+                       error function corresponding to a Gaussian model). However, we note that
+                       this is quite an unusual choice of model for the distribution of residuals and
+                       is basically motivated by the desire to obtain a sparse solution (see below)
+                       as in support vector classifier. If  = 0 then the error model is a Laplacian
+                       distribution, which corresponds to least absolute values regression (Edgeworth
+                       [1887], cited in Rousseeuw [1984]); this is a heavier-tailed distribution than the
+                       Gaussian and provides some protection against outliers. Girosi [1991] showed
+                       that the Laplacian distribution can be viewed as a continuous mixture of zero-
+                       mean Gaussians with a certain distribution over their variances. Pontil et al.
+                       [1998] extended this result by allowing the means to uniformly shift in [−, ]
+                       in order to obtain a probabilistic model corresponding to the -insensitive error
+                       function. See also section 9.3 for work on robustification of the GP regression
+                       problem.
+                         For the linear regression case with an -insensitive error function and a
+                       Gaussian prior on w, the MAP value of w is obtained by minimizing
+                                                                 n
+                                                     1          X
+                                                       |w|2 + C     g (yi − fi )                        (6.41)
+                                                     2          i=1
+                                                              Pn
+                       w.r.t. w. The solution6 is f (x∗ ) = i=1 αi xi · x∗ where the coefficients α are
+                       obtained from a QPPn problem. The problem can also be kernelized to give the
+                       solution f (x∗ ) = i=1 αi k(xi , x∗ ).
+                           As for support vector classification, many of the coefficients αi are zero. The
+                       data points which lie inside the -“tube” have αi = 0, while those on the edge
+                       or outside have non-zero αi .
+
+
+                   ∗ 6.5       Least-squares Classification
+                       In chapter 3 we have argued that the use of logistic or probit likelihoods pro-
+                       vides the natural route to develop a GP classifier, and that it is attractive in
+                       that the outputs can be interpreted probabilistically. However, there is an even
+                       simpler approach which treats classification as a regression problem.
+                           Our starting point is binary classification using the linear predictor f (x) =
+                       w> x. This is trained using linear regression with a target y+ for patterns that
+                       have label +1, and target y− for patterns that have label −1. (Targets y+ , y−
+                       give slightly more flexibility than just using targets of ±1.) As shown in Duda
+                       and Hart [1973, section 5.8], choosing y+ , y− appropriately allows us to obtain
+                       the same solution as Fisher’s linear discriminant using the decision criterion
+                       f (x) ≷ 0. Also, they show that using targets y+ = +1, y− = −1 with the
+                       least-squares error function gives a minimum squared-error approximation to
+                       the Bayes discriminant function p(C+ |x) − p(C− |x) as n → ∞. Following Rifkin
+                       and Klautau [2004] we call such methods least-squares classification (LSC). Note
+                       that under a probabilistic interpretation the squared-error criterion is rather an
+                         6 Here we have assumed that the constant 1 is included in the input vector x.
+
+[Page 165]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.5 Least-squares Classification                                                              147
+
+
+odd choice as it implies a Gaussian noise model, yet only two values of the
+target (y+ and y− ) are observed.
+    It is natural to extend the least-squares classifier using the kernel trick.
+This has been suggested by a number of authors including Poggio and Girosi
+[1990] and Suykens and Vanderwalle [1999]. Experimental results reported in
+Rifkin and Klautau [2004] indicate that performance comparable to SVMs can
+be obtained using kernel LSC (or as they call it the regularized least-squares
+classifier, RLSC).
+    Consider a single random variable y which takes on the value +1 with proba-
+bility p and value −1 with probability 1−p. Then the value of f which minimizes
+the squared error function E = p(f − 1)2 + (1 − p)(f + 1)2 is fˆ = 2p − 1, which
+is a linear rescaling of p to the interval [−1, 1]. (Equivalently if the targets are
+1 and 0, we obtain fˆ = p.) Hence we observe that LSC will estimate p correctly
+in the large data limit. If we now consider not just a single random variable,
+but wish to estimate p(C+ |x) (or a linear rescaling of it), then as long as the
+approximating function f (x) is sufficiently flexible, we would expect that in the
+limit n → ∞ it would converge to p(C+ |x). (For more technical detail on this
+issue, see section 7.2.1 on consistency.) Hence LSC is quite a sensible procedure
+for classification, although note that there is no guarantee that f (x) will be
+constrained to lie in the interval [y− , y+ ]. If we wish to guarantee a proba-
+bilistic interpretation, we could “squash” the predictions through a sigmoid, as
+suggested for SVMs by Platt [2000] and described on page 145.
+    When generalizing from the binary to multi-class situation there is some
+freedom as to how to set the problem up. Schölkopf and Smola [2002, sec. 7.6]
+identify four methods, namely one-versus-rest (where C binary classifiers are
+trained to classify each class against all the rest), all pairs (where C(C − 1)/2
+binary classifiers are trained), error-correcting output coding (where each class
+is assigned a binary codeword, and binary classifiers are trained on each bit
+separately), and multi-class objective functions (where the aim is to train C
+classifiers simultaneously rather than creating a number of binary classification
+problems). One also needs to specify how the outputs of the various classifiers
+that are trained are combined so as to produce an overall answer. For the
+one-versus-rest7 method one simple criterion is to choose the classifier which
+produces the most positive output. Rifkin and Klautau [2004] performed ex-
+tensive experiments and came to the conclusion that the one-versus-rest scheme
+using either SVMs or RLSC is as accurate as any other method overall, and
+has the merit of being conceptually simple and straightforward to implement.
+
+
+6.5.1     Probabilistic Least-squares Classification
+The LSC algorithm discussed above is attractive from a computational point
+of view, but to guarantee a valid probabilistic interpretation one may need
+to use a separate post-processing stage to “squash” the predictions through a
+sigmoid. However, it is not so easy to enforce a probabilistic interpretation
+  7 This method is also sometimes called one-versus-all.
+
+[Page 166]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+148                                                  Relationships between GPs and Other Models
+
+
+                       during the training stage. One possible solution is to combine the ideas of
+                       training using leave-one-out cross-validation, covered in section 5.4.2, with the
+                       use of a (parameterized) sigmoid function, as in Platt [2000]. We will call this
+                       method the probabilistic least-squares classifier (PLSC).
+                           In section 5.4.2 we saw how to compute the Gaussian leave-one-out (LOO)
+                       predictive probabilities, and that training of hyperparameters can be based
+                       on the sum of the log LOO probabilities. Using this idea, we express the LOO
+                       probability by squashing a linear function of the Gaussian predictive probability
+                       through a cumulative Gaussian
+                                                          Z
+                                                             Φ yi (αfi + β) N (fi |µi , σi2 ) dfi
+                                                                            
+                                      p(yi |X, y−i , θ) =
+                                                             y (αµ + β)                          (6.42)
+                                                               i    i
+                                                        = Φ √               ,
+                                                                 1 + α2 σi2
+                       where the integral is given in eq. (3.82) and the leave-one-out predictive mean µi
+                       and variance σi2 are given in eq. (5.12). The objective function is the sum of the
+                       log LOO probabilities, eq. (5.11) which can be used to set the hyperparameters
+                       as well as the two additional parameters of the linear transformation, α and β in
+                       eq. (6.42). Introducing the likelihood in eq. (6.42) into the objective eq. (5.11)
+                       and taking derivatives we obtain
+                                          n
+                          ∂LLOO   X ∂ log p(yi |X, y−i , θ) ∂µi   ∂ log p(yi |X, y−i , θ) ∂σi2
+                                =                               +
+                           ∂θj    i=1
+                                             ∂µi            ∂θj            ∂σi2           ∂θj
+                                         n
+                                                                                                              (6.43)
+                                         X N (ri )         yi α     ∂µ
+                                                                          iα(αµi + β) ∂σi2 
+                                     =             √                     −                    ,
+                                          Φ(yi ri ) 1 + α2 σi2
+                                         i=1
+                                                                     ∂θj   2(1 + α2 σi2 ) ∂θj
+                                              √
+                       where ri = (αµi + β)/ 1 + α2 σi2 and the partial derivatives of the Gaussian
+                       LOO parameters ∂µi /∂θj and ∂σi2 /∂θj are given in eq. (5.13). Finally, for the
+                       linear transformation parameters we have
+                                                         n
+                                          ∂LLOO   X N (ri )       yi      µi − βασi2
+                                                =              √                      ,
+                                           ∂α     i=1
+                                                      Φ(yi ri ) 1 + α2 σi2 1 + α2 σi2
+                                                         n
+                                                                                                              (6.44)
+                                          ∂LLOO   X N (ri )           yi
+                                                =                 p            .
+                                           ∂β     i=1
+                                                      Φ(y i r i )   1 + α2 σi2
+                       These partial derivatives can be used to train the parameters of the GP. There
+                       are several options on how to do predictions, but the most natural would seem
+                       to be to compute predictive mean and variance and squash it through the
+                       sigmoid, parallelling eq. (6.42). Applying this model to the USPS 3s vs. 5s
+                       binary classification task discussed in section 3.7.3, we get a test set error rate
+                       of 12/773 = 0.0155%, which compares favourably with the results reported for
+                       other methods in Figure 3.10. However, the test set information is only 0.77
+                       bits,8 which is very poor.
+                          8 The test information is dominated by a single test case, which is predicted confidently
+
+                       to belong to the wrong class. Visual inspection of the digit reveals that indeed it looks as
+                       though the testset label is wrong for this case. This observation highlights the danger of not
+                       explicitly allowing for data mislabelling in the model for this kind of data.
+
+[Page 167]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.6 Relevance Vector Machines                                                                          149
+
+
+6.6      Relevance Vector Machines                                                     ∗
+Although usually not presented as such, the relevance vector machine (RVM)
+introduced by Tipping [2001] is actually a special case of a Gaussian process.
+The covariance function has the form
+                                       N
+                                       X 1
+                         k(x, x0 ) =           φj (x)φj (x0 ),               (6.45)
+                                          α
+                                       j=1 j
+
+where αj are hyperparameters and the N basis functions φj (x) are usually, but
+not necessarily taken to be Gaussian-shaped basis functions centered on each
+of the n training data points
+                                       |x − x |2 
+                                               j
+                          φj (x) = exp −            ,                        (6.46)
+                                           2`2
+where ` is a length-scale hyperparameter controlling the width of the basis
+function. Notice that this is simply the construction for the covariance function
+corresponding to an N -dimensional set of basis functions given in section 2.1.2,
+                               −1
+with Σp = diag(α1−1 , . . . , αN  ).
+    The covariance function in eq. (6.45) has two interesting properties: firstly,
+it is clear that the feature space corresponding to the covariance function is
+finite dimensional, i.e. the covariance function is degenerate, and secondly the
+covariance function has the odd property that it depends on the training data.
+This dependency means that the prior over functions depends on the data, a
+property which is at odds with a strict Bayesian interpretation. Although the
+usual treatment of the model is still possible, this dependency of the prior on
+the data may lead to some surprising effects, as discussed below.
+    Training the RVM is analogous to other GP models: optimize the marginal
+likelihood w.r.t. the hyperparameters. This optimization often leads to a sig-
+nificant number of the αj hyperparameters tending towards infinity, effectively
+removing, or pruning, the corresponding basis function from the covariance
+function in eq. (6.45). The basic idea is that basis functions that are not sig-
+nificantly contributing to explaining the data should be removed, resulting in
+a sparse model. The basis functions that survive are called relevance vectors.             relevance vectors
+Empirically it is often observed that the number of relevance vectors is smaller
+than the number of support vectors on the same problem [Tipping, 2001].
+    The original RVM algorithm [Tipping, 2001] was not able to exploit the
+sparsity very effectively during model fitting as it was initialized with all of the
+αi s set to finite values, meaning that all of the basis functions contributed to
+the model. However, careful analysis of the RVM marginal likelihood by Faul
+and Tipping [2002] showed that one can carry out optimization w.r.t. a single
+αi analytically. This has led to the accelerated training algorithm described
+in Tipping and Faul [2003] which starts with an empty model (i.e. all αi s set
+to infinity) and adds basis functions sequentially. As the number of relevance
+vectors is (usually much) less than the number of training cases it will often
+be much faster to train and make predictions using a RVM than a non-sparse
+
+[Page 168]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+150                                                Relationships between GPs and Other Models
+
+
+                       GP. Also note that the basis functions can include additional hyperparameters,
+                       e.g. one could use an automatic relevance determination (ARD) form of basis
+                       function by using different length-scales on different dimensions in eq. (6.46).
+                       These additional hyperparameters could also be set by optimizing the marginal
+                       likelihood.
+                           The use of a degenerate covariance function which depends on the data
+                       has some undesirable effects. Imagine a test point, x∗ , which lies far away
+                       from the relevance vectors. At x∗ all basis functions will have values close to
+                       zero, and since no basis function can give any appreciable signal, the predictive
+                       distribution will be a Gaussian with a mean close to zero and variance close
+                       to zero (or to the inferred noise level). This behaviour is undesirable, and
+                       could lead to dangerously false conclusions. If the x∗ is far from the relevance
+                       vectors, then the model shouldn’t be able to draw strong conclusions about
+                       the output (we are extrapolating), but the predictive uncertainty becomes very
+                       small—this is the opposite behaviour of what we would expect from a reasonable
+                       model. Here, we have argued that for localized basis functions, the RVM has
+                       undesirable properties, but as argued in Rasmussen and Quiñonero-Candela
+                       [2005] it is actually the degeneracy of the covariance function which is the
+                       core of the problem. Although the work of Rasmussen and Quiñonero-Candela
+                       [2005] goes some way towards fixing the problem, there is an inherent conflict:
+                       degeneracy of the covariance function is good for computational reasons, but
+                       bad for modelling reasons.
+
+
+                       6.7      Exercises
+                          1. We motivate the fact that the RKHS norm does not depend on the den-
+                             sity p(x) using a finite-dimensional analogue. Consider the n-dimensional
+                             vector f , and let the n × n matrix Φ be comprised of non-colinear columns
+                                                  Pfn can be expressed as a linear combination of these ba-
+                             φ1 , . . . , φn . Then
+                             sis vectors f = i=1 ci φi = Φc for some coefficients {ci }. Let the φs
+                             be eigenvectors of the covariance matrix K w.r.t. a diagonal matrix P
+                             with non-negative entries, so that KP Φ = ΦΛ, where Λ is a diagonal
+                             matrix containing the eigenvalues. Note that Φ> P Φ = In . Show that
+                                n                > −1
+                                        2
+                                                       c = f > K −1 f , and thus observe that f > K −1 f can be
+                             P
+                                i=1 ci /λi = c Λ
+                                                 > −1
+                             expressed as c Λ c for any valid P and corresponding Φ. Hint: you
+                             may find it useful to set Φ̃ = P 1/2 Φ, K̃ = P 1/2 KP 1/2 etc.
+                          2. Plot eq. (6.39) as a function of f for different values of C. Show that
+                             there is no value of C and κ(C) which makes ν(f ; C) equal to 1 for all
+                             values of f . Try setting κ(C) = 1/(1 + exp(−2C)) as suggested in Sollich
+                             [2002] and observe what effect this has.
+                          3. Show that the predictive mean for the spline covariance GP in eq. (6.29)
+                             is a linear function of x∗ when x∗ is located either to the left or to the
+                             right of all training points. Hint: consider the eigenvectors corresponding
+                             to the two largest eigenvalues of the training set covariance matrix from
+                             eq. (2.40) in the vague limit.
+
+[Page 169]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Chapter 7
+
+Theoretical Perspectives
+
+This chapter covers a number of more theoretical issues relating to Gaussian
+processes. In section 2.6 we saw how GPR carries out a linear smoothing of the
+datapoints using the weight function. The form of the weight function can be
+understood in terms of the equivalent kernel, which is discussed in section 7.1.
+    As one gets more and more data, one would hope that the GP predictions
+would converge to the true underlying predictive distribution. This question
+of consistency is reviewed in section 7.2, where we also discuss the concepts of
+equivalence and orthogonality of GPs.
+    When the generating process for the data is assumed to be a GP it is particu-
+larly easy to obtain results for learning curves which describe how the accuracy
+of the predictor increases as a function of n, as described in section 7.3. An
+alternative approach to the analysis of generalization error is provided by the
+PAC-Bayesian analysis discussed in section 7.4. Here we seek to relate (with
+high probability) the error observed on the training set to the generalization
+error of the GP predictor.
+   Gaussian processes are just one of the many methods that have been devel-
+oped for supervised learning problems. In section 7.5 we compare and contrast
+GP predictors with other supervised learning methods.
+
+
+7.1     The Equivalent Kernel
+In this section we consider regression problems. We have seen in section 6.2
+that the posterior mean for GP regression can be obtained as the function which
+minimizes the functional
+                                            n
+                             1          1 X                2
+                   J[f ] =     kf k2H + 2      yi − f (xi ) ,               (7.1)
+                             2         2σn i=1
+
+where kf kH is the RKHS norm corresponding to kernel k. Our goal is now to
+understand the behaviour of this solution as n → ∞.
+
+[Page 170]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+152                                                                               Theoretical Perspectives
+
+
+                          Let µ(x, y) be the probability measure from which the data pairs (xi , yi ) are
+                       generated. Observe that
+                                        n
+                                       hX                      Z
+                                                      2 i                        2
+                                      E   yi − f (xi )     = n           y − f (x) dµ(x, y).          (7.2)
+                                         i=1
+
+                       Let η(x) = E[y|x] be the regression function correspondingR to the probability
+                       measure µ. The variance around η(x) is denoted σ 2 (x) = (y − η(x))2 dµ(y|x).
+                       Then writing y − f = (y − η) + (η − f ) we obtain
+                          Z                         Z                          Z
+                                      2                            2
+                             y − f (x) dµ(x, y) =       η(x) − f (x) dµ(x) + σ 2 (x) dµ(x), (7.3)
+
+                       as the cross term vanishes due to the definition of η(x).
+                          As the second term on the right hand side of eq. (7.3) is independent of f ,
+                       an idealization of the regression problem consists of minimizing the functional
+                                                      Z
+                                                  n                  2         1
+                                       Jµ [f ] =    2
+                                                         η(x) − f (x) dµ(x) + kf k2H .            (7.4)
+                                                 2σn                            2
+
+                       The form of the minimizing solution is most easily understoodR       in terms of the
+                       eigenfunctions {φi (x)} of the kernel k w.r.t. to µ(x), where φi (x)φj (x)dµ(x) =
+                       δij , see section 4.3. Assuming that the kernel is nondegenerate
+                                                                                 P∞          so that the φs
+                       form a P  complete orthonormal basis,  we  write  f (x) =   i=1 fi φi (x). Similarly,
+                                   ∞                      R
+                       η(x) = i=1 ηi φi (x), where ηi = η(x)φi (x)dµ(x). Thus
+                                                              ∞                   ∞
+                                                         n X               2   1 X fi2
+                                            Jµ [f ] =            (ηi − fi )  +          .             (7.5)
+                                                        2σn2 i=1               2 i=1 λi
+
+                       This is readily minimized by differentiation w.r.t. each fi to obtain
+                                                                   λi
+                                                        fi =               ηi .                       (7.6)
+                                                               λi + σn2 /n
+
+                       Notice that the term σn2 /n → 0 as n → ∞ so that in this limit we would
+                       expect that f (x) will converge to η(x). There are two caveats: (1) we have
+                                                       P∞well-behaved so that it can be represented by
+                       assumed that η(x) is sufficiently
+                       the generalized Fourier series i=1 ηi φi (x), and (2) we assumed that the kernel
+                       is nondegenerate. If the kernel is degenerate (e.g. a polynomial kernel) then f
+                       should converge to the best µ-weighted L2 approximation to η within the span
+                       of the φ’s. In section 7.2.1 we will say more about rates of convergence of f to
+                       η; clearly in general this will depend on the smoothness of η, the kernel k and
+                       the measure µ(x, y).
+                           From a Bayesian perspective what is happening is that the prior on f is
+                       being overwhelmed by the data as n → ∞. Looking at eq. (7.6) we also see
+                       that if σn2  nλi then fi is effectively zero. This means that we cannot find
+                       out about the coefficients of eigenfunctions with small eigenvalues until we get
+                       sufficient amounts of data. Ferrari Trecate et al. [1999] demonstrated this by
+
+[Page 171]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.1 The Equivalent Kernel                                                                                153
+
+
+showing that regression performance of a certain nondegenerate GP could be
+approximated by taking the first m eigenfunctions, where m was chosen so that
+λm ' σn2 /n. Of course as more data is obtained then m has to be increased.
+   Using the fact that ηi = η(x0 )φi (x0 )dµ(x0 ) and defining σeff        2
+                                                                              , σn2 /n we
+                                    R
+
+obtain
+              ∞                             ∞
+                                               λi φi (x)φi (x0 ) i
+                                        Z hX
+             X       λi ηi
+    f (x) =                2   φi (x) =                   2        η(x0 ) dµ(x0 ).   (7.7)
+             i=1
+                 λ i +   σ eff             i=1
+                                                  λ i + σ eff
+
+
+The term in square brackets in eq. (7.7) is the equivalent kernel for the smooth-
+ing problem; we denote it by hn (x, x0 ). Notice the similarity to the vector-valued         equivalent kernel
+weight function h(x) defined in section 2.6. The difference is that there the pre-
+diction was obtained as a linear combination of a finite number of observations
+yi with weightsR given by hi (x) while here we have a noisy function y(x) instead,
+with f¯(x0 ) = hn (x, x0 )y(x)dµ(x). Notice that in the limit n → ∞ (so that
+  2
+σeff → 0) the equivalent kernel tends towards the delta function.
+    The form of the equivalent kernel given in eq. (7.7) is not very useful in
+practice as it requires knowledge of the eigenvalues/functions for the combina-
+tion of k and µ. However, in the case of stationary kernels we can use Fourier
+methods to compute the equivalent kernel. Consider the functional
+                                 Z
+                             ρ                         1
+                  Jρ [f ] =    2
+                                   (y(x) − f (x))2 dx + kf k2H ,          (7.8)
+                            2σn                        2
+
+where ρ has dimensions of the number of observations per unit of x-space
+(length/area/volume etc. as appropriate). Using a derivation similar to eq. (7.6)
+we obtain
+                              Sf (s)               1
+                  h̃(s) =                 =                    ,            (7.9)
+                          Sf (s) + σn2 /ρ   1 + Sf−1 (s)σn2 /ρ
+where Sf (s) is the power spectrum of the kernel k. The term σn2 /ρ corresponds
+to the power spectrum of a white noise process, as the delta function covari-
+ance function of white noise corresponds to a constant in the Fourier domain.
+This analysis is known as Wiener filtering; see, e.g. Papoulis [1991, sec. 14-1].             Wiener filtering
+Equation (7.9) is the same as eq. (7.6) except that the discrete eigenspectrum
+has been replaced by a continuous one.
+   As can be observed in Figure 2.6, the equivalent kernel essentially gives a
+weighting to the observations locally around x. Thus identifying ρ with np(x)
+we can obtain an approximation to the equivalent kernel for stationary kernels
+when the width of the kernel is smaller than the length-scale of variations in
+p(x). This form of analysis was used by Silverman [1984] for splines in one
+dimension.
+
+
+7.1.1     Some Specific Examples of Equivalent Kernels
+We first consider the OU process in 1-d. This has k(r) = exp(−α|r|) (setting
+α = 1/` relative to our previous notation and r = x − x0 ), and power spectrum
+
+[Page 172]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+154                                                                                  Theoretical Perspectives
+
+
+                       S(s) = 2α/(4π 2 s2 + α2 ). Let vn , σn2 /ρ. Using eq. (7.9) we obtain
+                                                                         2α
+                                                       h̃(s) =                        ,                       (7.10)
+                                                                  vn (4π 2 s2 + β 2 )
+
+                       where β 2 = α2 + 2α/vn . This again has the form of Fourier transform of an
+                       OU covariance function1 and can be inverted to obtain h(r) = vnαβ e−β|r| . In
+                       particular notice that as n increases (and thus vn decreases) the inverse length-
+                       scale β of h(r) increases; asymptotically β ∼ n1/2 for large n. This shows that
+                       the width of equivalent kernel for the OU covariance function will scale as n−1/2
+                       asymptotically. Similarly the width will scale as p(x)−1/2 asymptotically.
+                           A similar analysis can be carried out for the AR(2) Gaussian process in 1-d
+                       (see section B.2) which has a power spectrum ∝ (4π 2 s2 + α2 )−2 (i.e. it is in
+                       the Matérn class with ν = 3/2). In this case we can show (using the Fourier
+                       relationships given by Papoulis [1991, p. 326]) that the width of the equivalent
+                       kernel scales as n−1/4 asymptotically.
+                           Analysis of the equivalent kernel has also been carried out for spline models.
+                       Silverman [1984] gives the explicit form of the equivalent kernel in the case
+                       of
+                       R a00 one-dimensional   cubic spline (corresponding to the regularizer kP f k2 =
+                              2
+                         (f ) dx). Thomas-Agnan [1996] gives aRgeneral expression for the equivalent
+                       kernel for the spline regularizer kP f k2 = (f (m) )2 dx in one dimension and also
+                                                 R domain of interest is a bounded open interval. For
+                       analyzes end-effects if the
+                       the regularizer kP f k2 = (∇2 f )2 dx in two dimensions, the equivalent kernel is
+                       given in terms of the Kelvin function kei (Poggio et al. 1985, Stein 1991).
+                          Silverman [1984] has also shown Rthat for splines of order m in 1-d (corre-
+                       sponding to a roughness penalty of (f (m) )2 dx) the width of the equivalent
+                       kernel will scale as n−1/2m asymptotically. In fact it can be shown that this is
+                       true for splines in D > 1 dimensions too, see exercise 7.7.1.
+                          Another interesting case to consider is the squared exponential kernel, where
+                       S(s) = (2π`2 )D/2 exp(−2π 2 `2 |s|2 ). Thus
+                                                                         1
+                                                   h̃SE (s) =                            ,                    (7.11)
+                                                                1 + b exp(2π 2 `2 |s|2 )
+
+                       where b = σn2 /ρ(2π`2 )D/2 . We are unaware of an exact result in this case, but
+                       the following approximation due to Sollich and Williams [2005] is simple but
+                       effective. For large ρ (i.e. large n) b will be small. Thus for small s = |s| we
+                       have that h̃SE ' 1, but for large s it is approximately 0. The change takes
+                       place around the point sc where b exp(2π 2 `2 s2c ) = 1, i.e. s2c = log(1/b)/2π 2 `2 .
+                       As exp(2π 2 `2 s2 ) grows quickly with s, the transition of h̃SE between 1 and 0
+                       can be expected to be rapid, and thus be well-approximated by a step function.
+                       By using the standard result for the Fourier transform of the step function we
+                       obtain
+                                                    hSE (x) = 2sc sinc(2πsc x)                      (7.12)
+                         1 The fact that h̃(s) has the same form as S (s) is particular to the OU covariance function
+                                                                     f
+                       and is not generally the case.
+
+[Page 173]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.2 Asymptotic Analysis                                                                            155
+
+
+for D = 1, where sinc(z) = sin(z)/z. A similar calculation in D > 1 using
+eq. (4.7) gives
+                                   s D/2
+                                     c
+                        hSE (r) =           JD/2 (2πsc r).                (7.13)
+                                    r
+Notice that sc scales as (log(n))1/2 so that the width of the equivalent kernel
+will decay very slowly as n increases. Notice that the plots in Figure 2.6 show
+the sinc-type shape, although the sidelobes are not quite as large as would be
+predicted by the sinc curve (because the transition is smoother than a step
+function in Fourier space so there is less “ringing”).
+
+
+7.2      Asymptotic Analysis                                                             ∗
+In this section we consider two asymptotic properties of Gaussian processes,
+consistency and equivalence/orthogonality.
+
+
+7.2.1     Consistency
+In section 7.1 we have analyzed the asymptotics of GP regression and have
+seen how the minimizer of the functional eq. (7.4) converges to the regression
+function as n → ∞. We now broaden the focus by considering loss functions
+other than squared loss, and the case where we work directly with eq. (7.1)
+rather than the smoothed version eq. (7.4).
+   The set up is as follows: Let L(·, ·) be a pointwise loss function. Consider
+a procedure that takes training data D and this loss function, and returns a
+function fD (x). For a measurable function f , the risk (expected loss) is defined
+as                               Z
+                       RL (f ) =    L(y, f (x)) dµ(x, y).                   (7.14)
+
+Let fL∗ denote the function that minimizes this risk. For squared loss fL∗ (x) =
+E[y|x]. For 0/1 loss with classification problems, we choose fL∗ (x) to be the
+class c at x such that p(Cc |x) > p(Cj |x) for all j 6= c (breaking ties arbitrarily).
+
+
+Definition 7.1 We will say that a procedure that returns fD is consistent for                consistency
+a given measure µ(x, y) and loss function L if
+                       RL (fD ) → RL (fL∗ )       as n → ∞,                    (7.15)
+where convergence is assessed in a suitable manner, e.g. in probability. If fD (x)
+is consistent for all Borel probability measures µ(x, y) then it is said to be uni-
+versally consistent.                                                             
+
+    A simple example of a consistent procedure is the kernel regression method.
+As describedPin section 2.6 one obtains aPprediction at test point x∗ by comput-
+               n                           n
+ing fˆ(x∗ ) = i=1 wi yi where wi = κi / j=1 κj (the Nadaraya-Watson estima-
+tor). Let h be the width of the kernel κ and D be the dimension of the input
+
+[Page 174]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+156                                                                           Theoretical Perspectives
+
+
+                       space. It can be shown that under suitable regularity conditions if h → 0 and
+                       nhD → ∞ as n → ∞ then the procedure is consistent; see e.g. [Györfi et al.,
+                       2002, Theorem 5.1] for the regression case with squared loss and Devroye et al.
+                       [1996, Theorem 10.1] for the classification case using 0/1 loss. An intuitive
+                       understanding of this result can be obtained by noting that h → 0 means that
+                       only datapoints very close to x∗ will contribute to the prediction (eliminating
+                       bias), while the condition nhD → ∞ means that a large number of datapoints
+                       will contribute to the prediction (eliminating noise/variance).
+                            It will first be useful to consider why we might hope that GPR and GPC
+                       should be universally consistent. As discussed in section 7.1, the key property
+                       is that a non-degenerate kernel will have an infinite number of eigenfunctions
+                       forming an orthonormal set. Thus  P∞ from generalized Fourier analysis a linear
+                       combination of eigenfunctions i=1 ci φi (x) should be able to represent a suf-
+                       ficiently well-behaved target function fL∗ . However, we have to estimate the
+                       infinite number of coefficients {ci } from the noisy observations. This makes it
+                       clear that we are playing a game involving infinities which needs to be played
+                       with care, and there are some results [Diaconis and Freedman, 1986, Freedman,
+                       1999, Grünwald and Langford, 2004] which show that in certain circumstances
+                       Bayesian inference in infinite-dimensional objects can be inconsistent.
+                           However, there are some positive recent results on the consistency of GPR
+                       and GPC. Choudhuri et al. [2005] show that for the binary classification case
+                       under certain assumptions GPC is consistent. The assumptions include smooth-
+                       ness on the mean and covariance function of the GP, smoothness on E[y|x] and
+                       an assumption that the domain is a bounded subset of RD . Their result holds
+                       for the class of response functions which are c.d.f.s of a unimodal symmetric
+                       density; this includes the probit and logistic functions.
+                           For GPR, Choi and Schervish [2004] show that for a one-dimensional input
+                       space of finite length under certain assumptions consistency holds. Here the
+                       assumptions again include smoothness of the mean and covariance function of
+                       the GP and smoothness of E[y|x]. An additional assumption is that the noise
+                       has a normal or Laplacian distribution (with an unknown variance which is
+                       inferred).
+                          There are also some consistency results relating to the functional
+                                                                      n
+                                                       λn          1X
+                                                          kf k2H +
+                                                                                       
+                                          Jλn [f ] =                     L yi , f (xi ) ,        (7.16)
+                                                        2          n i=1
+
+                       where λn → 0 as n → ∞. Note that to agree with our previous formulations
+                       we would set λn = 1/n, but other decay rates on λn are often considered.
+                          In the splines literature, Cox
+                                                     Pm [1984] showed that for regression problems us-
+                       ing the regularizer kf k2m = k=0 kOk f k2 (using the definitions in eq. (6.10))
+                       consistency can be obtained under certain technical conditions. Cox and O’Sulli-
+                       van [1990] considered a wide range of problems (including regression problems
+                       with squared loss and classification using logistic loss) where the solution is
+                       obtained by minimizing the regularized risk using a spline smoothness term.
+                       They showed that if fL∗ ∈ H (where H is the RKHS corresponding to the spline
+
+[Page 175]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.2 Asymptotic Analysis                                                                       157
+
+
+regularizer) then as n → ∞ and λn → 0 at an appropriate rate, one gets
+convergence of fD to fL∗ .
+    More recently, Zhang [2004, Theorem 4.4] has shown that for the classifica-
+tion problem with a number of different loss functions (including logistic loss,
+hinge loss and quadratic loss) and for general RKHSs with a nondegenerate
+kernel, that if λn → 0, λn n → ∞ and µ(x, y) is sufficiently regular then the
+classification error of fD will converge to the Bayes optimal error in probability
+as n → ∞. Similar results have also been obtained by Steinwart [2005] with
+various rates on the decay of λn depending on the smoothness of the kernel.
+Bartlett et al. [2003] have characterized the loss functions that lead to universal
+consistency.
+    Above we have focussed on regression and classification problems. However,
+similar analyses can also be given for other problems such as density estimation
+and deconvolution; see Wahba [1990, chs. 8, 9] for references. Also we have
+discussed consistency using a fixed decay rate for λn . However, it is also possible
+to analyze the asymptotics of methods where λn is set in a data-dependent way,
+e.g. by cross-validation;2 see Wahba [1990, sec. 4.5] and references therein for
+further details.
+    Consistency is evidently a desirable property of supervised learning proce-
+dures. However, it is an asymptotic property that does not say very much about
+how a given prediction procedure will perform on a particular problem with a
+given dataset. For instance, note that we only required rather general prop-
+erties of the kernel function (e.g. non-degeneracy) for some of the consistency
+results. However, the choice of the kernel can make a huge difference to how a
+procedure performs in practice. Some analyses related to this issue are given in
+section 7.3.
+
+
+7.2.2     Equivalence and Orthogonality
+The presentation in this section is based mainly on Stein [1999, ch. 4]. For
+two probability measures µ0 and µ1 defined on a measurable space (Ω, F),3
+µ0 is said to be absolutely continuous w.r.t. µ1 if for all A ∈ F, µ1 (A) = 0
+implies µ0 (A) = 0. If µ0 is absolutely continuous w.r.t. µ1 and µ1 is absolutely
+continuous w.r.t. µ0 the two measures are said to be equivalent, written µ0 ≡ µ1 .
+µ0 and µ1 are said to be orthogonal, written µ0 ⊥ µ1 , if there exists an A ∈ F
+such that µ0 (A) = 1 and µ1 (A) = 0. (Note that in this case we have µ0 (Ac ) = 0
+and µ1 (Ac ) = 1, where Ac is the complement of A.) The dichotomy theorem for
+Gaussian processes (due to Hajek [1958] and, independently, Feldman [1958])
+states that two Gaussian processes are either equivalent or orthogonal.
+   Equivalence and orthogonality for Gaussian measures µ0 , µ1 with corre-
+sponding probability densities p0 , p1 , can be characterized in terms of the
+  2 Cross validation is discussed in section 5.3.
+  3 See section A.7 for background on measurable spaces.
+
+[Page 176]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+158                                                                           Theoretical Perspectives
+
+
+                       symmetrized Kullback-Leibler divergence KLsym between them, given by
+                                                        Z
+                                                                                  p0 (f )
+                                     KLsym (p0 , p1 ) =   (p0 (f ) − p1 (f )) log         df . (7.17)
+                                                                                  p1 (f )
+                       The measures are equivalent if KLsym < ∞ and orthogonal otherwise. For two
+                       finite-dimensional Gaussian distributions N (µ0 , K0 ) and N (µ1 , K1 ) we have
+                       [Kullback, 1959, sec. 9.1]
+                                     KLsym = 12 tr(K0 − K1 )(K1−1 − K0−1 )
+                                                                                                 (7.18)
+                                              + 12 tr(K1−1 + K0−1 )(µ0 − µ1 )(µ0 − µ1 )> .
+                       This expression can be simplified considerably by simultaneously diagonalizing
+                       K0 and K1 . Two finite-dimensional Gaussian distributions are equivalent if the
+                       null spaces of their covariance matrices coincide, and are orthogonal otherwise.
+                           Things can get more interesting if we consider infinite-dimensional distribu-
+                       tions, i.e. Gaussian processes. Consider some closed subset R ∈ RD . Choose
+                       some finite number n of x-points in R and let f = (f1 , . . . , fn )> denote the
+                       values corresponding to these inputs. We consider the KLsym -divergence as
+                       above, but in the limit n → ∞. KLsym can now diverge if the rates of decay of
+                       the eigenvalues of the two processes are not the same. For example, consider
+                       zero-mean periodic processes with period 1 where the eigenvalue λij indicates
+                       the amount of power in the sin/cos terms of frequency 2πj for process i = 0, 1.
+                       Then using eq. (7.18) we have
+                                                                         ∞
+                                                      (λ00 − λ10 )2     X   (λ0j − λ1j )2
+                                          KLsym =                   + 2                          (7.19)
+                                                          λ00 λ10       j=1
+                                                                                λ0j λ1j
+
+                       (see also [Stein, 1999, p. 119]). Some corresponding results for the equiva-
+                       lence or orthogonality of non-periodic Gaussian processes are given in Stein
+                       [1999, pp. 119-122]. Stein (p. 109) gives an example of two equivalent Gaussian
+                       processes on R, those with covariance functions exp(−r) and 1/2 exp(−2r). (It
+                       is easy to check that for large s these have the same power spectrum.)
+                          We now turn to the consequences of equivalence for the model selection
+                       problem. Suppose that we know that either GP 0 or GP 1 is the correct model.
+                       Then if GP 0 ≡ GP 1 then it is not possible to determine which model is correct
+                       with probability 1. However, under a Bayesian setting all this means is if we
+                       have prior probabilities π0 and π1 = 1 − π0 on these two hypotheses, then after
+                       observing some data D the posterior probabilities p(GP i |D) (for i = 0, 1) will
+                       not be 0 or 1, but could be heavily skewed to one model or the other.
+                           The other important observation is to consider the predictions made by GP 0
+                       or GP 1 . Consider the case where GP 0 is the correct model and GP 1 ≡ GP 0 .
+                       Then Stein [1999, sec. 4.3] shows that the predictions of GP 1 are asymptotically
+                       optimal, in the sense that the expected relative prediction error between GP 1
+                       and GP 0 tends to 0 as n → ∞ under some technical conditions. Stein’s Corol-
+                       lary 9 (p. 132) shows that this conclusion remains true under additive noise if
+                       the un-noisy GPs are equivalent. One caveat about equivalence is although the
+                       predictions of GP 1 are asymptotically optimal when GP 0 is the correct model
+                       and GP 0 ≡ GP 1 , one would see differing predictions for finite n.
+
+[Page 177]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.3 Average-case Learning Curves                                                                         159
+
+
+7.3     Average-case Learning Curves                                                  ∗
+In section 7.2 we have discussed the asymptotic properties of Gaussian process
+predictors and related methods. In this section we will say more about the
+speed of convergence under certain specific assumptions. Our goal will be to
+obtain a learning curve describing the generalization error as a function of the
+training set size n. This is an average-case analysis, averaging over the choice
+of target functions (drawn from a GP) and over the x locations of the training
+points.
+    In more detail, we first consider a target function f drawn from a Gaussian
+process. n locations are chosen to make observations at, giving rise to the train-
+ing set D = (X, y). The yi s are (possibly) noisy observations of the underlying
+function f . Given a loss function L(·, ·) which measures the difference between
+the prediction for f and f itself, we obtain an estimator fD for f . Below we
+will use the squared loss, so that the posterior mean f¯D (x) is the estimator.
+Then the generalization error (given f and D) is given by                                 generalization error
+                                Z
+                      g
+                    ED (f ) =      L(f (x∗ ), f¯D (x∗ ))p(x∗ ) dx∗ .        (7.20)
+
+As this is an expected loss it is technically a risk, but the term generalization
+error is commonly used.
+     g
+   ED  (f ) depends on both the choice of f and on X. (Note that y depends on
+the choice of f , and also on the noise, if present.) The first level of averaging
+we consider is over functions f drawn from a GP prior, to obtain
+                                      Z
+                            g              g
+                           E (X) =       ED  (f )p(f ) df.                  (7.21)
+
+It will turn out that for regression problems with Gaussian process priors and
+predictors this average can be readily calculated. The second level of averaging
+assumes that the x-locations of the training set are drawn i.i.d. from p(x) to
+give                        Z
+                 E g (n) =     E g (X)p(x1 ) . . . p(xn ) dx1 . . . dxn . (7.22)
+
+A plot of E g (n) against n is known as a learning curve.                                      learning curve
+                                                                    g
+   Rather than averaging over X, an alternative is to minimize E (X) w.r.t. X.
+This gives rise to the optimal experimental design problem. We will not say
+more about this problem here, but it has been subject to a large amount of
+investigation. An early paper on this subject is by Ylvisaker [1975]. These
+questions have been addressed both in the statistical literature and in theoretical
+numerical analysis; for the latter area the book by Ritter [2000] provides a useful
+overview.
+    We now proceed to develop the average-case analysis further for the specific
+case of GP predictors and GP priors for the regression case using squared loss.
+Let f be drawn from a zero-mean GP with covariance function k0 and noise
+level σ02 . Similarly the predictor assumes a zero-mean process, but covariance
+
+[Page 178]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+160                                                                             Theoretical Perspectives
+
+
+                       function k1 and noise level σ12 . At a particular test location x∗ , averaging over
+                       f we have
+                                                −1
+                        E[(f (x∗ ) − k1 (x∗ )> K1,y y)2 ]                                                 (7.23)
+                                                      >   −1                           −1            −1
+                           =       2
+                               E[f (x∗ )] − 2k1 (x∗ ) K1,y   E[f (x∗ )y] + k1 (x∗ )> K1,y E[yy> ]K1,y   k1 (x∗ )
+                                                        > −1                     > −1        −1
+                           =   k0 (x∗ , x∗ ) − 2k1 (x∗ ) K1,y k0 (x∗ ) + k1 (x∗ ) K1,y K0,y K1,y k1 (x∗ )
+
+                       where Ki,y = Ki,f + σi2 for i = 0, 1, i.e. the covariance matrix including the
+                       assumed noise. If k1 = k0 so that the predictor is correctly specified then
+                                                                                  −1
+                       the above expression reduces to k0 (x∗ , x∗ ) − k0 (x∗ )> K0,y k0 (x∗ ), the predictive
+                       variance of the GP.
+                          Averaging the error over p(x∗ ) we obtain
+                                   Z
+                                                               −1
+                          g
+                         E (X) =      E[(f (x∗ ) − k1 (x∗ )> K1,y  y)2 ]p(x∗ ) dx∗                        (7.24)
+                                   Z                                       Z                                
+                                                                         −1
+                                =     k0 (x∗ , x∗ )p(x∗ ) dx∗ − 2 tr K1,y       k0 (x∗ )k1 (x∗ )> p(x∗ ) dx∗
+                                                       Z                             
+                                          −1         −1
+                                + tr K1,y K0,y K1,y k1 (x∗ )k1 (x)> p(x∗ ) dx∗ .
+
+                       For some choices of p(x∗ ) and covariance functions these integrals will be an-
+                       alytically tractable, reducing the computation of E g (X) to a n × n matrix
+                       computation.
+                           To obtain E g (n) we need to perform a final level of averaging over X. In
+                       general this is difficult even if E g (X) can be computed exactly, but it is some-
+                       times possible, e.g. for the noise-free OU process on the real line, see section
+                       7.6.
+                           The form of E g (X) can be simplified considerably if we express the covari-
+                       ance functions in terms of their eigenfunction   expansions.R In the case that k0 =
+                       k1 we use the definition k(x, x0 ) = i λi φi (x)φi (x0 ) and k(x, x0 )φi (x)p(x) dx =
+                                                           P
+                       λi φi (x0 ). Let Λ be a diagonal matrix of the eigenvalues and Φ be the N × n
+                       design matrix, as defined in section 2.1.2. Then from eq. (7.24) we obtain
+
+                                         E g (X) = tr(Λ) − tr((σn2 I + Φ> ΛΦ)−1 Φ> Λ2 Φ)
+                                                                                                          (7.25)
+                                                  = tr(Λ−1 + σn−2 ΦΦ> )−1 ,
+                       where the second line follows through the use of the matrix inversion lemma
+                       eq. (A.9) (or directly if we use eq. (2.11)), as shown in Sollich [1999] or Opper
+                       and Vivarelli [1999]. Using the fact that EX [ΦΦ> ] = nI, a naı̈ve approximation
+                       would replace ΦΦ> inside the trace with its expectation; in fact Opper and
+                       Vivarelli [1999] showed that this gives a lower bound, so that
+                                                                                N
+                                                                                X      λi
+                                        E g (n) ≥ tr(Λ−1 + nσn−2 I)−1 = σ 2          2 + nλ
+                                                                                              .           (7.26)
+                                                                                   σ
+                                                                                i=1 n       i
+
+
+                       Examining the asymptotics of eq. (7.26), we see that for each eigenvalue where
+                       λi  σn2 /n we add σn2 /n onto the bound on the generalization error. As we saw
+
+[Page 179]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.4 PAC-Bayesian Analysis                                                                            161
+
+
+in section 7.1, more eigenfunctions “come into play” as n increases, so the rate
+of decay of E g (n) is slower than 1/n. Sollich [1999] derives a number of more
+accurate approximations to the learning curve than eq. (7.26).
+                                                                                      g
+P∞For the noiseless case with k1 = k0 , there is a simple lower bound E (n) ≥
+   i=n+1 λi due to Micchelli and Wahba [1981]. This bound is obtained by
+demonstrating that the optimal n pieces of information are the projections of the
+random function f onto the first n eigenfunctions. As observations which simply
+consist of function evaluations will not in general provide such information this
+is a lower bound. Plaskota [1996] generalized this result to give a bound on the
+learning curve if the observations are noisy.
+    Some asymptotic results for the learning curves are known. For example, in
+Ritter [2000, sec. V.2] covariance functions obeying Sacks-Ylvisaker conditions4
+of order r in 1-d are considered. He shows that for an optimal sampling of the
+input space the generalization error goes as O(n−(2r+1)/(2r+2) ) for the noisy
+problem. Similar rates can also be found in Sollich [2002] for random designs.
+For the noise-free case Ritter [2000, p. 103] gives the rate as O(n−(2r+1) ).
+    One can examine the learning curve not only asymptotically but also for
+small n, where typically the curve has a roughly linear decrease with n. Williams
+and Vivarelli [2000] explained this behaviour by observing that the introduction
+of a datapoint x1 reduces the variance locally around x1 (assuming a stationary
+covariance function). The addition of another datapoint at x2 will also create
+a “hole” there, and so on. With only a small number of datapoints it is likely
+that these holes will be far apart so their contributions will add, thus explaining
+the initial linear trend.
+   Sollich [2002] has also investigated the mismatched case where k0 6= k1 .
+This can give rise to a rich variety of behaviours in the learning curves, includ-
+ing plateaux. Stein [1999, chs. 3, 4] has also carried out some analysis of the
+mismatched case.
+   Although we have focused on GP regression with squared loss, we note that
+Malzahn and Opper [2002] have developed more general techniques that can be
+used to analyze learning curves for other situations such as GP classification.
+
+
+7.4       PAC-Bayesian Analysis                                                                  ∗
+In section 7.3 we gave an average-case analysis of generalization, taking the
+average with respect to a GP prior over functions. In this section we present
+a different kind of analysis within the probably approximately correct (PAC)                         PAC
+framework due to Valiant [1984]. Seeger [2002; 2003] has presented a PAC-
+Bayesian analysis of generalization in Gaussian process classifiers and we get
+to this in a number of stages; we first present an introduction to the PAC
+framework (section 7.4.1), then describe the PAC-Bayesian approach (section
+    4 Roughly speaking, a stochastic process which possesses r MS derivatives but not r + 1
+
+is said to satisfy Sacks-Ylvisaker conditions of order r; in 1-d this gives rise to a spectrum
+λi ∝ i−(2r+2) asymptotically. The OU process obeys Sacks-Ylvisaker conditions of order 0.
+
+[Page 180]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+162                                                                                Theoretical Perspectives
+
+
+                       7.4.2) and then finally the application to GP classification (section 7.4.3). Our
+                       presentation is based mainly on Seeger [2003].
+
+
+                       7.4.1      The PAC Framework
+                       Consider a fixed measure µ(x, y). Given a loss function L there exists a function
+                       η(x) which minimizes the expected risk. By running a learning algorithm on
+                       a data set D of size n drawn i.i.d. from µ(x, y) we obtain an estimate fD of η
+                       which attains an expected risk RL (fD ). We are not able to evaluate RL (fD ) as
+                       we do not know µ. However,Pwe do have access to the empirical distribution of
+                       the training set µ̂(x, y) = n1 i δ(x−xi )δ(y −yi ) and can compute the empirical
+                       risk R̂L (fD ) = n1 i L(yi , fD (xi )). Because the training set had been used to
+                                           P
+
+                       compute fD we would expect R̂L (fD ) to underestimate RL (fD ),5 and the aim
+                       of the PAC analysis is to provide a bound on RL (fD ) based on R̂L (fD ).
+                           A PAC bound has the following format
+
+                                        pD {RL (fD ) ≤ R̂L (fD ) + gap(fD , D, δ)} ≥ 1 − δ,                   (7.27)
+
+                       where pD denotes the probability distribution of datasets drawn i.i.d. from
+                       µ(x, y), and δ ∈ (0, 1) is called the confidence parameter. The bound states
+                       that, averaged over draws of the dataset D from µ(x, y), RL (fD ) does not
+                       exceed the sum of R̂L (fD ) and the gap term with probability of at least 1 − δ.
+                       The δ accounts for the “probably” in PAC, and the “approximately” derives
+                       from the fact that the gap term is positive for all n. It is important to note that
+                       PAC analyses are distribution-free, i.e. eq. (7.27) must hold for any measure µ.
+                           There are two kinds of PAC bounds, depending on whether gap(fD , D, δ)
+                       actually depends on the particular sample D (rather than on simple statistics
+                       like n). Bounds that do depend on D are called data dependent, and those that
+                       do not are called data independent. The PAC-Bayesian bounds given below are
+                       data dependent.
+                           It is important to understand the interpretation of a PAC bound and to
+                       clarify this we first consider a simpler case of statistical inference. We are
+                       given a dataset D = {x1 , . . . , xn } drawn i.i.d. from a distribution µ(x)
+                                                                                                P that
+                       has mean m. An estimate of m is given by the sample mean x̄ = i xi /n.
+                       Under certain assumptions we can obtain (or put bounds on) the sampling
+                       distribution p(x̄|m) which relates to the choice of dataset D. However, if we
+                       wish to perform probabilistic inference for m we need to combine p(x̄|m) with
+                       a prior distribution p(m) and use Bayes’ theorem to obtain the posterior.6
+                       The situation is similar (although somewhat more complex) for PAC bounds as
+                       these concern the sampling distribution of the expected and empirical risks of
+                       fD w.r.t. D.
+                          5 It is also possible to consider PAC analyses of other empirical quantities such as the
+
+                       cross-validation error (see section 5.3) which do not have this bias.
+                          6 In introductory treatments of frequentist statistics the logical hiatus of going from the
+
+                       sampling distribution to inference on the parameter of interest is often not well explained.

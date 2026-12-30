@@ -1,0 +1,606 @@
+[Page 101]
+CHAPTER 3. HOW DOES IT WORK?                                                             101
+
+layer representation learned for them. This is a heretofore unrecognized and unstudied
+capability of backpropagation (that we plan to investigate further). Finally, Section 3.6
+proposed a heuristic de nition of relatedness. Two tasks are related (for inductive transfer)
+if there is correlation between what is learned for one task and the loss function applied to
+the training signals of the other task. The next chapter presents more than a dozen cases
+where real-world tasks are likely to satisfy this heuristic.
+
+[Page 102]
+\Half the trick of nding clues is knowing that they're there."
+
+
+                              { Sherlock Holmes
+
+[Page 103]
+(no text on this page)
+[Visual content - page 103: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 104]
+Chapter 4
+When To Use It
+Chapter 3 presented a number of mechanisms that allow backprop to bene t from di er-
+ent kinds of relationships between tasks and attempted to de ne relatedness. In practice,
+however, it is more important to be able to nd useful related tasks than it is to be able to
+de ne precisely what a related task is. This chapter is designed to help us recognize related
+tasks in real-world problems.
+
+4.1 Introduction
+How often will training data for useful extra tasks be available? This chapter shows that
+many real world problems present opportunities for multitask learning. This is important|
+it doesn't matter how well multitask learning works if it won't be applicable to many prob-
+lems in the real world. This chapter presents more than a dozen prototypical applications
+of multitask transfer where the training signals for related tasks are often available and can
+be leveraged. Each prototypical application is described and one or two concrete examples
+are described. In a few cases, empirical data for sample problems is also presented.
+    We believe most real-world problems fall into one or more of these domain types. This
+claim might sound surprising given that few of the test problems traditionally used in ma-
+chine learning are multitask problems. We believe most of the problems traditionally used
+in machine learning have been so heavily preprocessed to t STL that most opportunities
+for MTL were eliminated before learning was attempted.
+
+                                             104
+
+[Page 105]
+CHAPTER 4. WHEN TO USE IT                                                                   105
+
+   This is one of the simplest chapters in this thesis. It is also one of the most important.
+This chapter shows that there are many opportunities for using MTL on real-world problems
+because potentially useful extra tasks are available in many di erent kinds of domains.
+
+4.2 Using the Future to Predict the Present
+Often valuable features become available after the predictions must be made. These features
+cannot be used as inputs because they will not be available at run time. If learning is done
+oine, however, they can be collected for the training set and used as extra MTL tasks.
+The predictions the learner makes for these extra tasks are ignored when the system is used.
+Their sole function is to provide extra information to the learner during training.
+    One application of learning from the future is medical risk evaluation. Consider the
+pneumonia risk problem used in Section 2.3. Each patient has been diagnosed with pneu-
+monia and hospitalized. 65 measurements are available for most patients. These include
+30 basic measurements acquired prior to hospitalization such as age, sex, and pulse, and 35
+lab tests, such as blood counts and blood gases, made in the hospital. Some of the most
+useful tests for assessing risk are these lab tests that become available only after the patient
+is hospitalized.
+    Table 4.1 shows the improvement in performance that is obtained on this domain by
+using the future lab measurements as extra outputs as shown in Figure 4.1. (This is the
+same as Table 2.3 and the same gure as Figure 2.3.)
+
+                   Table 4.1: STL and MTL Errors on Pneumonia Risk
+                     FOP         0.1    0.2    0.3     0.4    0.5
+                     STL        .0083 .0144 .0210 .0289 .0386
+                     MTL        .0074 .0127 .0197 .0269 .0364
+                   % Change -10.8% -11.8% -6.2% -6.9% -5.7%
+
+    Future measurements are available in many oine learning problems because they can
+be added to the training set after the fact. As a very di erent example, a robot or au-
+tonomous vehicle can more accurately measure the size, location, and identity of objects
+later as it passes near them. For example, road stripes or the edge of the road can be de-
+
+[Page 106]
+CHAPTER 4. WHEN TO USE IT                                                                                                                            106
+
+                              Mortality     Hematocrit                     White Blood                        Potassium        FUTURE LABS
+                               Rank                                         Cell Count
+
+
+                   RANKPROP                                                                          ...                       OUTPUT LAYER
+                    OUTPUT
+
+
+                                                                               ...                                             SHARED HIDDEN LAYER
+
+
+                                                                                                              ...              INPUT LAYER
+
+
+                                                                                      Stridor
+                                                                           Wheezing
+                                            Sex
+
+
+                                                                                                                    Diabetic
+                                      Age
+
+
+                                                              Chest Pain
+
+
+                                                                                                Heart Mumur
+                                                  Asthmatic
+                                                                                                                               INPUTS
+
+
+        Figure 4.1: Using Future Lab Results as Extra Outputs To Bias Learning
+
+tected reliably as a vehicle passes alongside them, but detecting them far ahead of a vehicle
+is hard. Since driving brings future road closer to the car, stripes and road borders can be
+measured accurately when passed and added to the training set. They can't be used as in-
+puts because they will not be available in time while driving. As we have already seen with
+1D-ALVINN, extra tasks of this kind can be used as extra MTL outputs to provide extra
+information to help learning without requiring they be available at run time. Using future
+measurements as extra output tasks will probably be one of the most frequent sources of
+extra tasks in real problems.
+
+4.3 Multiple Metrics
+Sometimes it is hard to capture everything that is important in one error metric or one
+output representation. When alternate metrics or representations capture di erent, but
+useful, aspects of a problem, MTL can be used to bene t from them.
+    An example of using MTL with di erent metrics is the pneumonia domain from Sec-
+tion 2.3. There we used an error metric called rankprop (see Appendix B) designed specif-
+ically for tasks where it is important to learn to order instances correctly. Rankprop out-
+performs backprop using traditional SSE by 20-40% on this problem. Rankprop, however,
+can have trouble learning to rank cases at such low risk that virtually all patients survive.
+Rankprop outperforms SSE on these low risk patients, but this is where it has the most
+diculty learning a stable rank.
+
+[Page 107]
+CHAPTER 4. WHEN TO USE IT                                                                 107
+
+    Interestingly, SSE is at its best when cases have high purity, as in regions of feature
+space where most cases have low risk (e.g., FOPs 0.1 or 0.2). SSE has the most diculty
+in regions where similar cases have di erent outcomes. SSE is at its best where rankprop is
+weakest. Suppose we add an additional SSE output to a network learning to predict risk
+using rankprop?
+
+                   Table 4.2: Adding an Extra SSE Task to Rankprop
+                    FOP        0.1      0.2    0.3    0.4     0.5
+                  w/o SSE .0074 .0127 .0197 .0269 .0364
+                  with SSE .0066 .0116 .0188 .0272 .0371
+                  % Change -10.8% -8.7% -4.6% +1.1% +1.9%
+
+    Adding an extra SSE output has the expected e ect. It lowers error at the rankprop
+output for the low risk FOPs, while slightly increasing error at the high risk FOPs. Table 4.2
+shows the results with rankprop before and after adding the extra SSE output. Note that
+the extra output is completely ignored when predicting patient risk. It has been added
+solely because it provides a useful bias to the net during training. We have not examined if
+combining the extra output with the predictions of the rankprop output might yield further
+improvements. The earliest example of using multiple output representations we know of
+is [Weigend 1991] which uses both SSE and cross-entropy outputs for the same task.
+
+4.4 Multiple Output Representations
+Sometimes it is not apparent what output encoding to use for a problem. Alternate codings
+of the main task can be used as extra outputs the same way alternate error metrics were used
+above. For example, when using sigmoid output units with outputs on the interval [0,1],
+sometimes it is not clear if boolean task values should be represented as 0.0 and 1.0, or some
+other values such as 0.15, 0.85, or 0.25, 0.75, that do not force the sigmoid output units to
+their extreme values. If there is reason to believe that di erent sets of output values might
+yield di erent bene ts, MTL can be used to achieve both bene ts by using both output
+representations at the same time. We can train multiple outputs on the MTL net and code
+the boolean as 0.0/1.0 on one output, 0.15/0.85 on another, and 0.25/0.75 on a third. We
+
+[Page 108]
+CHAPTER 4. WHEN TO USE IT                                                                 108
+
+can combine the multiple outputs by addition or voting, or can select whichever output
+appears to perform best. The reason why this can improve performance is that the output
+trained on the 0.0/1.0 representation is the one that learns to separate the classes most, but
+is also the output most driven to learn a nonlinear mapping. The 0.25/0.75 output does
+not learn to separate the classes as much, but may be less prone to learning unnecessarily
+nonlinear mappings. Learning models that strongly distinguish di erent classes is usually
+good. So is learning less nonlinear functions. MTL provides one way to bias a backprop
+net to try to accomplish both objectives. Similar reasoning can be applied to other cases
+such as the use of polar and cartesian output representations for problems involving spatial
+recognition. The radius or angle may more easily represent some regularities in the problem,
+but the x,y,z coordinates may more easily represent other regularities. The two coordinate
+systems are redundant. Either output representation should be sucient. But learning
+might be improved by using both representations on one MTL net.
+    As another example, distributed output representations often help parts of a problem
+be learned because the parts have separate error gradients. But if prediction requires all
+outputs in the distributed representation to be correct, a non-distributed representation
+can be more accurate. MTL is one way to merge these con icting requirements in one net.
+For example, consider the problem of learning to classify a face as one of twenty faces. One
+output representation for this problem is to have one output for each of the twenty persons
+the net is supposed to recognize. Another output representation is to train the net on a
+set of face features that are sucient to classify the twenty faces. These might be features
+like beard/no beard, mustache/no mustache, glasses/no glasses, long hair/short hair/bald,
+hair color(blonde, red, white, brown, black), eye color(blue, brown), male/female, etc. It
+is easy to imagine that a set of these features might be sucient to correctly classify the
+twenty individuals. Correct classi cation, however, might require each feature be correctly
+predicted. Yet some of these features may be dicult to predict with high accuracy. The
+non-distributed output representation that uses one output for each individual may be more
+reliable on average. But training the recognition net to recognize speci c traits should help
+training, too. MTL allows us to use both output representations for the problem, even if
+only one representation will be used for prediction.
+
+[Page 109]
+CHAPTER 4. WHEN TO USE IT                                                                109
+
+    When using redundant output representations, an interesting issue is what outputs
+to use to make the nal prediction. Sometimes better accuracy might be achieved by
+combining the predictions from the redundant representations rather than choosing one of
+the representations. This issue is orthogonal to MTL whose principle goal is to provide
+a mechanism for improving the accuracy of one of the representations. Where similar
+accuracy is achieved with several redundant output representations, we suspect accuracy
+often would improve by combining their predictions. If it is possible, however, to optimize
+the performance of any one of these output representations at the expense of the other
+representations, better performance often will be achieved by using the better performing
+representation. If combining predictions is still is desirable, multiple independent MTL
+nets can be trained and their predictions combined, each net possibly being optimized to
+perform well on one representation at a time. (See Chapter ?? for discussion of how to
+optimize MTL nets for one task at a time.)
+    An interesting, related approach to using multiple alternate output encodings for the
+same problem is error correcting codes [Dietterich & Bakiri 1995]. In this approach, the
+multiple encodings for the outputs are designed so that predictions from the multiple outputs
+can be combined such that the combined prediction is less sensitive to occasional errors in
+some of the outputs. It is not clear at this time how much error correcting codes bene t
+from MTL-like mechanisms. In fact, ECOC methods may bene t more from being trained
+on STL nets (instead of MTL nets) so that di erent outputs do not share the same hidden
+layer and thus make less correlated predictions.
+
+4.5 Time Series Prediction
+Applications of this type are a subclass of using the future to predict the present, where
+future tasks are identical to the current task except that they occur at a later time. This
+is a large enough subclass to deserve special attention. Also, the additional knowledge that
+the future tasks are identical to the current task sometimes allows additional structure to
+be brought to bear on MTL approaches to these problems.
+    The simplest way to use MTL for time series prediction is to use a single net with
+
+[Page 110]
+CHAPTER 4. WHEN TO USE IT                                                                  110
+
+multiple outputs, each output corresponding to the same task at a di erent time. If output
+k refers to the prediction for the time series task at time Tk , this net makes predictions for
+the same task at K di erent times. Often, good performance is obtained if the output used
+for prediction is the middle output (temporally) so that there are tasks earlier and later
+than it trained on the net.
+    We tested MTL on time sequence data in a robot domain where the goal is to predict
+future sensory states from the current sensed state and the planned action. We were in-
+terested in predicting the sonar readings and camera image that would be sensed N meters
+in the future given the current sonar and camera readings, for N between 1 and 8 meters.
+Figure 4.2 shows the MTL architecture for this problem. As the robot moves, it collects a
+stream of sense data. (Strictly speaking, this sense data is a time series only if the robot
+moves at constant speed. We used dead reckoning to determine the distance the robot
+traveled, so our data might be described as a spatial series.)
+                          sonar ring and horizontal camera stripe
+                      1 meter        2 meters       4 meters        8 meters
+
+
+                          ...            ...            ...           ...
+
+
+                                                . . .
+
+
+                                           INPUTS
+
+      Figure 4.2: Predicting a temporal sequence of sense measurements with MTL
+
+   We used a backprop net with four sets of outputs. Each set predicts the sonar and
+camera image that will be sensed at a future distance. Output set 1 is the prediction for 1
+
+[Page 111]
+CHAPTER 4. WHEN TO USE IT                                                               111
+
+meter, set 2 is for 2 meters, set 3 is for 4 meters, and set 4 for 8 meters. The performance
+of this net at each prediction distance is compared in Table 4.3 with STL nets learning to
+predict each distance separately. Each entry is the SSE averaged over all sense predictions.
+Error increases with distance, and MTL outperforms STL at all distances except 1 meter.
+
+                  Table 4.3: STL and MTL SSE on Sensory Prediction
+                    METERS         1    2        4         8
+                      STL        .074 .098     .145      .183
+                      MTL        .076 .094     .131      .165
+                   % Change +2.7% -4.1% -9.7% * -10.9% *
+
+   The loss of accuracy at 1 meter is not statistically signi cant. We conjecture, however,
+that a pattern in this data may be common. That is, MTL may often help harder predictions
+most, possibly at the expense of easier predictions. This is not an insurmountable problem.
+Where this is known to be true, one can use STL for shorter term predictions, but use
+MTL for the harder longer term predictions. Note that one must still use the shorter term
+predictions in the MTL net that will be used for the longer term predictions, even though
+they may not be used, because they provide bene t for the longer term predictions. The
+goal in MTL is to use whatever extra tasks are available that might help the main task,
+even if performance on those extra tasks is not important, or is made worse, by MTL.
+
+4.6 Using Non-Operational Features
+Some features are impractical to use at run time. Either they are too expensive to compute,
+or they need human expertise that won't be around or would be too slow. Training sets,
+however, are often small, and we usually have the luxury to spend more time preparing
+them. Where it is practical to compute non-operational feature values for the training set,
+these may be used as extra MTL outputs.
+    A good example of this is in scene analysis where human expertise is often required
+to label important features. Usually the human will not be in the loop when the learned
+system is to be used. Does this mean that features labelled by humans cannot be used for
+learning? No. If the labels can be acquired for the training set, they can be used as extra
+
+[Page 112]
+CHAPTER 4. WHEN TO USE IT                                                                  112
+
+tasks for the learner; features used as extra tasks will not be required later when the system
+is used.
+    An example is the 1D-DOORS domain from Section 2.2. There we used a mouse to
+de ne several features in images of doorways collected from a robot-mounted camera. The
+main tasks were the horizontal location of the doorknob and the doorway center. The extra
+features were created just to give the backprop net more information. But because a human
+had to manually de ne these features, they cannot be used as inputs. The human will not
+be there to de ne these features when the robot is operating autonomously. Because a
+human had to process each image to de ne the training signals for the doorknob location
+and doorway center main tasks, it was easy to collect the additional features at the same
+time for the training set. The following extra tasks were employed:
+ horizontal location of doorknob             single or double door
+ horizontal location of doorway center       width of doorway
+ horizontal location of left door jamb       horizontal location of right door jamb
+ width of left door jamb                     width of right door jamb
+ horizontal location of left edge of door    horizontal location of right edge of door
+
+    These extra tasks helped MTL learn the main tasks 20{30%. See Section 2.2 for more
+information about this domain.
+    There are many domains where human-labelled data is available for the training sets, but
+will not be available when the trained system is used. Examples include hand-labelled im-
+ages, hand-labelled text data, hand-labelled medical data, hand-labelled acoustic or speech
+data, etc. Whenever there are hand-labelled features that are not themselves the main focus
+of learning, these may be used as extra output tasks that potentially will bene t the tasks
+that are the focus of learning.
+
+4.7 Using Extra Tasks to Focus Attention
+Learning often learns to use large, ubiquitous patterns in the inputs, while ignoring small
+or less common inputs that might also be useful. MTL can be used to coerce the learner
+to attend to patterns in the input it would otherwise ignore. This is done by forcing it to
+
+[Page 113]
+CHAPTER 4. WHEN TO USE IT                                                                 113
+
+learn internal representations to support related tasks that depend on such patterns.
+    A good example of this is road following. Here, STL nets often ignore lane markings
+when learning to steer because lane markings are usually a small part of the image, are
+constantly changing, and are often dicult to see (even for humans) because of poor lighting
+and wear. If a net learning to steer is also required to learn to recognize road stripes, the
+net will learn to attend to those parts of the image where stripes occur. To the extent that
+the stripe tasks are learnable, the net will develop internal representations to support them.
+Since the net is also learning to steer using the same hidden layer, the steering task can use
+the parts of the stripe hidden representation that are useful for steering.
+    In Section 2.1 we used a road image simulator developed by Pomerleau to generate
+synthetic road images. The main tasks were to predict steering direction and the location
+of the center of the road. The following extra tasks related to the centerline were used for
+MTL:
+    does the road have 1 or 2 lanes?
+    horizontal-location of centerline 10 meters ahead (if present)
+    intensity of the centerline
+    The performance bene t of MTL using these extra tasks is shown in Section 2.1. It is not
+easy to analyze a net trained on 1D-ALVINN to see what it has learned about centerlines.
+Instead, we ran an experiment using the STL and MTL nets trained for steering on 1D-
+ALVINN to test how important centerstripes in the images are to the STL and MTL nets.
+Because the data is generated with a simulator, we were able to eliminate the stripes from
+the generated road images in the test set (the training data still contains centerstripes).
+The centerstripes are replaced in the image with the same grey levels as the surrounding
+road. If MTL learned more about centerstripes than STL, and uses what it learned about
+centerstripes for the main steering task, we expect to see steering performance degrade more
+for MTL than for STL when we remove the centerstripes from the images.
+    On images with removed centerstripes, error increased by a factor of 2.0 for the STL
+nets, whereas error increased by a factor of 3.1 for the MTL nets. MTL's performance
+on the main steering task is more sensitive to the presence of centerstripes in the image,
+
+[Page 114]
+CHAPTER 4. WHEN TO USE IT                                                                114
+
+presumably because many of the extra tasks trained on the MTL net coerce the net to learn
+about centerstripes.
+
+4.8 Tasks Hand-Crafted by a Domain Expert
+Experts excel at applying their expertise, but are poor at codifying it. Most learning
+algorithms are poor at incorporating unstructured advice from experts, but are good at
+learning from examples. MTL is one way to collect domain-speci c inductive bias from
+an expert and give it to the learning procedure by capitalizing on the strengths of each.
+Having domain experts de ne \helper" tasks is a convenient way to use human expertise to
+bias learning. Using extra outputs or extra error terms applied to the existing outputs to
+provide hints to ANNs is well documented in [Abu-Mostafa 1989]. One example of hints is
+to use extra tasks to help a net learn desired properties such as monotonicity or symmetry.
+For example, one might want the relationship between household income and the maximum
+size loan that can safely be awarded to that household to rise monotonically with income,
+all other things being equal. Hints provide one way of biasing the net to learn models
+satisfying this condition. Although this can be done by constructing carefully designed
+extra tasks, it is most easily accomplished by applying additional error terms that penalize
+nonmonotonicity on the output for the main task.
+
+4.9 Handling Other Categories in Classi cation
+Consider the problem of digit recognition. This is a classi cation problem where the goal is
+to label input images with the classes 0{9. In real-world applications of digit recognition,
+it is common that some of the images that will be given to the classi er will not be digits.
+For example, sometimes images containing alphabetic characters or punctuation marks will
+be given to the classi er. We do not want the classi er to accidentally classify a \t" as the
+digit one or seven. One common way to help prevent this is to create an additional category
+called \other" which is the correct classi cation for all images that do not contain digits.
+     MTL provides a better way to do this. Consider the large variety of characters that
+are to be mapped to this one \other" class. Because of this diversity, and the need of the
+
+[Page 115]
+CHAPTER 4. WHEN TO USE IT                                                                  115
+
+classi er to not allow images of any of the legal digits 0{9 to be confused with this class,
+learning this class will be very dicult. By throwing so many di erent images together into
+one class, we have made learning that class potentially very dicult. A better approach is
+to split the \other" class into separate classes for the individual characters that are trained
+in parallel with the main digit tasks. By breaking-out the separate other tasks into separate
+MTL tasks, the net has a better chance of learning to discriminate digits from non-digits.
+[LeCun, 1997 (private communication)]
+
+4.10 Sequential Transfer
+MTL is parallel transfer. It might seem that sequential transfer [Pratt & Mostow 1991; Pratt
+1992; Sharkey & Sharkey 1992; Thrun & Mitchell 1994; Thrun 1995] should be easier. This
+may not be the case. Some of the advantages of parallel transfer are:
+    The full detail of what is being learned for all tasks is available to all tasks because
+     all tasks are learned at the same time.
+    In many applications extra tasks are available when the main task is to be learned.
+     Parallel transfer does not require one to choose a training sequence|the order in
+     which tasks are trained usually has signi cant impact in serial transfer.
+    Tasks often bene t each other mutually, something a linear sequence cannot capture.
+     If task 1 is learned before task 2, task 2 can't help task 1. This not only reduces
+     performance on task 1, but it can also reduce task 1's ability to help task 2.
+    Sequential transfer does not bene t prior learned tasks unless they are re-trained, and
+     this is probably best done through a parallel method.
+    In Chapter 6 we will see that it can be important to optimize MTL technique to favor
+     performance on the main task at the expense of worse performance on the extra tasks.
+     It is dicult to perform this optimization if the extra tasks have already been learned
+     and are now xed.
+   Often, however, tasks do arise serially and it is not prudent to wait for all the tasks to
+begin learning. In these cases it is straightforward (though not necessarily computationally
+
+[Page 116]
+CHAPTER 4. WHEN TO USE IT                                                                     116
+
+ecient) to use parallel transfer to do sequential transfer. If the training data can be
+stored, perform MTL using whatever tasks have become available, re-learning as new tasks
+and/or new data arise. If training data cannot be stored, or if we already have models
+learned from previous data that is no longer available, synthetic data can be generated from
+models that have already been learned and used as extra training signals. This approach
+to sequential transfer avoids the serious problem of catastrophic interference (forgetting old
+tasks while learning new ones). Moreover, it is applicable even where the analytical methods
+of evaluating domain theories used by other serial transfer methods [Pratt 1992; Thrun &
+Mitchell 1994] are not available. For example, the domain theory need not be di erentiable
+or inspectable. It merely needs to be able to do prediction.
+    We've only tested this synthetic data approach on synthetic problems. Its performance
+is indistinguishable from having the original training data if the prior models were learned
+accurately. Interestingly, the performance often does not degrade that rapidly as the prior
+learned models become less accurate because MTL nets are less a ected by noise in extra
+outputs than an STL net would be to that same amount of noise in its inputs. (See
+Section 5.1.2 for a more thorough discussion of this di erence.)
+    One issue that arises when synthesizing data from prior models is what distribution to
+sample from. We used the distribution of the training patterns for the current task. We
+pass the input features for current training patterns through the prior learned models and
+use the predictions of those models as extra MTL outputs when learning the new main
+task. This sampling may not always be satisfactory. If the learned models are complex
+(suggesting a large sample would be needed to represent them with high delity), but the
+new sample of training data is small, it is bene cial to sample the prior model at more
+points than the current sample. See [Craven & Shavlik 1994] for a thorough discussion of
+synthetic sampling.
+    It is interesting to note that it is relatively straightforward to use parallel transfer to do
+serial transfer, but it does not seem to be easy to use serial transfer to do parallel transfer.
+It is also important to note that it is possible to combine serial and parallel transfer to
+get some of the bene ts of each. (O'Sullivan and Mitchell are currently doing research on
+methods that combine MTL and EBNN for life-long learning in robots.)
+
+[Page 117]
+CHAPTER 4. WHEN TO USE IT                                                                117
+
+4.11 Multiple Tasks Arise Naturally
+Often the world gives us sets of related tasks to learn. The traditional approach is to
+separate these into independent problems trained in isolation. This is counterproductive|
+related tasks can bene t each other if trained together. An early, almost accidental, use
+of multitask transfer in ANNs is NETtalk [Sejnowski & Rosenberg 1986]. NETtalk learns
+the phonemes and stresses to give a speech synthesizer to pronounce the words given it as
+inputs. NETtalk used one net with many outputs, partly because the goal was to control a
+synthesizer that needed both phonemes and stresses at the same time. Although they never
+analyzed the contribution of multitask transfer to NETtalk, there is evidence that NETtalk
+is harder to learn using separate nets [Dietterich, Hild & Bakiri 1990; 1995].
+    A recent example of multiple tasks arising naturally is Mitchell's Calendar Apprentice
+System (CAP) [Dent 1992; Mitchell et al. 1994]. In CAP, the goal is to learn to predict
+the Location, Time Of Day, Day Of Week, and Duration of the meetings it schedules.
+These tasks are functions of the same data and share many common features. Early results
+using MTL decision trees on this domain suggest that MTL outperforms STL 2%{10%.
+
+4.12 Similar Tasks With Di erent Data Distributions
+Often there are many instances of virtually the same problem, but the distribution of
+instances from which the data are sampled di er for each instantiation. For example, most
+hospitals diagnose and treat pneumonia patients, but the demographics of the patients each
+hospital serves may be di erent. Hospitals in Florida may see older patient populations,
+urban hospitals may see poorer patient populations that have had less access to health care,
+hospitals in San Francisco may see more AIDS patients, rural hospitals may see fewer AIDS
+patients, etc.
+    Predictive models learned for one hospital will not be as accurate for another hospital
+as models learned for that other hospital. In medicine, however, often there are few cases of
+some ailments at many hospitals. It may not be possible to collect a large enough training
+sample for each hospital. A rural hospital might see fewer than 100 cases of pneumonia
+each year, and in any one year none of these cases may be AIDS-related. Yet next year that
+
+[Page 118]
+CHAPTER 4. WHEN TO USE IT                                                                118
+
+hospital might see three AIDS-related cases. Clearly pneumonia prediction in a hospital in
+California is a strongly related problem to pneumonia prediction in a hospital in Wyoming.
+But it is probably suboptimal to pool data from all hospitals and learn one model to make
+predictions for all hospitals. MTL provides one solution to this problem.
+                                  PNEUMONIA PREDICTION
+
+
+                   Hospital 1       Hospital 2     Hospital 3     Hospital 4
+
+
+                                                 . . .
+
+
+                                         SYMPTOMS
+
+
+        Figure 4.3: Predicting the same problem for di erent hospitals with MTL
+
+    Consider the MTL-backprop net shown in Figure 4.3. The net takes patient histories,
+symptoms, and lab tests as inputs. It has four outputs. Each output predicts the same
+medical condition (e.g., pneumonia risk), but for a di erent hospital. There may be 10
+training cases for Hospital 1, 100 cases for Hospital 2, 1000 cases for Hospital 3, and 2,000
+cases for Hospital 4. Note that each patient is a training case for only one hospital. That
+means we only have a target value for one output for each input vector. When backprop-
+agation is done on this MTL net, errors are backpropagated only through the output that
+has a target value for that input vector.
+    Because the outputs share a hidden layer, however, the representation learned for each
+hospital's prediction model is available to be used by other hospital models. Thus Hospitals
+1 and 2 can bene t from the larger pneumonia populations seen by Hospitals 3 and 4.
+
+[Page 119]
+CHAPTER 4. WHEN TO USE IT                                                                119
+
+Nevertheless, the model learned for Hospital 1 will not (necessarily) be the same as the
+models learned for Hospitals 2, 3, or 4. Hospital 1 can bene t from what was learned for
+the other hospital models, but it is not constrained to be the same model. Each output
+(i.e., each hospital model) has di erent hidden-to-output weights trained only on the patient
+population at that hospital. Although these tasks are, presumably, very strongly related,
+some features may develop in the hidden layer that are useful to only some of the hospitals.
+     There are many domains where there are multiple instances of strongly related prob-
+lems, but where each instance of the problem is di erent enough to make pooling the data
+inappropriate. Yet collecting sucient data to learn models for each instance of the problem
+may be impractical. MTL provides one approach to sharing the data collected for these
+problems without committing to the very strong sharing that results from pooling the data.
+Other domains of this type include:
+
+    learning to steer di erent types of cars, or cars with di erent types of tires, or cars
+     driven on di erent types of roads or in di erent countries.
+    learning to control multiple manufacturing and process control lines in manufacturing,
+     where each line is composed of similar equipment and processes similar jobs.
+
+4.13 Learning from Quantized or Noisy Data
+Suppose the main task we wish to predict is a variable that has been heavily quantized
+and/or polluted with noise. Quantization is any process that takes a variable with N
+distinct values and re-represents it with M < N values. For example, temperature is a
+continuous variable, but some process might quantize this continuous variable to a few
+discrete values such as cold, warm, and hot. Quantization of this type is common when
+human judgment is part of the measurement process.
+    Quantization can make it more dicult to train a model to predict the quantized variable
+from other measurements of the system. This is because quantization represents some
+instances that are similar as di erent, and classi es other instances that are di erent as
+similar. For example, temperatures of 100 degrees and 200 degrees might both be classi ed
+as warm, but 201 degrees might be classi ed as hot. This abrupt change in the quantized
+
+[Page 120]
+CHAPTER 4. WHEN TO USE IT                                                                 120
+
+function makes learning hard by requiring the model to be relatively at from 100 to 200
+degrees, but also to make a sharp transition between 200 and 201 degrees. Quantization
+does not map similarity in input space to similarity in output space. If there is another less
+quantized task that correlates with the unquantized variable, training it as an extra task
+on the MTL net can help the main quantized task.
+    As a di erent example, consider a stochastic process that converts a probability to an
+outcome. In medicine, for example, we rarely know the probability of an adverse outcome
+for patients. We can, however, collect a training set consisting of patients for which we know
+if the adverse outcome happened or not. We still do not know the original probability of
+the outcome for the patients, only the outcome. A system learning to predict outcomes for
+new patients can have great diculty if the probability of a positive outcome is not much
+higher for the high risk patients than it is for the low risk patients. For example, suppose
+high risk patients have a positive outcome probability of 0.10 and low risk patients have
+an outcome probability of 0.05. High risk patients have twice the probability of a positive
+outcome as the low risk patients. In a large training set, however, 1/3 of the patients with
+positive outcomes will actually be low risk cases, and the vast majority of cases will have
+negative outcome. Learning to distinguish high risk from low risk cases with 33.3% class
+noise will be dicult for much the same reason that quantization makes learning dicult.
+Patients with virtually identical symptoms may have di erent outcomes, and patients with
+very dissimilar symptoms may have the same outcomes. Similarity in input space is not
+well mapped to similarity in output space by the random process. As with quantization, if
+there are other tasks less disrupted by random sampling, using these as extra outputs on
+the MTL net can aid learning of the main task. We observe this in the pneumonia domain.
+There, a patient's probability of death (i.e., risk) is unknown to us. All we know is if the
+patient lived or died. But other tasks, such as hospital duration, admission to the ICU,
+and doctor's assessment of patient risk along a three point scale (low, medium, high) can
+be used to help guide an MTL net to assess risk better. Hospital stay is a particularly
+interesting extra task because long stays are indicators of higher risk, but short stays may
+be due to very low risk causing the patient to be discharged or very high risk causing the
+patient to die. The relationship between tasks that help each other may be complex.

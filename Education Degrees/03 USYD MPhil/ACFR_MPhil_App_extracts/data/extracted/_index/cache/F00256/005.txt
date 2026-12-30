@@ -1,0 +1,267 @@
+[Page 81]
+Final classifier
+Final Classifier
+
+
+   H      = sign   0.42       + 0.65   + 0.92
+    final
+
+
+         =
+
+
+                                                81
+[Visual content - page 81: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 82]
+Expected test error
+How Will Test Error Behave? (A First Guess)
+
+                                1
+
+                              0.8
+
+                              0.6
+
+                      error
+                              0.4        test
+                              0.2
+                                     train
+                                    20       40   60   80   100
+                                     # of rounds (T)
+
+   expect:
+     • training error to continue to drop (or reach zero)
+     • test error to increase when Hfinal becomes “too complex”
+             • “Occam’s razor”
+             • overfitting
+                  • hard to know when to stop training
+
+                                                                  82
+
+[Page 83]
+However....
+Actual Typical Run
+                       20
+
+                       15                        C4.5 test error
+
+
+                   error
+                       10                                            (boosting C4.5 on
+                                         test                        “letter” dataset)
+                           5
+
+                           0
+                                     train
+                                       10           100       1000
+                                       # of rounds (T)
+
+     • test error does not increase, even after 1000 rounds
+          • (total size > 2,000,000 nodes)
+     • test error continues to drop even after training error is zero!
+                                                   # rounds
+                                                 5 100 1000
+                               train error      0.0 0.0     0.0
+                                test error      8.4 3.3     3.1
+     • Occam’s razor wrongly predicts “simpler” rule is better
+
+                                                                                         83
+[Visual content - page 83: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 84]
+The margins explanation(1)
+A Better Story: The Margins Explanation
+                                         [with Freund, Bartlett & Lee]
+
+
+     • key idea:
+          • training error only measures whether classifications are
+            right or wrong
+          • should also consider confidence of classifications
+     • recall: Hfinal is weighted majority vote of weak classifiers
+     • measure confidence by margin = strength of the vote
+           = (fraction voting correctly) − (fraction voting incorrectly)
+
+               high conf.                                high conf.
+               incorrect          low conf.              correct
+                      Hfinal                  Hfinal
+                −1    incorrect      0         correct     +1
+
+
+                                                                           84
+[Visual content - page 84: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 85]
+The margins explanation(2)
+Empirical Evidence: The Margin Distribution
+     • margin distribution
+        = cumulative distribution of margins of training examples
+                                                                                 1.0
+
+
+                                              cumulative distribution
+          20
+                                                                                             1000
+          15                                                                                        100
+      error
+
+
+          10                                                                     0.5
+
+
+              5
+                      test
+                  train                                                                  5
+              0
+                    10        100     1000                          -1   -0.5            0.5          1
+                    # of rounds (T)                                             margin
+
+
+                                                  # rounds
+                                               5    100 1000
+                    train error               0.0    0.0   0.0
+                    test error                8.4    3.3   3.1
+                    % margins ≤ 0.5           7.7    0.0   0.0
+                    minimum margin           0.14 0.52 0.55
+
+
+                                                                                                          85
+[Visual content - page 85: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 86]
+Theoretically
+Theoretical Evidence: Analyzing Boosting Using Margins
+
+     • Theorem: large margins ⇒ better bound on generalization
+       error (independent of number of rounds)
+          • proof idea: if all margins are large, then can approximate
+            final classifier by a much smaller classifier (just as polls
+            can predict not-too-close election)
+     • Theorem: boosting tends to increase margins of training
+       examples (given weak learning assumption)
+         • proof idea: similar to training error proof
+     • so:
+       although final classifier is getting larger,
+       margins are likely to be increasing,
+       so final classifier actually getting close to a simpler classifier,
+       driving down the test error
+
+
+                                                                             86
+[Visual content - page 86: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 87]
+Advantages of boosting
+Practical Advantages of AdaBoost
+
+     • fast
+     • simple and easy to program
+     • no parameters to tune (except T )
+     • flexible — can combine with any learning algorithm
+     • no prior knowledge needed about weak learner
+     • provably effective, provided can consistently find rough rules
+       of thumb
+        → shift in mind set — goal now is merely to find classifiers
+            barely better than random guessing
+     • versatile
+          • can use with data that is textual, numeric, discrete, etc.
+          • has been extended to learning problems well beyond
+              binary classification
+
+
+                                                                         87
+[Visual content - page 87: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 88]
+Caveats                      Caveats
+    • performance of AdaBoost depends on data and weak learner
+    • consistent with theory, AdaBoost can fail if
+          • weak classifiers too complex
+             → overfitting
+          • weak classifiers too weak (γt → 0 too quickly)
+             → underfitting
+             → low margins → overfitting
+    • empirically, AdaBoost seems especially susceptible to uniform
+      noise
+
+
+                                                                      88
+
+[Page 89]
+Rock recognition
+
+
+                   89
+[Visual content - page 89: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 90]
+model      cal   covt adult ltr.p1 ltr.p2 medis         slac   hs      mg calhous cod        bact    mean
+
+bst-dt     plt   .938    .857    .959    .976   .700    .869  .933    .855    .974   .915    .878*   .896*
+rf         plt   .876    .930    .897    .941   .810    .907* .884    .883    .937   .903*   .847    .892
+bag-dt      –    .878    .944*   .883    .911   .762    .898* .856    .898    .948   .856    .926    .887*
+bst-dt     iso   .922*   .865    .901*   .969   .692*   .878  .927    .845    .965   .912*   .861    .885*
+rf          –    .876    .946*   .883    .922   .785    .912* .871    .891*   .941   .874    .824    .884
+bag-dt     plt   .873    .931    .877    .920   .752    .885  .863    .884    .944   .865    .912*   .882
+rf         iso   .865    .934    .851    .935   .767*   .920  .877    .876    .933   .897*   .821    .880
+bag-dt     iso   .867    .933    .840    .915   .749    .897  .856    .884    .940   .859    .907*   .877
+svm        plt   .765    .886    .936    .962   .733    .866  .913*   .816    .897   .900*   .807    .862
+ann         –    .764    .884    .913    .901   .791*   .881  .932*   .859    .923   .667    .882    .854
+svm        iso   .758    .882    .899    .954   .693*   .878  .907    .827    .897   .900*   .778    .852
+ann        plt   .766    .872    .898    .894   .775    .871  .929*   .846    .919   .665    .871    .846
+ann        iso   .767    .882    .821    .891   .785*   .895  .926*   .841    .915   .672    .862    .842
+bst-dt      –    .874    .842    .875    .913   .523    .807  .860    .785    .933   .835    .858    .828
+knn        plt   .819    .785    .920    .937   .626    .777  .803    .844    .827   .774    .855    .815
+knn         –    .807    .780    .912    .936   .598    .800  .801    .853    .827   .748    .852    .810
+knn        iso   .814    .784    .879    .935   .633    .791  .794    .832    .824   .777    .833    .809
+bst-stmp   plt   .644    .949    .767    .688   .723    .806  .800    .862    .923   .622    .915*   .791
+svm         –    .696    .819    .731    .860   .600    .859  .788    .776    .833   .864    .763    .781
+bst-stmp   iso   .639    .941    .700    .681   .711    .807  .793    .862    .912   .632    .902*   .780
+bst-stmp    –    .605    .865    .540    .615   .624    .779  .683    .799    .817   .581    .906*   .710
+dt         iso   .671    .869    .729    .760   .424    .777  .622    .815    .832   .415    .884    .709
+dt          –    .652    .872    .723    .763   .449    .769  .609    .829    .831   .389    .899*   .708
+dt         plt   .661    .863    .734    .756   .416    .779  .607    .822    .826   .407    .890*   .706
+lr          –    .625    .886    .195    .448   .777*   .852  .675    .849    .838   .647    .905*   .700
+lr         iso   .616    .881    .229    .440   .763*   .834  .659    .827    .833   .636    .889*   .692
+lr         plt   .610    .870    .185    .446   .738    .835  .667    .823    .832   .633    .895    .685
+nb         iso   .574    .904    .674    .557   .709    .724  .205    .687    .758   .633    .770    .654
+nb         plt   .572    .892    .648    .561   .694    .732  .213    .690    .755   .632    .756    .650
+nb          –    .552    .843    .534    .556   .011    .714 -.654    .655    .759   .636    .688    .481
+
+                                                   90
+[Visual content - page 90: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 91]
+Summary
+
+
+• Linear regression
+• MLE, MAP and Bayesian learning
+• KNN
+• NB and Logistic regression
+• Boosting
+
+                                   91
+[Visual content - page 91: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 92]
+Homework
+• I will give you a training set:             N
+                                    {xn , yn }n=1
+
+        xi ∈ Rd           yi ∈ {1, 2, . . . , K}
+
+
+• I will give you a set of testing points: {X }     ∗
+
+
+• You need to give me the corresponding: y              ∗
+
+
+• You can use any classifier or even classify by
+   hand!
+
+• Marks correspond to the performance
+                                                            92
+[Visual content - page 92: chart, diagram or picture. See the original file for the visual itself.]

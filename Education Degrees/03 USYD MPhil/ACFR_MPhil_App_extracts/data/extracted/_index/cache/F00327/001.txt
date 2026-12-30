@@ -1,0 +1,481 @@
+[Document properties] Title: thesis.dvi
+
+[Page 1]
+Multitask Learning
+                                          Rich Caruana
+                                        23 September 1997
+                                          CMU-CS-97-203
+
+
+                                    School of Computer Science
+                                    Carnegie Mellon University
+                                       Pittsburgh, PA 15213
+
+
+                         Submitted in partial ful llment of the requirements
+                              for the degree of Doctor of Philosophy.
+
+
+                                        Thesis Committee:
+                                   Tom Mitchell, Chair
+                                   Herb Simon
+                                   Dean Pomerleau
+                                   Tom Dietterich, Oregon State
+
+
+    This work was supported by NSF Grant BES-9402439, by Wright Laboratory, Aeronautical Systems
+Center, Air Force Materiel Command, USAF, and DARPA Grant F33615-93-1-1330, by the Agency for
+Health Care Policy and Research grant HS06468, and by the Justsystem Pittsburgh Research Center. The
+U.S. Government is authorized to reproduce reprints for government use. The views contained herein are
+those of the authors and do not necessarily represent Wright Laboratory, the National Science Foundation,
+or the U.S. Government.
+
+[Page 2]
+Keywords: machine learning, neural networks, k-nearest neighbor, multitask learn-
+ing, inductive bias, medical decision making, pneumonia, ALVINN, autonomous vehicle
+navigation, pattern recognition, inductive transfer, learning-to-learn
+
+[Page 3]
+Dedicated to my parents, for fostering my interest in science,
+to Herb Simon, for teaching me to ask bigger questions, and
+to Diane, for being willing to come to Pittsburgh.
+
+[Page 4]
+(no text on this page)
+[Visual content - page 4: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 5]
+Acknowledgements
+    Thanks go rst to my advisors, Tom Mitchell and Herb Simon, and to the other two
+members of my thesis committee, Dean Pomerleau and Tom Dietterich. They did a great
+job pushing, prodding, questioning, interpreting, and suggesting as the research progressed.
+    I'd also like to thank Greg Cooper, Michael Fine, Constantin Alifers, Tom Mitchell,
+and other members of the Pitt/CMU Cost-E ective Health Care group for help with the
+Pneumonia Databases; Dean Pomerleau for the use of his road simulator; Tom Mitchell,
+Reid Simmons, Joseph O'Sullivan, and other members of the Xavier Robot Project for
+help with Xavier the robot; and Tom Mitchell, Dayne Freitag, David Zabowski, and other
+members of the Calendar Apprentice Project for help using the CAP data.
+    Thanks also go to the Mitre Group for the Aspirin/Migraines Neural Net Simulator and
+to Geo Hinton's group at the University of Toronto for the Xerion Neural Net Simulator.
+    Rankprop was developed with Shumeet Baluja and Tom Mitchell. The work on input
+features that are more useful as extra output tasks is joint work with Virginia de Sa.
+    This research bene ted from discussions with many people, most notably Shumeet
+Baluja, Justin Boyan, Tom Dietterich, Virginia de Sa, Dayne Frietag, Scott Fahlman, Ken
+Lang, Tom Mitchell, Andrew Moore, Dean Pomerleau, Herb Simon, Sebastian Thrun, Dave
+Touretzky, and Raul Valdes-Perez. It also bene ted from the feedback I received from many
+friends who sat through nearly a dozen pizza seminars on this and related topics.
+    Finally, I'd like to thank Tom Mitchell again, who served both as a doubting Thomas
+in the early days, and as an unwavering source of support and encouragement in the later
+days. Thanks Tom.
+
+[Page 6]
+Abstract
+    Multitask Learning is an approach to inductive transfer that improves learning for one
+task by using the information contained in the training signals of other related tasks. It does
+this by learning tasks in parallel while using a shared representation; what is learned for
+each task can help other tasks be learned better. In this thesis we demonstrate multitask
+learning for a dozen problems. We explain how multitask learning works and show that
+there are many opportunities for multitask learning in real domains. We show that in
+some cases features that would normally be used as inputs work better if used as multitask
+outputs instead. We present suggestions for how to get the most out of multitask learning in
+arti cial neural nets, present an algorithm for multitask learning with case-based methods
+like k-nearest neighbor and kernel regression, and sketch an algorithm for multitask learning
+in decision trees. Multitask learning improves generalization performance, can be applied
+in many di erent kinds of domains, and can be used with di erent learning algorithms. We
+conjecture there will be many opportunities for its use on real-world problems.
+
+[Page 7]
+Contents
+1 Introduction                                                                               16
+  1.1   Motivation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   16
+  1.2   MTL with Backprop Nets . . . . . . . . . . . . . . . . . . . . . . . . . . . .       18
+  1.3   A Motivating Example . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     20
+  1.4   A Brief Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   25
+  1.5   A Second Example . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     29
+  1.6   Training Signals as an Inductive Bias . . . . . . . . . . . . . . . . . . . . . .    31
+  1.7   Thesis Roadmap . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     33
+  1.8   Chapter Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      34
+
+2 Does It Work?                                                                              36
+  2.1 1D-ALVINN . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      36
+      2.1.1 The Problem . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        36
+      2.1.2 Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      38
+  2.2 1D-DOORS . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       39
+      2.2.1 The Problem . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        39
+      2.2.2 Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      41
+  2.3 Pneumonia Prediction: Medis . . . . . . . . . . . . . . . . . . . . . . . . . .        42
+      2.3.1 The Medis Problem . . . . . . . . . . . . . . . . . . . . . . . . . . .          42
+      2.3.2 The Medis Dataset . . . . . . . . . . . . . . . . . . . . . . . . . . . .        43
+      2.3.3 The Performance Criterion . . . . . . . . . . . . . . . . . . . . . . .          43
+      2.3.4 Using the Future to Predict the Present . . . . . . . . . . . . . . . .          44
+
+                                              7
+
+[Page 8]
+CONTENTS                                                                                   8
+
+      2.3.5 Methodology . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     45
+      2.3.6 Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   49
+      2.3.7 How Well Does MTL Perform on the Extra Tasks? . . . . . . . . . .             49
+      2.3.8 What Extra Tasks Help the Main Task? . . . . . . . . . . . . . . . .          51
+      2.3.9 Comparison with Feature Nets . . . . . . . . . . . . . . . . . . . . .        54
+  2.4 Pneumonia Prediction: PORT . . . . . . . . . . . . . . . . . . . . . . . . . .      57
+      2.4.1 The PORT Problem . . . . . . . . . . . . . . . . . . . . . . . . . . .        57
+      2.4.2 The PORT Dataset . . . . . . . . . . . . . . . . . . . . . . . . . . .        58
+      2.4.3 The Main Task . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     59
+      2.4.4 Extra Tasks In Port . . . . . . . . . . . . . . . . . . . . . . . . . . .     60
+      2.4.5 Methodology . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     61
+      2.4.6 Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   62
+      2.4.7 Combining Multiple Models . . . . . . . . . . . . . . . . . . . . . . .       63
+  2.5 Chapter Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     64
+
+3 How Does It Work?                                                                       67
+  3.1 MTL Requires Related Tasks . . . . . . . . . . . . . . . . . . . . . . . . . .      68
+  3.2 What are Related Tasks? . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   70
+      3.2.1 Related Tasks are not Correlated Tasks . . . . . . . . . . . . . . . .        73
+      3.2.2 Related Tasks Must Share Input Features . . . . . . . . . . . . . . .         75
+      3.2.3 Related Tasks Must Share Hidden Units to Bene t Each Other when
+            Trained with MTL-Backprop . . . . . . . . . . . . . . . . . . . . . .         76
+      3.2.4 Related Tasks Won't Always Help Each Other . . . . . . . . . . . .            76
+      3.2.5 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     77
+  3.3 Task Relationships that MTL-Backprop Can Exploit . . . . . . . . . . . . .          77
+      3.3.1 Data Ampli cation . . . . . . . . . . . . . . . . . . . . . . . . . . . .     77
+      3.3.2 Eavesdropping . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     80
+      3.3.3 Attribute Selection . . . . . . . . . . . . . . . . . . . . . . . . . . . .   81
+      3.3.4 Representation Bias . . . . . . . . . . . . . . . . . . . . . . . . . . .     81
+      3.3.5 Over tting Prevention . . . . . . . . . . . . . . . . . . . . . . . . . .     84
+      3.3.6 How Backprop Bene ts from these Relationships . . . . . . . . . . .           84
+
+[Page 9]
+CONTENTS                                                                                       9
+
+  3.4 The Peaks Functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 85
+      3.4.1 The Peaks Functions . . . . . . . . . . . . . . . . . . . . . . . . . . . 85
+      3.4.2 Experiment 1 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 87
+      3.4.3 Experiment 2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 89
+      3.4.4 Experiment 3 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 90
+      3.4.5 Feature Selection in Peaks Functions . . . . . . . . . . . . . . . . . . 91
+  3.5 Backprop MTL Discovers How Tasks Are Related . . . . . . . . . . . . . . . 93
+  3.6 Related Revisited . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 99
+  3.7 Chapter Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 100
+
+4 When To Use It                                                                             104
+  4.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   104
+  4.2 Using the Future to Predict the Present . . . . . . . . . . . . . . . . . . . .        105
+  4.3 Multiple Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     106
+  4.4 Multiple Output Representations . . . . . . . . . . . . . . . . . . . . . . . .        107
+  4.5 Time Series Prediction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     109
+  4.6 Using Non-Operational Features . . . . . . . . . . . . . . . . . . . . . . . .         111
+  4.7 Using Extra Tasks to Focus Attention . . . . . . . . . . . . . . . . . . . . .         112
+  4.8 Tasks Hand-Crafted by a Domain Expert . . . . . . . . . . . . . . . . . . .            114
+  4.9 Handling Other Categories in Classi cation . . . . . . . . . . . . . . . . . .         114
+  4.10 Sequential Transfer . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   115
+  4.11 Multiple Tasks Arise Naturally . . . . . . . . . . . . . . . . . . . . . . . . .      117
+  4.12 Similar Tasks With Di erent Data Distributions . . . . . . . . . . . . . . .          117
+  4.13 Learning from Quantized or Noisy Data . . . . . . . . . . . . . . . . . . . .         119
+  4.14 Learning With Hierarchical Data . . . . . . . . . . . . . . . . . . . . . . . .       121
+  4.15 Outputs Can Beat Inputs . . . . . . . . . . . . . . . . . . . . . . . . . . . .       121
+  4.16 Chapter Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       122
+
+5 Some Inputs Work Better as Extra Outputs                                                   123
+  5.1 Promoting Poor Features to Supervisors . . . . . . . . . . . . . . . . . . . . 124
+      5.1.1 Poorly Correlated Features . . . . . . . . . . . . . . . . . . . . . . . 126
+
+[Page 10]
+CONTENTS                                                                                    10
+
+      5.1.2 Noisy Features . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     129
+      5.1.3 A Classi cation Problem . . . . . . . . . . . . . . . . . . . . . . . .        133
+      5.1.4 Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   136
+  5.2 Selecting Inputs and Extra Outputs . . . . . . . . . . . . . . . . . . . . . .       136
+      5.2.1 Feature Selection . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    137
+      5.2.2 The DNA SPLICE-JUNCTION Problem . . . . . . . . . . . . . . .                  138
+      5.2.3 Experiments . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      138
+  5.3 Using Features as Both Inputs and MTL Outputs . . . . . . . . . . . . . . .          143
+      5.3.1 Using Network Architecture to Isolate Outputs from Inputs . . . . .            144
+      5.3.2 Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    145
+      5.3.3 Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   147
+  5.4 Chapter Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      148
+
+6 Beyond Basics                                                                            150
+  6.1 Early Stopping . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   151
+  6.2 Learning Rates . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   155
+      6.2.1 Learning Rate Optimization . . . . . . . . . . . . . . . . . . . . . . .       155
+      6.2.2 E ect on the Main Task . . . . . . . . . . . . . . . . . . . . . . . . .       156
+      6.2.3 Learning Rates and How Fast the Tasks Train . . . . . . . . . . . .            157
+      6.2.4 The Performance of the Extra Tasks . . . . . . . . . . . . . . . . . .         160
+      6.2.5 Learning Rates for Harmful Tasks . . . . . . . . . . . . . . . . . . .         160
+      6.2.6 Computational Cost . . . . . . . . . . . . . . . . . . . . . . . . . . .       162
+      6.2.7 Learning Rate Optimization For Other Tasks . . . . . . . . . . . . .           162
+  6.3 Beyond Fully Connected Hidden Layers . . . . . . . . . . . . . . . . . . . .         163
+      6.3.1 Net Capacity . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     163
+      6.3.2 Private Hidden Layers . . . . . . . . . . . . . . . . . . . . . . . . . .      163
+      6.3.3 Combining MTL with Feature Nets . . . . . . . . . . . . . . . . . .            165
+  6.4 Chapter Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      168
+
+7 MTL in K-Nearest Neighbor                                                                172
+  7.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 172
+
+[Page 11]
+CONTENTS                                                                                         11
+
+  7.2 Background . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        173
+      7.2.1 K-Nearest Neighbor . . . . . . . . . . . . . . . . . . . . . . . . . . .            173
+      7.2.2 Locally Weighted Averaging . . . . . . . . . . . . . . . . . . . . . . .            174
+      7.2.3 Feature Weights and the Distance Metric . . . . . . . . . . . . . . .               175
+  7.3 Multitask Learning in KNN and LCWA . . . . . . . . . . . . . . . . . . . .                176
+  7.4 Pneumonia Risk Prediction (review) . . . . . . . . . . . . . . . . . . . . . .            177
+  7.5 Soft Ranks . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        178
+  7.6 The Error Metrics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .         179
+  7.7 Empirical Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       180
+      7.7.1 Methodology . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .           180
+      7.7.2 Experiment 1: Learning Task Weights with MTL . . . . . . . . . . .                  181
+      7.7.3 Taking Full Advantage of LCWA . . . . . . . . . . . . . . . . . . . .               184
+      7.7.4 Experiment 2: How Large Is the MTL Bene t? . . . . . . . . . . . .                  187
+      7.7.5 Experiment 3: MTL without Extra Tasks . . . . . . . . . . . . . . .                 189
+      7.7.6 Feature Weights Learned with STL and MTL . . . . . . . . . . . . .                  191
+  7.8 Summary and Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . .            193
+
+8 Related Work                                                                                  196
+  8.1   Backprop Nets With Multiple Outputs . . . . . . . . . . . . . . . . . . . . .           196
+  8.2   Constructive Induction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      198
+  8.3   Serial Transfer . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     200
+  8.4   Hints . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   202
+  8.5   Unsupervised Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       203
+  8.6   Theories of Parallel Transfer . . . . . . . . . . . . . . . . . . . . . . . . . . .     204
+  8.7   Methods for Handling Missing Data . . . . . . . . . . . . . . . . . . . . . .           206
+  8.8   Bayesian Graphical Models . . . . . . . . . . . . . . . . . . . . . . . . . . .         207
+  8.9   Other Uses of MTL . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       208
+        8.9.1 Committee Machines . . . . . . . . . . . . . . . . . . . . . . . . . . .          208
+        8.9.2 Input Reconstruction (IRE) . . . . . . . . . . . . . . . . . . . . . . .          208
+        8.9.3 Task-Speci c Selective Attention . . . . . . . . . . . . . . . . . . . .          211
+
+[Page 12]
+CONTENTS                                                                                      12
+
+9 Contributions, Discussion, and Future Work                                                 212
+  9.1 Contributions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    212
+  9.2 Discussion and Future Work . . . . . . . . . . . . . . . . . . . . . . . . . . .       215
+      9.2.1 Predictions for Multiple Tasks . . . . . . . . . . . . . . . . . . . . .         215
+      9.2.2 Sharing, Architecture, and Capacity . . . . . . . . . . . . . . . . . .          216
+      9.2.3 Computational Cost . . . . . . . . . . . . . . . . . . . . . . . . . . .         217
+      9.2.4 Task Selection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       220
+      9.2.5 Inductive Transfer Can Hurt . . . . . . . . . . . . . . . . . . . . . .          220
+      9.2.6 What are RELATED Tasks? . . . . . . . . . . . . . . . . . . . . . .              221
+      9.2.7 Is MTL Psychologically Plausible? . . . . . . . . . . . . . . . . . . .          223
+      9.2.8 Why PARALLEL Transfer? . . . . . . . . . . . . . . . . . . . . . . .             225
+      9.2.9 Intelligibility . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    227
+      9.2.10 MTL Thrives on Complexity . . . . . . . . . . . . . . . . . . . . . .           228
+      9.2.11 Combining MTL and Boosting . . . . . . . . . . . . . . . . . . . . .            228
+      9.2.12 MTL With Other Learning Methods . . . . . . . . . . . . . . . . . .             229
+      9.2.13 Combining MTL With Other Learning Methods . . . . . . . . . . .                 231
+
+10 Bibliography                                                                              233
+A Net Size and Generalization in Backprop Nets                                               239
+  A.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   239
+  A.2 Why Nets that are \Too Big" Should Generalize Poorly . . . . . . . . . . .             240
+  A.3 An Empirical Study of Generalization vs. Net Capacity . . . . . . . . . . .            240
+      A.3.1 Goals . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      240
+      A.3.2 Methodology . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        241
+      A.3.3 Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      241
+  A.4 Why Excess Capacity Does Not Hurt Generalization . . . . . . . . . . . . .             242
+  A.5 Conclusions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    243
+  A.6 Final Note . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   244
+
+[Page 13]
+CONTENTS                                                                                      13
+
+B Rank-Based Error Metrics                                                                   245
+  B.1 Motivating Problem: Pneumonia Risk Prediction . . . . . . . . . . . . . . .            245
+  B.2 The Traditional Approach: SSE on 0/1 Targets . . . . . . . . . . . . . . . .           246
+  B.3 Rankprop . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     247
+  B.4 Soft Ranks . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     249
+  B.5 Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   251
+      B.5.1 Other Applications of Rank-Based Methods . . . . . . . . . . . . . .             254
+  B.6 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      255
+
+[Page 14]
+\Your ability to juggle many tasks will take you far."
+
+
+                           { Fortune Cookie
+
+[Page 15]
+(no text on this page)
+[Visual content - page 15: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 16]
+Chapter 1
+Introduction
+Multitask Learning is an approach to inductive transfer that improves learning for one task
+by using the information contained in the training signals of other related tasks. It does
+this by learning tasks in parallel while using a shared representation; what is learned for
+each task can help other tasks be learned better. In this thesis we demonstrate multitask
+learning for a dozen problems. We explain how multitask learning works and show that
+there are many opportunities for multitask learning in real domains. We show that in
+some cases features that would normally be used as inputs work better if used as multitask
+outputs instead. We present suggestions for how to get the most out of multitask learning in
+arti cial neural nets, present an algorithm for multitask learning with case-based methods
+like k-nearest neighbor and kernel regression, and sketch an algorithm for multitask learning
+in decision trees. Multitask learning improves generalization performance, can be applied
+in many di erent kinds of domains, and can be used with di erent learning algorithms. We
+conjecture there will be many opportunities for its use on real-world problems.
+
+1.1 Motivation
+The world we live in requires us to learn many things. These things obey the same physical
+laws, derive from the same human culture, are preprocessed by the same sensory hard-
+ware. . . . Perhaps it is the similarity of the many tasks we learn that enables us to learn so
+much with so little experience.
+
+                                              16
+[Visual content - page 16: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 17]
+CHAPTER 1. INTRODUCTION                                                                      17
+
+    You learn to play tennis in a world that asks you to learn many other things. You also
+learn to walk, to run, to jump, to exercise, to grasp, to throw, to swing, to recognize objects,
+to predict trajectories, to rest, to talk, to read, to study, to practice, etc. These tasks are
+not the same|running in tennis is di erent from running on a track|yet they are related.
+Perhaps the similarities between the thousands of tasks you learn are what enable you to
+learn any one of them, including tennis, given so little training data.
+    An arti cial neural network (or a decision tree, ...) trained tabula rasa on a single,
+isolated, dicult task is unlikely to learn it well. For example, a net with a 1000x1000 pixel
+input retina is unlikely to learn to recognize complex objects in real-world scenes given the
+number of training patterns likely to be available. Might it be better to require the learner to
+learn many things simultaneously? If the tasks can share what they learn, the learner may
+  nd it is easier to learn them together than in isolation. Thus, if we simultaneously train
+a net to recognize object outlines, shapes, edges, regions, subregions, textures, re ections,
+highlights, shadows, text, orientation, size, distance, etc., it may learn better to recognize
+complex objects in the real world. We call this approach to learning Multitask Learning
+(MTL).
+    The thesis of this research is that a task will be learned better if we can leverage the
+information contained in the training signals of other related tasks during learning. We use
+the term \task" to refer to a target function that will be learned from a sample of points
+(called the training set) drawn from the target function. A training set consists of a nite
+number of data points de ned on a vector of k attributes (the input features),
+
+                              Xn = (X ;n ; X ;n; X ;n ; : : : ; Xk;n);
+                                        1      2     3                                    (1.1)
+   each with an associated target value yn (or training signal):
+
+                          TrainingSet = f(yn; Xn) n = 1; : : : ; N g                      (1.2)
+    In supervised learning the goal is to learn models that accurately predict new values y
+for future instances of X (the test set). We call the task we wish to learn better the main
+task. The related tasks whose training signals are used by multitask learning to learn the
+[Visual content - page 17: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 18]
+CHAPTER 1. INTRODUCTION                                                                                 18
+
+main task better are the extra tasks.1 Usually, we do not care how well extra tasks are
+learned; their sole purpose is to help the main task be learned better. We call the union of
+the main task and all extra tasks a domain. In this thesis, we usually restrict ourselves to
+domains where tasks are de ned on a common set of k input features (X1;n ; X2;n ; : : : ; Xk;n )
+(though some extra tasks may be functions of only a subset of the k features). Not all
+tasks in a domain will necessarily be bene cial to the main task. One goal of this thesis
+is to develop learning methods that are robust to interference between tasks, i.e., methods
+that do not allow the performance on the main task to be made worse by extra tasks that
+are not helpful to it. Another goal is to develop heuristics to help us select tasks from the
+domain that are likely to be helpful.
+
+1.2 MTL with Backprop Nets
+Hinton proposed that generalization in arti cial neural networks improves if networks learn
+to represent underlying regularities of the domain [Hinton 1986]. A learner that learns
+many related tasks at the same time can use these tasks as inductive bias for each other
+and thus better learn the domain's regularities. This can make learning more accurate and
+may allow hard tasks to be learned that could not be learned in isolation.
+    Figure 1.1 shows four separate arti cial neural nets. Each net is a function of the same
+eight inputs and has one output. (An \output" in a backprop net is where the training
+signals y for the target function are fed into the net during training, and where predictions
+of y are read from the net during testing. In this thesis we often use the term \output" as a
+synonym for task or target function.) Backpropagation is applied to these nets by training
+each net in isolation. Because the four nets are not connected what is learned by one net
+does not a ect the other nets. We call this Single Task Learning (STL).
+    Figure 1.2 shows a single net with the same eight inputs as the four nets in Figure 1.1,
+but which has four outputs, one from each of the nets in Figure 1.1. Note that the four
+outputs are fully connected to a hidden layer that they share.2 Backpropagation is done in
+   1
+    As is common in machine learning, we make no assumption that the k features are necessary, nor
+sucient, inputs for learning accurate models of the tasks, including the main task.
+  2
+    More complex architectures than a fully connected hidden layer sometimes work better. See Section 6.3.2
+[Visual content - page 18: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 19]
+CHAPTER 1. INTRODUCTION                                                                       19
+              Task 1              Task 2                     Task 3                Task 4
+
+
+                 . . .               . . .                       . . .                . . .
+
+
+             INPUTS               INPUTS                    INPUTS                INPUTS
+
+
+       Figure 1.1: Single Task Backprop (STL) of four tasks with the same inputs.
+
+parallel on the four outputs in this MTL net. Because the four outputs share a common
+hidden layer, it is possible for internal representations that develop in the hidden layer for
+one task to be used by other tasks. Sharing what is learned by di erent tasks while tasks
+are trained in parallel is the central idea in multitask learning [Suddarth & Kergosien 1990;
+Dietterich, Hild & Bakiri 1990, 1995; Suddarth & Holden 1991; Caruana 1993a, 1993b,
+1994, 1995; Baxter 1994, 1995, 1996; Caruana & de Sa 1996].
+                         Task 1       Task 2            Task 3           Task 4
+
+
+                                                   . . .
+
+
+                                               INPUTS
+
+
+        Figure 1.2: Multitask Backprop (MTL) of four tasks with the same inputs.
+
+    Multitask learning is a collection of learning algorithms, analysis methods, and heuris-
+tics, not a single learning algorithm. It is an approach to inductive transfer (using what is
+learned for one problem to help another problem) that emphasizes learning multiple tasks
+in parallel while using a shared representation so that what is learned by all tasks is avail-
+
+[Page 20]
+CHAPTER 1. INTRODUCTION                                                                    20
+
+able to the main task. By learning multiple tasks in parallel, MTL is able to use the extra
+information about the domain contained in the training signals of the related tasks. In back-
+propagation, MTL allows features developed in the hidden layer for one task to be used
+by other tasks. It also allows features to be developed to support several tasks that would
+not have been developed in any STL net trained on the tasks in isolation. Importantly,
+MTL-backprop also allows some hidden units to become specialized for just one or a few
+tasks; other tasks can ignore hidden units they do not nd useful by keeping the weights
+connected to them small.
+
+1.3 A Motivating Example
+Consider the following boolean functions de ned on eight bits, B1    B8 :
+
+
+                            Task1 = B1 _ Parity(B2    B6 )
+                            Task2 = :B1 _ Parity(B2    B6 )
+                            Task3 = B1 ^ Parity(B2    B6 )
+                            Task4 = :B1 ^ Parity(B2    B6 )
+where \Bi " represents the ith bit, \:" is logical negation, \_" is disjunction, \^" is con-
+junction, and \Parity(B2    B6 )" is the parity of bits 2{6. Bits B7 and B8 are not used by
+the functions.
+   These tasks are related in several ways:
+
+    they are all de ned on the same inputs, bits B    B ;
+                                                         1   8
+
+
+    they all ignore the same bits in the inputs, B and B ;
+                                                     7       8
+
+
+    each is de ned using a common computed subfeature, Parity(B    B );
+                                                                         2     6
+
+
+    on those inputs where Task 1 must compute Parity(B    B ), Task 2 does not need
+                                                                 2   6
+
+     to compute parity, and vice versa (when B1 = 1, Task 1 does not need to compute
+     Parity(B2    B6 ), but Task 2 does, and vice versa);

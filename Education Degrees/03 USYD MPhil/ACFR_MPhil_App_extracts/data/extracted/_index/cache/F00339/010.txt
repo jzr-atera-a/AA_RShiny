@@ -1,0 +1,1023 @@
+[Page 181]
+3.4. Bayesian Model Comparison               163
+
+        Figure 3.12   We can obtain a rough approximation to                        ∆wposterior
+                      the model evidence if we assume that
+                      the posterior distribution over parame-
+                      ters is sharply peaked around its mode
+                      wMAP .
+
+
+                                                                                    wMAP                   w
+
+                                                                                     ∆wprior
+
+
+                      and so taking logs we obtain
+                                                                                          
+                                                                             ∆wposterior
+                                        ln p(D)  ln p(D|wMAP ) + ln                           .       (3.71)
+                                                                              ∆wprior
+
+                      This approximation is illustrated in Figure 3.12. The ﬁrst term represents the ﬁt to
+                      the data given by the most probable parameter values, and for a ﬂat prior this would
+                      correspond to the log likelihood. The second term penalizes the model according to
+                      its complexity. Because ∆wposterior < ∆wprior this term is negative, and it increases
+                      in magnitude as the ratio ∆wposterior /∆wprior gets smaller. Thus, if parameters are
+                      ﬁnely tuned to the data in the posterior distribution, then the penalty term is large.
+                           For a model having a set of M parameters, we can make a similar approximation
+                      for each parameter in turn. Assuming that all parameters have the same ratio of
+                      ∆wposterior /∆wprior , we obtain
+                                                                                         
+                                                                              ∆wposterior
+                                      ln p(D)  ln p(D|wMAP ) + M ln                        .           (3.72)
+                                                                                ∆wprior
+
+                      Thus, in this very simple approximation, the size of the complexity penalty increases
+                      linearly with the number M of adaptive parameters in the model. As we increase
+                      the complexity of the model, the ﬁrst term will typically decrease, because a more
+                      complex model is better able to ﬁt the data, whereas the second term will increase
+                      due to the dependence on M . The optimal model complexity, as determined by
+                      the maximum evidence, will be given by a trade-off between these two competing
+                      terms. We shall later develop a more reﬁned version of this approximation, based on
+Section 4.4.1         a Gaussian approximation to the posterior distribution.
+                           We can gain further insight into Bayesian model comparison and understand
+                      how the marginal likelihood can favour models of intermediate complexity by con-
+                      sidering Figure 3.13. Here the horizontal axis is a one-dimensional representation
+                      of the space of possible data sets, so that each point on this axis corresponds to a
+                      speciﬁc data set. We now consider three models M1 , M2 and M3 of successively
+                      increasing complexity. Imagine running these models generatively to produce exam-
+                      ple data sets, and then looking at the distribution of data sets that result. Any given
+
+[Page 182]
+164         3. LINEAR MODELS FOR REGRESSION
+
+        Figure 3.13   Schematic illustration of the
+                      distribution of data sets for p(D)
+                      three models of different com-              M1
+                      plexity, in which M1 is the
+                      simplest and M3 is the most
+                      complex. Note that the dis-                                 M2
+                      tributions are normalized. In
+                      this example, for the partic-
+                                                                                               M3
+                      ular observed data set D0 ,
+                      the model M2 with intermedi-
+                      ate complexity has the largest
+                      evidence.
+                                                                                                           D
+                                                                             D0
+
+
+                      model can generate a variety of different data sets since the parameters are governed
+                      by a prior probability distribution, and for any choice of the parameters there may
+                      be random noise on the target variables. To generate a particular data set from a spe-
+                      ciﬁc model, we ﬁrst choose the values of the parameters from their prior distribution
+                      p(w), and then for these parameter values we sample the data from p(D|w). A sim-
+                      ple model (for example, based on a ﬁrst order polynomial) has little variability and
+                      so will generate data sets that are fairly similar to each other. Its distribution p(D)
+                      is therefore conﬁned to a relatively small region of the horizontal axis. By contrast,
+                      a complex model (such as a ninth order polynomial) can generate a great variety of
+                      different data sets, and so its distribution p(D) is spread over a large region of the
+                      space of data sets. Because the distributions p(D|Mi ) are normalized, we see that
+                      the particular data set D0 can have the highest value of the evidence for the model
+                      of intermediate complexity. Essentially, the simpler model cannot ﬁt the data well,
+                      whereas the more complex model spreads its predictive probability over too broad a
+                      range of data sets and so assigns relatively small probability to any one of them.
+                            Implicit in the Bayesian model comparison framework is the assumption that
+                      the true distribution from which the data are generated is contained within the set of
+                      models under consideration. Provided this is so, we can show that Bayesian model
+                      comparison will on average favour the correct model. To see this, consider two
+                      models M1 and M2 in which the truth corresponds to M1 . For a given ﬁnite data
+                      set, it is possible for the Bayes factor to be larger for the incorrect model. However, if
+                      we average the Bayes factor over the distribution of data sets, we obtain the expected
+                      Bayes factor in the form
+                                                    
+                                                                      p(D|M1 )
+                                                       p(D|M1 ) ln                dD                     (3.73)
+                                                                      p(D|M2 )
+                      where the average has been taken with respect to the true distribution of the data.
+Section 1.6.1         This quantity is an example of the Kullback-Leibler divergence and satisﬁes the prop-
+                      erty of always being positive unless the two distributions are equal in which case it
+                      is zero. Thus on average the Bayes factor will always favour the correct model.
+                           We have seen that the Bayesian framework avoids the problem of over-ﬁtting
+                      and allows models to be compared on the basis of the training data alone. However,
+
+[Page 183]
+3.5. The Evidence Approximation               165
+
+
+    a Bayesian approach, like any approach to pattern recognition, needs to make as-
+    sumptions about the form of the model, and if these are invalid then the results can
+    be misleading. In particular, we see from Figure 3.12 that the model evidence can
+    be sensitive to many aspects of the prior, such as the behaviour in the tails. Indeed,
+    the evidence is not deﬁned if the prior is improper, as can be seen by noting that
+    an improper prior has an arbitrary scaling factor (in other words, the normalization
+    coefﬁcient is not deﬁned because the distribution cannot be normalized). If we con-
+    sider a proper prior and then take a suitable limit in order to obtain an improper prior
+    (for example, a Gaussian prior in which we take the limit of inﬁnite variance) then
+    the evidence will go to zero, as can be seen from (3.70) and Figure 3.12. It may,
+    however, be possible to consider the evidence ratio between two models ﬁrst and
+    then take a limit to obtain a meaningful answer.
+         In a practical application, therefore, it will be wise to keep aside an independent
+    test set of data on which to evaluate the overall performance of the ﬁnal system.
+
+
+3.5. The Evidence Approximation
+
+    In a fully Bayesian treatment of the linear basis function model, we would intro-
+    duce prior distributions over the hyperparameters α and β and make predictions by
+    marginalizing with respect to these hyperparameters as well as with respect to the
+    parameters w. However, although we can integrate analytically over either w or
+    over the hyperparameters, the complete marginalization over all of these variables
+    is analytically intractable. Here we discuss an approximation in which we set the
+    hyperparameters to speciﬁc values determined by maximizing the marginal likeli-
+    hood function obtained by ﬁrst integrating over the parameters w. This framework
+    is known in the statistics literature as empirical Bayes (Bernardo and Smith, 1994;
+    Gelman et al., 2004), or type 2 maximum likelihood (Berger, 1985), or generalized
+    maximum likelihood (Wahba, 1975), and in the machine learning literature is also
+    called the evidence approximation (Gull, 1989; MacKay, 1992a).
+         If we introduce hyperpriors over α and β, the predictive distribution is obtained
+    by marginalizing over w, α and β so that
+                            
+                   p(t|t) =        p(t|w, β)p(w|t, α, β)p(α, β|t) dw dα dβ          (3.74)
+
+    where p(t|w, β) is given by (3.8) and p(w|t, α, β) is given by (3.49) with mN and
+    SN deﬁned by (3.53) and (3.54) respectively. Here we have omitted the dependence
+    on the input variable x to keep the notation uncluttered. If the posterior distribution
+    p(α, β|t) is sharply peaked around values α       then the predictive distribution is
+                                                and β,
+    obtained simply by marginalizing over w in which α and β are ﬁxed to the values α     
+        
+    and β, so that
+                                            
+                    p(t|t)  p(t|t, α                
+                                     , β) = p(t|w, β)p(w|t,         dw.
+                                                                 , β)
+                                                                α                    (3.75)
+
+[Page 184]
+166        3. LINEAR MODELS FOR REGRESSION
+
+
+                 From Bayes’ theorem, the posterior distribution for α and β is given by
+
+                                             p(α, β|t) ∝ p(t|α, β)p(α, β).                        (3.76)
+
+                 If the prior is relatively ﬂat, then in the evidence framework the values of α    and
+                  are obtained by maximizing the marginal likelihood function p(t|α, β). We shall
+                 β
+                 proceed by evaluating the marginal likelihood for the linear basis function model and
+                 then ﬁnding its maxima. This will allow us to determine values for these hyperpa-
+                 rameters from the training data alone, without recourse to cross-validation. Recall
+                 that the ratio α/β is analogous to a regularization parameter.
+                      As an aside it is worth noting that, if we deﬁne conjugate (Gamma) prior distri-
+                 butions over α and β, then the marginalization over these hyperparameters in (3.74)
+                 can be performed analytically to give a Student’s t-distribution over w (see Sec-
+                 tion 2.3.7). Although the resulting integral over w is no longer analytically tractable,
+                 it might be thought that approximating this integral, for example using the Laplace
+                 approximation discussed (Section 4.4) which is based on a local Gaussian approxi-
+                 mation centred on the mode of the posterior distribution, might provide a practical
+                 alternative to the evidence framework (Buntine and Weigend, 1991). However, the
+                 integrand as a function of w typically has a strongly skewed mode so that the Laplace
+                 approximation fails to capture the bulk of the probability mass, leading to poorer re-
+                 sults than those obtained by maximizing the evidence (MacKay, 1999).
+                      Returning to the evidence framework, we note that there are two approaches that
+                 we can take to the maximization of the log evidence. We can evaluate the evidence
+                 function analytically and then set its derivative equal to zero to obtain re-estimation
+                 equations for α and β, which we shall do in Section 3.5.2. Alternatively we use a
+                 technique called the expectation maximization (EM) algorithm, which will be dis-
+                 cussed in Section 9.3.4 where we shall also show that these two approaches converge
+                 to the same solution.
+
+                     3.5.1 Evaluation of the evidence function
+                     The marginal likelihood function p(t|α, β) is obtained by integrating over the
+                 weight parameters w, so that
+                                                   
+                                       p(t|α, β) = p(t|w, β)p(w|α) dw.                       (3.77)
+
+                 One way to evaluate this integral is to make use once again of the result (2.115)
+Exercise 3.16    for the conditional distribution in a linear-Gaussian model. Here we shall evaluate
+                 the integral instead by completing the square in the exponent and making use of the
+                 standard form for the normalization coefﬁcient of a Gaussian.
+Exercise 3.17         From (3.11), (3.12), and (3.52), we can write the evidence function in the form
+                                                     N/2             
+                                                 β             α M/2
+                               p(t|α, β) =                                  exp {−E(w)} dw        (3.78)
+                                                 2π            2π
+
+[Page 185]
+3.5. The Evidence Approximation              167
+
+
+                where M is the dimensionality of w, and we have deﬁned
+
+                                       E(w) = βED (w) + αEW (w)
+                                              β         2  α
+                                            =   t − Φw + wT w.                                (3.79)
+                                              2            2
+                We recognize (3.79) as being equal, up to a constant of proportionality, to the reg-
+Exercise 3.18   ularized sum-of-squares error function (3.27). We now complete the square over w
+                giving
+                                                      1
+                                 E(w) = E(mN ) + (w − mN )T A(w − mN )                        (3.80)
+                                                      2
+                where we have introduced
+                                                A = αI + βΦT Φ                                (3.81)
+                together with
+                                               β              2    α
+                                     E(mN ) =     t − ΦmN  + mT        mN .                  (3.82)
+                                                2                  2 N
+                Note that A corresponds to the matrix of second derivatives of the error function
+
+                                                  A = ∇∇E(w)                                    (3.83)
+
+                and is known as the Hessian matrix. Here we have also deﬁned mN given by
+
+                                                mN = βA−1 ΦT t.                                 (3.84)
+
+                Using (3.54), we see that A = S−    1
+                                                  N , and hence (3.84) is equivalent to the previous
+                deﬁnition (3.53), and therefore represents the mean of the posterior distribution.
+                    The integral over w can now be evaluated simply by appealing to the standard
+Exercise 3.19   result for the normalization coefﬁcient of a multivariate Gaussian, giving
+                        
+                            exp {−E(w)} dw
+                                                
+                                                            1
+                           = exp{−E(mN )} exp − (w − mN )T A(w − mN ) dw
+                                                            2
+                         = exp{−E(mN )}(2π)M/2 |A|−1/2 .                                        (3.85)
+
+                Using (3.78) we can then write the log of the marginal likelihood in the form
+                                     M        N                1         N
+                    ln p(t|α, β) =     ln α +   ln β − E(mN ) − ln |A| −   ln(2π)               (3.86)
+                                     2        2                2         2
+                which is the required expression for the evidence function.
+                     Returning to the polynomial regression problem, we can plot the model evidence
+                against the order of the polynomial, as shown in Figure 3.14. Here we have assumed
+                a prior of the form (1.65) with the parameter α ﬁxed at α = 5 × 10−3 . The form
+                of this plot is very instructive. Referring back to Figure 1.4, we see that the M = 0
+                polynomial has very poor ﬁt to the data and consequently gives a relatively low value
+
+[Page 186]
+168       3. LINEAR MODELS FOR REGRESSION
+
+      Figure 3.14   Plot of the model evidence versus
+                    the order M , for the polynomial re- −18
+                    gression model, showing that the
+                    evidence favours the model with
+                    M = 3.                               −20
+
+                                                        −22
+
+                                                        −24
+
+                                                        −26
+                                                               0        2       4           6   8
+                                                                                    M
+
+
+                    for the evidence. Going to the M = 1 polynomial greatly improves the data ﬁt, and
+                    hence the evidence is signiﬁcantly higher. However, in going to M = 2, the data
+                    ﬁt is improved only very marginally, due to the fact that the underlying sinusoidal
+                    function from which the data is generated is an odd function and so has no even terms
+                    in a polynomial expansion. Indeed, Figure 1.5 shows that the residual data error is
+                    reduced only slightly in going from M = 1 to M = 2. Because this richer model
+                    suffers a greater complexity penalty, the evidence actually falls in going from M = 1
+                    to M = 2. When we go to M = 3 we obtain a signiﬁcant further improvement in
+                    data ﬁt, as seen in Figure 1.4, and so the evidence is increased again, giving the
+                    highest overall evidence for any of the polynomials. Further increases in the value
+                    of M produce only small improvements in the ﬁt to the data but suffer increasing
+                    complexity penalty, leading overall to a decrease in the evidence values. Looking
+                    again at Figure 1.5, we see that the generalization error is roughly constant between
+                    M = 3 and M = 8, and it would be difﬁcult to choose between these models on
+                    the basis of this plot alone. The evidence values, however, show a clear preference
+                    for M = 3, since this is the simplest model which gives a good explanation for the
+                    observed data.
+                        3.5.2 Maximizing the evidence function
+                        Let us ﬁrst consider the maximization of p(t|α, β) with respect to α. This can
+                    be done by ﬁrst deﬁning the following eigenvector equation
+                                                      βΦT Φ ui = λi ui .                            (3.87)
+                    From (3.81), it then follows that A has eigenvalues α + λi . Now consider the deriva-
+                    tive of the term involving ln |A| in (3.86) with respect to α. We have
+                          d             d                    d                     1
+                             ln |A| =     ln (λi + α) =              ln(λi + α) =              .   (3.88)
+                         dα            dα                    dα                         λi + α
+                                              i                    i                    i
+
+                    Thus the stationary points of (3.86) with respect to α satisfy
+                                                M     1             1 1
+                                          0=        − mT  N mN −                   .                (3.89)
+                                                2α 2                2      λi + α
+                                                                        i
+
+[Page 187]
+3.5. The Evidence Approximation             169
+
+
+                Multiplying through by 2α and rearranging, we obtain
+                                                           1
+                                     αmT N mN = M − α                = γ.                      (3.90)
+                                                              λi + α
+                                                               i
+
+                Since there are M terms in the sum over i, the quantity γ can be written
+                                                      λi
+                                                 γ=              .                             (3.91)
+                                                          α + λi
+                                                           i
+
+                The interpretation of the quantity γ will be discussed shortly. From (3.90) we see
+Exercise 3.20   that the value of α that maximizes the marginal likelihood satisﬁes
+                                                           γ
+                                                   α= T          .                          (3.92)
+                                                        mN mN
+                Note that this is an implicit solution for α not only because γ depends on α, but also
+                because the mode mN of the posterior distribution itself depends on the choice of
+                α. We therefore adopt an iterative procedure in which we make an initial choice for
+                α and use this to ﬁnd mN , which is given by (3.53), and also to evaluate γ, which
+                is given by (3.91). These values are then used to re-estimate α using (3.92), and the
+                process repeated until convergence. Note that because the matrix ΦT Φ is ﬁxed, we
+                can compute its eigenvalues once at the start and then simply multiply these by β to
+                obtain the λi .
+                     It should be emphasized that the value of α has been determined purely by look-
+                ing at the training data. In contrast to maximum likelihood methods, no independent
+                data set is required in order to optimize the model complexity.
+                     We can similarly maximize the log marginal likelihood (3.86) with respect to β.
+                To do this, we note that the eigenvalues λi deﬁned by (3.87) are proportional to β,
+                and hence dλi /dβ = λi /β giving
+                                 d             d                    1  λi          γ
+                                   ln |A| =           ln(λi + α) =                 = .         (3.93)
+                                dβ            dβ                     β     λi + α    β
+                                                 i                    i
+
+                The stationary point of the marginal likelihood therefore satisﬁes
+
+                                              1 
+                                                N
+                                         N                       2    γ
+                                    0=      −            N φ(xn )
+                                                   tn − mT          −                          (3.94)
+                                         2β   2                       2β
+                                                 n=1
+
+Exercise 3.22   and rearranging we obtain
+
+                                             1 
+                                                N
+                                       1                         2
+                                         =               N φ(xn )
+                                                  tn − m T          .                          (3.95)
+                                       β   N −γ
+                                                     n=1
+
+                Again, this is an implicit solution for β and can be solved by choosing an initial
+                value for β and then using this to calculate mN and γ and then re-estimate β using
+                (3.95), repeating until convergence. If both α and β are to be determined from the
+                data, then their values can be re-estimated together after each update of γ.
+
+[Page 188]
+170          3. LINEAR MODELS FOR REGRESSION
+
+Figure 3.15 Contours of the likelihood function (red)          w2
+and the prior (green) in which the axes in parameter
+space have been rotated to align with the eigenvectors
+ui of the Hessian. For α = 0, the mode of the poste-                                 u2
+rior is given by the maximum likelihood solution wML ,
+whereas for nonzero α the mode is at wMAP = mN . In
+                                                                                  wML
+the direction w1 the eigenvalue λ1 , deﬁned by (3.87), is                                                u1
+small compared with α and so the quantity λ1 /(λ1 + α)                 wMAP
+is close to zero, and the corresponding MAP value of
+w1 is also close to zero. By contrast, in the direction w2
+the eigenvalue λ2 is large compared with α and so the
+quantity λ2 /(λ2 +α) is close to unity, and the MAP value
+of w2 is close to its maximum likelihood value.
+                                                                                                              w1
+
+
+                            3.5.3 Effective number of parameters
+                            The result (3.92) has an elegant interpretation (MacKay, 1992a), which provides
+                       insight into the Bayesian solution for α. To see this, consider the contours of the like-
+                       lihood function and the prior as illustrated in Figure 3.15. Here we have implicitly
+                       transformed to a rotated set of axes in parameter space aligned with the eigenvec-
+                       tors ui deﬁned in (3.87). Contours of the likelihood function are then axis-aligned
+                       ellipses. The eigenvalues λi measure the curvature of the likelihood function, and
+                       so in Figure 3.15 the eigenvalue λ1 is small compared with λ2 (because a smaller
+                       curvature corresponds to a greater elongation of the contours of the likelihood func-
+                       tion). Because βΦT Φ is a positive deﬁnite matrix, it will have positive eigenvalues,
+                       and so the ratio λi /(λi + α) will lie between 0 and 1. Consequently, the quantity γ
+                       deﬁned by (3.91) will lie in the range 0 ⩽ γ ⩽ M . For directions in which λi          α,
+                       the corresponding parameter wi will be close to its maximum likelihood value, and
+                       the ratio λi /(λi + α) will be close to 1. Such parameters are called well determined
+                       because their values are tightly constrained by the data. Conversely, for directions
+                       in which λi      α, the corresponding parameters wi will be close to zero, as will the
+                       ratios λi /(λi + α). These are directions in which the likelihood function is relatively
+                       insensitive to the parameter value and so the parameter has been set to a small value
+                       by the prior. The quantity γ deﬁned by (3.91) therefore measures the effective total
+                       number of well determined parameters.
+                            We can obtain some insight into the result (3.95) for re-estimating β by com-
+                       paring it with the corresponding maximum likelihood result given by (3.21). Both
+                       of these formulae express the variance (the inverse precision) as an average of the
+                       squared differences between the targets and the model predictions. However, they
+                       differ in that the number of data points N in the denominator of the maximum like-
+                       lihood result is replaced by N − γ in the Bayesian result. We recall from (1.56) that
+                       the maximum likelihood estimate of the variance for a Gaussian distribution over a
+
+[Page 189]
+3.5. The Evidence Approximation              171
+
+
+single variable x is given by
+
+                                     1 
+                                         N
+                             2
+                            σML =       (xn − µML )2                            (3.96)
+                                     N
+                                         n=1
+
+and that this estimate is biased because the maximum likelihood solution µML for
+the mean has ﬁtted some of the noise on the data. In effect, this has used up one
+degree of freedom in the model. The corresponding unbiased estimate is given by
+(1.59) and takes the form
+
+                                      1 
+                                             N
+                          2
+                         σMAP =           (xn − µML )2 .                        (3.97)
+                                    N −1
+                                             n=1
+
+We shall see in Section 10.1.3 that this result can be obtained from a Bayesian treat-
+ment in which we marginalize over the unknown mean. The factor of N − 1 in the
+denominator of the Bayesian result takes account of the fact that one degree of free-
+dom has been used in ﬁtting the mean and removes the bias of maximum likelihood.
+Now consider the corresponding results for the linear regression model. The mean
+of the target distribution is now given by the function wT φ(x), which contains M
+parameters. However, not all of these parameters are tuned to the data. The effective
+number of parameters that are determined by the data is γ, with the remaining M −γ
+parameters set to small values by the prior. This is reﬂected in the Bayesian result
+for the variance that has a factor N − γ in the denominator, thereby correcting for
+the bias of the maximum likelihood result.
+     We can illustrate the evidence framework for setting hyperparameters using the
+sinusoidal synthetic data set from Section 1.1, together with the Gaussian basis func-
+tion model comprising 9 basis functions, so that the total number of parameters in
+the model is given by M = 10 including the bias. Here, for simplicity of illustra-
+tion, we have set β to its true value of 11.1 and then used the evidence framework to
+determine α, as shown in Figure 3.16.
+     We can also see how the parameter α controls the magnitude of the parameters
+{wi }, by plotting the individual parameters versus the effective number γ of param-
+eters, as shown in Figure 3.17.
+     If we consider the limit N      M in which the number of data points is large in
+relation to the number of parameters, then from (3.87) all of the parameters will be
+well determined by the data because ΦT Φ involves an implicit sum over data points,
+and so the eigenvalues λi increase with the size of the data set. In this case, γ = M ,
+and the re-estimation equations for α and β become
+                                             M
+                                α =                                             (3.98)
+                                          2EW (mN )
+                                             N
+                                β    =                                          (3.99)
+                                          2ED (mN )
+where EW and ED are deﬁned by (3.25) and (3.26), respectively. These results
+can be used as an easy-to-compute approximation to the full evidence re-estimation
+
+[Page 190]
+172          3. LINEAR MODELS FOR REGRESSION
+
+
+  −5                        0                     5       −5                        0                        5
+                          ln α                                                    ln α
+
+Figure 3.16 The left plot shows γ (red curve) and 2αEW (mN ) (blue curve) versus ln α for the sinusoidal
+synthetic data set. It is the intersection of these two curves that deﬁnes the optimum value for α given by the
+evidence procedure. The right plot shows the corresponding graph of log evidence ln p(t|α, β) versus ln α (red
+curve) showing that the peak coincides with the crossing point of the curves in the left plot. Also shown is the
+test set error (blue curve) showing that the evidence maximum occurs close to the point of best generalization.
+
+
+                      formulae, because they do not require evaluation of the eigenvalue spectrum of the
+                      Hessian.
+        Figure 3.17   Plot of the 10 parameters wi
+                      from the Gaussian basis function                                                       0
+
+                      model versus the effective num-       2                                                8
+                      ber of parameters γ, in which the w i                                                  4
+                      hyperparameter α is varied in the
+                                                            1
+                      range 0 ⩽ α ⩽ ∞ causing γ to                                                           5
+
+                      vary in the range 0 ⩽ γ ⩽ M .                                                          2
+
+                                                            0                                                6
+
+                                                                                                             3
+
+                                                               −1                                            1
+
+                                                                                                             7
+
+                                                               −2                                            9
+
+
+                                                                    0    2       4       6       8      10
+                                                                                             γ
+
+
+               3.6. Limitations of Fixed Basis Functions
+
+                      Throughout this chapter, we have focussed on models comprising a linear combina-
+                      tion of ﬁxed, nonlinear basis functions. We have seen that the assumption of linearity
+                      in the parameters led to a range of useful properties including closed-form solutions
+                      to the least-squares problem, as well as a tractable Bayesian treatment. Furthermore,
+                      for a suitable choice of basis functions, we can model arbitrary nonlinearities in the
+
+[Page 191]
+Exercises       173
+
+
+                 mapping from input variables to targets. In the next chapter, we shall study an anal-
+                 ogous class of models for classiﬁcation.
+                      It might appear, therefore, that such linear models constitute a general purpose
+                 framework for solving problems in pattern recognition. Unfortunately, there are
+                 some signiﬁcant shortcomings with linear models, which will cause us to turn in
+                 later chapters to more complex models such as support vector machines and neural
+                 networks.
+                      The difﬁculty stems from the assumption that the basis functions φj (x) are ﬁxed
+                 before the training data set is observed and is a manifestation of the curse of dimen-
+                 sionality discussed in Section 1.4. As a consequence, the number of basis functions
+                 needs to grow rapidly, often exponentially, with the dimensionality D of the input
+                 space.
+                      Fortunately, there are two properties of real data sets that we can exploit to help
+                 alleviate this problem. First of all, the data vectors {xn } typically lie close to a non-
+                 linear manifold whose intrinsic dimensionality is smaller than that of the input space
+                 as a result of strong correlations between the input variables. We will see an example
+                 of this when we consider images of handwritten digits in Chapter 12. If we are using
+                 localized basis functions, we can arrange that they are scattered in input space only
+                 in regions containing data. This approach is used in radial basis function networks
+                 and also in support vector and relevance vector machines. Neural network models,
+                 which use adaptive basis functions having sigmoidal nonlinearities, can adapt the
+                 parameters so that the regions of input space over which the basis functions vary
+                 corresponds to the data manifold. The second property is that target variables may
+                 have signiﬁcant dependence on only a small number of possible directions within the
+                 data manifold. Neural networks can exploit this property by choosing the directions
+                 in input space to which the basis functions respond.
+
+
+Exercises
+            3.1 ( ) www Show that the ‘tanh’ function and the logistic sigmoid function (3.6)
+                are related by
+                                        tanh(a) = 2σ(2a) − 1.                         (3.100)
+                 Hence show that a general linear combination of logistic sigmoid functions of the
+                 form
+                                                       M       x − µ 
+                                                                        j
+                                      y(x, w) = w0 +       wj σ                           (3.101)
+                                                                     s
+                                                            j =1
+
+                 is equivalent to a linear combination of ‘tanh’ functions of the form
+
+                                                          
+                                                          M                x − µ 
+                                                                                  j
+                                        y(x, u) = u0 +           uj tanh                           (3.102)
+                                                                              s
+                                                          j =1
+
+                 and ﬁnd expressions to relate the new parameters {u1 , . . . , uM } to the original pa-
+                 rameters {w1 , . . . , wM }.
+
+[Page 192]
+174   3. LINEAR MODELS FOR REGRESSION
+
+
+        3.2 (    ) Show that the matrix
+                                                Φ(ΦT Φ)−1 ΦT                                (3.103)
+             takes any vector v and projects it onto the space spanned by the columns of Φ. Use
+             this result to show that the least-squares solution (3.15) corresponds to an orthogonal
+             projection of the vector t onto the manifold S as shown in Figure 3.2.
+        3.3 ( ) Consider a data set in which each data point tn is associated with a weighting
+            factor rn > 0, so that the sum-of-squares error function becomes
+
+                                              1 
+                                                N
+                                                                   2
+                                   ED (w) =       rn tn − wT φ(xn ) .                       (3.104)
+                                              2
+                                                 n=1
+
+             Find an expression for the solution w that minimizes this error function. Give two
+             alternative interpretations of the weighted sum-of-squares error function in terms of
+             (i) data dependent noise variance and (ii) replicated data points.
+        3.4 ( ) www       Consider a linear model of the form
+
+                                                            
+                                                            D
+                                          y(x, w) = w0 +           wi xi                    (3.105)
+                                                             i=1
+
+             together with a sum-of-squares error function of the form
+
+                                              1
+                                                    N
+                                                                  2
+                                     ED (w) =    {y(xn , w) − tn } .                        (3.106)
+                                              2
+                                                   n=1
+
+             Now suppose that Gaussian noise i with zero mean and variance σ 2 is added in-
+             dependently to each of the input variables xi . By making use of E[i ] = 0 and
+             E[i j ] = δij σ 2 , show that minimizing ED averaged over the noise distribution is
+             equivalent to minimizing the sum-of-squares error for noise-free input variables with
+             the addition of a weight-decay regularization term, in which the bias parameter w0
+             is omitted from the regularizer.
+        3.5 ( ) www Using the technique of Lagrange multipliers, discussed in Appendix E,
+            show that minimization of the regularized error function (3.29) is equivalent to mini-
+            mizing the unregularized sum-of-squares error (3.12) subject to the constraint (3.30).
+            Discuss the relationship between the parameters η and λ.
+        3.6 ( ) www Consider a linear basis function regression model for a multivariate
+            target variable t having a Gaussian distribution of the form
+
+                                       p(t|W, Σ) = N (t|y(x, W), Σ)                         (3.107)
+
+             where
+                                            y(x, W) = WT φ(x)                               (3.108)
+
+[Page 193]
+Exercises         175
+
+
+       together with a training data set comprising input basis vectors φ(xn ) and corre-
+       sponding target vectors tn , with n = 1, . . . , N . Show that the maximum likelihood
+       solution WML for the parameter matrix W has the property that each column is
+       given by an expression of the form (3.15), which was the solution for an isotropic
+       noise distribution. Note that this is independent of the covariance matrix Σ. Show
+       that the maximum likelihood solution for Σ is given by
+
+                   1 
+                          N
+                                                                       T
+                Σ=     tn − WML
+                             T
+                                φ(xn )               tn − WML
+                                                           T
+                                                              φ(xn )       .        (3.109)
+                   N
+                         n=1
+
+
+ 3.7 ( ) By using the technique of completing the square, verify the result (3.49) for the
+     posterior distribution of the parameters w in the linear basis function model in which
+     mN and SN are deﬁned by (3.50) and (3.51) respectively.
+ 3.8 ( ) www Consider the linear basis function model in Section 3.1, and suppose
+     that we have already observed N data points, so that the posterior distribution over
+     w is given by (3.49). This posterior can be regarded as the prior for the next obser-
+     vation. By considering an additional data point (xN +1 , tN +1 ), and by completing
+     the square in the exponential, show that the resulting posterior distribution is again
+     given by (3.49) but with SN replaced by SN +1 and mN replaced by mN +1 .
+ 3.9 ( ) Repeat the previous exercise but instead of completing the square by hand,
+     make use of the general result for linear-Gaussian models given by (2.116).
+3.10 ( ) www By making use of the result (2.115) to evaluate the integral in (3.57),
+     verify that the predictive distribution for the Bayesian linear regression model is
+     given by (3.58) in which the input-dependent variance is given by (3.59).
+3.11 ( ) We have seen that, as the size of a data set increases, the uncertainty associated
+     with the posterior distribution over model parameters decreases. Make use of the
+     matrix identity (Appendix C)
+
+                                      −1             (M−1 v) vT M−1
+                          M + vvT          = M−1 −                                  (3.110)
+                                                       1 + vT M−1 v
+                                     2
+       to show that the uncertainty σN (x) associated with the linear regression function
+       given by (3.59) satisﬁes
+                                         +1 (x) ⩽ σN (x).
+                                       2            2
+                                      σN                                          (3.111)
+
+3.12 ( ) We saw in Section 2.3.6 that the conjugate prior for a Gaussian distribution
+     with unknown mean and unknown precision (inverse variance) is a normal-gamma
+     distribution. This property also holds for the case of the conditional Gaussian dis-
+     tribution p(t|x, w, β) of the linear regression model. If we consider the likelihood
+     function (3.10), then the conjugate prior for w and β is given by
+
+                          p(w, β) = N (w|m0 , β −1 S0 )Gam(β|a0 , b0 ).             (3.112)
+
+[Page 194]
+176   3. LINEAR MODELS FOR REGRESSION
+
+
+             Show that the corresponding posterior distribution takes the same functional form,
+             so that
+                             p(w, β|t) = N (w|mN , β −1 SN )Gam(β|aN , bN )             (3.113)
+             and ﬁnd expressions for the posterior parameters mN , SN , aN , and bN .
+       3.13 ( ) Show that the predictive distribution p(t|x, t) for the model discussed in Ex-
+            ercise 3.12 is given by a Student’s t-distribution of the form
+
+                                          p(t|x, t) = St(t|µ, λ, ν)                      (3.114)
+
+             and obtain expressions for µ, λ and ν.
+       3.14 ( ) In this exercise, we explore in more detail the properties of the equivalent
+            kernel deﬁned by (3.62), where SN is deﬁned by (3.54). Suppose that the basis
+            functions φj (x) are linearly independent and that the number N of data points is
+            greater than the number M of basis functions. Furthermore, let one of the basis
+            functions be constant, say φ0 (x) = 1. By taking suitable linear combinations of
+            these basis functions, we can construct a new basis set ψj (x) spanning the same
+            space but that are orthonormal, so that
+
+                                          
+                                          N
+                                                ψj (xn )ψk (xn ) = Ijk                   (3.115)
+                                          n=1
+
+             where Ijk is deﬁned to be 1 if j = k and 0 otherwise, and we take ψ0 (x) = 1. Show
+             that for α = 0, the equivalent kernel can be written as k(x, x ) = ψ(x)T ψ(x )
+             where ψ = (ψ1 , . . . , ψM )T . Use this result to show that the kernel satisﬁes the
+             summation constraint
+                                              N
+                                                  k(x, xn ) = 1.                          (3.116)
+                                                n=1
+
+       3.15 ( ) www Consider a linear basis function model for regression in which the pa-
+            rameters α and β are set using the evidence framework. Show that the function
+            E(mN ) deﬁned by (3.82) satisﬁes the relation 2E(mN ) = N .
+       3.16 ( ) Derive the result (3.86) for the log evidence function p(t|α, β) of the linear
+            regression model by making use of (2.115) to evaluate the integral (3.77) directly.
+       3.17 ( ) Show that the evidence function for the Bayesian linear regression model can
+            be written in the form (3.78) in which E(w) is deﬁned by (3.79).
+       3.18 ( ) www By completing the square over w, show that the error function (3.79)
+            in Bayesian linear regression can be written in the form (3.80).
+       3.19 ( ) Show that the integration over w in the Bayesian linear regression model gives
+            the result (3.85). Hence show that the log marginal likelihood is given by (3.86).
+
+[Page 195]
+Exercises       177
+
+
+3.20 ( ) www Starting from (3.86) verify all of the steps needed to show that maxi-
+     mization of the log marginal likelihood function (3.86) with respect to α leads to the
+     re-estimation equation (3.92).
+3.21 ( ) An alternative way to derive the result (3.92) for the optimal value of α in the
+     evidence framework is to make use of the identity
+                                                          
+                               d                  −1 d
+                                 ln |A| = Tr A           A .                     (3.117)
+                              dα                      dα
+
+       Prove this identity by considering the eigenvalue expansion of a real, symmetric
+       matrix A, and making use of the standard results for the determinant and trace of
+       A expressed in terms of its eigenvalues (Appendix C). Then make use of (3.117) to
+       derive (3.92) starting from (3.86).
+3.22 ( ) Starting from (3.86) verify all of the steps needed to show that maximiza-
+     tion of the log marginal likelihood function (3.86) with respect to β leads to the
+     re-estimation equation (3.95).
+3.23 ( ) www Show that the marginal probability of the data, in other words the
+     model evidence, for the model described in Exercise 3.12 is given by
+
+                                           1    ba0 0 Γ(aN ) |SN |1/2
+                               p(t) =                                                (3.118)
+                                        (2π)N/2 baNN Γ(a0 ) |S0 |1/2
+
+       by ﬁrst marginalizing with respect to w and then with respect to β.
+3.24 (    ) Repeat the previous exercise but now use Bayes’ theorem in the form
+
+                                             p(t|w, β)p(w, β)
+                                    p(t) =                                           (3.119)
+                                                 p(w, β|t)
+       and then substitute for the prior and posterior distributions and the likelihood func-
+       tion in order to derive the result (3.118).
+
+[Page 196]
+4
+                  Linear
+                Models for
+               Classiﬁcation
+
+
+In the previous chapter, we explored a class of regression models having particularly
+simple analytical and computational properties. We now discuss an analogous class
+of models for solving classiﬁcation problems. The goal in classiﬁcation is to take an
+input vector x and to assign it to one of K discrete classes Ck where k = 1, . . . , K.
+In the most common scenario, the classes are taken to be disjoint, so that each input is
+assigned to one and only one class. The input space is thereby divided into decision
+regions whose boundaries are called decision boundaries or decision surfaces. In
+this chapter, we consider linear models for classiﬁcation, by which we mean that the
+decision surfaces are linear functions of the input vector x and hence are deﬁned
+by (D − 1)-dimensional hyperplanes within the D-dimensional input space. Data
+sets whose classes can be separated exactly by linear decision surfaces are said to be
+linearly separable.
+     For regression problems, the target variable t was simply the vector of real num-
+bers whose values we wish to predict. In the case of classiﬁcation, there are various
+
+
+                                                                                   179
+[Visual content - page 196: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 197]
+180   4. LINEAR MODELS FOR CLASSIFICATION
+
+
+            ways of using target values to represent class labels. For probabilistic models, the
+            most convenient, in the case of two-class problems, is the binary representation in
+            which there is a single target variable t ∈ {0, 1} such that t = 1 represents class C1
+            and t = 0 represents class C2 . We can interpret the value of t as the probability that
+            the class is C1 , with the values of probability taking only the extreme values of 0 and
+            1. For K > 2 classes, it is convenient to use a 1-of-K coding scheme in which t is
+            a vector of length K such that if the class is Cj , then all elements tk of t are zero
+            except element tj , which takes the value 1. For instance, if we have K = 5 classes,
+            then a pattern from class 2 would be given the target vector
+
+                                              t = (0, 1, 0, 0, 0)T .                            (4.1)
+
+            Again, we can interpret the value of tk as the probability that the class is Ck . For
+            nonprobabilistic models, alternative choices of target variable representation will
+            sometimes prove convenient.
+                In Chapter 1, we identiﬁed three distinct approaches to the classiﬁcation prob-
+            lem. The simplest involves constructing a discriminant function that directly assigns
+            each vector x to a speciﬁc class. A more powerful approach, however, models the
+            conditional probability distribution p(Ck |x) in an inference stage, and then subse-
+            quently uses this distribution to make optimal decisions. By separating inference
+            and decision, we gain numerous beneﬁts, as discussed in Section 1.5.4. There are
+            two different approaches to determining the conditional probabilities p(Ck |x). One
+            technique is to model them directly, for example by representing them as parametric
+            models and then optimizing the parameters using a training set. Alternatively, we
+            can adopt a generative approach in which we model the class-conditional densities
+            given by p(x|Ck ), together with the prior probabilities p(Ck ) for the classes, and then
+            we compute the required posterior probabilities using Bayes’ theorem
+                                                       p(x|Ck )p(Ck )
+                                          p(Ck |x) =                  .                         (4.2)
+                                                           p(x)
+            We shall discuss examples of all three approaches in this chapter.
+                 In the linear regression models considered in Chapter 3, the model prediction
+            y(x, w) was given by a linear function of the parameters w. In the simplest case,
+            the model is also linear in the input variables and therefore takes the form y(x) =
+            wT x + w0 , so that y is a real number. For classiﬁcation problems, however, we wish
+            to predict discrete class labels, or more generally posterior probabilities that lie in
+            the range (0, 1). To achieve this, we consider a generalization of this model in which
+            we transform the linear function of w using a nonlinear function f ( · ) so that
+
+                                           y(x) = f wT x + w0 .                                 (4.3)
+
+            In the machine learning literature f ( · ) is known as an activation function, whereas
+            its inverse is called a link function in the statistics literature. The decision surfaces
+            correspond to y(x) = constant, so that wT x + w0 = constant and hence the deci-
+            sion surfaces are linear functions of x, even if the function f (·) is nonlinear. For this
+            reason, the class of models described by (4.3) are called generalized linear models
+
+[Page 198]
+4.1. Discriminant Functions              181
+
+
+    (McCullagh and Nelder, 1989). Note, however, that in contrast to the models used
+    for regression, they are no longer linear in the parameters due to the presence of the
+    nonlinear function f (·). This will lead to more complex analytical and computa-
+    tional properties than for linear regression models. Nevertheless, these models are
+    still relatively simple compared to the more general nonlinear models that will be
+    studied in subsequent chapters.
+          The algorithms discussed in this chapter will be equally applicable if we ﬁrst
+    make a ﬁxed nonlinear transformation of the input variables using a vector of basis
+    functions φ(x) as we did for regression models in Chapter 3. We begin by consider-
+    ing classiﬁcation directly in the original input space x, while in Section 4.3 we shall
+    ﬁnd it convenient to switch to a notation involving basis functions for consistency
+    with later chapters.
+
+
+4.1. Discriminant Functions
+
+    A discriminant is a function that takes an input vector x and assigns it to one of K
+    classes, denoted Ck . In this chapter, we shall restrict attention to linear discriminants,
+    namely those for which the decision surfaces are hyperplanes. To simplify the dis-
+    cussion, we consider ﬁrst the case of two classes and then investigate the extension
+    to K > 2 classes.
+
+        4.1.1 Two classes
+        The simplest representation of a linear discriminant function is obtained by tak-
+    ing a linear function of the input vector so that
+
+                                       y(x) = wT x + w0                                  (4.4)
+
+    where w is called a weight vector, and w0 is a bias (not to be confused with bias in
+    the statistical sense). The negative of the bias is sometimes called a threshold. An
+    input vector x is assigned to class C1 if y(x) ⩾ 0 and to class C2 otherwise. The cor-
+    responding decision boundary is therefore deﬁned by the relation y(x) = 0, which
+    corresponds to a (D − 1)-dimensional hyperplane within the D-dimensional input
+    space. Consider two points xA and xB both of which lie on the decision surface.
+    Because y(xA ) = y(xB ) = 0, we have wT (xA − xB ) = 0 and hence the vector w is
+    orthogonal to every vector lying within the decision surface, and so w determines the
+    orientation of the decision surface. Similarly, if x is a point on the decision surface,
+    then y(x) = 0, and so the normal distance from the origin to the decision surface is
+    given by
+                                        wT x        w0
+                                               =−       .                              (4.5)
+                                        w        w
+    We therefore see that the bias parameter w0 determines the location of the decision
+    surface. These properties are illustrated for the case of D = 2 in Figure 4.1.
+        Furthermore, we note that the value of y(x) gives a signed measure of the per-
+    pendicular distance r of the point x from the decision surface. To see this, consider
+
+[Page 199]
+182        4. LINEAR MODELS FOR CLASSIFICATION
+
+Figure 4.1 Illustration of the geometry of a             x2
+linear discriminant function in two dimensions.  y>0
+The decision surface, shown in red, is perpen-  y=0
+dicular to w, and its displacement from the y < 0       R1
+origin is controlled by the bias parameter w0 .      R2
+Also, the signed orthogonal distance of a gen-
+eral point x from the decision surface is given
+by y(x)/w.
+                                                                                               x
+                                                                       w
+                                                                                              y(x)
+                                                                                              w
+
+                                                                                     x⊥
+
+                                                                                                      x1
+                                                                                        −w0
+                                                                                        w
+
+
+                   an arbitrary point x and let x⊥ be its orthogonal projection onto the decision surface,
+                   so that                                         w
+                                                     x = x⊥ + r        .                             (4.6)
+                                                                  w
+                   Multiplying both sides of this result by wT and adding w0 , and making use of y(x) =
+                   wT x + w0 and y(x⊥ ) = wT x⊥ + w0 = 0, we have
+
+                                                              y(x)
+                                                         r=        .                                 (4.7)
+                                                              w
+                   This result is illustrated in Figure 4.1.
+                       As with the linear regression models in Chapter 3, it is sometimes convenient
+                   to use a more compact notation in which we introduce an additional dummy ‘input’
+                   value x0 = 1 and then deﬁne w                      = (x0 , x) so that
+                                                     = (w0 , w) and x
+                                                                 .
+                                                               Tx
+                                                       y(x) = w                                      (4.8)
+
+                   In this case, the decision surfaces are D-dimensional hyperplanes passing through
+                   the origin of the D + 1-dimensional expanded input space.
+
+                       4.1.2 Multiple classes
+                       Now consider the extension of linear discriminants to K > 2 classes. We might
+                   be tempted be to build a K-class discriminant by combining a number of two-class
+                   discriminant functions. However, this leads to some serious difﬁculties (Duda and
+                   Hart, 1973) as we now show.
+                       Consider the use of K −1 classiﬁers each of which solves a two-class problem of
+                   separating points in a particular class Ck from points not in that class. This is known
+                   as a one-versus-the-rest classiﬁer. The left-hand example in Figure 4.2 shows an
+
+[Page 200]
+4.1. Discriminant Functions                183
+
+
+                                                                                             C3
+                                                                                 C1
+                                 ?
+
+                                                                            R1
+                 R1                                                                            R3
+                                       R2                       C1                      ?
+
+                                                                                                           C3
+    C1
+                                                                                      R2
+                         R3
+                                             C2                      C2
+               not C1
+                                                                                                      C2
+                           not C2
+
+Figure 4.2 Attempting to construct a K class discriminant from a set of two class discriminants leads to am-
+biguous regions, shown in green. On the left is an example involving the use of two discriminants designed to
+distinguish points in class Ck from points not in class Ck . On the right is an example involving three discriminant
+functions each of which is used to separate a pair of classes Ck and Cj .
+
+
+                        example involving three classes where this approach leads to regions of input space
+                        that are ambiguously classiﬁed.
+                             An alternative is to introduce K(K − 1)/2 binary discriminant functions, one
+                        for every possible pair of classes. This is known as a one-versus-one classiﬁer. Each
+                        point is then classiﬁed according to a majority vote amongst the discriminant func-
+                        tions. However, this too runs into the problem of ambiguous regions, as illustrated
+                        in the right-hand diagram of Figure 4.2.
+                             We can avoid these difﬁculties by considering a single K-class discriminant
+                        comprising K linear functions of the form
+                                                          yk (x) = wkT x + wk0                                  (4.9)
+                        and then assigning a point x to class Ck if yk (x) > yj (x) for all j = k. The decision
+                        boundary between class Ck and class Cj is therefore given by yk (x) = yj (x) and
+                        hence corresponds to a (D − 1)-dimensional hyperplane deﬁned by
+                                                  (wk − wj )T x + (wk0 − wj 0 ) = 0.                         (4.10)
+                        This has the same form as the decision boundary for the two-class case discussed in
+                        Section 4.1.1, and so analogous geometrical properties apply.
+                            The decision regions of such a discriminant are always singly connected and
+                        convex. To see this, consider two points xA and xB both of which lie inside decision
+                                                                             that lies on the line connecting
+                        region Rk , as illustrated in Figure 4.3. Any point x
+                        xA and xB can be expressed in the form
+                                                          = λxA + (1 − λ)xB
+                                                         x                                                   (4.11)

@@ -1,0 +1,1206 @@
+[Page 141]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+5.4 Model Selection for GP Regression                                                         123
+
+
+               2                                             2
+
+
+               1                                             1
+  output, y
+
+
+                                                output, y
+               0                                             0
+
+
+              −1                                            −1
+
+
+              −2                                            −2
+               −1   −0.5      0       0.5   1                −1   −0.5      0       0.5   1
+                           input, x                                      input, x
+                           (a)                                           (b)
+Figure 5.9: Mis-specification example. Fit to 64 datapoints drawn from a step func-
+tion with Gaussian noise with standard deviation σn = 0.1. The Gaussian process
+models are using a squared exponential covariance function. Panel (a) shows the mean
+and 95% confidence interval for the noisy signal in grey, when the hyperparameters are
+chosen to maximize the marginal likelihood. Panel (b) shows the resulting model when
+the hyperparameters are chosen using leave-one-out cross-validation (LOO-CV). Note
+that the marginal likelihood chooses a high noise level and long length-scale, whereas
+LOO-CV chooses a smaller noise level and shorter length-scale. It is not immediately
+obvious which fit it worse.
+
+
+    One of the techniques considered in section 8.3.7 is the subset of datapoints
+(SD) method, where we simply discard some of the data and only make use
+of m < n training examples. Given a subset of the training data of size m
+selected at random, we adjusted the hyperparameters by optimizing either the
+marginal likelihood or LLOO . As ARD was used, this involved adjusting D +
+2 = 23 hyperparameters. This process was repeated 10 times with different
+random subsets of the data selected for both m = 1024 and m = 2048. The
+results show that the predictive accuracy obtained from the two optimization
+methods is very similar on both standardized mean squared error (SMSE) and
+mean standardized log loss (MSLL) criteria, but that the marginal likelihood
+optimization is much quicker.
+
+
+Step function example illustrating mis-specification
+
+In this section we discuss the mis-specified model scenario, where we attempt
+to learn the hyperparameters for a covariance function which is not very well
+suited to the data. The mis-specification arises because the data comes from a
+function which has either zero or very low probability under the GP prior. One
+could ask why it is interesting to discuss this scenario, since one should surely
+simply avoid choosing such a model in practice. While this is true in theory,
+for practical reasons such as the convenience of using standard forms for the
+covariance function or because vague prior information, one inevitably ends up
+in a situation which resembles some level of mis-specification.
+   As an example, we use data from a noisy step function and fit a GP model
+with a squared exponential covariance function, Figure 5.9. There is mis-
+specification because it would be very unlikely that samples drawn from a GP
+[Visual content - page 141: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 142]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+124                                                Model Selection and Adaptation of Hyperparameters
+
+
+                                      2                                               2
+
+
+                                      1                                               1
+
+                         output, y
+
+
+                                                                         output, y
+                                      0                                               0
+
+
+                                     −1                                              −1
+
+
+                                     −2                                              −2
+                                      −1    −0.5       0       0.5   1                −1   −0.5      0       0.5   1
+                                                    input, x                                      input, x
+                                                   (a)                                            (b)
+                       Figure 5.10: Same data as in Figure 5.9. Panel (a) shows the result of using a
+                       covariance function which is the sum of two squared-exponential terms. Although this
+                       is still a stationary covariance function, it gives rise to a higher marginal likelihood
+                       than for the squared-exponential covariance function in Figure 5.9(a), and probably
+                       also a better fit. In panel (b) the neural network covariance function eq. (4.29) was
+                       used, providing a much larger marginal likelihood and a very good fit.
+
+
+                       with the stationary SE covariance function would look like a step function. For
+                       short length-scales samples can vary quite quickly, but they would tend to vary
+                       rapidly all over, not just near the step. Conversely a stationary SE covariance
+                       function with a long length-scale could model the flat parts of the step function
+                       but not the rapid transition. Note that Gibbs’ covariance function eq. (4.32)
+                       would be one way to achieve the desired effect. It is interesting to note the dif-
+                       ferences between the model optimized with marginal likelihood in Figure 5.9(a),
+                       and one optimized with LOO-CV in panel (b) of the same figure. See exercise
+                       5.6.2 for more on how these two criteria weight the influence of the prior.
+                           For comparison, we show the predictive distribution for two other covari-
+                       ance functions in Figure 5.10. In panel (a) a sum of two squared exponential
+                       terms were used in the covariance. Notice that this covariance function is still
+                       stationary, but it is more flexible than a single squared exponential, since it has
+                       two magnitude and two length-scale parameters. The predictive distribution
+                       looks a little bit better, and the value of the log marginal likelihood improves
+                       from −37.7 in Figure 5.9(a) to −26.1 in Figure 5.10(a). We also tried the neural
+                       network covariance function from eq. (4.29), which is ideally suited to this case,
+                       since it allows saturation at different values in the positive and negative direc-
+                       tions of x. As shown in Figure 5.10(b) the predictions are also near perfect,
+                       and the log marginal likelihood is much larger at 50.2.
+
+
+                       5.5                 Model Selection for GP Classification
+                       In this section we compute the derivatives of the approximate marginal likeli-
+                       hood for the Laplace and EP methods for binary classification which are needed
+                       for training. We also give the detailed algorithms for these, and briefly discuss
+                       the possible use of cross-validation and other methods for training binary GP
+[Visual content - page 142: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 143]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+5.5 Model Selection for GP Classification                                                     125
+
+
+classifiers.
+
+
+5.5.1      Derivatives of the Marginal Likelihood for Laplace’s ∗
+           Approximation
+Recall from section 3.4.4 that the approximate log marginal likelihood was given
+in eq. (3.32) as
+                                1                             1
+               log q(y|X, θ) = − f̂ > K −1 f̂ + log p(y|f̂ ) − log |B|,       (5.20)
+                                2                             2
+                     1      1
+where B = I + W 2 KW 2 and f̂ is the maximum of the posterior eq. (3.12)
+found by Newton’s method in Algorithm 3.1, and W is the diagonal matrix
+W = −∇∇ log p(y|f̂ ). We can now optimize the approximate marginal likeli-
+hood q(y|X, θ) w.r.t. the hyperparameters, θ. To this end we seek the partial
+derivatives of ∂q(y|X, θ)/∂θj . The covariance matrix K is a function of the hy-
+perparameters, but f̂ and therefore W are also implicitly functions of θ, since
+when θ changes, the optimum of the posterior f̂ also changes. Thus
+                                                 n
+   ∂ log q(y|X, θ)   ∂ log q(y|X, θ)            X   ∂ log q(y|X, θ) ∂ fˆi
+                   =                          +                           ,   (5.21)
+         ∂θj               ∂θj       explicit   i=1       ∂ fˆi     ∂θj
+
+by the chain rule. Using eq. (A.14) and eq. (A.15) the explicit term is given by
+
+  ∂ log q(y|X, θ)           1         ∂K −1 1  −1           ∂K 
+                          = f̂ > K −1     K f̂ − tr (W +K)−1      . (5.22)
+        ∂θj       explicit  2         ∂θj       2            ∂θj
+
+When evaluating the remaining term from eq. (5.21), we utilize the fact that
+f̂ is the maximum of the posterior, so that ∂Ψ(f )/∂f = 0 at f = f̂ , where the
+(un-normalized) log posterior Ψ(f ) is defined in eq. (3.12); thus the implicit
+derivatives of the two first terms of eq. (5.20) vanish, leaving only
+
+      ∂ log q(y|X, θ)     1 ∂ log |B|    1                ∂W 
+                      = −             = − tr (K −1 + W )−1
+            ∂ fˆi         2 ∂ fˆi        2                 ∂ fˆi
+                                                                              (5.23)
+                               1  −1        ∂3
+                         = −      (K + W )−1 ii 3 log p(y|f̂ ).
+                               2               ∂fi
+
+In order to evaluate the derivative ∂ f̂ /∂θj , we differentiate the self-consistent
+eq. (3.17) f̂ = K∇ log p(y|f̂ ) to obtain
+
+ ∂ f̂    ∂K                    ∂∇ log p(y|f̂ ) ∂ f̂              ∂K
+      =       ∇ log p(y|f̂ )+K                      = (I +KW )−1     ∇ log p(y|f̂ ),
+∂θj      ∂θj                        ∂ f̂       ∂θ j              ∂θj
+                                                                            (5.24)
+where we have used the chain rule ∂/∂θj = ∂ f̂ /∂θj · ∂/∂ f̂ and the identity
+∂∇ log p(y|f̂ )/∂ f̂ = −W . The desired derivatives are obtained by plugging
+eq. (5.22-5.24) into eq. (5.21).
+
+[Page 144]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+126                                      Model Selection and Adaptation of Hyperparameters
+
+
+                           input: X (inputs), y (±1 targets), θ (hypers), p(y|f ) (likelihood function)
+                        2: compute K                          compute covariance matrix from X and θ
+                           (f , a) := mode K, y, p(y|f )      locate posterior mode using Algorithm 3.1
+                        4: W := −∇∇ log p(y|f )
+                                                     1    1                                       1     1
+                           L := cholesky(I + W 2 KW 2 ) P                solve LL> = B = I + W 2 KW 2
+                        6: log Z := − 12 a> f + log p(y|f ) −   log(diag(L))                   eq. (5.20)
+                                     1             1                             1       1      1       1
+                           R := W 2 L> \(L\W 2 )                          R = W 2 (I + W 2 KW 2 )−1 W 2
+                                          1
+                        8: C := L\(W 2 K)
+                                                                                             o
+                                                                                               eq. (5.23)
+                           s2 := − 12 diag diag(K) − diag(C > C) ∇3 log p(y|f )
+                                                                    
+
+                       10: for j := 1 . . . dim(θ) do
+                               C := ∂K/∂θj                      compute derivative matrix from X and θ
+                       12:     s1 := 21 a> Ca − 12 tr(RC)                                      eq. (5.22)
+                               b := C∇ log p(y|f )                                           o
+                                                                                               eq. (5.24)
+                       14:     s3 := b − KRb
+                               ∇j log Z := s1 + s> 2 s3                                        eq. (5.21)
+                       16: end for
+                           return: log Z (log marginal likelihood), ∇ log Z (partial derivatives)
+                       Algorithm 5.1: Compute the approximate log marginal likelihood and its derivatives
+                       w.r.t. the hyperparameters for binary Laplace GPC for use by an optimization routine,
+                       such as conjugate gradient optimization. In line 3 Algorithm 3.1 on page 46 is called
+                       to locate the posterior mode. In line 12 only the diagonal elements of the matrix
+                       product should be computed. In line 15 the notation ∇j means the partial derivative
+                       w.r.t. the j’th hyperparameter. An actual implementation may also return the value
+                       of f to be used as an initial guess for the subsequent call (as an alternative the zero
+                       initialization in line 2 of Algorithm 3.1).
+
+
+                       Details of the Implementation
+
+                       The implementation of the log marginal likelihood and its partial derivatives
+                       w.r.t. the hyperparameters is shown in Algorithm 5.1. It is advantageous to re-
+                       write the equations from the previous section in terms of well-conditioned sym-
+                       metric positive definite matrices, whose solutions can be obtained by Cholesky
+                       factorization, combining numerical stability with computational speed.
+                          In detail, the matrix of central importance turns out to be
+                                                                    1         1     1       1
+                                      R = (W −1 + K)−1 = W 2 (I + W 2 KW 2 )−1 W 2 ,                   (5.25)
+
+                       where the right hand side is suitable for numerical evaluation as in line 7 of
+                       Algorithm 5.1, reusing the Cholesky factor L from the Newton scheme above.
+                       Remember that W is diagonal so eq. (5.25) does not require any real matrix-by-
+                       matrix products. Rewriting eq. (5.22-5.23) is straightforward, and for eq. (5.24)
+                       we apply the matrix inversion lemma (eq. (A.9)) to (I + KW )−1 to obtain
+                       I − KR, which is used in the implementation.
+                           The computational complexity is dominated by the Cholesky factorization
+                       in line 5 which takes n3 /6 operations per iteration of the Newton scheme. In
+                       addition the computation of R in line 7 is also O(n3 ), all other computations
+                       being at most O(n2 ) per hyperparameter.
+
+[Page 145]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+5.5 Model Selection for GP Classification                                                       127
+
+
+    input: X (inputs), y (±1 targets), θ (hyperparameters)
+ 2: compute K                         compute covariance matrix from X and θ
+    (ν̃, τ̃ , log ZEP ) := EP K, y                    run the EP Algorithm 3.5
+                            1    1                                        1      1
+ 4: L := cholesky(I + S̃ 2 K S̃ 2 )              solve LL> = B = I + S̃ 2 K S̃ 2
+                  1           1
+    b := ν̃ − S̃ 2 L\(L> \S̃ 2 K ν̃)                     b from under eq. (5.27)
+                      1          1                                     1         1
+ 6: R := bb> − S̃ 2 L> \(L\S̃ 2 )                         R = bb> − S̃ 2 B −1 S̃ 2
+    for j := 1 . . . dim(θ) do
+ 8:    C := ∂K/∂θj                      compute derivative matrix from X and θ
+       ∇j log ZEP := 21 tr(RC)                                        eq. (5.27)
+10: end for
+    return: log ZEP (log marginal likelihood), ∇ log ZEP (partial derivatives)
+Algorithm 5.2: Compute the log marginal likelihood and its derivatives w.r.t. the
+hyperparameters for EP binary GP classification for use by an optimization routine,
+such as conjugate gradient optimization. S̃ is a diagonal precision matrix with entries
+S̃ii = τ̃i . In line 3 Algorithm 3.5 on page 58 is called to compute parameters of the EP
+approximation. In line 9 only the diagonal of the matrix product should be computed
+and the notation ∇j means the partial derivative w.r.t. the j’th hyperparameter. The
+computational complexity is dominated by the Cholesky factorization in line 4 and
+the solution in line 6, both of which are O(n3 ).
+
+
+5.5.2     Derivatives of the Marginal Likelihood for EP                                     ∗
+Optimization of the EP approximation to the marginal likelihood w.r.t. the
+hyperparameters of the covariance function requires evaluation of the partial
+derivatives from eq. (3.65). Luckily, it turns out that implicit terms in the
+derivatives caused by the solution of EP being a function of the hyperparam-
+eters is exactly zero. We will not present the proof here, see Seeger [2005].
+Consequently, we only have to take account of the explicit dependencies
+∂ log ZEP    ∂     1                    1
+                 − µ̃> (K + Σ̃)−1 µ̃ − log |K + Σ̃|
+                                                        
+          =                                                              (5.26)
+   ∂θj      ∂θj    2                    2
+            1                  ∂K                     1                  ∂K 
+          = µ̃> (K + S̃ −1 )−1     (K + S̃ −1 )−1 µ̃ − tr (K + S̃ −1 )−1      .
+            2                  ∂θj                    2                  ∂θj
+
+In Algorithm 5.2 the derivatives from eq. (5.26) are implemented using
+                   ∂ log ZEP  1           1        1  ∂K
+                                                            
+                             = tr bb> − S̃ 2 B −1 S 2         ,                   (5.27)
+                      ∂θj     2                         ∂θj
+                    1       1
+where b = (I − S̃ 2 B −1 S̃ 2 K)ν̃.
+
+
+5.5.3     Cross-validation
+Whereas the LOO-CV estimates were easily computed for regression through
+the use of rank-one updates, it is not so obvious how to generalize this to
+classification. Opper and Winther [2000, sec. 5] use the cavity distributions
+of their mean-field approach as LOO-CV estimates, and one could similarly
+use the cavity distributions from the closely-related EP algorithm discussed in
+
+[Page 146]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+128                                     Model Selection and Adaptation of Hyperparameters
+
+
+                       section 3.6. Although technically the cavity distribution for site i could depend
+                       on the label yi (because the algorithm uses all cases when converging to its
+                       fixed point), this effect is probably very small and indeed Opper and Winther
+                       [2000, sec. 8] report very high precision for these LOO-CV estimates. As an
+                       alternative k-fold CV could be used explicitly for some moderate value of k.
+
+                       Other Methods for Setting Hyperparameters
+
+                       Above we have considered setting hyperparameters by optimizing the marginal
+                       likelihood or cross-validation criteria. However, some other criteria have been
+                       proposed in the literature. For example Cristianini et al. [2002] define the
+alignment              alignment between a Gram matrix K and the corresponding +1/− 1 vector of
+                       targets y as
+                                                                  y> Ky
+                                                     A(K, y) =           ,                       (5.28)
+                                                                  nkKkF
+                       where kKkF denotes the Frobenius norm of the matrix K, as defined in eq. (A.16).
+                                                P that if K is a convex combination of Gram ma-
+                       Lanckriet et al. [2004] show
+                       trices Ki so that K = i νi Ki with νi ≥ 0 for all i then the optimization of
+                       the alignment score w.r.t. the νi ’s can be achieved by solving a semidefinite
+                       programming problem.
+
+
+                       5.5.4    Example
+                       For an example of model selection, refer to section 3.7. Although the experi-
+                       ments there were done by exhaustively evaluating the marginal likelihood for a
+                       whole grid of hyperparameter values, the techniques described in this chapter
+                       could be used to locate the same solutions more efficiently.
+
+
+                       5.6     Exercises
+                          1. The optimization of the marginal likelihood w.r.t. the hyperparameters
+                             is generally not possible in closed form. Consider, however, the situation
+                             where one hyperparameter, θ0 gives the overall scale of the covariance
+                                                      ky (x, x0 ) = θ0 k̃y (x, x0 ),              (5.29)
+                             where ky is the covariance function for the noisy targets (i.e. including
+                             noise contributions) and k̃y (x, x0 ) may depend on further hyperparam-
+                             eters, θ1 , θ2 , . . .. Show that the marginal likelihood can be optimized
+                             w.r.t. θ0 in closed form.
+                          2. Consider
+                             P           the difference between the log marginal likelihood given by:
+                                i log p(y
+                                        P i |{yj , j < i}), and the LOO-CV using log probability which is
+                             given by i log p(yi |{yj , j 6= i}). From the viewpoint of the marginal
+                             likelihood the LOO-CV conditions too much on the data. Show that the
+                             expected LOO-CV loss is greater than the expected marginal likelihood.
+
+[Page 147]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Chapter 6
+
+Relationships between GPs
+and Other Models
+
+In this chapter we discuss a number of concepts and models that are related to
+Gaussian process prediction. In section 6.1 we cover reproducing kernel Hilbert
+spaces (RKHSs), which define a Hilbert space of sufficiently-smooth functions
+corresponding to a given positive semidefinite kernel k.
+    As we discussed in chapter 1, there are many functions that are consistent
+with a given dataset D. We have seen how the GP approach puts a prior
+over functions in order to deal with this issue. A related viewpoint is provided
+by regularization theory (described in section 6.2) where one seeks a trade-off
+between data-fit and the RKHS norm of function. This is closely related to the
+MAP estimator in GP prediction, and thus omits uncertainty in predictions
+and also the marginal likelihood. In section 6.3 we discuss splines, a special
+case of regularization which is obtained when the RKHS is defined in terms of
+differential operators of a given order.
+    There are a number of other families of kernel machines that are related
+to Gaussian process prediction. In section 6.4 we describe support vector ma-
+chines, in section 6.5 we discuss least-squares classification (LSC), and in section
+6.6 we cover relevance vector machines (RVMs).
+
+
+6.1      Reproducing Kernel Hilbert Spaces
+Here we present a brief introduction to reproducing kernel Hilbert spaces. The
+theory was developed by Aronszajn [1950]; a more recent treatise is Saitoh
+[1988]. Information can also be found in Wahba [1990], Schölkopf and Smola
+[2002] and Wegman [1982]. The collection of papers edited by Weinert [1982]
+provides an overview of the uses of RKHSs in statistical signal processing.
+
+[Page 148]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+130                                              Relationships between GPs and Other Models
+
+
+                           We start with a formal definition of a RKHS, and then describe two specific
+                       bases for a RKHS, firstly through Mercer’s theorem and the eigenfunctions of
+                       k, and secondly through the reproducing kernel map.
+
+                       Definition 6.1 (Reproducing kernel Hilbert space). Let H be a Hilbert space
+                       of real functions f defined on an index set X . Then H is called a reproducing
+                       kernel
+                       p       Hilbert space endowed with an inner product h·, ·iH (and norm kf kH =
+                         hf, f iH ) if there exists a function k : X ×X → R with the following properties:
+
+                          1. for every x, k(x, x0 ) as a function of x0 belongs to H, and
+reproducing property      2. k has the reproducing property hf (·), k(·, x)iH = f (x).                   
+
+                       See e.g. Schölkopf and Smola [2002] and Wegman [1982]. Note also that as
+                       k(x, ·) and k(x0 , ·) are in H we have that hk(x, ·), k(x0 , ·)iH = k(x, x0 ).
+                          The RKHS uniquely determines k, and vice versa, as stated in the following
+                       theorem:
+
+                       Theorem 6.1 (Moore-Aronszajn theorem, Aronszajn [1950]). Let X be an in-
+                       dex set. Then for every positive definite function k(·, ·) on X × X there exists
+                       a unique RKHS, and vice versa.                                                    
+                                                                                           R
+                           The Hilbert space L2 (which has the dot product hf, giL2 = f (x)g(x)dx)
+                       contains many non-smooth functions. In L2 (whichR is not a RKHS) the delta
+                       function is the representer of evaluation, i.e. f (x) = f (x0 )δ(x−x0 )dx0 . Kernels
+                       are the analogues of delta functions within the smoother RKHS. Note that the
+                       delta function is not itself in L2 ; in contrast for a RKHS the kernel k is the
+                       representer of evaluation and is itself in the RKHS.
+                           The above description is perhaps rather abstract. For our purposes the key
+                       intuition behind the RKHS formalism is that the squared norm kf k2H can be
+                       thought of as a generalization to functions of the n-dimensional quadratic form
+                       f > K −1 f we have seen in earlier chapters.
+                          Consider a real positive
+                                              PN semidefinite      kernel k(x, x0 ) with an eigenfunction
+                                         0                      0
+                       expansion k(x, x ) = i=1 λi φi (x)φi (x ) relative to a measure µ. Recall from
+                       Mercer’s
+                       R         theorem that the eigenfunctions are orthonormal w.r.t. µ, i.e. we have
+                                                                        PN space comprised
+                         φi (x)φj (x) dµ(x) = δij . We now consider a Hilbert               PN of linear
+                       combinations of the eigenfunctions, i.e. f (x) = i=1 fi φi (x) with i=1 fi2 /λi <
+inner product          ∞. We assert that the inner  PN product hf, giH in the Hilbert space between
+hf, giH                functions f (x) and g(x) = i=1 gi φi (x) is defined as
+                                                                  N
+                                                                  X fi gi
+                                                      hf, giH =              .                       (6.1)
+                                                                  i=1
+                                                                        λi
+
+                       Thus this Hilbert space is equipped with a norm kf kH where kf k2H = hf, f iH =
+                       P N    2
+                         i=1 fi /λi . Note that for kf kH to be finite the sequence of coefficients {fi }
+                       must decay quickly; effectively this imposes a smoothness condition on the
+                       space.
+
+[Page 149]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.1 Reproducing Kernel Hilbert Spaces                                                         131
+
+
+   We now need to show that this Hilbert space is the RKHS corresponding to
+the kernel k, i.e. that it has the reproducing property. This is easily achieved
+as
+                                          N
+                                         X   fi λi φi (x)
+                     hf (·), k(·, x)iH =                  = f (x).          (6.2)
+                                         i=1
+                                                  λi
+Similarly
+                                       N
+                                       X λi φi (x)λi φi (x0 )
+             hk(x, ·), k(x0 , ·)iH =                            = k(x, x0 ).   (6.3)
+                                       i=1
+                                                    λi
+
+                                                          PN
+    Notice also that k(x, ·) is in the RKHS as it has norm i=1 (λi φi (x))2 /λi =
+k(x, x) < ∞. We have now demonstrated that the Hilbert space   PNcomprised of
+linear combinations of the eigenfunctions with the restriction i=1 fi2 /λi < ∞
+fulfils the two conditions given in Definition 6.1. As there is a unique RKHS
+associated with k(·, ·), this Hilbert space must be that RKHS.
+    The advantage of the abstract formulation of the RKHS is that the eigenbasis
+will change as we use different measures µ in Mercer’s theorem. However, the
+RKHS norm is in fact solely a property of the kernel and is invariant under
+this change of measure. This can be seen from the fact that the proof of the
+RKHS properties above is not dependent on the measure; see also Kailath
+[1971, sec. II.B]. A finite-dimensional example of this measure invariance is
+explored in exercise 6.7.1.
+                                                                    PN
+    Notice the analogy between the RKHS norm kf k2H = hf, f iH = i=1 fi2 /λi
+and the quadratic form f > K −1 f ; if we express K and f in terms of the eigen-
+vectors of K we obtain exactly the same form (but the sum has only n terms if
+f has length n).
+                                                                   PN
+    If we sample the coefficients fi in the eigenexpansion f (x) = i=1 fi φi (x)
+from N (0, λi ) then
+                                        N                N
+                                        X E[f 2 ]
+                                                i
+                                                         X
+                        E[kf k2H ] =                 =         1.              (6.4)
+                                        i=1
+                                              λi         i=1
+
+Thus if N is infinite the sample functions are not in H (with probability 1)
+as the expected value of the RKHS norm is infinite; see Wahba [1990, p. 5]
+and Kailath [1971, sec. II.B] for further details. However, note that although
+sample functions of this Gaussian process are not in H, the posterior mean after
+observing some data will lie in the RKHS, due to the smoothing properties of
+averaging.
+  Another view of the RKHS can be obtained from the reproducing kernel
+map construction. We consider the space of functions f defined as
+             n        n
+                      X                                      o
+              f (x) =   αi k(x, xi ) : n ∈ N, xi ∈ X , αi ∈ R .                (6.5)
+                         i=1
+
+[Page 150]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+132                                                       Relationships between GPs and Other Models
+
+                                               Pn0     0       0
+                            Now let g(x) =        j=1 αj k(x, xj ). Then we define the inner product
+
+                                                                            0
+                                                                        n
+                                                                      n X
+                                                                      X
+                                                       hf, giH =                αi αj0 k(xi , x0j ).                 (6.6)
+                                                                      i=1 j=1
+
+                            Clearly condition 1 of Definition 6.1 is fulfilled under the reproducing kernel
+                            map construction. We can also demonstrate the reproducing property, as
+                                                                         n
+                                                                         X
+                                                  hk(·, x), f (·)iH =           αi k(x, xi ) = f (x).                (6.7)
+                                                                         i=1
+
+
+                            6.2       Regularization
+                            The problem of inferring an underlying function f (x) from a finite (and possibly
+                            noisy) dataset without any additional assumptions is clearly “ill posed”. For
+                            example, in the noise-free case, any function that passes through the given data
+                            points is acceptable. Under a Bayesian approach our assumptions are charac-
+                            terized by a prior over functions, and given some data, we obtain a posterior
+                            over functions. The problem of bringing prior assumptions to bear has also
+                            been addressed under the regularization viewpoint, where these assumptions
+                            are encoded in terms of the smoothness of f .
+                                We consider the functional
+                                                                      λ
+                                                            J[f ] =     kf k2H + Q(y, f ),                           (6.8)
+                                                                      2
+                            where y is the vector of targets we are predicting and f = (f (x1 ), . . . , f (xn ))>
+                            is the corresponding vector of function values, and λ is a scaling parameter that
+regularizer                 trades off the two terms. The first term is called the regularizer and represents
+                            smoothness assumptions on f as encoded by a suitable RKHS, and the second
+                            term is a data-fit term assessing the quality of the prediction f (xi ) for the
+                            observed datum yi , e.g. the negative log likelihood.
+(kernel) ridge regression       Ridge regression (described in section 2.1) can bePNseen2 as a particular case
+                            of regularization. Indeed, recalling that kf k2H =      i=1 fi /λi where fi is the
+                            coefficient of eigenfunction φi (x), we see that we are penalizing the weighted
+                            squared coefficients. This is taking place in feature space, rather than simply in
+                            input space, as per the standard formulation of ridge regression (see eq. (2.4)),
+                            so it corresponds to kernel ridge regression.
+representer theorem                      Pn theorem shows
+                               The representer                 that each minimizer f ∈ H of J[f ] has the
+                                                           1
+                            form f (x) =       α
+                                           i=1 i k(x, xi ).  The representer theorem was first stated by
+                            Kimeldorf and Wahba [1971] for the case of squared error.2 O’Sullivan et al.
+                            [1986] showed that the representer theorem could be extended to likelihood
+                               1 If the RKHS contains a null space of unpenalized functions then the given form is correct
+
+                            modulo a term that lies in this null space. This is explained further in section 6.3.
+                               2 Schoenberg [1964] proved the representer theorem for the special case of cubic splines and
+
+                            squared error. This was result extended to general RKHSs in Kimeldorf and Wahba [1971].
+
+[Page 151]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.2 Regularization                                                                              133
+
+
+functions arising from generalized linear models. The representer theorem can
+be generalized still further, see e.g. Schölkopf and Smola [2002, sec. 4.2]. If the
+data-fit term is convex (see section A.9) then there will be a unique minimizer
+fˆ of J[f ].
+   For Gaussian process prediction with likelihoods that involve the values of
+f at the n training points only (so that Q(y, f ) is the negative log likelihood
+up to some terms not involving f ), the analogue of the representer theorem is
+obvious. This is because the predictive
+                                  R     distribution of f (x∗ ) , f∗ at test point
+x∗ given the data y is p(f∗ |y) = p(f∗ |f )p(f |y) df . As derived in eq. (3.22) we
+have
+                         E[f∗ |y] = k(x∗ )> K −1 E[f |y]                       (6.9)
+               Pn for the conditional distribution of a multivariate Gaussian.
+due to the formulae
+Thus E[f∗ |y] = i=1 αi k(x∗ , xi ), where α = K −1 E[f |y].
+    The regularization approach has a long tradition in inverse problems, dat-
+ing back at least as far as Tikhonov [1963]; see also Tikhonov and Arsenin
+[1977]. For the application of this approach in the machine learning literature
+see e.g. Poggio and Girosi [1990].
+    In section 6.2.1 we consider RKHSs defined in terms of differential operators.
+In section 6.2.2 we demonstrate how to solve the regularization problem in the
+specific case of squared error, and in section 6.2.3 we compare and contrast the
+regularization approach with the Gaussian process viewpoint.
+
+
+6.2.1     Regularization Defined by Differential Operators                             ∗
+For x ∈ RD define
+                              Z       X            ∂ m f (x) 2
+                 kOm f k2 =                                           dx.    (6.10)
+                                  j1 +...+jD =m    ∂xj11 . . . xjDD
+For example for m = 2 and D = 2
+                    Z h 2 2        ∂ 2 f 2  ∂ 2 f 2 i
+                          ∂ f
+      kO2 f k2 =                + 2             +           dx1 dx2 . (6.11)
+                          ∂x21       ∂x1 ∂x2        ∂x22
+                    PM
+Now set kP f k2 = m=0 am kOm f k2 with non-negative coefficients am . Notice
+that kP f k2 is translation and rotation invariant.
+    In this section we assume that a0 > 0; if this is not the case and ak is
+the first non-zero coefficient, then there is a null space of functions that are           null space
+unpenalized. For example if k = 2 then constant and linear functions are in the
+null space. This case is dealt with in section 6.3.
+    kP f k2 penalizes f in terms of the variability of its function values and
+derivatives up to order M . How does this correspond to the RKHS formulation
+of section 6.1? The key is to recognize that the complex exponentials exp(2πis ·
+x) are eigenfunctions of the differential operator if X = RD . In this case
+                               Z X M
+                    kP f k2 =         am (4π 2 s · s)m |f˜(s)|2 ds,         (6.12)
+                                   m=0
+
+[Page 152]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+134                                              Relationships between GPs and Other Models
+
+
+                       where f˜(s) is the Fourier transform of f (x). Comparing eq. (6.12) with eq. (6.1)
+                       we see that the kernel has the power spectrum
+                                                                    1
+                                                S(s) = PM                        ,                 (6.13)
+                                                                      2      m
+                                                            m=0 am (4π s · s)
+
+                       and thus by Fourier inversion we obtain the stationary kernel
+
+                                                              e2πis·x
+                                                     Z
+                                            k(x) =     PM                    ds.                   (6.14)
+                                                                     2     m
+                                                          m=0 am (4π s · s)
+
+
+                           A slightly different approach to obtaining the kernel is to use calculus of
+                       variations to minimize J[f ] with respect to f . The Euler-Lagrange equation
+                       leads to
+                                                           Xn
+                                                  f (x) =     αi G(x − xi ),                    (6.15)
+                                                            i=1
+
+                       with
+                                               M
+                                               X
+                                                    (−1)m am ∇2m G = δ(x − x0 ),                   (6.16)
+                                              m=0
+
+Green’s function       where G(x, x0 ) is known as a Green’s function. Notice that the Green’s func-
+≡ kernel               tion also depends on the boundary conditions. For the case of X = RD by
+                       Fourier transformingP eq. (6.16) we recognize that G is in fact the kernel k. The
+                                               M
+                       differential operator m=0 (−1)m am ∇2m and the integral operator k(·, ·) are in
+                       fact inverses, as shown by eq. (6.16). See Poggio and Girosi [1990] for further
+                       details. Arfken [1985] provides an introduction to calculus of variations and
+                       Green’s functions. RKHSs for regularizers defined by differential operators are
+                       Sobolev spaces; see e.g. Adams [1975] for further details on Sobolev spaces.
+                          We now give two specific examples of kernels derived from differential oper-
+                       ators.
+                       Example 1. Set a0 = α2 , a1 = 1 and am = 0 for m ≥ 2 in D = 1. Using
+                                                                                             1 −α|x−x0 |
+                       the Fourier pair e−α|x| ↔ 2α/(α2 + 4π 2 s2 ) we obtain k(x − x0 ) = 2α e          .
+                       Note that this is the covariance function of the Ornstein-Uhlenbeck process, see
+                       section 4.2.1.
+                                                       σ 2m                               y
+                                                                                             P∞
+                       Example 2. By setting am = m!2     m and using the power series e    = k=0 y k /k!
+                       we obtain
+                                                                           σ2
+                                              Z
+                               k(x − x0 ) =     exp(2πis · (x − x0 )) exp(− (4π 2 s · s))ds      (6.17)
+                                                                            2
+                                                   1             1
+                                          =                exp(− 2 (x − x0 )> (x − x0 )),        (6.18)
+                                              (2πσ 2 )D/2       2σ
+
+                       as shown by Yuille and Grzywacz [1989]. This is the squared exponential co-
+                       variance function that we have seen earlier.
+
+[Page 153]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.2 Regularization                                                                                     135
+
+
+6.2.2    Obtaining the Regularized Solution
+The representer theorem tells us the general form of the solution to eq. (6.8).
+We now consider a specific functional
+                                             n
+                              1          1 X
+                    J[f ] =     kf k2H + 2      (yi − f (xi ))2 ,           (6.19)
+                              2         2σn i=1
+
+which uses a squared error data-fit term (corresponding to the negative log
+likelihood
+Pn          of a Gaussian noise model with variance σn2 ). Substituting f (x) =
+   i=1 αi k(x, xi ) and using hk(·, xi ), k(·, xj )iH = k(xi , xj ) we obtain
+
+                     1 >        1
+             J[α] =    α Kα + 2 |y − Kα|2
+                     2        2σn
+                                                                            (6.20)
+                     1        1         1         1
+                   = α> (K + 2 K 2 )α − 2 y> Kα + 2 y> y.
+                     2       σn        σn        2σn
+Minimizing J by differentiating w.r.t. the vector of coefficients α we obtain
+α̂ = (K + σn2 I)−1 y, so that the prediction for a test point x∗ is fˆ(x∗ ) =
+k(x∗ )> (K + σn2 I)−1 y. This should look very familiar—it is exactly the form of
+the predictive mean obtained in eq. (2.23). In the next section we compare and
+contrast the regularization and GP views of the problem.
+                          Pn
+   The solution f (x) = i=1 αi k(x, xi ) that minimizes eq. (6.19) was called a       regularization network
+regularization network in Poggio and Girosi [1990].
+
+
+6.2.3    The Relationship of the Regularization View to Gaus-
+         sian Process Prediction
+The regularization method returns fˆ = argminf J[f ]. For a Gaussian process
+predictor we obtain a posterior distribution over functions. Can we make a
+connection between these two views? In fact we shall see in this section that fˆ
+can be viewed as the maximum a posteriori (MAP) function under the posterior.
+   Following Szeliski [1987] and Poggio and Girosi [1990] we consider
+                                        λ
+                                          kP f k2 × exp (−Q(y, f )) .
+                                                 
+             exp (−J[f ]) = exp −                                           (6.21)
+                                        2
+The first term on the RHS is a Gaussian process prior on f , and the second
+is proportional to the likelihood. As fˆ is the minimizer of J[f ], it is the MAP
+function.
+    To get some intuition for the Gaussian process prior, imagine f (x) being
+represented on a grid in x-space, so that f is now an (infinite dimensional) vector
+                               PM
+f . Thus we obtain kP f k2 ' m=0 am (Dm f )> (Dm f ) = f > ( m am Dm       >
+                                                                  P
+                                                                             Dm )f
+where Dm is an appropriate finite-difference approximation of the differential
+operator Om . Observe that this prior term is a quadratic form in f .
+   To go into more detail concerning the MAP relationship we consider three
+cases: (i) when Q(y, f ) is quadratic (corresponding to a Gaussian likelihood);
+
+[Page 154]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+136                                              Relationships between GPs and Other Models
+
+
+                       (ii) when Q(y, f ) is not quadratic but convex and (iii) when Q(y, f ) is not
+                       convex.
+                           In case (i) we have seen in chapter 2 that the posterior mean function can
+                       be obtained exactly, and the posterior is Gaussian. As the mean of a Gaussian
+                       is also its mode this is the MAP solution. The correspondence between the GP
+                       posterior mean and the solution of the regularization problem fˆ was made in
+                       Kimeldorf and Wahba [1970].
+                           In case (ii) we have seen in chapter 3 for classification problems using the
+                       logistic, probit or softmax response functions that Q(y, f ) is convex. Here the
+                       MAP solution can be found by finding f̂ (the MAP solution to the n-dimensional
+                       problem defined at the training points) and then extending it to other x-values
+                       through the posterior mean conditioned on f̂ .
+                           In case (iii) there will be more than one local minimum of J[f ] under the
+                       regularization approach. One could check these minima to find the deepest one.
+                       However, in this case the argument for MAP is rather weak (especially if there
+                       are multiple optima of similar depth) and suggests the need for a fully Bayesian
+                       treatment.
+                           While the regularization solution gives a part of the Gaussian process solu-
+                       tion, there are the following limitations:
+
+                          1. It does not characterize the uncertainty in the predictions, nor does it
+                             handle well multimodality in the posterior.
+
+                          2. The analysis is focussed at approximating the first level of Bayesian infer-
+                             ence, concerning predictions for f . It is not usually extended to the next
+                             level, e.g. to the computation of the marginal likelihood. The marginal
+                             likelihood is very useful for setting any parameters of the covariance func-
+                             tion, and for model comparison (see chapter 5).
+
+                       In addition, we find the specification of smoothness via the penalties on deriva-
+                       tives to be not very intuitive. The regularization viewpoint can be thought of
+                       as directly specifying the inverse covariance rather than the covariance. As
+                       marginalization is achieved for a Gaussian distribution directly from the covari-
+                       ance (and not the inverse covariance) it seems more natural to us to specify
+                       the covariance function. Also, while non-stationary covariance functions can
+                       be obtained from the regularization viewpoint, e.g. by replacing the Lebesgue
+                       measure in eq. (6.10) with a non-uniform measure µ(x), calculation of the cor-
+                       responding covariance function can then be very difficult.
+
+
+                       6.3     Spline Models
+                       In section 6.2 we discussed regularizers which had a0 > 0 in eq. (6.12). We now
+                       consider the case when a0 = 0; in particular we consider the regularizer to be
+                       of the form kOm f k2 , as defined in eq. (6.10). In this case polynomials of degree
+
+[Page 155]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.3 Spline Models                                                                              137
+
+
+up to m − 1 are in the null space of the regularization operator, in that they
+are not penalized at all.
+    In the case that X = RD we can again use Fourier techniques to ob-
+tain the Green’s function G corresponding to the Euler-Lagrange equation
+(−1)m ∇2m G(x) = δ(x). The result, as shown by Duchon [1977] and Meinguet
+[1979] is
+
+                 cm,D |x − x0 |2m−D log |x − x0 | if 2m > D and D even
+               
+          0
+ G(x−x ) =                                                             (6.22)
+                 cm,D |x − x0 |2m−D               otherwise,
+
+where cm,D is a constant (Wahba [1990, p. 31] gives the explicit form). Note that
+the constraint 2m > D has to be imposed to avoid having a Green’s function
+that is singular at the origin. Explicit calculation of the Green’s function for
+other domains X is sometimes possible; for example see Wahba [1990, sec. 2.2]
+for splines on the sphere.
+   Because of the null space, a minimizer of the regularization functional has
+the form
+                             Xn                k
+                                               X
+                   f (x) =      αi G(x, xi ) +   βj hj (x),             (6.23)
+                                  i=1                 j=1
+
+where h1 (x), . . . , hk (x) are polynomials that span the null space. The exact
+values of the coefficients α and β for a specific problem can be obtained in
+an analogous manner to the derivation in section 6.2.2; in fact the solution is
+equivalent to that given in eq. (2.42).
+    To gain some more insight into the form of the Green’s function we consider
+the equation (−1)m ∇2m G(x) = δ(x) in Fourier space, leading to G̃(s) = (4π 2 s ·
+s)−mR. G̃(s) plays a rôle like that of the power spectrum in eq. (6.13), but notice
+that G̃(s)ds is infinite, which would imply that the corresponding process has
+infinite variance. The problem is of course that the null space is unpenalized; for
+example any arbitrary constant function can be added to f without changing
+the regularizer.
+    Because of the null space we have seen that one cannot obtain a simple
+connection between the spline solution and a corresponding Gaussian process
+problem. However, by introducing the notion of an intrinsic random function
+(IRF) one can define a generalized covariance; see Cressie [1993, sec. 5.4] and                IRF
+Stein [1999, section 2.9] for details. The basic idea is to consider linear combina-
+                                    Pk
+tions of f (x) of the form g(x) = i=1 ai f (x+δ i ) for which g(x) is second-order
+stationary and where (hj (δ 1 ), . . . , hj (δ k ))a = 0 for j = 1, . . . , k. A careful de-
+scription of the equivalence of spline and IRF prediction is given in Kent and
+Mardia [1994].
+    The power-law form of G̃(s) = (4π 2 s·s)−m means that there is no character-
+istic length-scale for random functions drawn from this (improper) prior. Thus
+we obtain the self-similar property characteristic of fractals; for further details
+see Szeliski [1987] and Mandelbrot [1982]. Some authors argue that the lack
+of a characteristic length-scale is appealing. This may sometimes be the case,
+but if we believe there is an appropriate length-scale (or set of length-scales)
+
+[Page 156]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+138                                                      Relationships between GPs and Other Models
+
+
+                         for a given problem but this is unknown in advance, we would argue that a
+                         hierarchical Bayesian formulation of the problem (as described in chapter 5)
+                         would be more appropriate.
+                            Splines were originally introduced for one-dimensional interpolation and
+                         smoothing problems, and then generalized to the multivariate setting. Schoen-
+spline interpolation     berg [1964] considered the problem of finding the function that minimizes
+                                                                Z b
+                                                                      (f (m) (x))2 dx,                             (6.24)
+                                                                  a
+
+                         where f (m) denotes the m’th derivative of f , subject to the interpolation con-
+                         straints f (xi ) = fi , xi ∈ (a, b) for i = 1, . . . , n and for f in an appropriate
+natural polynomial       Sobolev space. He showed that the solution is the natural polynomial spline,
+spline                   which is a piecewise polynomial of order 2m − 1 in each interval [xi , xi+1 ],
+                         i = 1, . . . , n − 1, and of order m − 1 in the two outermost intervals. The pieces
+                         are joined so that the solution has 2m − 2 continuous derivatives. Schoen-
+smoothing spline         berg also proved that the solution to the univariate smoothing problem (see
+                         eq. (6.19)) is a natural polynomial spline. A common choice is m = 2, leading
+                         to the cubic spline. One possible way of writing this solution is
+                                    1              n                                            
+                                    X
+                                             j
+                                                   X                                                x if x > 0
+                          f (x) =         βj x +         αi (x − xi )3+ ,    where (x)+ =                          (6.25)
+                                                                                                    0 otherwise.
+                                    j=0            i=1
+
+                         It turns out that the coefficients α and β can be computed in time O(n) using
+                         an algorithm due to Reinsch; see Green and Silverman [1994, sec. 2.3.3] for
+                         details.
+                             Splines were first used in regression problems. However, by using general-
+                         ized linear modelling [McCullagh and Nelder, 1983] they can be extended to
+                         classification problems and other non-Gaussian likelihoods, as we did for GP
+                         classification in section 3.3. Early references in this direction include Silverman
+                         [1978] and O’Sullivan et al. [1986].
+                            There is a vast literature in relation to splines in both the statistics and
+                         numerical analysis literatures; for entry points see citations in Wahba [1990]
+                         and Green and Silverman [1994].
+
+
+                       ∗ 6.3.1      A 1-d Gaussian Process Spline Construction
+                         In this section we will further clarify the relationship between splines and Gaus-
+                         sian processes by giving a GP construction for the solution of the univariate
+                         cubic spline smoothing problem whose cost functional is
+                                                 n                                Z 1
+                                                 X                      2                      2
+                                                         f (xi ) − yi        +λ         f 00 (x) dx,               (6.26)
+                                                   i=1                             0
+
+
+                         where the observed data are {(xi , yi )|i = 1, . . . , n, 0 < x1 < · · · < xn < 1} and
+                         λ is a smoothing parameter controlling the trade-off between the first term, the
+
+[Page 157]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.3 Spline Models                                                                                 139
+
+
+data-fit, and the second term, the regularizer, or complexity penalty. Recall
+that the solution is a piecewise polynomial as in eq. (6.25).
+    Following Wahba [1978], we consider the random function
+                                          1
+                                          X
+                                 g(x) =         βj xj + f (x)                          (6.27)
+                                          j=0
+
+
+where β ∼ N (0, σβ2 I) and f (x) is a Gaussian process with covariance σf2 ksp (x, x0 ),
+where
+                      Z 1
+                 0                                 |x − x0 |v 2  v3
+        ksp (x, x ) ,     (x − u)+ (x0 − u)+ du =               + ,           (6.28)
+                       0                               2         3
+
+and v = min(x, x0 ).
+     To complete the analogue of the regularizer in eq. (6.26), we need to remove
+any penalty on polynomial terms in the null space by making the prior vague,
+i.e. by taking the limit σβ2 → ∞. Notice that the covariance has the form of
+contributions from explicit basis functions, h(x) = (1, x)> and a regular covari-
+ance function ksp (x, x0 ), a problem which we have already studied in section 2.7.
+Indeed we have computed the limit where the prior becomes vague σβ2 → ∞,
+the result is given in eq. (2.42).
+    Plugging into the mean equation from eq. (2.42), we get the predictive mean
+
+                    f¯(x∗ ) = k(x∗ )> Ky−1 (y − H > β̄) + h(x∗ )> β̄,                  (6.29)
+
+where Ky is the covariance matrix corresponding to σf2 ksp (xi , xj ) + σn2 δij eval-
+uated at the training points, H is the matrix that collects the h(xi ) vectors at
+all training points, and β̄ = (HKy−1 H > )−1 HKy−1 y is given below eq. (2.42).
+It is not difficult to show that this predictive mean function is a piecewise cu-
+bic polynomial, since the elements of k(x∗ ) are piecewise3 cubic polynomials.
+Showing that the mean function is a first order polynomial in the outer intervals
+[0, x1 ] and [xn , 1] is left as exercise 6.7.3.
+   So far ksp has been produced rather mysteriously “from the hat”; we now
+provide some explanation. Shepp [1966] defined the l-fold integrated Wiener
+process as
+                        Z 1
+                            (x − u)l+
+               Wl (x) =               Z(u)du,    l = 0, 1, . . .      (6.30)
+                          0     l!
+where Z(u) denotes the Gaussian white noise process with covariance δ(u − u0 ).
+Note that W0 is the standard Wiener process. It is easy to show that ksp (x, x0 )
+is the covariance of the once-integrated Wiener process by writing W1 (x) and
+W1 (x0 ) using eq. (6.30) and taking the expectation using the covariance of the
+white noise process. Note that Wl is the solution to the stochastic differential
+equation (SDE) X (l+1) = Z; see Appendix B for further details on SDEs. Thus
+   3 The pieces are joined at the datapoints, the points where the min(x, x0 ) from the covari-
+
+ance function is non-differentiable.
+
+[Page 158]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+140                                                             Relationships between GPs and Other Models
+
+
+                                      2                                                   2
+                                      1                                                   1
+                                      0                                                   0
+                         output, y
+
+
+                                                                             output, y
+                                     −1                                                  −1
+                                     −2                                                  −2
+                                     −3                                                  −3
+                                     −4                                                  −4
+
+                                             −5         0             5                         −5        0       5
+                                                     input, x                                          input, x
+                                          (a), spline covariance                          (b), squared exponential cov.
+                       Figure 6.1: Panel (a) shows the application of the spline covariance to a simple
+                       dataset. The full line shows the predictive mean, which is a piecewise cubic polyno-
+                       mial, and the grey area indicates the 95% confidence area. The two thin dashed and
+                       dash-dotted lines are samples from the posterior. Note that the posterior samples
+                       are not as smooth as the mean. For comparison a GP using the squared exponential
+                       covariance function is shown in panel (b). The hyperparameters in both cases were
+                       optimized using the marginal likelihood.
+
+
+                       for the cubic spline
+                                       R 00we set l = 1 to obtain the SDE X 00 = Z, corresponding to
+                                               2
+                       the regularizer (f (x)) dx.
+                          We can also give an explicit basis-function construction for the covariance
+                       function ksp . Consider the family of random functions given by
+                                                                          N −1
+                                                                     1 X           i
+                                                           fN (x) = √       γi (x − )+ ,                              (6.31)
+                                                                      N i=0        N
+
+                       where γ is a vector of parameters with γ ∼ N (0, I). Note that the sum has
+                       the form of evenly spaced “ramps” whose magnitudes are given by the entries
+                       in the γ vector. Thus
+                                                                          N −1
+                                                                  0  1 X       i        i
+                                                  E[fN (x)fN (x )] =       (x − )+ (x0 − )+ .                         (6.32)
+                                                                     N i=0     N        N
+
+                       Taking the limit N → ∞, we obtain eq. (6.28), a derivation which is also found
+                       in [Vapnik, 1998, sec. 11.6].
+                           Notice that the covariance function ksp given in eq. (6.28) corresponds to a
+                       Gaussian process which is MS continuous but only once MS differentiable. Thus
+                       samples from the prior will be quite “rough”, although (as noted in section 6.1)
+                       the posterior mean, eq. (6.25), is smoother.
+                           The constructions above can be generalized to the regularizer (f (m) (x))2 dx
+                                                                                             R
+
+                       by replacing (x − u)+ with (x − u)m−1+       /(m − 1)! in eq. (6.28) and similarly in
+                       eq. (6.32), and setting h(x) = (1, x, . . . , xm−1 )> .
+                          Thus, we can use a Gaussian process formulation as an alternative to the
+                       usual spline fitting procedure. Note that the trade-off parameter λ from eq. (6.26)
+
+[Page 159]
+     
+     
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6.4 Support Vector Machines
+
+      xj
+
+
+  w · x + w0 < 0
+                    w · x + w0 > 0
+                                                xj
+
+
+                                                                    margin
+                                                                                              141
+
+
+                                      xi             w                          xi
+ .                                          .
+                   (a)                                        (b)
+Figure 6.2: Panel (a) shows a linearly separable binary classification problem, and a
+separating hyperplane. Panel (b) shows the maximum margin hyperplane.
+
+
+is now given as the ratio σn2 /σf2 . The hyperparameters σf2 and σn2 can be set
+using the techniques from section 5.4.1 by optimizing the marginal likelihood
+given in eq. (2.45). Kohn and Ansley [1987] give details of an O(n) algorithm
+(based on Kalman filtering) for the computation of the spline and the marginal
+likelihood. In addition to the predictive mean the GP treatment also yields an
+explicit estimate of the noise level and predictive error bars. Figure 6.1 shows
+a simple example. Notice that whereas the mean function is a piecewise cubic
+polynomial, samples from the posterior are not smooth. In contrast, for the
+squared exponential covariance functions shown in panel (b), both the mean
+and functions drawn from the posterior are infinitely differentiable.
+
+
+6.4        Support Vector Machines                                                      ∗
+Since the mid 1990’s there has been an explosion of interest in kernel machines,
+and in particular the support vector machine (SVM). The aim of this section
+is to provide a brief introduction to SVMs and in particular to compare them
+to Gaussian process predictors. We consider SVMs for classification and re-
+gression problems in sections 6.4.1 and 6.4.2 respectively. More comprehensive
+treatments can be found in Vapnik [1995], Cristianini and Shawe-Taylor [2000]
+and Schölkopf and Smola [2002].
+
+
+6.4.1      Support Vector Classification
+For support vector classifiers, the key notion that we need to introduce is that
+of the maximum margin hyperplane for a linear classifier. Then by using the
+“kernel trick” this can be lifted into feature space. We consider first the sep-
+arable case and then the non-separable case. We conclude this section with a
+comparison between GP classifiers and SVMs.
+
+[Page 160]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+142                                                 Relationships between GPs and Other Models
+
+
+                       The Separable Case
+
+                       Figure 6.2(a) illustrates the case where the data is linearly separable. For a
+                       linear classifier with weight vector w and offset w0 , let the decision boundary
+                       be defined by w · x + w0 = 0, and let w̃ = (w, w0 ). Clearly, there is a whole
+                       version space of weight vectors that give rise to the same classification of the
+                       training points. The SVM algorithm chooses a particular weight vector, that
+                       gives rise to the “maximum margin” of separation.
+                           Let the training set be pairs of the form (xi , yi ) for i = 1, . . . , n, where yi =
+                       ±1. For a given weight vector we can compute the quantity γ̃i = yi (w · x + w0 ),
+functional margin      which is known as the functional margin. Notice that γ̃i > 0 if a training point
+                       is correctly classified.
+                           If the equation f (x) = w · x + w0 defines a discriminant function (so that
+                       the output is sgn(f (x))), then the hyperplane cw · x + cw0 defines the same
+                       discriminant function for any c > 0. Thus we have the freedom to choose the
+                       scaling of w̃ so that mini γ̃i = 1, and in this case w̃ is known as the canonical
+                       form of the hyperplane.
+geometrical margin         The geometrical margin is defined as γi = γ̃i /|w|. For a training point xi
+                       that is correctly classified this is simply the distance from xi to the hyperplane.
+                       To see this, let c = 1/|w| so that ŵ = w/|w| is a unit vector in the direction
+                       of w, and ŵ0 is the corresponding offset. Then ŵ · x computes the length
+                       of the projection of x onto the direction orthogonal to the hyperplane and
+                       ŵ ·x+ ŵ0 computes the distance to the hyperplane. For training points that are
+                       misclassified the geometrical margin is the negative distance to the hyperplane.
+                           The geometrical margin for a dataset D is defined as γD = mini γi . Thus
+                       for a canonical separating hyperplane the margin is 1/|w|. We wish to find the
+                       maximum margin hyperplane, i.e. the one that maximizes γD .
+                          By considering canonical hyperplanes, we are thus led to the following op-
+optimization problem   timization problem to determine the maximum margin hyperplane:
+                                                 1
+                                       minimize    |w|2      over w, w0
+                                                 2
+                                      subject to yi (w · xi + w0 ) ≥ 1  for all i = 1, . . . , n.        (6.33)
+
+                       It is clear by considering the geometry that for the maximum margin solution
+                       there will be at least one data point in each class for which yi (w·xi +w0 ) = 1, see
+                       Figure 6.2(b). Let the hyperplanes that pass through these points be denoted
+                       H+ and H− respectively.
+                           This constrained optimization problem can be set up using Lagrange multi-
+                       pliers, and solved using numerical methods for quadratic programming4 (QP)
+                       problems. The form of the solution is
+                                                            X
+                                                      w =      λi yi xi ,                     (6.34)
+                                                                    i
+                          4 A quadratic programming problem is an optimization problem where the objective func-
+
+                       tion is quadratic and the constraints are linear in the unknowns.

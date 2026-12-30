@@ -1,0 +1,1525 @@
+{
+ "course": "BK",
+ "overview": {
+  "lead": "Four textbooks underpin the MPhil: reasoning under uncertainty (Russell & Norvig), Bayesian machine learning (Bishop), Gaussian processes (Rasmussen & Williams) and reinforcement learning (Sutton & Barto).",
+  "paras": [
+   "Each book in **Books** is one tab: its structure (chapters, start pages and lengths from the table of contents you extracted), the chapters that matter for this research, the key equations and how it connects to the other folders.",
+   "The books are summarised, not reproduced; the source panel lists the files and their status."
+  ],
+  "outcomes": [
+   "Navigate each book to the chapter you need.",
+   "State the key equation each book contributes.",
+   "Explain how filtering, Bayesian learning and value iteration share one recursion.",
+   "Run the textbook experiments in the simulators."
+  ],
+  "themes": [
+   "Probabilistic reasoning",
+   "Bayesian learning",
+   "Gaussian processes",
+   "Reinforcement learning"
+  ],
+  "headline": [
+   {
+    "value": "4",
+    "label": "books → tabs"
+   },
+   {
+    "value": "61",
+    "label": "chapters"
+   },
+   {
+    "value": "2 631",
+    "label": "files"
+   },
+   {
+    "value": "4",
+    "label": "simulators"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "bar",
+    "title": "Chapters per book",
+    "labels": [
+     "Sutton & Barto",
+     "Bishop",
+     "Rasmussen & Williams",
+     "Russell & Norvig"
+    ],
+    "values": [
+     11,
+     14,
+     9,
+     27
+    ],
+    "ylab": "chapters",
+    "color": "#324CA0",
+    "takeaway": "AIMA is the broad map; the other three go deep.",
+    "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+   }
+  ]
+ },
+ "tabs": [
+  {
+   "id": "sutton",
+   "kind": "unit",
+   "n": 1,
+   "tab": "Sutton98 – RL",
+   "short": "Sutton98 – Reinforcement Learning",
+   "title": "Sutton & Barto (1998): Reinforcement Learning — An Introduction",
+   "tagline": "From the folder Books / Sutton98: the HTML edition of the book (157 pages, 2 333 figure images), 100 PostScript files and 26 Lisp programs.",
+   "topics": [
+    "Bandits",
+    "MDPs",
+    "Bellman equations",
+    "Dynamic programming",
+    "Monte Carlo",
+    "TD learning",
+    "Q-learning",
+    "Eligibility traces",
+    "Function approximation",
+    "Dyna"
+   ],
+   "headline": [
+    {
+     "value": "11",
+     "label": "chapters"
+    },
+    {
+     "value": "157",
+     "label": "HTML pages"
+    },
+    {
+     "value": "26",
+     "label": "Lisp programs"
+    },
+    {
+     "value": "2 628",
+     "label": "files in the folder"
+    }
+   ],
+   "lead": "The standard introduction to reinforcement learning: an agent learns a **policy** that maximises expected return from **rewards** alone, through value functions that satisfy the **Bellman equations**. Chapters 3–6 are the theory behind the RL half of the thesis (GPDP, value iteration on a learned model).",
+   "sections": [
+    {
+     "h": "Part I — The problem (Ch. 1–3)",
+     "p": [
+      "Evaluative feedback (bandits) separates RL from supervised learning: actions are judged, not corrected. The MDP formalises sequential decisions; the state-value and action-value functions satisfy Vπ(s) = Σₐ π(s,a) Σₛ' Pₛₛ'ᵃ [Rₛₛ'ᵃ + γVπ(s')]."
+     ]
+    },
+    {
+     "h": "Part II — Elementary solution methods (Ch. 4–6)",
+     "p": [],
+     "bullets": [
+      "**Dynamic programming** needs the model; value iteration backs up V(s) ← maxₐ Σ P [R + γV(s')].",
+      "**Monte Carlo** learns from complete episodes without a model.",
+      "**Temporal-difference** learning bootstraps from the next estimate: V(s) ← V(s) + α[r + γV(s') − V(s)]; Q-learning is its off-policy control form."
+     ]
+    },
+    {
+     "h": "Part III — A unified view (Ch. 7–11)",
+     "p": [
+      "Eligibility traces interpolate between TD and MC; function approximation replaces tables with parametric (or, later, GP) value functions; Dyna integrates planning on a learned model with direct learning — the architecture the blimp work instantiates with GP models."
+     ]
+    },
+    {
+     "h": "The code in your folder",
+     "p": [
+      "The 26 Lisp programs reproduce the book's examples, chapter by chapter (table below). They were not text-extracted (Lisp is not a document format), but their names identify the examples."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Return",
+     "def": "Gₜ = Σₖ γᵏ rₜ₊ₖ₊₁."
+    },
+    {
+     "term": "Policy",
+     "def": "π(s, a): probability of action a in state s."
+    },
+    {
+     "term": "Bootstrapping",
+     "def": "Updating an estimate from another estimate (TD, DP)."
+    },
+    {
+     "term": "Exploration",
+     "def": "Trying actions to learn their value: ε-greedy, softmax, optimism."
+    },
+    {
+     "term": "GPI",
+     "def": "Generalised policy iteration: evaluation and improvement interleaved."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Bellman optimality",
+     "expr": "V*(s) = maxₐ Σₛ' Pₛₛ'ᵃ [Rₛₛ'ᵃ + γ V*(s')]"
+    },
+    {
+     "name": "TD(0)",
+     "expr": "V(s) ← V(s) + α [r + γV(s') − V(s)]"
+    },
+    {
+     "name": "Q-learning",
+     "expr": "Q(s,a) ← Q(s,a) + α [r + γ maxₐ' Q(s',a') − Q(s,a)]"
+    },
+    {
+     "name": "Softmax",
+     "expr": "π(a) = e^{Q(a)/τ} / Σ_b e^{Q(b)/τ}"
+    }
+   ],
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Chapters (HTML edition: no page numbers)",
+     "columns": [
+      "Ch.",
+      "Title",
+      "Starts p.",
+      "Pages",
+      "Why it matters here"
+     ],
+     "rows": [
+      [
+       "1",
+       "Introduction",
+       "—",
+       "—",
+       "Tic-tac-toe example; elements of RL: policy, reward, value function, model."
+      ],
+      [
+       "2",
+       "Evaluative Feedback",
+       "—",
+       "—",
+       "n-armed bandit, ε-greedy, softmax, optimistic initial values, pursuit."
+      ],
+      [
+       "3",
+       "The Reinforcement Learning Problem",
+       "—",
+       "—",
+       "Agent–environment interface, returns, Markov property, MDPs, Bellman equations."
+      ],
+      [
+       "4",
+       "Dynamic Programming",
+       "—",
+       "—",
+       "Policy evaluation, policy iteration, value iteration, GPI."
+      ],
+      [
+       "5",
+       "Monte Carlo Methods",
+       "—",
+       "—",
+       "Learning from complete episodes; on- and off-policy control."
+      ],
+      [
+       "6",
+       "Temporal Difference Learning",
+       "—",
+       "—",
+       "TD(0), Sarsa, Q-learning, actor–critic, R-learning."
+      ],
+      [
+       "7",
+       "Eligibility Traces",
+       "—",
+       "—",
+       "TD(λ), forward and backward views, Sarsa(λ), Q(λ)."
+      ],
+      [
+       "8",
+       "Generalization and Function Approximation",
+       "—",
+       "—",
+       "Gradient-descent and linear methods; where GPs enter RL."
+      ],
+      [
+       "9",
+       "Planning and Learning",
+       "—",
+       "—",
+       "Models, Dyna, prioritised sweeping, trajectory sampling."
+      ],
+      [
+       "10",
+       "Dimensions of Reinforcement Learning",
+       "—",
+       "—",
+       "The unified view."
+      ],
+      [
+       "11",
+       "Case Studies",
+       "—",
+       "—",
+       "TD-Gammon, Samuel's checkers, the acrobot, elevator dispatching, channel allocation, job-shop scheduling."
+      ]
+     ],
+     "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+    },
+    {
+     "type": "table",
+     "title": "The 26 Lisp programs of the folder",
+     "columns": [
+      "Program",
+      "Chapter",
+      "Example"
+     ],
+     "rows": [
+      [
+       "ttt.lisp",
+       "1",
+       "Tic-tac-toe"
+      ],
+      [
+       "testbed.lisp",
+       "2",
+       "10-armed testbed"
+      ],
+      [
+       "softmax.lisp",
+       "2",
+       "Softmax action selection"
+      ],
+      [
+       "optimistic.lisp",
+       "2",
+       "Optimistic initial values"
+      ],
+      [
+       "pursuit.lisp",
+       "2",
+       "Pursuit methods"
+      ],
+      [
+       "banditsab.lisp",
+       "2",
+       "Bandit variants"
+      ],
+      [
+       "gridworld5x5.lisp",
+       "3",
+       "Gridworld value function"
+      ],
+      [
+       "gridworld4x4.lisp",
+       "4",
+       "Iterative policy evaluation"
+      ],
+      [
+       "jacks.lisp",
+       "4",
+       "Jack's car rental (policy iteration)"
+      ],
+      [
+       "gambler.lisp",
+       "4",
+       "Gambler's problem (value iteration)"
+      ],
+      [
+       "blackjack1.lisp",
+       "5",
+       "Blackjack, MC evaluation"
+      ],
+      [
+       "blackjack2.lisp",
+       "5",
+       "Blackjack, MC control"
+      ],
+      [
+       "rc1.lisp",
+       "5",
+       "Racetrack"
+      ],
+      [
+       "rc2.lisp",
+       "5",
+       "Racetrack"
+      ],
+      [
+       "rc3.lisp",
+       "5",
+       "Racetrack"
+      ],
+      [
+       "walk.lisp",
+       "6",
+       "Random walk, TD vs MC"
+      ],
+      [
+       "walk-batch.lisp",
+       "6",
+       "Batch updating"
+      ],
+      [
+       "constant-alpha.lisp",
+       "6",
+       "Constant-α MC"
+      ],
+      [
+       "queuing.lisp",
+       "6",
+       "Access-control queuing (R-learning)"
+      ],
+      [
+       "nstep-walk-online.lisp",
+       "7",
+       "n-step TD, online"
+      ],
+      [
+       "nstep-walk-offline.lisp",
+       "7",
+       "n-step TD, offline"
+      ],
+      [
+       "generalization.lisp",
+       "8",
+       "Coarse coding"
+      ],
+      [
+       "baird.lisp",
+       "8",
+       "Baird's counterexample"
+      ],
+      [
+       "sampling2.lisp",
+       "9",
+       "Trajectory sampling"
+      ],
+      [
+       "acrobot.lisp",
+       "11",
+       "Acrobot"
+      ],
+      [
+       "utilities.lisp",
+       "—",
+       "Shared utilities"
+      ]
+     ]
+    },
+    {
+     "type": "bar",
+     "title": "Files in the Sutton98 folder by type",
+     "labels": [
+      "gif (figures)",
+      "html (pages)",
+      "ps",
+      "lisp",
+      "jpg",
+      "tar",
+      "c",
+      "pdf"
+     ],
+     "values": [
+      2333,
+      157,
+      100,
+      26,
+      5,
+      2,
+      2,
+      2
+     ],
+     "ylab": "files",
+     "color": "#324CA0",
+     "takeaway": "The HTML book is mostly figures: 2 333 of the 2 628 files are images.",
+     "source": "Counts from your extraction index."
+    }
+   ],
+   "takeaways": [
+    "Value functions satisfy Bellman equations.",
+    "TD learning bootstraps; MC waits for the end of the episode.",
+    "Dyna = learn a model + plan on it: the bridge to GPDP."
+   ],
+   "check": [
+    {
+     "q": "What does Q-learning learn that Sarsa does not?",
+     "a": "The greedy (optimal) action values regardless of the exploratory policy being followed: it is off-policy."
+    },
+    {
+     "q": "Which chapter's method does GPDP generalise to continuous states?",
+     "a": "Chapter 4, dynamic programming (value iteration), with GPs as the function approximators of Chapter 8."
+    }
+   ],
+   "source": "BK/sutton"
+  },
+  {
+   "id": "bishop",
+   "kind": "unit",
+   "n": 2,
+   "tab": "Bishop 2006 – PRML",
+   "short": "Bishop 2006 – PRML",
+   "title": "Bishop (2006): Pattern Recognition and Machine Learning",
+   "tagline": "From the folder Books / Bishop 2006: the 748-page PDF.",
+   "topics": [
+    "Bayesian inference",
+    "Linear models",
+    "Kernels and GPs",
+    "RVM",
+    "Graphical models",
+    "EM",
+    "Variational inference",
+    "Sampling",
+    "HMM and LDS"
+   ],
+   "headline": [
+    {
+     "value": "14",
+     "label": "chapters"
+    },
+    {
+     "value": "748",
+     "label": "PDF pages"
+    },
+    {
+     "value": "3",
+     "label": "chapters used most (6, 7, 13)"
+    }
+   ],
+   "lead": "A single Bayesian language for machine learning: every model is a probability distribution, learning is inference, and complexity is controlled by priors and the evidence. Chapter 6 gives GPs, Chapter 7 the RVM and Chapter 13 the Kalman filter as a linear dynamical system.",
+   "sections": [
+    {
+     "h": "How to read it for this MPhil",
+     "p": [],
+     "bullets": [
+      "Ch. 1–3: the Bayesian view of regression — matches the ML Part 1 slides and your GP assignment.",
+      "Ch. 6–7: kernels, GPs and sparse kernel machines — background for the GP folder.",
+      "Ch. 8: graphical models — background for F. Ramos's Bayesian-network papers (FR folder).",
+      "Ch. 13: HMMs and linear dynamical systems — the Kalman filter derived as inference in a chain."
+     ]
+    },
+    {
+     "h": "The recurring idea",
+     "p": [
+      "The **evidence** p(D | model) = ∫ p(D | w) p(w) dw automatically trades fit against complexity (Occam's razor); it is the same marginal likelihood used to set GP hyperparameters."
+     ]
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Bayesian linear regression posterior",
+     "expr": "p(w | t) = N(mₙ, Sₙ),  Sₙ⁻¹ = αI + βΦᵀΦ,  mₙ = βSₙΦᵀt"
+    },
+    {
+     "name": "Predictive variance",
+     "expr": "σ²(x) = 1/β + φ(x)ᵀ Sₙ φ(x)"
+    },
+    {
+     "name": "Evidence",
+     "expr": "p(t | α, β) = ∫ p(t | w, β) p(w | α) dw"
+    }
+   ],
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Chapters",
+     "columns": [
+      "Ch.",
+      "Title",
+      "Starts p.",
+      "Pages",
+      "Why it matters here"
+     ],
+     "rows": [
+      [
+       "1",
+       "Introduction",
+       "1",
+       "66",
+       "Curve fitting, Bayesian view, information theory — the same path as the ML slides."
+      ],
+      [
+       "2",
+       "Probability Distributions",
+       "67",
+       "70",
+       "Gaussians, conjugate priors, the exponential family."
+      ],
+      [
+       "3",
+       "Linear Models for Regression",
+       "137",
+       "42",
+       "Bayesian linear regression, evidence approximation."
+      ],
+      [
+       "4",
+       "Linear Models for Classification",
+       "179",
+       "46",
+       "Logistic regression, Laplace approximation."
+      ],
+      [
+       "5",
+       "Neural Networks",
+       "225",
+       "66",
+       "Back-propagation, Bayesian neural networks."
+      ],
+      [
+       "6",
+       "Kernel Methods",
+       "291",
+       "34",
+       "Kernels and Gaussian processes (§6.4)."
+      ],
+      [
+       "7",
+       "Sparse Kernel Machines",
+       "325",
+       "34",
+       "SVM and the relevance vector machine (Tipping 2001 in the GP folder)."
+      ],
+      [
+       "8",
+       "Graphical Models",
+       "359",
+       "64",
+       "Bayesian networks, Markov random fields, inference on graphs."
+      ],
+      [
+       "9",
+       "Mixture Models and EM",
+       "423",
+       "38",
+       "K-means, Gaussian mixtures, EM."
+      ],
+      [
+       "10",
+       "Approximate Inference",
+       "461",
+       "62",
+       "Variational inference, expectation propagation."
+      ],
+      [
+       "11",
+       "Sampling Methods",
+       "523",
+       "36",
+       "MCMC, Gibbs sampling; particle methods."
+      ],
+      [
+       "12",
+       "Continuous Latent Variables",
+       "559",
+       "46",
+       "PCA, probabilistic PCA, factor analysis."
+      ],
+      [
+       "13",
+       "Sequential Data",
+       "605",
+       "48",
+       "HMMs and linear dynamical systems (Kalman filter), particle filters."
+      ],
+      [
+       "14",
+       "Combining Models",
+       "653",
+       "24",
+       "Committees, boosting, mixtures of experts."
+      ]
+     ],
+     "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+    },
+    {
+     "type": "bar",
+     "title": "Pages per chapter (from the table of contents)",
+     "labels": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14"
+     ],
+     "values": [
+      66,
+      70,
+      42,
+      46,
+      66,
+      34,
+      34,
+      64,
+      38,
+      62,
+      36,
+      46,
+      48,
+      24
+     ],
+     "ylab": "pages",
+     "color": "#324CA0",
+     "takeaway": "Chapter 2 (70 pages) and Chapters 1 and 5 (66 each) are the longest; Chapter 6 on kernels and GPs is 34 pages.",
+     "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+    }
+   ],
+   "takeaways": [
+    "Learning is inference; regularisation is a prior.",
+    "The evidence selects models.",
+    "The Kalman filter is inference in a linear-Gaussian chain (Ch. 13)."
+   ],
+   "check": [
+    {
+     "q": "Which chapter derives the Kalman filter, and as what?",
+     "a": "Chapter 13, as exact inference (sum-product) in a linear dynamical system."
+    }
+   ],
+   "source": "BK/bishop"
+  },
+  {
+   "id": "rasmussen",
+   "kind": "unit",
+   "n": 3,
+   "tab": "Rasmussen 2006 – GPML",
+   "short": "Rasmussen 2006 – GPs for ML",
+   "title": "Rasmussen & Williams (2006): Gaussian Processes for Machine Learning",
+   "tagline": "From the folder Books / Rasmussen 2006: the 266-page PDF.",
+   "topics": [
+    "Weight-space view",
+    "Function-space view",
+    "Hyperparameters",
+    "GP classification",
+    "Covariance functions",
+    "Model selection",
+    "Sparse approximations",
+    "Multiple outputs"
+   ],
+   "headline": [
+    {
+     "value": "9",
+     "label": "chapters"
+    },
+    {
+     "value": "266",
+     "label": "PDF pages"
+    },
+    {
+     "value": "§2.2",
+     "label": "the predictive equations"
+    }
+   ],
+   "lead": "The reference for GPs. Chapter 2 gives the predictive mean and variance used by every GP in this app; Chapter 5 shows how the marginal likelihood learns hyperparameters; Chapter 8 why large datasets need approximations — the motivation for choosing observations by information gain.",
+   "sections": [
+    {
+     "h": "The two views of a GP (Ch. 2)",
+     "p": [
+      "In the **weight-space** view a GP is Bayesian linear regression with infinitely many basis functions; in the **function-space** view it is a distribution over functions specified by a mean and a covariance function. Both give the same predictive equations."
+     ]
+    },
+    {
+     "h": "Learning the kernel (Ch. 4–5)",
+     "p": [
+      "Kernels encode assumptions (smoothness, periodicity, stationarity). Their hyperparameters are learned by maximising log p(y | X, θ) = −½yᵀK⁻¹y − ½log|K| − (n/2)log 2π, with an analytic gradient."
+     ]
+    },
+    {
+     "h": "Scaling (Ch. 8)",
+     "p": [
+      "Exact inference costs O(n³) time and O(n²) memory. Reduced-rank, greedy subset-of-data and sparse approximations trade accuracy for speed; choosing the subset by information is the IVM of Lawrence et al. (2003), in your GP folder."
+     ]
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Predictive mean (Alg. 2.1)",
+     "expr": "f̄* = k*ᵀ (K + σₙ²I)⁻¹ y"
+    },
+    {
+     "name": "Predictive variance",
+     "expr": "V[f*] = k(x*, x*) − k*ᵀ (K + σₙ²I)⁻¹ k*"
+    },
+    {
+     "name": "Gradient of the marginal likelihood",
+     "expr": "∂/∂θⱼ log p = ½ tr((ααᵀ − K⁻¹) ∂K/∂θⱼ),  α = K⁻¹y"
+    }
+   ],
+   "example": {
+    "title": "Algorithm 2.1 in four lines",
+    "setup": "Training inputs X, targets y, kernel k, noise σₙ², test input x*.",
+    "steps": [
+     "L = cholesky(K + σₙ²I).",
+     "α = Lᵀ \\ (L \\ y).",
+     "f̄* = k*ᵀα;  v = L \\ k*;  V[f*] = k(x*, x*) − vᵀv.",
+     "log p(y|X) = −½yᵀα − Σ log Lᵢᵢ − (n/2) log 2π."
+    ],
+    "result": "This is exactly what the GP simulators of this app compute at every slider move (R/z_sims_bayes.R, gp_post)."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Chapters",
+     "columns": [
+      "Ch.",
+      "Title",
+      "Starts p.",
+      "Pages",
+      "Why it matters here"
+     ],
+     "rows": [
+      [
+       "1",
+       "Introduction",
+       "1",
+       "6",
+       "Pictorial introduction to Bayesian modelling; roadmap."
+      ],
+      [
+       "2",
+       "Regression",
+       "7",
+       "26",
+       "Weight-space and function-space views; the predictive equations used everywhere in the thesis."
+      ],
+      [
+       "3",
+       "Classification",
+       "33",
+       "46",
+       "Laplace and EP approximations for GP classification."
+      ],
+      [
+       "4",
+       "Covariance Functions",
+       "79",
+       "26",
+       "SE, Matérn, neural-network and other kernels; eigenfunctions."
+      ],
+      [
+       "5",
+       "Model Selection and Adaptation of Hyperparameters",
+       "105",
+       "24",
+       "Marginal likelihood, cross-validation — your assignment's questions 4–5."
+      ],
+      [
+       "6",
+       "Relationships between GPs and Other Models",
+       "129",
+       "22",
+       "RKHS, regularisation, splines, SVMs, RVMs."
+      ],
+      [
+       "7",
+       "Theoretical Perspectives",
+       "151",
+       "20",
+       "Equivalent kernel, consistency, PAC-Bayes."
+      ],
+      [
+       "8",
+       "Approximation Methods for Large Datasets",
+       "171",
+       "18",
+       "Reduced-rank, greedy and sparse approximations — why fewer points matter."
+      ],
+      [
+       "9",
+       "Further Issues and Conclusions",
+       "189",
+       "10",
+       "Multiple outputs (§9.1), uncertain inputs, global optimisation."
+      ]
+     ],
+     "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+    },
+    {
+     "type": "bar",
+     "title": "Pages per chapter",
+     "labels": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9"
+     ],
+     "values": [
+      6,
+      26,
+      46,
+      26,
+      24,
+      22,
+      20,
+      18,
+      10
+     ],
+     "ylab": "pages",
+     "color": "#3E8CCA",
+     "takeaway": "Classification (Ch. 3, 46 pages) is the longest chapter, followed by Regression and Covariance Functions (26 each).",
+     "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+    }
+   ],
+   "takeaways": [
+    "Two views, one set of predictive equations.",
+    "The marginal likelihood learns the kernel.",
+    "O(n³) is why data selection matters."
+   ],
+   "check": [
+    {
+     "q": "Why is the Cholesky factorisation used instead of inverting K?",
+     "a": "It is faster and numerically stable, and gives log|K| as 2Σ log Lᵢᵢ for free."
+    }
+   ],
+   "source": "BK/rasmussen"
+  },
+  {
+   "id": "russell",
+   "kind": "unit",
+   "n": 4,
+   "tab": "Russell & Norvig 2nd ed",
+   "short": "Russell & Norvig – AIMA 2e",
+   "title": "Russell & Norvig (2003): Artificial Intelligence — A Modern Approach, 2nd edition",
+   "tagline": "From the folder Books / Russell & Norvig: the complete 1 112-page PDF.",
+   "topics": [
+    "Rational agents",
+    "Search",
+    "Logic",
+    "Planning",
+    "Uncertainty",
+    "Bayesian networks",
+    "HMMs and Kalman filters",
+    "Decisions and MDPs",
+    "Statistical learning",
+    "RL",
+    "Robotics"
+   ],
+   "headline": [
+    {
+     "value": "27",
+     "label": "chapters"
+    },
+    {
+     "value": "8",
+     "label": "parts"
+    },
+    {
+     "value": "1 112",
+     "label": "PDF pages"
+    },
+    {
+     "value": "3",
+     "label": "chapters mind-mapped by you"
+    }
+   ],
+   "lead": "The broad map of AI around a single idea — the **rational agent**. Part V (Ch. 13–17) on uncertainty is the one you studied in depth: you drew mind maps of Chapters 13, 14 and 15 (see Complementary Material › My Maps).",
+   "sections": [
+    {
+     "h": "Part V — Uncertain knowledge and reasoning",
+     "p": [],
+     "bullets": [
+      "**Ch. 13 Uncertainty**: degrees of belief, the axioms, inference with the full joint, independence, Bayes' rule.",
+      "**Ch. 14 Probabilistic reasoning**: Bayesian network semantics, efficient CPTs, exact inference (variable elimination) and approximate inference (sampling, MCMC).",
+      "**Ch. 15 Probabilistic reasoning over time**: Markov processes, filtering, prediction, smoothing, HMMs, **Kalman filters**, dynamic Bayesian networks.",
+      "**Ch. 16–17 Decisions**: utility, value of information, MDPs, value and policy iteration, POMDPs."
+     ]
+    },
+    {
+     "h": "Links to the rest of the MPhil",
+     "p": [
+      "Ch. 15's Kalman filter is the same as in Module 1; Ch. 17–21 lead to Sutton & Barto; Ch. 20's statistical learning to Bishop; Ch. 25 Robotics to the ACFR folders."
+     ]
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Bayesian network joint",
+     "expr": "P(x₁, …, xₙ) = ∏ᵢ P(xᵢ | parents(Xᵢ))"
+    },
+    {
+     "name": "Filtering (forward)",
+     "expr": "P(Xₜ₊₁ | e₁:ₜ₊₁) = α P(eₜ₊₁ | Xₜ₊₁) Σₓ P(Xₜ₊₁ | xₜ) P(xₜ | e₁:ₜ)"
+    },
+    {
+     "name": "Value of information",
+     "expr": "VPI(E) = (Σₑ P(e) EU(αₑ | e)) − EU(α)"
+    }
+   ],
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Parts and chapters",
+     "columns": [
+      "Part",
+      "Chapters"
+     ],
+     "rows": [
+      [
+       "I Artificial Intelligence",
+       "1 Introduction, 2 Intelligent Agents"
+      ],
+      [
+       "II Problem-solving",
+       "3 Solving Problems by Searching, 4 Informed Search and Exploration, 5 Constraint Satisfaction Problems, 6 Adversarial Search"
+      ],
+      [
+       "III Knowledge and reasoning",
+       "7 Logical Agents, 8 First-Order Logic, 9 Inference in First-Order Logic, 10 Knowledge Representation"
+      ],
+      [
+       "IV Planning",
+       "11 Planning, 12 Planning and Acting in the Real World"
+      ],
+      [
+       "V Uncertain knowledge and reasoning",
+       "13 Uncertainty, 14 Probabilistic Reasoning, 15 Probabilistic Reasoning over Time, 16 Making Simple Decisions, 17 Making Complex Decisions"
+      ],
+      [
+       "VI Learning",
+       "18 Learning from Observations, 19 Knowledge in Learning, 20 Statistical Learning Methods, 21 Reinforcement Learning"
+      ],
+      [
+       "VII Communicating, perceiving, and acting",
+       "22 Communication, 23 Probabilistic Language Processing, 24 Perception, 25 Robotics"
+      ],
+      [
+       "VIII Conclusions",
+       "26 Philosophical Foundations, 27 AI: Present and Future"
+      ]
+     ],
+     "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+    },
+    {
+     "type": "bar",
+     "title": "Pages per chapter",
+     "labels": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27"
+     ],
+     "values": [
+      31,
+      27,
+      35,
+      43,
+      24,
+      33,
+      46,
+      32,
+      48,
+      55,
+      42,
+      45,
+      30,
+      45,
+      47,
+      29,
+      36,
+      29,
+      34,
+      51,
+      27,
+      44,
+      29,
+      38,
+      46,
+      21,
+      9
+     ],
+     "ylab": "pages",
+     "color": "#324CA0",
+     "takeaway": "Chapters 13–17 (uncertainty and decisions) take 187 pages, a sixth of the book.",
+     "source": "Structure taken from the table of contents in your extracted text; the book itself is summarised, not reproduced."
+    },
+    {
+     "type": "table",
+     "title": "Chapters most relevant here",
+     "columns": [
+      "Ch.",
+      "Title",
+      "Pages",
+      "In this app"
+     ],
+     "rows": [
+      [
+       "13",
+       "Uncertainty",
+       "30",
+       "Mind map in Complementary Material"
+      ],
+      [
+       "14",
+       "Probabilistic Reasoning",
+       "45",
+       "Mind maps (6 PDFs) in Complementary Material"
+      ],
+      [
+       "15",
+       "Probabilistic Reasoning over Time",
+       "47",
+       "Mind maps (4 PDFs): HMMs and Kalman filters"
+      ],
+      [
+       "17",
+       "Making Complex Decisions",
+       "36",
+       "MDPs, value and policy iteration, POMDPs"
+      ],
+      [
+       "20",
+       "Statistical Learning Methods",
+       "51",
+       "Learning with complete data, EM, kernels"
+      ],
+      [
+       "21",
+       "Reinforcement Learning",
+       "27",
+       "Passive and active RL, Q-learning"
+      ],
+      [
+       "25",
+       "Robotics",
+       "46",
+       "Robot perception, localisation, mapping"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "A rational agent maximises expected utility.",
+    "Bayesian networks factorise the joint.",
+    "Filtering = predict and update (Ch. 15), the same recursion as Module 1."
+   ],
+   "check": [
+    {
+     "q": "What does a Bayesian network save over the full joint?",
+     "a": "Storage and computation: each variable needs only a CPT given its parents, instead of a table exponential in all variables."
+    }
+   ],
+   "source": "BK/russell"
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Animated diagram",
+   "title": "How the four books connect",
+   "tagline": "From reasoning under uncertainty to GP-based reinforcement learning.",
+   "flow": {
+    "title": "From four books to one method",
+    "lanes": [
+     {
+      "id": "a",
+      "label": "Uncertainty"
+     },
+     {
+      "id": "b",
+      "label": "Learning"
+     },
+     {
+      "id": "c",
+      "label": "Functions"
+     },
+     {
+      "id": "d",
+      "label": "Decisions"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "rn1",
+      "label": "AIMA Ch. 13–15",
+      "sub": "Bayes nets, HMM, Kalman",
+      "kind": "concept",
+      "lane": "a",
+      "row": 1
+     },
+     {
+      "id": "bi",
+      "label": "Bishop",
+      "sub": "Learning as inference",
+      "kind": "model",
+      "lane": "b",
+      "row": 1
+     },
+     {
+      "id": "gp",
+      "label": "Rasmussen & Williams",
+      "sub": "GPs over functions",
+      "kind": "model",
+      "lane": "c",
+      "row": 1
+     },
+     {
+      "id": "sb",
+      "label": "Sutton & Barto",
+      "sub": "Values and policies",
+      "kind": "controller",
+      "lane": "d",
+      "row": 1
+     },
+     {
+      "id": "rn2",
+      "label": "AIMA Ch. 16–21",
+      "sub": "Utility, MDPs, RL",
+      "kind": "concept",
+      "lane": "a",
+      "row": 2
+     },
+     {
+      "id": "gpdp",
+      "label": "GP-based RL",
+      "sub": "GPDP, the thesis",
+      "kind": "result",
+      "lane": "d",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "rn1",
+      "to": "bi",
+      "label": "probability",
+      "style": "data"
+     },
+     {
+      "from": "bi",
+      "to": "gp",
+      "label": "kernels (Ch. 6)",
+      "style": "data"
+     },
+     {
+      "from": "rn1",
+      "to": "rn2",
+      "label": "decisions",
+      "style": "data"
+     },
+     {
+      "from": "rn2",
+      "to": "sb",
+      "label": "MDPs",
+      "style": "data"
+     },
+     {
+      "from": "gp",
+      "to": "gpdp",
+      "label": "model + value",
+      "style": "control"
+     },
+     {
+      "from": "sb",
+      "to": "gpdp",
+      "label": "Bellman",
+      "style": "control"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Reason",
+      "why": "Represent uncertainty with probability (AIMA Part V).",
+      "nodes": [
+       "rn1"
+      ],
+      "edges": []
+     },
+     {
+      "title": "Learn",
+      "why": "Treat learning as Bayesian inference (Bishop).",
+      "nodes": [
+       "rn1",
+       "bi"
+      ],
+      "edges": [
+       "rn1>bi"
+      ]
+     },
+     {
+      "title": "Model functions",
+      "why": "Put the prior directly on functions (Rasmussen & Williams).",
+      "nodes": [
+       "bi",
+       "gp"
+      ],
+      "edges": [
+       "bi>gp"
+      ]
+     },
+     {
+      "title": "Decide",
+      "why": "From utility and MDPs to value functions (AIMA Ch. 16–21, Sutton & Barto).",
+      "nodes": [
+       "rn1",
+       "rn2",
+       "sb"
+      ],
+      "edges": [
+       "rn1>rn2",
+       "rn2>sb"
+      ]
+     },
+     {
+      "title": "Combine",
+      "why": "GPs model dynamics and values for RL: GPDP and the thesis.",
+      "nodes": [
+       "gp",
+       "sb",
+       "gpdp"
+      ],
+      "edges": [
+       "gp>gpdp",
+       "sb>gpdp"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Read in this order",
+     "b": "AIMA Part V → Bishop 1–3, 6 → Rasmussen 2, 5, 8 → Sutton 3–6."
+    },
+    {
+     "t": "One recursion",
+     "b": "Filtering, Bayesian learning and value iteration are all “update a belief, back it up”."
+    }
+   ],
+   "refs": [
+    "Sutton, R. S. and Barto, A. G. (1998) *Reinforcement Learning: An Introduction*. Cambridge, MA: MIT Press. ISBN 0-262-19398-1.",
+    "Bishop, C. M. (2006) *Pattern Recognition and Machine Learning*. New York: Springer. ISBN 978-0-387-31073-2.",
+    "Rasmussen, C. E. and Williams, C. K. I. (2006) *Gaussian Processes for Machine Learning*. Cambridge, MA: MIT Press. ISBN 0-262-18253-X.",
+    "Russell, S. and Norvig, P. (2003) *Artificial Intelligence: A Modern Approach*. 2nd edn. Upper Saddle River, NJ: Prentice Hall. ISBN 0-13-790395-2."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Concepts & formulas",
+   "title": "Concepts and formulas",
+   "tagline": "One key equation from each book.",
+   "lead": "Each book contributes one equation the thesis uses.",
+   "cards": [
+    {
+     "t": "AIMA",
+     "b": "$P(\\mathbf x)=\\prod_i P(x_i\\mid \\mathrm{pa}_i)$"
+    },
+    {
+     "t": "Bishop",
+     "b": "$p(\\mathbf w\\mid\\mathbf t)\\propto p(\\mathbf t\\mid\\mathbf w)p(\\mathbf w)$"
+    },
+    {
+     "t": "Rasmussen",
+     "b": "$\\bar f_* = \\mathbf k_*^\\top K_y^{-1}\\mathbf y$"
+    },
+    {
+     "t": "Sutton",
+     "b": "$V^*=\\max_a\\,\\mathbb E[r+\\gamma V^*]$"
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Bayesian network factorisation (AIMA Ch. 14)",
+     "tex": "P(x_1,\\dots,x_n) = \\prod_{i=1}^n P\\big(x_i \\mid \\mathrm{parents}(X_i)\\big)",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Bayesian linear regression (Bishop Ch. 3)",
+     "tex": "S_N^{-1} = \\alpha I + \\beta \\Phi^\\top\\Phi,\\quad \\mathbf m_N = \\beta S_N \\Phi^\\top \\mathbf t",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "GP log marginal likelihood (R&W Eq. 2.30)",
+     "tex": "\\log p(\\mathbf y\\mid X) = -\\tfrac12 \\mathbf y^\\top K_y^{-1}\\mathbf y - \\tfrac12\\log|K_y| - \\tfrac n2\\log 2\\pi",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Bellman optimality (S&B Ch. 3)",
+     "tex": "Q^*(s,a) = \\sum_{s'} P^a_{ss'}\\big[R^a_{ss'} + \\gamma \\max_{a'} Q^*(s',a')\\big]",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Q-learning (S&B Ch. 6)",
+     "tex": "Q(s,a) \\leftarrow Q(s,a) + \\alpha\\big[r + \\gamma\\max_{a'}Q(s',a') - Q(s,a)\\big]",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [
+    {
+     "title": "Value iteration converges (S&B Ch. 4)",
+     "steps": [
+      {
+       "tex": "(TV)(s) = \\max_a \\sum_{s'} P^a_{ss'}[R^a_{ss'} + \\gamma V(s')]",
+       "why": "The Bellman optimality operator."
+      },
+      {
+       "tex": "\\|TV - TU\\|_\\infty \\le \\gamma \\|V - U\\|_\\infty",
+       "why": "A max of expectations differs by at most γ times the largest difference."
+      },
+      {
+       "tex": "V_{k+1} = TV_k \\to V^*",
+       "why": "A γ-contraction has a unique fixed point (Banach); the error shrinks by γ per sweep."
+      }
+     ]
+    }
+   ],
+   "example": null,
+   "pitfalls": [
+    "Confusing the model-based DP of Ch. 4 with model-free TD of Ch. 6.",
+    "Using a GP's mean as the value without its variance in exploration."
+   ],
+   "takeaways": [
+    "Each book adds one layer: probability, learning, functions, decisions."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulator",
+   "title": "Simulators",
+   "tagline": "The textbook experiments: bandits, value iteration, curve fitting and GP regression.",
+   "sims": [
+    {
+     "id": "bandit",
+     "values": {}
+    },
+    {
+     "id": "value_iter",
+     "values": {}
+    },
+    {
+     "id": "poly_fit",
+     "values": {}
+    },
+    {
+     "id": "gp_reg",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Self-assessment",
+   "title": "Self-assessment",
+   "tagline": "One question per key idea of each book.",
+   "quiz": [
+    {
+     "q": "In the 10-armed testbed (S&B Ch. 2), ε-greedy with ε = 0.1 beats greedy in the long run because it:",
+     "options": [
+      "keeps exploring and finds the best arm",
+      "has no variance",
+      "uses a model",
+      "discounts rewards"
+     ],
+     "answer": 0,
+     "why": "Greedy can lock onto a sub-optimal arm."
+    },
+    {
+     "q": "Value iteration (S&B Ch. 4) requires:",
+     "options": [
+      "a model of transitions and rewards",
+      "complete episodes",
+      "a GP",
+      "no discount"
+     ],
+     "answer": 0,
+     "why": "It backs up expectations over the model."
+    },
+    {
+     "q": "In Bishop's Bayesian linear regression the predictive variance has two terms:",
+     "options": [
+      "noise 1/β and parameter uncertainty φᵀSₙφ",
+      "bias and variance",
+      "prior and evidence",
+      "train and test error"
+     ],
+     "answer": 0,
+     "why": "The second shrinks with data; the first does not."
+    },
+    {
+     "q": "Rasmussen & Williams compute GP predictions with:",
+     "options": [
+      "a Cholesky factorisation of K + σ²I",
+      "gradient descent on y",
+      "sampling only",
+      "a neural network"
+     ],
+     "answer": 0,
+     "why": "Algorithm 2.1."
+    },
+    {
+     "q": "AIMA Chapter 15 presents the Kalman filter as:",
+     "options": [
+      "filtering in a linear-Gaussian temporal model",
+      "a search algorithm",
+      "a logic",
+      "a planning method"
+     ],
+     "answer": 0,
+     "why": "Probabilistic reasoning over time."
+    },
+    {
+     "q": "A Bayesian network stores for each node:",
+     "options": [
+      "a CPT given its parents",
+      "the full joint",
+      "only the marginal",
+      "a utility"
+     ],
+     "answer": 0,
+     "why": "Factorisation of the joint."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Trace one idea from AIMA through Bishop and Rasmussen to Sutton and the thesis.",
+     "points": [
+      "Uncertainty as probability",
+      "Learning as inference",
+      "GP prior over functions",
+      "GP models in value iteration (GPDP)"
+     ]
+    }
+   ]
+  }
+ ]
+}

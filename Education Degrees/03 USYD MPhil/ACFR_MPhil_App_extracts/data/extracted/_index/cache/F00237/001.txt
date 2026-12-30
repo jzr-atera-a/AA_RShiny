@@ -1,0 +1,352 @@
+[Document properties] Title: slides1new.dvi
+
+[Page 1]
+Introduction to Estimation and Data fusion
+ Part I: Probability, State and Information Models
+
+                              Hugh Durrant-Whyte
+             ARC Centre of Excellence for Autonomous Systems
+                      Australian Centre for Field Robotics
+                            The University of Sydney
+                                 hugh@cas.edu.au
+
+
+Introduction to Estimation and Data Fusion                     Slide 1
+
+[Page 2]
+Introduction
+• Estimation is the problem of determining the value of an unknown quantity from one or more
+ observations
+• Data fusion is the process of combing information from a number of diﬀerent sources to provide a
+ robust and complete description of an environment or process of interest
+• This course provides a practical introduction to estimation and data fusion methods.
+• The focus is on mathematical, probabilistic and decision-theoretic, methods.
+• The course is run over ﬁve full days and includes laboratory computer-based laboratories which
+ provide the opportunity to implement and evaluate algorithms
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 2
+
+[Page 3]
+Rules of Engagement
+• This course is developed to enable you to get up to speed with basic methods as quickly as possible.
+• It is your course: ask questions, make suggestions, etc.
+• If you do not understand something, please ask, or
+• If something is already well known to you, ask me to move on.
+• Use the labs eﬀectively. These are the best means of understanding the mathematics.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 3
+
+[Page 4]
+Course Content
+• Probabilistic Models
+ – Probabilistic Methods
+ – Data Fusion with Bayes Theorem
+ – Information Measures and Information Fusion
+ – State models and noise
+• Estimation
+ – The Linear Kalman Filter
+ – The Extended Kalman Filter
+ – Localisation and Map Building
+ – Probabilistic (Monte Carlo) Filters
+• Data Fusion
+ – The Multi-Sensor Kalman Filter
+ – The Inverse Covariance Filter
+ – Decentralised Data Fusion Methods
+
+
+   Introduction to Estimation and Data Fusion         Slide 4
+
+[Page 5]
+Laboratory Sessions
+• Laboratory 1: Probabilistic and Information Data Fusion Methods
+• Laboratory 2: The Linear Kalman Filter (tracking)
+• Laboratory 3: The extended Kalman Filter (localisation)
+• Laboratory 4: The SLAM algorithm
+• Laboratory 5: Particle Filters
+• Laboratory 6: Multi-sensor multi-target tracking
+• Laboratory 7: Decentralised tracking and Sensor Networks
+
+
+    Introduction to Estimation and Data Fusion                      Slide 5
+
+[Page 6]
+Recommended Reference Material
+• Maybeck: the best practical book in the ﬁeld.
+• Brown and Hwang: good introductory text.
+• Barshalom: Issues of data association and tracking.
+• Gelb: Useful components
+• Grewal and Andrews: Advanced elements
+• Data Fusion: Blackman, Waltz and Linas BarShalom.
+• DDF Methods: Books by Manyika and Mutambara, papers in open literature.
+
+
+• These Course Notes
+• Papers included as part of this course
+
+
+    Introduction to Estimation and Data Fusion                              Slide 6
+
+[Page 7]
+Probabilistic Models
+
+
+Introduction to Estimation and Data Fusion         Slide 7
+[Visual content - page 7: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 8]
+Probabilistic Models
+• Uncertainty lies at the heart of all descriptions of the sensing and data fusion process.
+• Probabilistic models provide a powerful and consistent means of describing uncertainty and lead
+  naturally into ideas of information fusion and decision making.
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 8
+
+[Page 9]
+Probabilistic Models
+• Familiarity with essential probability theory is assumed
+• A probability density function (pdf ) Py (·) is deﬁned on a random variable y,
+• generally written as Py (y) or simply P (y)
+• The random variable may be a scalar or vector quantity, and may be either discrete or continuous
+  in measure.
+• The pdf is a (probabilistic) model of the quantity y; observation or state.
+• The pdf P (y) is considered valid if;
+ 1. It is positive; P (y) ≥ 0 for all y, and
+ 2. It sums (integrates) to a total probability of 1;
+                                                
+
+                                                y
+                                                    P (y)dy = 1.
+
+• The joint distribution Pxy (x, y) is deﬁned in a similar manner.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 9
+
+[Page 10]
+Joint Probabilistic Models
+• Integrating the pdf Pxy (x, y) over the variable x gives the marginal pdf Py (y) as
+                                                   
+                                          Py (y) = x Pxy (x, y)dx,
+
+• and similarly integrating over y gives the marginal pdf Px(x).
+• The joint pdf over n variables, P (x1, · · · , xn), may also be deﬁned with analogous properties to
+  the joint pdf of two variables.
+• The conditional pdf P (x | y) is deﬁned by
+                                                        P (x, y)
+                                           P (x | y) =
+                                                          P (y)
+• and is a pdf on x for each value of y
+• P (· | y) is not a pdf on y
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 10
+
+[Page 11]
+The Total Probability Theorem
+• Chain-rule can be used to expand a joint pdf in terms of conditional and marginal distributions:
+                                         P (x, y) = P (x | y)P (y)
+
+• The chain-rule can be extended to any number of variables
+                      P (x1, · · · , xn) = P (x1 | x2 · · · , xn) · · · P (xn−1 | xn)P (xn)
+
+• Expansion may be taken in any convenient order.
+• The Total Probability Theorem
+                                                
+                                     Py (y) = x Px|y (y | x)Px(x)dx.
+
+• The total probability in a state y can be obtained by considering the ways in which y can occur
+ given that the state x takes a speciﬁc value (this is encoded in Px|y (y | x)), weighted by the
+ probability that each of these values of x is true (encoded in Px(x)).
+
+
+    Introduction to Estimation and Data Fusion                                                Slide 11
+
+[Page 12]
+Independence and Conditional Independence
+• If knowledge of y provides no information about x then x and y are independent
+                                           P (x | y) = P (x)
+
+• Or
+                                         P (x, y) = P (x)P (y)
+• Conditional independence: Given three random variables x, y and z, If knowledge of the value of z
+  makes the value of x independent of the value of y then
+                                        P (x | y, z) = P (x | z)
+
+• If z indirectly contains all the information contributed by y to the value of x (for example)
+• Implies the intuitive result
+                                   P (x, y | z) = P (x | z)P (y | z),
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 12
+
+[Page 13]
+Independence and Conditional Independence
+• Conditional independence underlies many data fusion algorithms
+• Consider the state of a system x and two observations of this state z1 and z2.
+• It should be clear that the two observations are not independent,
+                                       P (z1, z2) = P (z1)P (z2),
+ as they must both depend on the common state x.
+• However the observations usually are conditionally independent given the state
+                                  P (z1, z2 | x) = P (z1 | x)P (z2 | x).
+
+• For data fusion purposes this is a good deﬁnition of state
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 13
+
+[Page 14]
+Bayes Theorem
+• Consider two random variables x and z on which is deﬁned a joint probability density function
+  P (x, z).
+• The chain-rule of conditional probabilities can be used to expand this density function in two ways
+                                       P (x, z) = P (x | z)P (z)
+                                                = P (z | x)P (x).
+• Bayes theorem is obtained as
+                                                  P (z | x)P (x)
+                                       P (x | z) =
+                                                       P (z)
+• Computes the posterior P (x | z) given the prior P (x) and an observation P (z | x)
+• P (z | x) takes the role of a sensor model:
+ – First building a sensor model: ﬁx x = x and then ask what pdf on z results.
+ – Then use a sensor model: observe z = z and then ask what the pdf on x is.
+ – Practically P (z | x) is constructed as a function of both variables (or a matrix in discrete form).
+ – For each ﬁxed value of x, a distribution in z is deﬁned. Therefore as x varies, a family of
+   distributions in z is created.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 14
+
+[Page 15]
+Bayes Theorem Example I
+• A continuous valued state x, the range to target for example,
+• An observation z of this state.
+• A Gaussian observation model
+                                                                        
+                                                                    2
+                                                1         1 (z − x) 
+                                 P (z | x) = √       exp −           
+                                               2πσz2        2 σz2
+ – A function of both z and x.
+ – Building model: state is ﬁxed, x = x, and distribution is a function of z.
+ – Using Model: observation is made, z = z, and distribution is a function of x.
+• Prior                                                                 
+                                                                     2
+                                                 1        1 (x − xp ) 
+                                    P (x) = √      2
+                                                     exp −
+                                                                 2
+                                                                       
+                                                2πσx        2   σx
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 15
+
+[Page 16]
+Bayes Theorem Example I
+• Posterior after taking an observation
+                                                                                    
+                                                        2                             2
+                                 1         1 (x − z)          1         1 (x − xp ) 
+                P (x | z) = C √       exp −               .√       exp −             
+                                2πσz2        2 σz2             2πσx2        2   σx2
+                                                      
+                                                     2
+                               1           1 (x − x)
+                          = √       exp 
+                                        −
+                                                       
+                                                       
+                              2πσ 2        2 σ2
+• where
+                                           σx2        σz2
+                                      x= 2       z+ 2       xp ,
+                                        σx + σz2   σx + σz2
+ and                                                           
+                                            2 2                −1
+                                          σ  σ        1    1
+                                     σ2 = 2 z x 2 = 
+                                                    
+                                                       2
+                                                         + 2
+                                         σz + σx      σz σx
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 16
+
+[Page 17]
+Bayes Theorem Example IIa
+• A single state x which can take on one of three values:
+ – x1: x is a type 1 target.
+ – x2: x is a type 2 target.
+ – x3: No visible target.
+• Single sensor observes x and returns three possible values:
+ – z1: Observation of a type 1 target.
+ – z2: Observation of a type 2 target.
+ – z3: No target observed.
+
+
+    Introduction to Estimation and Data Fusion                  Slide 17
+
+[Page 18]
+• The sensor model is described by the likelihood matrix P1(z | x):
+
+                                                z1    z2   z3
+
+
+                                           x1 0.45 0.45 0.1
+                                           x2 0.45 0.45 0.1
+                                           x3 0.15 0.15 0.7
+• Likelihood matrix is a function of both x and z.
+• For a ﬁxed state, it describes the probability of a particular observation being made (the rows of
+  the matrix).
+• For an observation it describes a probability distribution over the values of true state (the
+  columns) and is then the Likelihood Function Λ(x).
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 18
+
+[Page 19]
+Bayes Theorem Example IIb
+• The posterior distribution of the true state x after making an observation z = zi is given by
+                                      P (x | zi) = αP1(zi | x)P (x)
+
+• α is a normalizing constant so that sum, over x, of posteriors is 1.
+• Assume a non-informative prior: P (x) = (0.333, 0.333, 0.333)
+• Observe z = z1, then likelihood is P (z1 | x) = (0.45, 0.45, 0.15)
+• and the posterior is P (x | z1) = (0.4286, 0.4286, 0.1429).
+• Make this posterior the new prior and again observe z = z1,then
+
+                     P (x | z1) = αP1(z1 | x)P (x)
+                                = α × (0.45, 0.45, 0.15) ⊗ (0.4286, 0.4286, 0.1429)
+                                = (0.4737, 0.4737, 0.0526).
+• Note result is to increase the probability in both type 1 and type 2 targets at the expense of the
+  no-target hypothesis.
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 19
+
+[Page 20]
+Data Fusion using Bayes Theorem
+• Consider the set of observations
+                                           
+                                      Zn = {z1 ∈ Z 1, · · · , zn ∈ Z n} .
+
+• Posterior distribution given observation set is naively
+                                                P (Zn | x)P (x)
+                                   P (x | Z ) =n
+                                                    P (Zn)
+                                                P (z1, · · · , zn | x)P (x)
+                                              =
+                                                    P (z1, · · · , zn)
+• Not easy directly as the joint distribution P (z1, · · · , zn | x) must be known completely
+• Assume conditional independence
+                                                                                n
+                                                                                
+                       P (z1, · · · , zn | x) = P (z1 | x) · · · P (zn | x) =         P (zi | x)
+                                                                                i=1
+
+
+    Introduction to Estimation and Data Fusion                                                     Slide 20

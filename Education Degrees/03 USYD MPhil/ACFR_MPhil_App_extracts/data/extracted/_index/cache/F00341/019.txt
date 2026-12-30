@@ -1,0 +1,911 @@
+[Page 361]
+332                                                                      Chapter 10.           Knowledge Representation
+
+                  Solving the representational frame problem
+                 The solution to the representational frame problem involves just a slight change in viewpoint
+                 on how to write the axioms. Instead of writing out the effects of each action, we consider
+                 how each fluent predicate evolves over time.3 The axioms we use are called successor-state
+ succEssOR-sTATE axioms. They have the following form:
+ AXIOM
+
+                          SUCCESSOR-STATE AXIOM:
+                          Action is possible +
+                          (Fluent is true in result state       #     Action S efSect made it true
+                                                                      V It was true before and action left it alone) .
+                  After the qualification that we are not considering impossible actions, notice that this defini-
+                  tion uses #, not J .This means that the axiom says that the fluent will be true if and only if
+                  the right-hand side holds. Put another way, we are specifying the truth value of each fluent in
+                  the next state as a function of the action and the truth value in the current state. This means
+                  that the next state is completely specified from the current state and hence that there are no
+                  additional frame axioms needed.
+                        The successor-state axiom for the agent's location says that the agent is at y after exe-
+                  cuting an action either if the action is possible and consists of moving to y or if the agent was
+                  already at y and the action is not a move to somewhere else:
+                          Poss ( a , s) +
+                          (At(Agent,y, Result(a,s ) )          #     a = Go(x,y)
+                                                                      V (At(Agent1Y l s ) A a # Go(y,4)).
+                  The axiom for Holding says that the agent is holding g after executing an action if the action
+                  was a grab of g and the grab is possible or if the agent was already holding g, and the action
+                  is not releasing it:
+
+
+                  Successor-state axioms solve the representational frame problem because the total size of the
+                  axioms is O ( A E )literals: each of the E effects of each of the A actions is mentioned exactly
+                  once. The literals are spread over F different axioms, so the axioms have average size AE/F.
+                        The astute reader will have noticed that these axioms handle the At fluent for the agent,
+                  but not for the gold; thus, we still cannot prove that the three-step plan achieves the goal of
+IMPLICIT EFFECT   having the gold in [I,11. We need to say that an implicit effect of an agent moving from x
+                  to y is that any gold it is carrying will move too (as will any ants on the gold, any bacteria
+PROBLEM
+RAM'F1cAT1oN      on the ants, etc.). Dealing with implicit effects is called the ramification problem. We will
+                  discuss the problem in general later, but for this specific domain, it can be solved by writing
+                  a more general successor-state axiom for At. The new axiom, which subsumes the previous
+                  version, says that an object o is at y if the agent went to y and o is the agent or something the
+                     This is essentially the approach we took in building the Boolean circuit-based agent in Chapter 7. Indeed,
+                  axioms such as Equation (7.4) and Equation (7.5) can be viewed as successor-state axioms.
+
+[Page 362]
+Section 10.3.      Actions, Situations, and Events                                                                     333
+
+                agent was holding; or if o was already at y and the agent didn't go elsewhere, with o being
+                the agent or something the agent was holding.
+                       Poss(a, s ) J
+                       A t ( o , y , Result(a, s ) ) H    ( a = Go(rc, y ) A ( 0= Agent V Holding(o, s ) ) )
+                                                            V ( A t ( 0 ,y, s ) A 1 ( 3 z y # z A a = G o ( y ,z ) A
+                                                                ( o= .Agent V Holding(o, s ) ) ) ).
+                There is one more technicality: an inference process that uses these axioms must be able to
+                prove nonidentities. The simplest kind of nonidentity is between constants-for example,
+                Agent # GI. The general semantics of first-order logic allows distinct constants to refer to
+                the same object, so the knowledge base must include an axiom to prevent this. The unique
+UNIQL'ENAMES    names axiom states a disequality for every pair of constants in the knowledge base. When
+AXIOVI
+                this is assumed by the theorem prover, rather than written down in the knowledlge base, it
+                is called a unique names assumption. We also need to state disequalities between action
+                terms: G o ( [ l ,I ] ,[ I ,21) is a different action from G o ( [ l ,2 ] , j l ,11) or Grab(G1). First, we
+                say that each type of action is distinct-that no Go action is a Grab action. For each pair of
+                action names A and B, we would have
+
+
+                Next, we say that two action terms with the same action name refer to the same action only if
+                they involve all the same objects:
+
+
+AXIOMS
+uNIQuEACTlON
+                These are called, collectively, the unique action axioms. The combination of initial state
+                description, successor-state axioms, unique name axiom, and unique action axionns suffices
+                to prove that the proposed plan achieves the goal.
+
+                Solving the inferential frame problem
+                Successor-state axioms solve the representational frame problem, but not the inferential frame
+                problem. Consider a t-step plan p such that St= Result(p, So).To decide which fluents are
+                true in St, we need to consider each of the F frame axioms on each of the t tjme steps.
+                Because the axioms have average size A E / F , this gives us O ( A E t ) inferential wlork. Most
+                of the work involves copying fluents unchanged from one situation to the next.
+                       To solve the inferential frame problem, we have two possibilities. First, we :auld dis-
+                card situation calculus and invent a new formalism for writing axioms. This has been done
+                with formalisms such as 1he fluent calculus. Second, we could alter the inference mechanism
+                to handle frame axioms rnose efficiently. A hint that this should be possible is that the simple
+                approach is O ( A E t ) ; why should it depend on the number of actions, A , when we know
+                exactly which one action is executed at each time step? To see how to improve matters, we
+                first look at the format of the frame axioms:
+                        Poss(a, s ) J
+                        F,(Result(a, s ) ) ++ ( a = A1 V a = A2 . . .)
+                                                    v Ft(s) A ( a # A3) A ( a f Ad).. .
+
+[Page 363]
+334                                                               Chapter 10.         Knowledge Representation
+
+                That is, each axiom mentions several actions that can make the fluent true and several actions
+                that can make it false. We can formalize this by introducing the predicate PosEflect(a, Fi),
+                meaning that action a causes Fi to become true, and NegEflect ( a , Fi)meaning that a causes
+                Fi to become false. Then we can rewrite the foregoing axiom schema as:
+                       Poss(a, s ) +
+                           Fi (Result ( a , s)) # PosEJg'ect(a,Fi)V [Fi(s) A lNegE#ect(a, Fi)]
+                       PosEflect(A1, Fi)
+                       PosEJSect ( A a Fi)
+                                       ,
+                       NegEJSect (A3,Fi)
+                       NegEflect(A4,Fi).
+                Whether this can be done automatically depends on the exact format of the frame axioms. To
+                make an efficient inference procedure using axioms like this, we need to do three things:
+                   1. Index the PosEJg'ect and NegEflect predicates by their first argument so that when we
+                      are given an action that occurs at time t , we can find its effects in O ( 1 ) time.
+                   2. Index the axioms so that once you know that Fi is an effect of an action, you can find
+                      the axiom for Fi in O ( 1 ) time. Then you need not even consider the axioms for fluents
+                      that are not an effect of the action.
+                   3. Represent each situation as a previous situation plus a delta. Thus, if nothing changes
+                      from one step to the next, we need do no work at all. In the old approach, we would
+                      need to do O ( F )work in generating an assertion for each fluent Fi(Result ( a , s ) )from
+                      the preceding Fi( s ) assertions.
+                Thus at each time step, we look at the current action, fetch its effects, and update the set of
+                true fluents. Each time step will have an average of E of these updates, for a total complexity
+                of O ( E t ). This constitutes a solution to the inferential frame problem.
+
+                Time and event calculus
+                Situation calculus works well when there is a single agent performing instantaneous, dis-
+                crete actions. When actions have duration and can overlap with each other, situation calculus
+                becomes somewhat awkward. Therefore, we will cover those topics with an alternative for-
+EVENTCALCULUS   malism known as event calculus, which is based on points in time rather than on situations.
+                (The terms "event ' and "action" may be used interchangeably. Informally, "event" connotes
+                                   7
+
+
+                a wider class of actions, including ones with no explicit agent. These are easier to handle in
+                event calculus than in situation calculus.)
+                      In event calculus, fluents hold at points in time rather than at situations, and the calculus
+                is designed to allow reasoning over intervals of time. The event calculus axiom says that a
+                fluent is true at a point in time if the fluent was initiated by an event at some time in the past
+                and was not terminated by an intervening event. The Initiates and Terminates relations
+                play a role similar to the Result relation in situation calculus; Initiates(e, f , t ) means that
+                the occurrence of event e at time t causes fluent f to become true, while Terminates (w , f , t )
+                means that f ceases to be true. We use Happens(e,t ) to mean that event e happens at time t ,
+
+[Page 364]
+Section 10.3.      Actions, Situations, and Events                                                                       335
+
+                and we use Clipped(f ,t , t 2 )to mean that f is terminated by some event sometime between t
+                and t2.Formally, the axiom is:
+
+
+                This gives us functionality that is similar to situation calculus, but with the ability to talk
+                about time points and intervals, so we can say Happens(TurnOfl(LightSwitchl),            1:OO) to
+                say that a lightswitch was turned off at exactly 1:00.
+                       Many extensions to event calculus have been made to address problems of indirect
+                effects, events with duration, concurrent events, continuously changing events, nondetermin-
+                istic effects, causal constraints, and other complications. We will revisit some of these issues
+                in the next subsection. It is fair to say that, at present, completely satisfactory solutions are
+                not yet available for most of them, but no insuperable obstacles have been encountered.
+
+                Generalized events
+                So far, we have looked at two main concepts: actions and objects. Now it is time to see
+                how they fit into an encoimpassing ontology in which both actions and objects can be thought
+                of as aspects of a physical universe. We think of a particular universe as having both a
+                spatial and a temporal dimension. The wumpus world has its spatial component laid out in a
+                two-dimensional grid and has discrete time; our world has three spatial dimensions and one
+GENERALIZED
+EVENT                                       , ~ continuous. A generalized event is composed from aspects of some
+                temporal d i r n e n s i ~ nall
+                "space-time chunk''--a piece of this multidimensional space-time universe. This allxtraction
+                generalizes most of the concepts we have seen so far, including actions, locations, times,
+                fluents, and physical objects. Figure 10.3 gives the general idea. From now on, we will use
+                the simple term "event" to refer to generalized events.
+                      For example, World War I1 is an event that took place at various points in space-time,
+ SUBEVEI~TS     as indicated by the irregularly shaped grey patch. We can break it down into sub event^:^
+                        SubEvent(BattleOfBritain,World WarII).
+                Similarly, World War I1 is a subevent of the 20th century:
+                        SubEvent(World WarII, TwentiethCentury)
+                 The 20th century is an interval of time. Intervals are chunks of space-time that include all
+                 of space between two time points. The function Period(e) denotes the smallest interval
+                 enclosing the event e. Duration(i) is the length of time occupied by an interval, sl13we can
+                 say Duration(Period( World WarII))> Years(5).
+                    Some physicists studying string theory argue for 10 dimensions or more, and some argue for a discrete world,
+                 but 4-D continuous space-time is an adequate representation for commonsense reasoning purposes.
+                 * Note that SubEvent is a special case of the ParlOf relation and is also transitive and reflexive.
+
+[Page 365]
+336                                                            Chapter 10.            Knowledge Representation
+
+
+                         I              I
+                                         I
+                                                                                  I
+                                                                                  I
+                                                                                  I          -- time
+                                        -'
+                                        I
+                                                  Twentiethcentury                I
+
+
+           Figure 10.3 Generalized events. A universe has spatial and temporal dimensions; in this
+           figure we show only a single spatial dimension. All events are PartOf the universe. An event,
+           such as World WarII, occurs in a portion of space-time with somewhat arbitrary and time-
+           varying borders. An Interval, such as the TwentiethCentury, has a fixed, limited temporal
+           extent and maximal spatial extent, and a Place, such as Australia, has a roughly fixed spatial
+           extent and maximal temporal extent.
+
+
+             Australia is aplace; a chunk with some fixed spatial borders. The borders can vary over
+      time, due to geological or political changes. We use the predicate In to denote the subevent
+      relation that holds when one event's spatial projection is PartOf of another's:
+             In(Sydney, Australia) .
+      The function Location(e) denotes the smallest place that encloses the event e.
+           Like any other sort of object, events can be grouped into categories. For example,
+      World WarII belongs to the category Wars. To say that a civil war occurred in England in
+      the 1640s, we would say
+             3 w w E Civilwars A SubEuent(w,1640s) A In(Location(w),England) .
+      The notion of a category of events answers a question that we avoided when we described the
+      effects of actions in Section 10.3: what exactly do logical terms such as G o ( [ l ,11, [ l ,21) refer
+      to? Are they events? The answer, perhaps surprisingly, is no. We can see this by considering
+      a plan with two "identical" actions, such as
+             [ G o ( [ l11,
+                        , [ I , 211, G o ( [ l 21,[1,
+                                               ,                  , [ I ,2111 .
+                                                        G o ( [ l 11,
+      In this plan, G o ( [ l 1, ] , [ 1 , 2 ]cannot
+                                               )     be the name of an event, because there are two dzferent
+      events occurring at different times. Instead, Go ( [ l , l []I,,21) is the name of a category of
+      events-all those events where the agent goes from [ I , 11 to [ I , 21. The three-step plan says
+      that instances of these three event categories will occur.
+
+[Page 366]
+Section 10.3.        Actions, Situations, ;andEvents                                                            337
+
+                        Notice that this is ithe first time we have seen categories named by complex terms rather
+                  than just constant symbols. This presents no new difficulties; in fact, we can use the argument
+                  structure to our advantage. Eliminating arguments creates a more general category:
+                        G o ( x , y ) C_ G o ~ ~ Y )    Go(%,y) C GoFrom(x).
+                  Similarly, we can add arguments to create more specific categories. For example, 11:odescribe
+                  actions by other agents, we can add an agent argument. Thus, to say that Shankar flew from
+                  New York to New Delhi yesterday, we would write:
+                        3 e e E Fly(Shankar, New York, NewDelhi) A SubEvent(e, Yesterday) .
+                  The form of this formula is so common that we will create an abbreviation for it: E ( c ,i ) will
+                  mean that an element of the category of events c is a subevent of the event or intermval i :
+                        E ( c ,i ) @ 3 e e E c A SubEvent(e,i ) .
+                  Thus, we have:
+                         E (Fly(Shankar, New York, NewDelhi), Yesterday) .
+
+                  Processes
+DISCRETE EVENTS   The events we have seen so far are what we call discrete events-they have a definite struc-
+                  ture. Shankar's trip has a beginning, middle, and end. If interrupted halfway, the event would
+                  be different-it would not be a trip from New York to New Delhi, but instead a trip from
+                  New York to somewhere over Europe. On the other hand, the category of events denoted
+                  by Flying(Shankar) has a different quality. If we take a small interval of Shankar's flight,
+                  say, the third 20-minute segment (while he waits anxiously for a second bag of peanuts), that
+                  event is still a member of Flying(Shankar). In fact, this is true for any subinterval.
+PROCESS                 Categories of events with this property are called process categories or liquid event
+LIQUID EVENT      categories. Any subinterval of a process is also a member of the same process category. We
+                  can employ the same notation used for discrete events to say that, for example, Shankar was
+                  flying at some time yesterday:
+                           E(Flying(Shankar),Yesterday) .
+                  We often want to say that some process was going on throughout some interval, rather than
+                  just in some subinterval of it. To do this, we use the predicate T:
+                           T ( Working(Stuart), TodayLunchHour) .
+                  T ( c ,i ) means that some e:vent of type c occurred over exactly the interval i-that is, the event
+                  begins and ends at the same time as the interval.
+                          The distinction between liquid and nonliquid events is exactly analogous to the differ-
+                  ence between substances, or stuff, and individual objects. In fact, some have called liquid
+TEMPORAL
+SUBSTANCES        event types temporal substances, whereas things like butter are spatial substances.
+SPATIAL
+SUBSTANCES                As well as describing processes of continuous change, liquid events can describe pro-
+STATES            cesses of continuous non-change. These are often called states. For example, "Shankar being
+                  in New York" is a category of states that we denote by In(Shankar, NewYork). To say he
+                  was in New York all day, we would write
+                           T(In(Shankar,New York), Today) .
+
+[Page 367]
+338                                                                   Chapter     10.      Knowledge Representation
+
+                 We can form more complex states and events by combining primitive ones. This approach
+FLUENTCALCULUS   is called fluent calculus. Fluent calculus reifies combinations of fluents, not just individual
+                 fluents. We have already seen a way of representing the event of two things happening at
+                 once, namely, the function Both ( e l ,e z ). In fluent calculus, this is usually abbreviated with
+                 the infix notation el o ez. For example, to say that someone walked and chewed gum at the
+                 same time, we can write
+                       3 p, i ( p E People) A T ( WaR(p)o ChewGum(p), i ) .
+                 The "o" function is commutative and associative, just like logical conjunction. We can also
+                 define analogs of disjunction and negation, but we have to be more careful-there are two
+                 reasonable ways of interpreting disjunction. When we say "the agent was either walking or
+                 chewing gum for the last two minutes" we might mean that the agent was doing one of the
+                 actions for the whole interval, or we might mean that the agent was alternating between the
+                 two actions. We will use OneOf and Either to indicate these two possibilities. Figure 10.4
+                 diagrams the complex events.
+
+
+                                                                                               -    -
+
+
+                       9                                                                        -   -
+
+
+                                        (a)                             (b)                             (c)
+
+                     Figure 10.4 A depiction of complex events. (a) T ( B o t h ( p ,q ) ,i ) ,also denoted as T ( p 0
+                     q, i ) . (b) T(O.neOf( P , q ) , i). (c) T(Either(p,q ) , i ) .
+
+
+                 Intervals
+                 Time is important to any agent that takes action, and there has been much work on the rep-
+                 resentation of time intervals. We will consider two kinds: moments and extended intervals.
+                 The distinction is that only moments have zero duration:
+                        Partition({Moments, Extendedlntervals), Intervals)
+                        i E Moments ej Duration(i)= Seconds(0).
+                 Next we invent a time scale and associate points on that scale with moments, giving us abso-
+                 lute times. The time scale is arbitrary; we will measure it in seconds and say that the moment
+                 at midnight (GMT) on January 1 , 1900, has time 0. The functions Start and End pick out
+                 the earliest and latest moments in an interval, and the function Time delivers the point on the
+                 time scale for a moment. The function Duration gives the difference between the end time
+                 and the start time.
+                        Interval ( i ) =+ Duration(i) = ( Time(End( i ) )- Time(Start(i))).
+                        Time(Start(AD1900))= Seconds(0) .
+                        Time(Start(AD2001))= Seconds(3187324800).
+                        Tzme(End(AD2001))= Seconds(3218860800).
+                        Duration(AD2001)= Seconds(31536000).
+
+[Page 368]
+Section 10.3.      Actions. Situations. and Events                                                          339
+
+                      To make these numbers easier to read, we also introduce a function Date, which takes
+                six arguments (hours, minutes, seconds, day, month, and year) and returns a time point:
+                        Time(Start(AD2001))= Date(0, O , O , l , Jan, 2001)
+                       Date(O,20,21,24,1,1995)= Seconds(3000000000) .
+                      Two intervals Meet if the end time of the first equals the start time of the second. It
+                is possible to define predicates such as Before, After, During, and Overlap solely in terms
+                of Meet, but it is more intuitive to define them in terms of points on the time scale. (See
+                Figure 10.5 for a graphical representation.)
+                      M e e t j)              c> T z m e ( E n d ( i ) )= T i m e ( S t a r t ( j ) ).
+                      Before(i, j )           >  T z m e ( E n d ( i ) )< T i m e ( S t a r t ( j ) ).
+                      A f t e r ( j ,i )      -++ Before(i, j ) .
+                      During(i, j )           e> Time (Start ( j ) ) < Time (Stard(i))
+                                                                               <
+                                                      A Time(End(i)) Time(End(j))
+                      Overlap(i, j )          *      33 During(3,i ) A Durzng(3, j ) .
+
+
+                     Figure 10.5           Predicates on time intervals.
+
+                For example, to say that the reign of Elizabeth I1followed that of George VI, and the reign of
+                Elvis overlapped with the 1950s, we can write the following:
+                       After(Reign0f (ElizabethII),ReignOf (George la)).
+                       Overlap(Fi,fties,ReignOf (Elvis)).
+                       Start (Fifties)= Start (ADl95O).
+                       End (Fifiies)= End(AD1959) .
+
+                Fluents and objects
+                We mentioned that physical objects can be viewed as generalized events, in the sense that a
+                physical object is a chunk: of space-time. For example, U S A can be thought of as an event
+                that began in, say, 1776 as a union of 13 states and is still in progress today as a union of 50.
+
+[Page 369]
+340                                                     Chapter 10.         Knowledge Representation
+
+       We can describe the changing properties of USA using state fluents. For example, we can say
+       that at some point in 1999 its population was 271 million:
+
+             E(Population( USA, 271000000), AD1999) .
+
+      Another property of the USA that changes every four or eight years, barring mishaps, is its
+      president. One might propose that President ( USA) is a logical term that denotes a different
+      object at different times. Unfortunately, this is not possible, because a term denotes exactly
+      one object in a given model structure. (The term President ( USA, t ) can denote different ob-
+      jects, depending on the value o f t , but our ontology keeps time indices separate from fluents.)
+      The only possibility is that President( USA) denotes a single object that consists of different
+      people at different times. It is the object that is George Washington from 1789 to 1796, John
+      Adams from 1796 to 1800, and so on, as in Figure 10.6.
+
+
+          Figure 10.6    A schematic view of the object President( USA) for the first 15 years of its
+           existence.
+
+            To say that George Washington was president throughout 1790, we can write
+
+            T(President( USA) = George Washington, AD1790) .
+      We need to be careful, however. In this sentence, "=" must be a function symbol rather
+      than the standard logical operator. The interpretation is not that George Washington and
+      President ( USA) are logically identical in 1790; logical identity is not something that can
+      change over time. The logical identity exists between the subevents of each object that are
+      defined by the period 1790.
+             Don't confuse the physical object George Washington with a collections of atoms.
+      George Washington is not logically identical to any specific collection of atoms, because
+      the set of atoms of which he is constituted varies considerably over time. He has his short
+      lifetime, and each atom has its own very long lifetime. They intersect for some period, during
+      which the temporal slice of the atom is PartOf George, and then they go their separate ways.
+
+[Page 370]
+Section 10.4.      Mental Events and Mental Objects                                                                      341
+
+
+                The agents we have corlstructed so far have beliefs and can deduce new beliefs. 'let none of
+                them has any knowledge about beliefs or about deduction. For single-agent domams, knowl-
+                edge about one's own knowledge and reasoning processes is useful for controlling inference.
+                For example, if one knows that one does not know anything about Romanian geography, then
+                one need not expend enormous computational effort trying to calculate the shortest path from
+                Arad to Bucharest. One can also reason about one's own knowledge in order to construct
+                plans that will change it-for example by buying a map of Romania. In multiagent domains,
+                it becomes important for an agent to reason about the mental states of the other agents. For
+                example, a Romanian police officer might well know the best way to get to Bucharest, so the
+                agent might ask for help.
+                       In essence, what we need is a model of the mental objects that are in someone's head
+                 (or something's knowledge base) and of the mental processes that manipulate those mental
+                 objects. The model should be faithful, but it does not have to be detailed. We do not have to be
+                 able to predict how many milliseconds it will take for a particular agent to make a deduction,
+                 nor do we have to predict what neurons will fire when an animal is faced with a particular
+                 visual stimulus. We will be happy to conclude that the Romanian police officer will tell us
+                 how to get to Bucharest if he or she knows the way and believes we are lost.
+
+                A formal theory of beliefs
+                We begin with the relationships between agents and "mental objects"-relationships such as
+PRoPoslTloNAL
+ATTITUDE        Believes, Knows, and W a n t s . Relations of this kind are called propositional attitudes, be-
+                cause they describe an attitude that an agent can take toward a proposition. Suppose that
+                Lois believes something-that is, Believes(Lois, x). What kind of thing is x? Clearly,
+                x cannot be a logical sentence. If Flies(Superman) is a logical sentence, we can't say
+                Believes(Lois, Flies(Superman)), because only terms (not sentences) can be arguments of
+                predicates. But if Flies is a function, then Flies(Superman) is a candidate for being a mental
+                object, and Believes can be a relation between an agent and a propositional fluent. Turning a
+REIFICATION     proposition into an object is called reifi~ation.~
+                       This appears to give us what we want: the ability for an agent to reason about the beliefs
+                of agents. Unfortunately, there is a problem with that approach: If Clark and Superman are
+                one and the same (i.e., Clark = Superman) then Clark's flying and Superman's flying are
+                one and the same event category, i.e., Flies(C1ark)= Flies(Superman). Hence, we must
+                conclude that if Lois believes that Superman can fly, she also believes that Clark can fly, even
+                if she doesn't believe that Clark is Superman. That is,
+                      (Superman = Clark)          +
+                            (Believes(Lois,Flies(Superman)) # Believes(Lois, Flies(C1ark))l).
+                There is a sense in which this is right: Lois does believe of a certain person, who happens
+                   The tenn "reification" comes from the Latin word res, or thing. John McCarthy proposed the term "thingifica-
+                tion," but it never caught on.
+
+[Page 371]
+342                                                                     Chapter 10.          Knowledge Representation
+
+                     to be called Clark sometimes, that that person can fly. But there is another sense in which
+                    it is wrong: if you asked Lois "Can Clark fly?" she would certainly say no. Reified objects
+                    and events work fine for the first sense of Believes, but for the second sense we need to
+                    reify descriptions of those objects and events, so that Clark and Superman can be different
+                    descriptions (even though they refer to the same object).
+                           Technically, the property of being able to substitute a term freely for an equal term is
+REFERENTIAL         called referential transparency. In first-order logic, every relation is referentially transpar-
+                    ent. We would like to define Believes (and the other propositional attitudes) as relations
+OPAQUE              whose second argument is referentially opaquethat is, one cannot substitute an equal term
+                    for the second argument without changing the meaning.
+                          There are two ways to achieve this. The first is to use a different form of logic called
+MODAL LOGIC         modal logic, in which propositional attitudes such as Believes and Knows become modal
+MODALOPERATOR       operators that are referentially opaque. This approach is covered in the historical notes
+                   section. The second approach, which we will pursue, is to achieve effective opacity within
+SYNTACTIC THEORY    a referentially transparent language using a syntactic theory of mental objects. This means
+STRINGS             that mental objects are represented by strings. The result is a crude model of an agent's
+                   knowledge base as consisting of strings that represent sentences believed by the agent. A
+                   string is just a complex term denoting a list of symbols, so the event Flies(C1ark) can be
+                   represented by the list of characters [F,1, i , e, s, (, C, I , a , r , k , )], which we will abbreviate
+uNIQuEsTRING
+AXIOM              as a quoted string, "Flies(Clark)". The syntactic theory includes a unique string axiom
+                   stating that strings are identical if and only if they consist of identical characters. In this way,
+                   even if Clark = Superman, we still have "Clark" # " Superman" .
+                          Now all we have to do is provide a syntax, semantics, and proof theory for the string
+                   representation language, just as we did in Chapter 7. The difference is that we have to define
+                   them all in first-order logic. We start by defining Den as the function that maps a string to
+                   the object that it denotes and Name as a function that maps an object to a string that is the
+                   name of a constant that denotes the object. For example, the denotation of both "Clark" and
+                   " Superman" is the object referred to by the constant symbol ManOfSteel, and the name of
+                   that object within the knowledge base could be either " Superman" ,"Clark", or some other
+                   constant, such as "Xll":
+                           Den("C1ark") = ManOfSteel A Den("Superman") = Manofsteel .
+                           Name(ManOfStee1)= "Xll"          .
+                   The next step is to define inference rules for logical agents. For example, we might want to
+                   say that a logical agent can do Modus Ponens: if it believes p and believes p =3 q, then it will
+                   also believe q. The first attempt at writing this axiom is
+                         LogicalAgent ( a ) A Believes(a, p) A Believes(a, "p + q") + Believes(a, q ) .
+                   But this is not right because the string ' p + q" contains the letters 'p' and 'q' but has nothing
+                   to do with the strings that are the values of the variables p and q. The correct formulation is
+                         LogicalAgent(a) A Believes(a, p ) A Belzeves(a, Concat(p, "+",q ) )
+                                       + Believes(a, q ) .
+                   where Concat is a function on strings that concatenates their elements. We will abbreviate
+UNQUOTED           Concat ( p , "+",q ) as " -p +-q". That is, an occurrence of :     within a string is unquoted,
+
+[Page 372]
+Section 10.4.      Mental Events and Mental Objects                                                        343
+
+                meaning that we are to substitute in the value of the variable x. Lisp programmers will
+                recognize this as the comma/backquote operator, and Per1 programmers will recognize it as
+                $-variable interpolation.
+                      Once we add in the other inference rules besides Modus Ponens, we will be able to
+                answer questions of the form "given that a logical agent knocvs these premises, can it draw
+                that conclusion?" Besides the normal inference rules, we need some rules that are specific to
+                belief. For example, the following rule says that if a logical agent believes something, then it
+                believes that it believes it.
+                       LogicalAgent(a) A Beliewes(a, p) + Believes(a,"Believes(Name(a),p)")        -    .
+                Now, according to our axioms, an agent can deduce any consequence of its beliefs infalli-
+LOGICAL
+OMNISCIENCE     bly. This is called logical omniscience. A variety of attempts have been made to define
+                limited rational agents, which can make a limited number of deductions in a limited time.
+                None is completely satisfactory, but these formulations do allow a highly restricted range of
+                predictions about limited agents.
+
+                Knowledge and belief
+                The relation between believing and knowing has been studied extensively in philosophy. It is
+                commonly said that knowledge is justified true belief. That is, if you believe something for an
+                unassailably good reason, and if it is actually true, then you know it. The "unassai1:ably good
+                reason" is necessary to prevent you from saying "I know this coin flip will come up heads"
+                and being right half the time.
+                      Let Knows(a, p) mean that agent a knows that proposition p is true. It is also possible
+                to define other kinds of knowing. For example, here is a definition of "knowing whether":
+
+
+                Continuing our example, Lois knows whether Clark can fly if she either knows that llClark can
+                fly or knows that he cannot.
+                       The concept of "knowing what" is more complicated. One is tempted to sa.y that an
+                agent knows what Bob's phone number is if there is some x for which the agent knows
+                PhoneNumber(Bob) = z. But that is not enough, because the agent might know that Alice
+                and Bob have the same number (i.e., PhoneNumber(Bob) = PhoneNumber(Alice)), but if
+                Alice's number is unknown, that isn't much help. A better definition of "knowing what" says
+                that the agent has to be aware of some x that is a string of digits and that is Bob's number:
+                        Knows What ( a , "PhoneNumber (b)") e
+                                  3 x Knows(a, "g= PhoneNumber(b)") A x E DigitStrings .
+                Of course, for other questions we have different criteria for what is an acceptable answer.
+                For the question "what is the capital of New York," an acceptable answer is a proper name,
+                '"Albany," not something like "the city where the state house is." To handle this, we will
+                ;make Knows What a three-place relation: it takes an agent, a string representing a t~erm,and
+                ;I category to which the answer must belong. For example, we might have the following:
+
+                        Knows What(Agent,"Capital ( N e w Y o r k ) " ,ProperNames) .
+                        Knows What (Agent, "PhoneNumber(Bob)",DigitStrings) .
+
+[Page 373]
+344                                                                   Chapter 10.         Knowledge Representation
+
+                     Knowledge, time, and action
+                    In most real situations, an agent will be dealing with beliefs-its own or those of other
+                    agents-that change over time. The agent will also have to make plans that involve changes
+                    to its own beliefs, such as buying a map to find out how to get to Bucharest. As with other
+                    predicates, we can reify Believes and talk about beliefs occurring over some period. For
+                    example, to say that Lois believes today that Superman can fly, we write
+                           T(Believes(Lois,"Flies(Superman)"),Today) .
+                    If the object of belief is a proposition that can change over time, then it too can be described
+                    using the T operator within the string. For example, Lois might believe today that that Su-
+                    perman could fly yesterday:
+                           T(Believes(Lois,"T(Flies(Superman),Yesterday)", Today) .
+                          Given a way to describe beliefs over time, we can use the machinery of event calculus
+  NOWLEDGE
+KPRECoNolTloNs      to make plans involving beliefs. Actions can have knowledge preconditions and knowledge
+KNOWLEDGE           effects. For example, the action of dialing a person's number has the precondition of knowing
+EFFECTS
+                    the number, and the action of looking up the number has the effect of knowing the number.
+                    We can describe the latter action using the machinery of event calculus:
+                           Initiates(Lookup(a,"PhoneNurnber(b)"),
+                                     Knows What(a,"PhoneNumber(b)", Digitstrings), t ) .
+                    Plans to gather and use information are often represented using a shorthand notation called
+RUNTIME VARIABLES   runtime variables, which is closely related to the unquoted-variable convention described
+                    earlier. For example, the plan to look up Bob's number and then dial it can be written as
+                           [Lookup(Agent, "PhoneNumber(Bob)",n),Dial (n)]
+                                                                        .
+                    Here, n is a runtime variable whose value will be bound by the Lookup action and can then be
+                    used by the Dial action. Plans of this kind occur frequently in partially observable domains.
+                    We will see examples in the next section and in Chapter 12.
+
+
+                    In this section we will encode some knowledge related to shopping on the Internet. We will
+                    create a shopping research agent that helps a buyer find product offers on the Internet. The
+                    shopping agent is given a product description by the buyer and has the task of producing a list
+                    of Web pages that offer such a product for sale. In some cases the buyer's product description
+                    will be precise, as in Coolpix 995 digital camera, and the task is then to find the store(s)
+                    with the best offer. In other cases the description will be only partially specified, as in digital
+                    camera for under $300, and the agent will have to compare different products.
+                          The shopping agent's environment is the entire World Wide Web-not a toy simulated
+                    environment, but the same complex, constantly evolving environment that is used by millions
+                    of people every day. The agent's percepts are Web pages, but whereas a human Web user
+                    would see pages displayed as an array of pixels on a screen, the shopping agent will perceive
+
+[Page 374]
+Section 10.5.     The Internet Shopping World                                                                    345
+
+
+                  Generic Online Store
+                  Select from our fine line of products:
+                     Computers
+                     Cameras
+                     Books
+                     Videos
+                     Music
+
+
+                   chl>Generic Online Storei/hl>
+                   <i>Select</i> from our fine line of products:
+                   <ul>
+                   <li> <a href="http://gen-store.com/compu">Computers~/a~
+                   <li> <a href="http://gen-store.com/camer">Cameras~/a~
+                   <li> <a href="http://gen-store.com/books"~~ooks</a~
+                   <li> <a href="http://gen-store.com/video"~V'ideos</a~
+                   <li> <a href="http://gen-store.com/music",Musicc/a~
+                   .c/ul>
+
+
+                    Figure 10.7 A Welb page from a generic online store in the form perceived by the human
+                    user of a browser (top), and the corresponding HTML string as perceived by the bro~~wser     or
+                    the shopping agent (bottom). In HTML, characters between < and > are markup directives
+                    that specify how the page is displayed. For example, the string < i>Select</ i> means
+                    to switch to italic font, display the word Select, and then end the use of italic font. ,4 page
+                    identifier such as http : / /gen-store. com/booksis called a uniform resourc~eloca-
+                    tor (URL) or URL. The markup <a href= " url" >anchor</ a> means to create a hylpertext
+                    link to url with the anchor text anchor.
+
+                a page as a character string consisting of ordinary words interspersed with formatting com-
+                mands in the HTML markup language. Figure 10.7 shows a Web page and a corresponding
+                HTML character string. The perception problem for the shopping agent involves extracting
+                useful information from percepts of this h d .
+                      Clearly, perception on Web pages is easier than, say, perception while driving a taxi in
+                Cairo. Nonetheless, there are complications to the Internet perception task. The web page
+                in Figure 10.7 is very simple compared to real shopping sites, which include cookies, Java,
+                Javascript, Flash, robot exclusion protocols, malformed HTML, sound files, movies, and text
+                that appears only as part of a JPEG image. An agent that can deal with all of the I~nternetis
+                almost as complex as a robot that can move in the real world. We will concentrate on a simple
+                agent that ignores most of these complications.
+                      The agent's first task is to find relevant product offers (we'll see later how to choose the
+                best of the relevant offers). Let query be the product description that the user types in (e.g.,
+                "laptops"); then a page is a relevant offer for query if the page is relevant and the page is
+                indeed an offer. We will also keep track of the URL associated with the page:
+                      RelevantOfler(page, u r l , query)     * Relevant (page, url, query) A O#er(page) .
+
+[Page 375]
+346                                                              Chapter 10.             Knowledge Representation
+
+       A page with a review of the latest high-end laptop would be relevant, but if it doesn't provide
+       a way to buy, it isn't an offer. For now, we can say a page is an offer if it contains the
+       word "buy" or "price" within an HTML link or form on the page. In other words, if the
+       page contains a string of the form "<a . ..buy. . . </a" then it is an offer; it could also say
+      "price" instead of "buy" or use "form" instead of "a".We can write axioms for this:
+             Offer(page)               s (InTag("a", str, page) V InTag(" f orm", str, page))
+                                             A (In("buy", str) V In("pricen, str)) .
+             InTag(tag, str, page) s In("<" + tag + str + "< /" tag, page) .              +
+             In(sub, str)                                          +
+                                       s 3 i strli : i Length(sub)]= sub .
+      Now we need to find relevant pages. The strategy is to start at the home page of an online
+      store and consider all pages that can be reached by following relevant links.7 The agent will
+      have knowledge of a number of stores, for example:
+             Amazon E OnlineStores A Homepage(Amazon, "amazon.com") .
+             Ebay E OnlineStores A Homepage(Ebay, "ebay.com") .
+             GenStore E OnlineStores A Homepage( GenStore, "gen-store.com") .
+      These stores classify their goods into product categories, and provide links to the major cat-
+      egories from their home page. Minor categories can be reached by following a chain of
+      relevant links, and eventually we will reach offers. In other words, a page is relevant to the
+      query if it can be reached by a chain of relevant category links from a store's home page, and
+      then following one more link to the product offer:
+              Relevant (page, url, query) @
+                  3 store, home store E OnlineStores A Homepage(store, home)
+                   A 3 ur12 Relevant Chain (home, ur12, query) A Link (urla,url)
+                        A page = GetPage(ur1).
+      Here the predicate Link(from, t o ) means that there is a hyperlink from the from URL to the
+      to URL. (See Exercise 10.13.) To define what counts as a RelevantChain, we need to follow
+      not just any old hyperlinks, but only those links whose associated anchor text indicates that
+      the link is relevant to the product query. For this, we will use LinkText(from, to, text) to
+      mean that there is a link between from and to with text as the anchor text. A chain of links
+      between two URLs, start and end, is relevant to a description d if the anchor text of each
+      link is a relevant category name for d. The existence of the chain itself is determined by a
+      recursive definition, with the empty chain (start = end) as the base case:
+             RelevantChain(start, end, query) @ (start = end)
+                   V ( 3u, text LinkText(start, u,text) A RelevantCategoryName(query,         text)
+                        A RelevantChain(u, end, query)).
+             Now we must define what it means for text to be a RelevantCategoryName for query.
+      First, we need to relate strings to the categories they name. This is done using the predicate
+      Name(s,c), which says that string s is a name for category c-for example, we might assert
+      that Name("laptops", LaptopComputers). Some more examples of the Name predicate
+         An alternative to the link-following strategy is to use an Internet search engine; the technology behind Internet
+      search, information retrieval, will be covered in Section 23.2.
+
+[Page 376]
+Section 10.5.     The Internet Shopping World                                                                347
+
+                Books c Products                            Name ("books", Books)
+                MusicRecordings c Products                  Name("music", AdusicRecordings)
+                  MusicCDs C MusicRecordings                  Name("CDs", MusicCDs)
+                  MusicTapes c Music.Recordings               Name ("tapes", MusicTapes)
+                Electronics c Products                      Name ("electronics",Electronics)
+                  DigitalCameras C Electronics                Name("digita1 cameras", DigitalCameras)
+                  StereoEquipment c Electronics               Name ("stereos", Stereo Equipment)
+                  Computers c Electronics                     Narne("computers", Computers)
+                     LaptopComputers C Computers                Name("laptops", LaptopComputers)
+                     DesktopComputers c Computers               Name("desktops", DesktopCompute;~.~)
+                     ...                                         ...
+                                    (4                                               (b)
+                    Figure 10.8    (a) Taxonomy of product categories. (b) Referring words for those
+
+
+                appear in Figure 10.8(b). Next, we define relevance. Suppose that query is "laptops." Then
+                RelevantCategoryName(query,      t e x t ) is true when one of the following holds:
+                     The text and query name the same category-e.g., "laptop computers" and ''laptops."
+                     The text names a supercategory such as "computers."
+                     The text names a subcategory such as "ultralight notebooks."
+                The logical definition of RelevantCategoryName is as follows:
+                      RelevantCategory.Name(queq, t e x t ) e
+
+                Otherwise, the anchor text is irrelevant because it names a category outside this line:, such as
+                "mainframe computers" or "lawn & garden."
+                      To follow relevant links, then, it is essential to have a rich hierarchy of product cate-
+                ,gories.The top part of thils hierarchy might look like Figure 10.8(a). It will not be feasible to
+                ..
+                hst all possible shopping categories, because a buyer could always come up with some new
+                desire and manufacturers will always come out with new products to satisfy them (electric
+                kneecap warmers?). Nonetheless, an ontology of about a thousand categories will serve as a
+                very useful tool for most buyers.
+                      In addition to the product hierarchy itself, we also need to have a rich vocabulary of
+                names for categories. Life would be much easier if there were a one-to-one correspon-
+                dence between categories and the character strings that name them. We have already seen
+                the problem of synonymy-two names for the same category, such as "laptop cormputers"
+                and "laptops." There is also the problem of ambiguity-one name for two or more different
+                categories. For example, if we add the sentence
+                       N a m e ('"Ds", CertzficatesOfDeposit)
+                to the knowledge base in Figure 10.8(b), then "CDs" will name two different categories.
+                      Synonymy and ambiguity can cause a significant increase in the number of paths that
+                tlie agent has to follow, and can sometimes make it difficult to determine whether a given
+
+[Page 377]
+348                                                           Chapter 10.        Knowledge Representation
+
+              page is indeed relevant. A much more serious problem is that there is a very broad range of
+             descriptions that a user can type, or category names that a store can use. For example, the
+             link might say "laptop" when the knowledge base has only "laptops;" or the user might ask
+             for "a computer I can fit on the tray table of an economy-class seat in a Boeing 737." It is
+             impossible to enumerate in advance all the ways a category can be named, so the agent will
+             have to be able to do additional reasoning in some cases to determine if the Name relation
+             holds. In the worst case, this requires full natural language understanding, a topic that we will
+             defer to Chapter 22. In practice, a few simple rules-such as allowing "laptop" to match a
+                                      7
+             category named "laptops '-go a long way. Exercise 10.15 asks you to develop a set of such
+             rules after doing some research into online stores.
+                   Given the logical definitions from the preceding paragraphs and suitable knowledge
+             bases of product categories and naming conventions, are we ready to apply an inference
+             algorithm to obtain a set of relevant offers for our query? Not quite! The missing element
+             is the GetPage(ur1) function, which refers to the HTML page at a given URL. The agent
+             doesn't have the page contents of every URL in its knowledge base; nor does it have explicit
+             rules for deducing what those contents might be. Instead, we can arrange for the right HTTP
+             procedure to be executed whenever a subgoal involves the GetPage function. In this way, it
+             appears to the inference engine as if the entire Web is inside the knowledge base. This is an
+PROCEDURAL
+ATTACHMENT   example of a general technique called procedural attachment, whereby particular predicates
+             and functions can be handled by special-purpose methods.
+
+             Comparing offers
+             Let us assume that the reasoning processes of the preceding section have produced a set of
+             offer pages for our "laptops" query. To compare those offers, the agent must extract the rele-
+             vant information-price, speed, disk size, weight, and so on-from the offer pages. This can
+             be a difficult task with real web pages, for all the reasons mentioned previously. A common
+WRAPPER      way of dealing with this problem is to use programs called wrappers to extract information
+             from a page. The technology of information extraction is discussed in Section 23.3. For
+             now we assume that wrappers exist, and when given a page and a knowledge base, they add
+             assertions to the knowledge base. Typically a hierarchy of wrappers would be applied to a
+             page: a very general one to extract dates and prices, a more specific one to extract attributes
+             for computer-related products, and if necessary a site-specific one that knows the format of a
+             particular store. Given a page on the gen-store.com site with the text
+                   YVM ThinkBook 970.             Our price:         $1449.00
+             followed by various technical specifications, we would like a wrapper to extract information
+             such as the following:
+                   3 lc, oger lc E LaptopComputers A o#er E ProductOflers A
+                    ScreenSixe(lc, I n c h e s ( l 4 ) ) A ScreenType(lc, ColorLCD) A
+                    MemorySize(lc, Megabytes(512)) A CPUSpeed(lc, GHz(2.4)) A
+                     OfferedProduct(offer, LC) A Store(o#er, GenStore) A
+                     URL(offer,"genstore.com/comps/34356.html") A
+                    Price(ofler, $(449)) A Date(ofler, Today) .
+
+[Page 378]
+Section 10.6.      Reasoning Systems for Categories                                                       349
+
+                This example illustrates several issues that arise when we take seriously the task of knowledge
+                engineering for commercial transactions. For example, notice that the price is an attribute of
+                the offer, not the product itself. This is important because the offer at a given store may
+                change from day to day even for the same individual laptop; for some categories-such as
+                houses and paintings-tlhe same individual object may even be offered simultaneously by
+                different intermediaries at different prices. There are still more complications that we have
+                not handled, such as the possibility that the price depends on method of payment and on the
+                buyer's qualifications for certain discounts. All in all, there is much interesting work to do.
+                      The final task is to compare the offers that have been extracted. For example, consider
+                these three offers:
+                      A : 2.4 GHz CPU, 512MB RAM, 80 GB disk, DVD, CDRW, $1695 .
+                      B : 2.0 GHz CPU, IGB RAM, 120 GB disk, DVD, CDRW, $1800 .
+                      C : 2.2 GHz CPU, 512MB RAM, 80 GB disk, DVD, CDRW, $1800 .
+                C is dominated by A; that is, A is cheaper and faster, and they are otherwise the same. In
+                general, X dominates Y if X has a better value on at least one attribute, and is not worse on
+                any attribute. But neither A nor B dominates the other. To decide which is better we need
+                to know how the buyer weighs CPU speed and price against memory and disk space. The
+                general topic of preferences among multiple attributes is addressed in Section 16.4; for now,
+                our shopping agent will simply return a list of all undominatecl offers that meet the buyer's
+                description. In this example, both A and B are undominated. Notice that this outcome relies
+                on the assumption that everyone prefers cheaper prices, faster processors, and more storage.
+                Some attributes, such as screen size on a notebook, depend on the user's particular preference
+                (portability versus visibility); for these, the shopping agent will just have to ask the user.
+                      The shopping agent we have described here is a simple one; many refinements are pos-
+                sible. Still, it has enough capability that with the right domaun-specific knowledge it can
+                ,actually be of use to a shopper. Because of its declarative construction, it extends easily
+                to more complex applications. The main point of this section is to show that some knowl-
+                edge representation-in particular, the product hierarchy-is necessary for an agent like this,
+                and that once we have some knowledge in this form, it is not too hard to do the rest as a
+                Itnowledge-based agent.
+
+
+10.6      R EASONING S YSTEMS FOR CATEGORIES
+
+                We have seen that categories are the primary building blocks of any large-scale knowledge
+                representation scheme. This section describes systems specially designed for organizing and
+                reasoning with categories. There are two closely related families of systems: semar~~ticnet-
+                vvorks provide graphical aids for visualizing a knowledge base and efficient algorithms for
+                inferring properties of an object on the basis of its category membership; and description
+                logics provide a formal language for constructing and combining category definitions and
+                efficient algorithms for deciding subset and superset relationships between categories.
+
+[Page 379]
+350                                                                   Chapter 10.            Knowledge Representation
+
+               Semantic networks
+               In 1909, Charles Peirce proposed a graphical notation of nodes and arcs called existential
+EXISTENTIAL    graphs that he called "the logic of the future." Thus began a long-running debate between
+GRAPHS
+               advocates of "logic" and advocates of "semantic networks." Unfortunately, the debate ob-
+               scured the fact that semantics networks-at least those with well-defined semantics-are a
+               form of logic. The notation that semantic networks provide for certain kinds of sentences
+               is often more convenient, but if we strip away the "human interface" issues, the underlying
+               concepts-objects, relations, quantification, and so on-are the same.
+                     There are many variants of semantic networks, but all are capable of representing in-
+              dividual objects, categories of objects, and relations among objects. A typical graphical no-
+              tation displays object or category names in ovals or boxes, and connects them with labeled
+              arcs. For example, Figure 10.9 has a MemberOf link between Mary and FemalePersons,
+              corresponding to the logical assertion Mary E FemalePersons; similarly, the SzsterOf link
+              between Mary and John corresponds to the assertion SzsterOf (Mary, John). We can con-
+              nect categories using SubsetOf links, and so on. It is such fun drawing bubbles and arrows
+              that one can get carried away. For example, we know that persons have female persons as
+              mothers, so can we draw a Has,Vother link from Persons to FemalePersons? The answer
+              is no, because HasMother is a relation between a person and his or her mother, and categories
+              do not have mother^.^ For this reason, we have used a special notation-the double-boxed
+              link-in Figure 10.9. This link asserts that
+                     'dx x E Persons =+ ['dy HasMother(x, y ) + y E FemalePersons] .
+              We might also want to assert that persons have two legs-that is,
+                     V x x E Persons + Legs(x,2 ) .
+              As before, we need to be careful not to assert that a category has legs; the single-boxed link
+              in Figure 10.9 is used to assert properties of every member of a category.
+                     The semantic network notation makes it very convenient to perform inheritance rea-
+              soning of the kind introduced in Section 10.2. For example, by virtue of being a person,
+              Mary inherits the property of having two legs. Thus, to find out how many legs Mary has, the
+              inheritance algorithm follows the MemberOf link from Mary to the category she belongs
+              to, and then follows SubsetOf links up the hierarchy until it finds a category for which there
+              is a boxed Legs link-in this case, the Persons category. The simplicity and efficiency of
+              this inference mechanism, compared with logical theorem proving, has been one of the main
+              attractions of semantic networks.
+                     Inheritance becomes complicated when an object can belong to more than one category
+              or when a category can be a subset of more than one other category; this is called multiple in-
+MULTIPLE      heritance. In such cases, the inheritance algorithm might find two or more conflicting values
+                 Several early systems failed to distinguish between properties of members of a category and properties of the
+              category as a whole. This can lead directly to inconsistencies, as pointed out by Drew McDermott (1976) in his
+              article "Artificial Intelligence Meets Natural Stupidity." Another common problem was the use of IsA links for
+              both subset and membership relations, in correspondence with English usage: "a cat is a mammal" and "Fifi is a
+              cat." See Exercise 10.25 for more on these issues.
+
+[Page 380]
+Section 10.6.     Reasoning. Svstems for Categories                                                          351
+
+
+                                                          (3Mammals
+
+                                                        Subsetof
+
+
+                                                              Persons                2
+
+                                                                     .    Y      u       b   S   d
+                                              Female
+                                           <perr)
+
+                                          MemberOf                            Memberof
+                                                               SisterOf
+                                                                                                     1
+
+
+                    Figure 10.9     A semantic network with four objects (John, Mary, 1, and 2) and fo11vcate-
+                    gories. Relations are denoted by labeled links.
+
+                answering the query. For this reason, multiple inheritance is banned in some object-oriented
+                programming (OOP) languages, such as Java, that use inheritance in a class hierarchy. It is
+                usually allowed in semantic networks, but we defer discussion of that until Section 10.7.
+INVERSE LINK           Another common form of inference is the use of inverse links. For example, i"-lasSister
+                is the inverse of SisterOf, which means that
+                      ' d p , s HasSister(p, s ) H SisterOf ( s , p) .
+                This sentence can be asserted in a semantic network if links are reified-that is, made into
+                objects in their own right. For example, we could have a SisterOf object, con~nectedby
+                an Inverse link to HasSister. Given a query asking who is a SisterOf John, the inference
+                algorithm can discover that HasSister is the inverse of Sisterof and can therefore answer the
+                query by following the H assister link from John to Mary. Without the inverse information,
+                it might be necessary to check every female person to see whether that person has a SisterOf
+                link to John. This is because semantic networks provide direct indexing only for objects,
+                categories, and the links emanating from them; in the vocabulary of first-order logic, it is as
+                if the knowledge base were indexed only on the first argument of each predicate.
+                       The reader might have noticed an obvious drawback of semantic network notation,
+                compared to first-order logic: the fact that links between bubbles represent only binary re-
+                lations. For example, the sentence Fly(Shankar, NewYork, NewDelhi, Yesterday) cannot
+                be asserted directly in a semantic network. Nonetheless, we can obtain the effect of n-ary
+                assertions by reifying the proposition itself as an event (see Section 10.3) belonging to an
+                appropriate event category. Figure 10.10 shows the semantic network structure for this par-
+                ticular event. Notice that the restriction to binary relations forces the creation of a rich ontol-
+                ogy of reified concepts; indeed, much of the ontology developed in this chapter originated in
+                semantic network systems.
+                       Reification of propositions makes it possible to represent every ground, function-free
+                 atomic sentence of first-order logic in the semantic network notation. Certain kinds o~funiver-
+                 ,sallyquantified sentences can be asserted using inverse links and the singly boxed and doubly
+                boxed arrows applied to categories, but that still leaves us a long way short of full first-order

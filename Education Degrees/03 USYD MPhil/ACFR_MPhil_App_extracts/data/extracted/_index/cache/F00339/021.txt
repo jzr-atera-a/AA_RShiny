@@ -1,0 +1,947 @@
+[Page 401]
+8.3. Markov Random Fields               385
+
+Figure 8.28   For an undirected graph, the Markov blanket of a node
+              xi consists of the set of neighbouring nodes. It has the
+              property that the conditional distribution of xi , conditioned
+              on all the remaining variables in the graph, is dependent
+              only on the variables in the Markov blanket.
+
+
+                   If we consider two nodes xi and xj that are not connected by a link, then these
+              variables must be conditionally independent given all other nodes in the graph. This
+              follows from the fact that there is no direct path between the two nodes, and all other
+              paths pass through nodes that are observed, and hence those paths are blocked. This
+              conditional independence property can be expressed as
+                                   p(xi , xj |x\{i,j} ) = p(xi |x\{i,j} )p(xj |x\{i,j} )           (8.38)
+              where x\{i,j} denotes the set x of all variables with xi and xj removed. The factor-
+              ization of the joint distribution must therefore be such that xi and xj do not appear
+              in the same factor in order for the conditional independence property to hold for all
+              possible distributions belonging to the graph.
+                   This leads us to consider a graphical concept called a clique, which is deﬁned
+              as a subset of the nodes in a graph such that there exists a link between all pairs of
+              nodes in the subset. In other words, the set of nodes in a clique is fully connected.
+              Furthermore, a maximal clique is a clique such that it is not possible to include any
+              other nodes from the graph in the set without it ceasing to be a clique. These concepts
+              are illustrated by the undirected graph over four variables shown in Figure 8.29. This
+              graph has ﬁve cliques of two nodes given by {x1 , x2 }, {x2 , x3 }, {x3 , x4 }, {x4 , x2 },
+              and {x1 , x3 }, as well as two maximal cliques given by {x1 , x2 , x3 } and {x2 , x3 , x4 }.
+              The set {x1 , x2 , x3 , x4 } is not a clique because of the missing link from x1 to x4 .
+                   We can therefore deﬁne the factors in the decomposition of the joint distribution
+              to be functions of the variables in the cliques. In fact, we can consider functions
+              of the maximal cliques, without loss of generality, because other cliques must be
+              subsets of maximal cliques. Thus, if {x1 , x2 , x3 } is a maximal clique and we deﬁne
+              an arbitrary function over this clique, then including another factor deﬁned over a
+              subset of these variables would be redundant.
+                   Let us denote a clique by C and the set of variables in that clique by xC . Then
+
+Figure 8.29   A four-node undirected graph showing a clique (outlined in
+              green) and a maximal clique (outlined in blue).                          x1
+                                                                                            x2
+
+
+                                                                                       x3
+                                                                                            x4
+
+[Page 402]
+386   8. GRAPHICAL MODELS
+
+
+           the joint distribution is written as a product of potential functions ψC (xC ) over the
+           maximal cliques of the graph
+                                                    1 
+                                           p(x) =         ψC (xC ).                         (8.39)
+                                                    Z
+                                                      C
+
+           Here the quantity Z, sometimes called the partition function, is a normalization con-
+           stant and is given by               
+                                         Z=            ψC (xC )                           (8.40)
+                                                  x   C
+           which ensures that the distribution p(x) given by (8.39) is correctly normalized.
+           By considering only potential functions which satisfy ψC (xC ) ⩾ 0 we ensure that
+           p(x) ⩾ 0. In (8.40) we have assumed that x comprises discrete variables, but the
+           framework is equally applicable to continuous variables, or a combination of the two,
+           in which the summation is replaced by the appropriate combination of summation
+           and integration.
+                Note that we do not restrict the choice of potential functions to those that have a
+           speciﬁc probabilistic interpretation as marginal or conditional distributions. This is
+           in contrast to directed graphs in which each factor represents the conditional distribu-
+           tion of the corresponding variable, conditioned on the state of its parents. However,
+           in special cases, for instance where the undirected graph is constructed by starting
+           with a directed graph, the potential functions may indeed have such an interpretation,
+           as we shall see shortly.
+                One consequence of the generality of the potential functions ψC (xC ) is that
+           their product will in general not be correctly normalized. We therefore have to in-
+           troduce an explicit normalization factor given by (8.40). Recall that for directed
+           graphs, the joint distribution was automatically normalized as a consequence of the
+           normalization of each of the conditional distributions in the factorization.
+                The presence of this normalization constant is one of the major limitations of
+           undirected graphs. If we have a model with M discrete nodes each having K states,
+           then the evaluation of the normalization term involves summing over K M states and
+           so (in the worst case) is exponential in the size of the model. The partition function
+           is needed for parameter learning because it will be a function of any parameters that
+           govern the potential functions ψC (xC ). However, for evaluation of local conditional
+           distributions, the partition function is not needed because a conditional is the ratio
+           of two marginals, and the partition function cancels between numerator and denom-
+           inator when evaluating this ratio. Similarly, for evaluating local marginal probabil-
+           ities we can work with the unnormalized joint distribution and then normalize the
+           marginals explicitly at the end. Provided the marginals only involves a small number
+           of variables, the evaluation of their normalization coefﬁcient will be feasible.
+                So far, we have discussed the notion of conditional independence based on sim-
+           ple graph separation and we have proposed a factorization of the joint distribution
+           that is intended to correspond to this conditional independence structure. However,
+           we have not made any formal connection between conditional independence and
+           factorization for undirected graphs. To do so we need to restrict attention to poten-
+           tial functions ψC (xC ) that are strictly positive (i.e., never zero or negative for any
+
+[Page 403]
+8.3. Markov Random Fields              387
+
+
+choice of xC ). Given this restriction, we can make a precise relationship between
+factorization and conditional independence.
+     To do this we again return to the concept of a graphical model as a ﬁlter, corre-
+sponding to Figure 8.25. Consider the set of all possible distributions deﬁned over
+a ﬁxed set of variables corresponding to the nodes of a particular undirected graph.
+We can deﬁne UI to be the set of such distributions that are consistent with the set
+of conditional independence statements that can be read from the graph using graph
+separation. Similarly, we can deﬁne UF to be the set of such distributions that can
+be expressed as a factorization of the form (8.39) with respect to the maximal cliques
+of the graph. The Hammersley-Clifford theorem (Clifford, 1990) states that the sets
+UI and UF are identical.
+     Because we are restricted to potential functions which are strictly positive it is
+convenient to express them as exponentials, so that
+
+                             ψC (xC ) = exp {−E(xC )}                           (8.41)
+
+where E(xC ) is called an energy function, and the exponential representation is
+called the Boltzmann distribution. The joint distribution is deﬁned as the product of
+potentials, and so the total energy is obtained by adding the energies of each of the
+maximal cliques.
+     In contrast to the factors in the joint distribution for a directed graph, the po-
+tentials in an undirected graph do not have a speciﬁc probabilistic interpretation.
+Although this gives greater ﬂexibility in choosing the potential functions, because
+there is no normalization constraint, it does raise the question of how to motivate a
+choice of potential function for a particular application. This can be done by view-
+ing the potential function as expressing which conﬁgurations of the local variables
+are preferred to others. Global conﬁgurations that have a relatively high probability
+are those that ﬁnd a good balance in satisfying the (possibly conﬂicting) inﬂuences
+of the clique potentials. We turn now to a speciﬁc example to illustrate the use of
+undirected graphs.
+
+    8.3.3 Illustration: Image de-noising
+     We can illustrate the application of undirected graphs using an example of noise
+removal from a binary image (Besag, 1974; Geman and Geman, 1984; Besag, 1986).
+Although a very simple example, this is typical of more sophisticated applications.
+Let the observed noisy image be described by an array of binary pixel values yi ∈
+{−1, +1}, where the index i = 1, . . . , D runs over all pixels. We shall suppose
+that the image is obtained by taking an unknown noise-free image, described by
+binary pixel values xi ∈ {−1, +1} and randomly ﬂipping the sign of pixels with
+some small probability. An example binary image, together with a noise corrupted
+image obtained by ﬂipping the sign of the pixels with probability 10%, is shown in
+Figure 8.30. Given the noisy image, our goal is to recover the original noise-free
+image.
+     Because the noise level is small, we know that there will be a strong correlation
+between xi and yi . We also know that neighbouring pixels xi and xj in an image
+are strongly correlated. This prior knowledge can be captured using the Markov
+
+[Page 404]
+388         8. GRAPHICAL MODELS
+
+
+Figure 8.30 Illustration of image de-noising using a Markov random ﬁeld. The top row shows the original
+binary image on the left and the corrupted image after randomly changing 10% of the pixels on the right. The
+bottom row shows the restored images obtained using iterated conditional models (ICM) on the left and using
+the graph-cut algorithm on the right. ICM produces an image where 96% of the pixels agree with the original
+image, whereas the corresponding number for graph-cut is 99%.
+
+
+                      random ﬁeld model whose undirected graph is shown in Figure 8.31. This graph has
+                      two types of cliques, each of which contains two variables. The cliques of the form
+                      {xi , yi } have an associated energy function that expresses the correlation between
+                      these variables. We choose a very simple energy function for these cliques of the
+                      form −ηxi yi where η is a positive constant. This has the desired effect of giving a
+                      lower energy (thus encouraging a higher probability) when xi and yi have the same
+                      sign and a higher energy when they have the opposite sign.
+                           The remaining cliques comprise pairs of variables {xi , xj } where i and j are
+                      indices of neighbouring pixels. Again, we want the energy to be lower when the
+                      pixels have the same sign than when they have the opposite sign, and so we choose
+                      an energy given by −βxi xj where β is a positive constant.
+                           Because a potential function is an arbitrary, nonnegative function over a maximal
+                      clique, we can multiply it by any nonnegative functions of subsets of the clique, or
+[Visual content - page 404: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 405]
+8.3. Markov Random Fields            389
+
+       Figure 8.31   An undirected graphical model representing a
+                     Markov random ﬁeld for image de-noising, in
+                     which xi is a binary variable denoting the state
+                     of pixel i in the unknown noise-free image, and yi
+                     denotes the corresponding value of pixel i in the     yi
+                     observed noisy image.
+
+
+                                                                                xi
+
+
+                     equivalently we can add the corresponding energies. In this example, this allows us
+                     to add an extra term hxi for each pixel i in the noise-free image. Such a term has
+                     the effect of biasing the model towards pixel values that have one particular sign in
+                     preference to the other.
+                         The complete energy function for the model then takes the form
+                                                                             
+                                        E(x, y) = h     xi − β       xi xj − η     xi yi            (8.42)
+                                                        i          {i,j}         i
+
+                     which deﬁnes a joint distribution over x and y given by
+                                                             1
+                                                 p(x, y) =     exp{−E(x, y)}.                       (8.43)
+                                                             Z
+                          We now ﬁx the elements of y to the observed values given by the pixels of the
+                     noisy image, which implicitly deﬁnes a conditional distribution p(x|y) over noise-
+                     free images. This is an example of the Ising model, which has been widely studied in
+                     statistical physics. For the purposes of image restoration, we wish to ﬁnd an image x
+                     having a high probability (ideally the maximum probability). To do this we shall use
+                     a simple iterative technique called iterated conditional modes, or ICM (Kittler and
+                     Föglein, 1984), which is simply an application of coordinate-wise gradient ascent.
+                     The idea is ﬁrst to initialize the variables {xi }, which we do by simply setting xi =
+                     yi for all i. Then we take one node xj at a time and we evaluate the total energy
+                     for the two possible states xj = +1 and xj = −1, keeping all other node variables
+                     ﬁxed, and set xj to whichever state has the lower energy. This will either leave
+                     the probability unchanged, if xj is unchanged, or will increase it. Because only
+Exercise 8.13        one variable is changed, this is a simple local computation that can be performed
+                     efﬁciently. We then repeat the update for another site, and so on, until some suitable
+                     stopping criterion is satisﬁed. The nodes may be updated in a systematic way, for
+                     instance by repeatedly raster scanning through the image, or by choosing nodes at
+                     random.
+                          If we have a sequence of updates in which every site is visited at least once,
+                     and in which no changes to the variables are made, then by deﬁnition the algorithm
+
+[Page 406]
+390           8. GRAPHICAL MODELS
+
+Figure 8.32 (a) Example of a directed       x1              x2                                 xN −1   xN
+graph.    (b) The equivalent undirected (a)
+graph.
+                                               x1           x2                                 xN      xN −1
+                                         (b)
+
+
+                    will have converged to a local maximum of the probability. This need not, however,
+                    correspond to the global maximum.
+                         For the purposes of this simple illustration, we have ﬁxed the parameters to be
+                    β = 1.0, η = 2.1 and h = 0. Note that leaving h = 0 simply means that the prior
+                    probabilities of the two states of xi are equal. Starting with the observed noisy image
+                    as the initial conﬁguration, we run ICM until convergence, leading to the de-noised
+                    image shown in the lower left panel of Figure 8.30. Note that if we set β = 0,
+                    which effectively removes the links between neighbouring pixels, then the global
+                    most probable solution is given by xi = yi for all i, corresponding to the observed
+Exercise 8.14       noisy image.
+                         Later we shall discuss a more effective algorithm for ﬁnding high probability so-
+Section 8.4         lutions called the max-product algorithm, which typically leads to better solutions,
+                    although this is still not guaranteed to ﬁnd the global maximum of the posterior dis-
+                    tribution. However, for certain classes of model, including the one given by (8.42),
+                    there exist efﬁcient algorithms based on graph cuts that are guaranteed to ﬁnd the
+                    global maximum (Greig et al., 1989; Boykov et al., 2001; Kolmogorov and Zabih,
+                    2004). The lower right panel of Figure 8.30 shows the result of applying a graph-cut
+                    algorithm to the de-noising problem.
+
+                        8.3.4 Relation to directed graphs
+                         We have introduced two graphical frameworks for representing probability dis-
+                    tributions, corresponding to directed and undirected graphs, and it is instructive to
+                    discuss the relation between these. Consider ﬁrst the problem of taking a model that
+                    is speciﬁed using a directed graph and trying to convert it to an undirected graph. In
+                    some cases this is straightforward, as in the simple example in Figure 8.32. Here the
+                    joint distribution for the directed graph is given as a product of conditionals in the
+                    form
+                                       p(x) = p(x1 )p(x2 |x1 )p(x3 |x2 ) · · · p(xN |xN −1 ).       (8.44)
+                    Now let us convert this to an undirected graph representation, as shown in Fig-
+                    ure 8.32. In the undirected graph, the maximal cliques are simply the pairs of neigh-
+                    bouring nodes, and so from (8.39) we wish to write the joint distribution in the form
+                                      1
+                             p(x) =     ψ1,2 (x1 , x2 )ψ2,3 (x2 , x3 ) · · · ψN −1,N (xN −1 , xN ).    (8.45)
+                                      Z
+
+[Page 407]
+8.3. Markov Random Fields                  391
+
+Figure 8.33 Example of a simple        x1                          x3         x1                        x3
+directed graph (a) and the corre-
+sponding moral graph (b).                             x2                                     x2
+
+
+                                                            x4                                     x4
+                                                      (a)                                    (b)
+
+
+                    This is easily done by identifying
+
+                                                    ψ1,2 (x1 , x2 ) = p(x1 )p(x2 |x1 )
+                                                    ψ2,3 (x2 , x3 ) = p(x3 |x2 )
+                                                                    ..
+                                                                     .
+                                            ψN −1,N (xN −1 , xN ) = p(xN |xN −1 )
+
+                    where we have absorbed the marginal p(x1 ) for the ﬁrst node into the ﬁrst potential
+                    function. Note that in this case, the partition function Z = 1.
+                         Let us consider how to generalize this construction, so that we can convert any
+                    distribution speciﬁed by a factorization over a directed graph into one speciﬁed by a
+                    factorization over an undirected graph. This can be achieved if the clique potentials
+                    of the undirected graph are given by the conditional distributions of the directed
+                    graph. In order for this to be valid, we must ensure that the set of variables that
+                    appears in each of the conditional distributions is a member of at least one clique of
+                    the undirected graph. For nodes on the directed graph having just one parent, this is
+                    achieved simply by replacing the directed link with an undirected link. However, for
+                    nodes in the directed graph having more than one parent, this is not sufﬁcient. These
+                    are nodes that have ‘head-to-head’ paths encountered in our discussion of conditional
+                    independence. Consider a simple directed graph over 4 nodes shown in Figure 8.33.
+                    The joint distribution for the directed graph takes the form
+
+                                            p(x) = p(x1 )p(x2 )p(x3 )p(x4 |x1 , x2 , x3 ).              (8.46)
+
+                    We see that the factor p(x4 |x1 , x2 , x3 ) involves the four variables x1 , x2 , x3 , and
+                    x4 , and so these must all belong to a single clique if this conditional distribution is
+                    to be absorbed into a clique potential. To ensure this, we add extra links between
+                    all pairs of parents of the node x4 . Anachronistically, this process of ‘marrying
+                    the parents’ has become known as moralization, and the resulting undirected graph,
+                    after dropping the arrows, is called the moral graph. It is important to observe that
+                    the moral graph in this example is fully connected and so exhibits no conditional
+                    independence properties, in contrast to the original directed graph.
+                         Thus in general to convert a directed graph into an undirected graph, we ﬁrst add
+                    additional undirected links between all pairs of parents for each node in the graph and
+
+[Page 408]
+392           8. GRAPHICAL MODELS
+
+
+                     then drop the arrows on the original links to give the moral graph. Then we initialize
+                     all of the clique potentials of the moral graph to 1. We then take each conditional
+                     distribution factor in the original directed graph and multiply it into one of the clique
+                     potentials. There will always exist at least one maximal clique that contains all of
+                     the variables in the factor as a result of the moralization step. Note that in all cases
+                     the partition function is given by Z = 1.
+                          The process of converting a directed graph into an undirected graph plays an
+Section 8.4          important role in exact inference techniques such as the junction tree algorithm.
+                     Converting from an undirected to a directed representation is much less common
+                     and in general presents problems due to the normalization constraints.
+                          We saw that in going from a directed to an undirected representation we had to
+                     discard some conditional independence properties from the graph. Of course, we
+                     could always trivially convert any distribution over a directed graph into one over an
+                     undirected graph by simply using a fully connected undirected graph. This would,
+                     however, discard all conditional independence properties and so would be vacuous.
+                     The process of moralization adds the fewest extra links and so retains the maximum
+                     number of independence properties.
+                          We have seen that the procedure for determining the conditional independence
+                     properties is different between directed and undirected graphs. It turns out that the
+                     two types of graph can express different conditional independence properties, and
+                     it is worth exploring this issue in more detail. To do so, we return to the view of
+Section 8.2          a speciﬁc (directed or undirected) graph as a ﬁlter, so that the set of all possible
+                     distributions over the given variables could be reduced to a subset that respects the
+                     conditional independencies implied by the graph. A graph is said to be a D map
+                     (for ‘dependency map’) of a distribution if every conditional independence statement
+                     satisﬁed by the distribution is reﬂected in the graph. Thus a completely disconnected
+                     graph (no links) will be a trivial D map for any distribution.
+                          Alternatively, we can consider a speciﬁc distribution and ask which graphs have
+                     the appropriate conditional independence properties. If every conditional indepen-
+                     dence statement implied by a graph is satisﬁed by a speciﬁc distribution, then the
+                     graph is said to be an I map (for ‘independence map’) of that distribution. Clearly a
+                     fully connected graph will be a trivial I map for any distribution.
+                          If it is the case that every conditional independence property of the distribution
+                     is reﬂected in the graph, and vice versa, then the graph is said to be a perfect map for
+
+       Figure 8.34   Venn diagram illustrating the set of all distributions
+                     P over a given set of variables, together with the
+                     set of distributions D that can be represented as a
+                     perfect map using a directed graph, and the set U
+                     that can be represented as a perfect map using an
+                     undirected graph.
+
+
+                                                                                  D                U
+                                                                                                        P
+
+[Page 409]
+8.4. Inference in Graphical Models               393
+
+Figure 8.35   A directed graph whose conditional independence              A                        B
+              properties cannot be expressed using an undirected
+              graph over the same three variables.
+
+
+                                                                                C
+
+
+              that distribution. A perfect map is therefore both an I map and a D map.
+                   Consider the set of distributions such that for each distribution there exists a
+              directed graph that is a perfect map. This set is distinct from the set of distributions
+              such that for each distribution there exists an undirected graph that is a perfect map.
+              In addition there are distributions for which neither directed nor undirected graphs
+              offer a perfect map. This is illustrated as a Venn diagram in Figure 8.34.
+                   Figure 8.35 shows an example of a directed graph that is a perfect map for
+              a distribution satisfying the conditional independence properties A ⊥     ⊥ B | ∅ and
+              A⊥ ⊥ B | C. There is no corresponding undirected graph over the same three vari-
+              ables that is a perfect map.
+                   Conversely, consider the undirected graph over four variables shown in Fig-
+              ure 8.36. This graph exhibits the properties A ⊥    ⊥ B | ∅, C ⊥   ⊥ D | A ∪ B and
+              A⊥  ⊥ B | C ∪ D. There is no directed graph over four variables that implies the same
+              set of conditional independence properties.
+                   The graphical framework can be extended in a consistent way to graphs that
+              include both directed and undirected links. These are called chain graphs (Lauritzen
+              and Wermuth, 1989; Frydenberg, 1990), and contain the directed and undirected
+              graphs considered so far as special cases. Although such graphs can represent a
+              broader class of distributions than either directed or undirected alone, there remain
+              distributions for which even a chain graph cannot provide a perfect map. Chain
+              graphs are not discussed further in this book.
+
+Figure 8.36   An undirected graph whose conditional independence                        C
+              properties cannot be expressed in terms of a directed
+              graph over the same variables.
+                                                                           A                   B
+
+
+                                                                                        D
+
+     8.4. Inference in Graphical Models
+
+              We turn now to the problem of inference in graphical models, in which some of
+              the nodes in a graph are clamped to observed values, and we wish to compute the
+              posterior distributions of one or more subsets of other nodes. As we shall see, we
+              can exploit the graphical structure both to ﬁnd efﬁcient algorithms for inference, and
+
+[Page 410]
+394       8. GRAPHICAL MODELS
+
+      Figure 8.37   A graphical representation of Bayes’ theorem. x                x              x
+                    See the text for details.
+
+
+                                                                      y            y              y
+
+
+                                                                          (a)          (b)            (c)
+
+
+                    to make the structure of those algorithms transparent. Speciﬁcally, we shall see that
+                    many algorithms can be expressed in terms of the propagation of local messages
+                    around the graph. In this section, we shall focus primarily on techniques for exact
+                    inference, and in Chapter 10 we shall consider a number of approximate inference
+                    algorithms.
+                         To start with, let us consider the graphical interpretation of Bayes’ theorem.
+                    Suppose we decompose the joint distribution p(x, y) over two variables x and y into
+                    a product of factors in the form p(x, y) = p(x)p(y|x). This can be represented by
+                    the directed graph shown in Figure 8.37(a). Now suppose we observe the value of
+                    y, as indicated by the shaded node in Figure 8.37(b). We can view the marginal
+                    distribution p(x) as a prior over the latent variable x, and our goal is to infer the
+                    corresponding posterior distribution over x. Using the sum and product rules of
+                    probability we can evaluate
+                                                          
+                                                   p(y) =     p(y|x )p(x )                       (8.47)
+                                                          x
+
+                    which can then be used in Bayes’ theorem to calculate
+                                                               p(y|x)p(x)
+                                                   p(x|y) =               .                       (8.48)
+                                                                  p(y)
+
+                    Thus the joint distribution is now expressed in terms of p(y) and p(x|y). From a
+                    graphical perspective, the joint distribution p(x, y) is now represented by the graph
+                    shown in Figure 8.37(c), in which the direction of the arrow is reversed. This is the
+                    simplest example of an inference problem for a graphical model.
+
+                        8.4.1 Inference on a chain
+                        Now consider a more complex problem involving the chain of nodes of the form
+                    shown in Figure 8.32. This example will lay the foundation for a discussion of exact
+                    inference in more general graphs later in this section.
+                        Speciﬁcally, we shall consider the undirected graph in Figure 8.32(b). We have
+                    already seen that the directed chain can be transformed into an equivalent undirected
+                    chain. Because the directed graph does not have any nodes with more than one
+                    parent, this does not require the addition of any extra links, and the directed and
+                    undirected versions of this graph express exactly the same set of conditional inde-
+                    pendence statements.
+
+[Page 411]
+8.4. Inference in Graphical Models         395
+
+
+    The joint distribution for this graph takes the form
+                  1
+         p(x) =     ψ1,2 (x1 , x2 )ψ2,3 (x2 , x3 ) · · · ψN −1,N (xN −1 , xN ).   (8.49)
+                  Z
+We shall consider the speciﬁc case in which the N nodes represent discrete vari-
+ables each having K states, in which case each potential function ψn−1,n (xn−1 , xn )
+comprises an K × K table, and so the joint distribution has (N − 1)K 2 parameters.
+     Let us consider the inference problem of ﬁnding the marginal distribution p(xn )
+for a speciﬁc node xn that is part way along the chain. Note that, for the moment,
+there are no observed nodes. By deﬁnition, the required marginal is obtained by
+summing the joint distribution over all variables except xn , so that
+                                                   
+                       p(xn ) =      ···          ···    p(x).                 (8.50)
+                                   x1       xn−1 xn+1      xN
+
+     In a naive implementation, we would ﬁrst evaluate the joint distribution and
+then perform the summations explicitly. The joint distribution can be represented as
+a set of numbers, one for each possible value for x. Because there are N variables
+each with K states, there are K N values for x and so evaluation and storage of the
+joint distribution, as well as marginalization to obtain p(xn ), all involve storage and
+computation that scale exponentially with the length N of the chain.
+     We can, however, obtain a much more efﬁcient algorithm by exploiting the con-
+ditional independence properties of the graphical model. If we substitute the factor-
+ized expression (8.49) for the joint distribution into (8.50), then we can rearrange the
+order of the summations and the multiplications to allow the required marginal to be
+evaluated much more efﬁciently. Consider for instance the summation over xN . The
+potential ψN −1,N (xN −1 , xN ) is the only one that depends on xN , and so we can
+perform the summation           
+                                   ψN −1,N (xN −1 , xN )                          (8.51)
+                                 xN
+
+ﬁrst to give a function of xN −1 . We can then use this to perform the summation
+over xN −1 , which will involve only this new function together with the potential
+ψN −2,N −1 (xN −2 , xN −1 ), because this is the only other place that xN −1 appears.
+Similarly, the summation over x1 involves only the potential ψ1,2 (x1 , x2 ) and so
+can be performed separately to give a function of x2 , and so on. Because each
+summation effectively removes a variable from the distribution, this can be viewed
+as the removal of a node from the graph.
+     If we group the potentials and summations together in this way, we can express
+
+[Page 412]
+396   8. GRAPHICAL MODELS
+
+
+           the desired marginal in the form
+                      1
+             p(xn ) =
+                 ⎡    Z                                                                               ⎤
+                                                                     
+                                                                      
+                 ⎣      ψn−1,n (xn−1 , xn ) · · ·     ψ2,3 (x2 , x3 )     ψ1,2 (x1 , x2 )           ···⎦
+                      xn−1                                   x2                   x1
+                  (                                                 )*                                 +
+                                                                  µα (xn )
+                  ⎡                                                                         ⎤
+                                                            
+                  ⎣          ψn,n+1 (xn , xn+1 ) · · ·            ψN −1,N (xN −1 , xN ) · · · ⎦ .    (8.52)
+                      xn+1                                   xN
+                  (                                    )*                                     +
+                                                     µβ (xn )
+
+           The reader is encouraged to study this re-ordering carefully as the underlying idea
+           forms the basis for the later discussion of the general sum-product algorithm. Here
+           the key concept that we are exploiting is that multiplication is distributive over addi-
+           tion, so that
+                                             ab + ac = a(b + c)                              (8.53)
+           in which the left-hand side involves three arithmetic operations whereas the right-
+           hand side reduces this to two operations.
+                Let us work out the computational cost of evaluating the required marginal using
+           this re-ordered expression. We have to perform N − 1 summations each of which is
+           over K states and each of which involves a function of two variables. For instance,
+           the summation over x1 involves only the function ψ1,2 (x1 , x2 ), which is a table of
+           K × K numbers. We have to sum this table over x1 for each value of x2 and so this
+           has O(K 2 ) cost. The resulting vector of K numbers is multiplied by the matrix of
+           numbers ψ2,3 (x2 , x3 ) and so is again O(K 2 ). Because there are N − 1 summations
+           and multiplications of this kind, the total cost of evaluating the marginal p(xn ) is
+           O(N K 2 ). This is linear in the length of the chain, in contrast to the exponential cost
+           of a naive approach. We have therefore been able to exploit the many conditional
+           independence properties of this simple graph in order to obtain an efﬁcient calcula-
+           tion. If the graph had been fully connected, there would have been no conditional
+           independence properties, and we would have been forced to work directly with the
+           full joint distribution.
+                We now give a powerful interpretation of this calculation in terms of the passing
+           of local messages around on the graph. From (8.52) we see that the expression for the
+           marginal p(xn ) decomposes into the product of two factors times the normalization
+           constant
+                                                   1
+                                         p(xn ) = µα (xn )µβ (xn ).                          (8.54)
+                                                   Z
+           We shall interpret µα (xn ) as a message passed forwards along the chain from node
+           xn−1 to node xn . Similarly, µβ (xn ) can be viewed as a message passed backwards
+
+[Page 413]
+8.4. Inference in Graphical Models                     397
+
+Figure 8.38 The marginal distribution               µα (xn−1 )         µα (xn )        µβ (xn )     µβ (xn+1 )
+p(xn ) for a node xn along the chain is ob-
+tained by multiplying the two messages
+µα (xn ) and µβ (xn ), and then normaliz-
+ing. These messages can themselves            x1                xn−1              xn             xn+1             xN
+be evaluated recursively by passing mes-
+sages from both ends of the chain to-
+wards node xn .
+
+
+                       along the chain to node xn from node xn+1 . Note that each of the messages com-
+                       prises a set of K values, one for each choice of xn , and so the product of two mes-
+                       sages should be interpreted as the point-wise multiplication of the elements of the
+                       two messages to give another set of K values.
+                           The message µα (xn ) can be evaluated recursively because
+                                                                                ⎡        ⎤
+                                                                                 
+                                        µα (xn ) =          ψn−1,n (xn−1 , xn ) ⎣     ···⎦
+                                                        xn−1                              xn−2
+                                                        
+                                                    =          ψn−1,n (xn−1 , xn )µα (xn−1 ).                    (8.55)
+                                                        xn−1
+
+                       We therefore ﬁrst evaluate
+                                                                  
+                                                    µα (x2 ) =          ψ1,2 (x1 , x2 )                          (8.56)
+                                                                  x1
+
+                       and then apply (8.55) repeatedly until we reach the desired node. Note carefully the
+                       structure of the message passing equation. The outgoing message µα (xn ) in (8.55)
+                       is obtained by multiplying the incoming message µα (xn−1 ) by the local potential
+                       involving the node variable and the outgoing variable and then summing over the
+                       node variable.
+                           Similarly, the message µβ (xn ) can be evaluated recursively by starting with
+                       node xN and using
+                                                                               ⎡        ⎤
+                                                                                
+                                         µβ (xn ) =        ψn+1,n (xn+1 , xn ) ⎣    ···⎦
+                                                        xn+1                              xn+2
+                                                        
+                                                    =          ψn+1,n (xn+1 , xn )µβ (xn+1 ).                    (8.57)
+                                                        xn+1
+
+                       This recursive message passing is illustrated in Figure 8.38. The normalization con-
+                       stant Z is easily evaluated by summing the right-hand side of (8.54) over all states
+                       of xn , an operation that requires only O(K) computation.
+                           Graphs of the form shown in Figure 8.38 are called Markov chains, and the
+                       corresponding message passing equations represent an example of the Chapman-
+                       Kolmogorov equations for Markov processes (Papoulis, 1984).
+
+[Page 414]
+398         8. GRAPHICAL MODELS
+
+
+                      Now suppose we wish to evaluate the marginals p(xn ) for every node n ∈
+                 {1, . . . , N } in the chain. Simply applying the above procedure separately for each
+                 node will have computational cost that is O(N 2 M 2 ). However, such an approach
+                 would be very wasteful of computation. For instance, to ﬁnd p(x1 ) we need to prop-
+                 agate a message µβ (·) from node xN back to node x2 . Similarly, to evaluate p(x2 )
+                 we need to propagate a messages µβ (·) from node xN back to node x3 . This will
+                 involve much duplicated computation because most of the messages will be identical
+                 in the two cases.
+                      Suppose instead we ﬁrst launch a message µβ (xN −1 ) starting from node xN
+                 and propagate corresponding messages all the way back to node x1 , and suppose we
+                 similarly launch a message µα (x2 ) starting from node x1 and propagate the corre-
+                 sponding messages all the way forward to node xN . Provided we store all of the
+                 intermediate messages along the way, then any node can evaluate its marginal sim-
+                 ply by applying (8.54). The computational cost is only twice that for ﬁnding the
+                 marginal of a single node, rather than N times as much. Observe that a message
+                 has passed once in each direction across each link in the graph. Note also that the
+                 normalization constant Z need be evaluated only once, using any convenient node.
+                      If some of the nodes in the graph are observed, then the corresponding variables
+                 are simply clamped to their observed values and there is no summation. To see
+                 this, note that the effect of clamping a variable xn to an observed value        xn can
+                 be expressed by multiplying the joint distribution by (one or more copies of) an
+                 additional function I(xn ,   xn ), which takes the value 1 when xn =  xn and the value
+                 0 otherwise. One such function can then be absorbed into each of the potentials that
+                 contain xn . Summations over xn then contain only one term in which xn =         xn .
+                      Now suppose we wish to calculate the joint distribution p(xn−1 , xn ) for two
+                 neighbouring nodes on the chain. This is similar to the evaluation of the marginal
+                 for a single node, except that there are now two variables that are not summed out.
+Exercise 8.15    A few moments thought will show that the required joint distribution can be written
+                 in the form
+                                                     1
+                                   p(xn−1 , xn ) = µα (xn−1 )ψn−1,n (xn−1 , xn )µβ (xn ).            (8.58)
+                                                    Z
+                 Thus we can obtain the joint distributions over all of the sets of variables in each
+                 of the potentials directly once we have completed the message passing required to
+                 obtain the marginals.
+                      This is a useful result because in practice we may wish to use parametric forms
+                 for the clique potentials, or equivalently for the conditional distributions if we started
+                 from a directed graph. In order to learn the parameters of these potentials in situa-
+Chapter 9        tions where not all of the variables are observed, we can employ the EM algorithm,
+                 and it turns out that the local joint distributions of the cliques, conditioned on any
+                 observed data, is precisely what is needed in the E step. We shall consider some
+                 examples of this in detail in Chapter 13.
+                     8.4.2 Trees
+                     We have seen that exact inference on a graph comprising a chain of nodes can be
+                 performed efﬁciently in time that is linear in the number of nodes, using an algorithm
+
+[Page 415]
+8.4. Inference in Graphical Models              399
+
+Figure 8.39 Examples of tree-
+structured graphs, showing (a) an
+undirected tree, (b) a directed tree,
+and (c) a directed polytree.
+
+
+                                               (a)                       (b)                       (c)
+
+
+                       that can be interpreted in terms of messages passed along the chain. More generally,
+                       inference can be performed efﬁciently using local message passing on a broader
+                       class of graphs called trees. In particular, we shall shortly generalize the message
+                       passing formalism derived above for chains to give the sum-product algorithm, which
+                       provides an efﬁcient framework for exact inference in tree-structured graphs.
+                             In the case of an undirected graph, a tree is deﬁned as a graph in which there
+                       is one, and only one, path between any pair of nodes. Such graphs therefore do not
+                       have loops. In the case of directed graphs, a tree is deﬁned such that there is a single
+                       node, called the root, which has no parents, and all other nodes have one parent. If
+                       we convert a directed tree into an undirected graph, we see that the moralization step
+                       will not add any links as all nodes have at most one parent, and as a consequence the
+                       corresponding moralized graph will be an undirected tree. Examples of undirected
+                       and directed trees are shown in Figure 8.39(a) and 8.39(b). Note that a distribution
+                       represented as a directed tree can easily be converted into one represented by an
+Exercise 8.18          undirected tree, and vice versa.
+                             If there are nodes in a directed graph that have more than one parent, but there is
+                       still only one path (ignoring the direction of the arrows) between any two nodes, then
+                       the graph is a called a polytree, as illustrated in Figure 8.39(c). Such a graph will
+                       have more than one node with the property of having no parents, and furthermore,
+                       the corresponding moralized undirected graph will have loops.
+
+                           8.4.3 Factor graphs
+                            The sum-product algorithm that we derive in the next section is applicable to
+                       undirected and directed trees and to polytrees. It can be cast in a particularly simple
+                       and general form if we ﬁrst introduce a new graphical construction called a factor
+                       graph (Frey, 1998; Kschischnang et al., 2001).
+                            Both directed and undirected graphs allow a global function of several vari-
+                       ables to be expressed as a product of factors over subsets of those variables. Factor
+                       graphs make this decomposition explicit by introducing additional nodes for the fac-
+                       tors themselves in addition to the nodes representing the variables. They also allow
+                       us to be more explicit about the details of the factorization, as we shall see.
+                            Let us write the joint distribution over a set of variables in the form of a product
+                       of factors                                 
+                                                          p(x) =       fs (xs )                           (8.59)
+                                                                   s
+
+                       where xs denotes a subset of the variables. For convenience, we shall denote the
+
+[Page 416]
+400          8. GRAPHICAL MODELS
+
+         Figure 8.40        Example of a factor graph, which corresponds              x1             x2           x3
+                            to the factorization (8.60).
+
+
+                                                                               fa               fb           fc           fd
+
+
+                            individual variables by xi , however, as in earlier discussions, these can comprise
+                            groups of variables (such as vectors or matrices). Each factor fs is a function of a
+                            corresponding set of variables xs .
+                                 Directed graphs, whose factorization is deﬁned by (8.5), represent special cases
+                            of (8.59) in which the factors fs (xs ) are local conditional distributions. Similarly,
+                            undirected graphs, given by (8.39), are a special case in which the factors are po-
+                            tential functions over the maximal cliques (the normalizing coefﬁcient 1/Z can be
+                            viewed as a factor deﬁned over the empty set of variables).
+                                 In a factor graph, there is a node (depicted as usual by a circle) for every variable
+                            in the distribution, as was the case for directed and undirected graphs. There are also
+                            additional nodes (depicted by small squares) for each factor fs (xs ) in the joint dis-
+                            tribution. Finally, there are undirected links connecting each factor node to all of the
+                            variables nodes on which that factor depends. Consider, for example, a distribution
+                            that is expressed in terms of the factorization
+                                                p(x) = fa (x1 , x2 )fb (x1 , x2 )fc (x2 , x3 )fd (x3 ).                (8.60)
+                            This can be expressed by the factor graph shown in Figure 8.40. Note that there are
+                            two factors fa (x1 , x2 ) and fb (x1 , x2 ) that are deﬁned over the same set of variables.
+                            In an undirected graph, the product of two such factors would simply be lumped
+                            together into the same clique potential. Similarly, fc (x2 , x3 ) and fd (x3 ) could be
+                            combined into a single potential over x2 and x3 . The factor graph, however, keeps
+                            such factors explicit and so is able to convey more detailed information about the
+                            underlying factorization.
+
+      x1                        x2               x1                     x2                 x1                     x2
+                                                             f                                        fa
+
+
+                                                                                                                  fb
+                       x3                                         x3                                        x3
+                 (a)                                        (b)                                       (c)
+
+Figure 8.41 (a) An undirected graph with a single clique potential ψ(x1 , x2 , x3 ). (b) A factor graph with factor
+f (x1 , x2 , x3 ) = ψ(x1 , x2 , x3 ) representing the same distribution as the undirected graph. (c) A different factor
+graph representing the same distribution, whose factors satisfy fa (x1 , x2 , x3 )fb (x1 , x2 ) = ψ(x1 , x2 , x3 ).
+
+[Page 417]
+8.4. Inference in Graphical Models                 401
+
+     x1                       x2           x1                   x2                 x1                    x2
+                                                      f                                       fc
+
+                                                                              fa                              fb
+
+
+                      x3                                   x3                                       x3
+                (a)                                  (b)                                      (c)
+
+Figure 8.42 (a) A directed graph with the factorization p(x1 )p(x2 )p(x3 |x1 , x2 ). (b) A factor graph representing
+the same distribution as the directed graph, whose factor satisﬁes f (x1 , x2 , x3 ) = p(x1 )p(x2 )p(x3 |x1 , x2 ). (c)
+A different factor graph representing the same distribution with factors fa (x1 ) = p(x1 ), fb (x2 ) = p(x2 ) and
+fc (x1 , x2 , x3 ) = p(x3 |x1 , x2 ).
+
+
+                                Factor graphs are said to be bipartite because they consist of two distinct kinds
+                           of nodes, and all links go between nodes of opposite type. In general, factor graphs
+                           can therefore always be drawn as two rows of nodes (variable nodes at the top and
+                           factor nodes at the bottom) with links between the rows, as shown in the example in
+                           Figure 8.40. In some situations, however, other ways of laying out the graph may
+                           be more intuitive, for example when the factor graph is derived from a directed or
+                           undirected graph, as we shall see.
+                                If we are given a distribution that is expressed in terms of an undirected graph,
+                           then we can readily convert it to a factor graph. To do this, we create variable nodes
+                           corresponding to the nodes in the original undirected graph, and then create addi-
+                           tional factor nodes corresponding to the maximal cliques xs . The factors fs (xs ) are
+                           then set equal to the clique potentials. Note that there may be several different factor
+                           graphs that correspond to the same undirected graph. These concepts are illustrated
+                           in Figure 8.41.
+                                Similarly, to convert a directed graph to a factor graph, we simply create variable
+                           nodes in the factor graph corresponding to the nodes of the directed graph, and then
+                           create factor nodes corresponding to the conditional distributions, and then ﬁnally
+                           add the appropriate links. Again, there can be multiple factor graphs all of which
+                           correspond to the same directed graph. The conversion of a directed graph to a
+                           factor graph is illustrated in Figure 8.42.
+                                We have already noted the importance of tree-structured graphs for performing
+                           efﬁcient inference. If we take a directed or undirected tree and convert it into a factor
+                           graph, then the result will again be a tree (in other words, the factor graph will have
+                           no loops, and there will be one and only one path connecting any two nodes). In
+                           the case of a directed polytree, conversion to an undirected graph results in loops
+                           due to the moralization step, whereas conversion to a factor graph again results in a
+                           tree, as illustrated in Figure 8.43. In fact, local cycles in a directed graph due to
+                           links connecting parents of a node can be removed on conversion to a factor graph
+                           by deﬁning the appropriate factor function, as shown in Figure 8.44.
+                                We have seen that multiple different factor graphs can represent the same di-
+                           rected or undirected graph. This allows factor graphs to be more speciﬁc about the
+
+[Page 418]
+402          8. GRAPHICAL MODELS
+
+
+                 (a)                                         (b)                                 (c)
+
+Figure 8.43 (a) A directed polytree. (b) The result of converting the polytree into an undirected graph showing
+the creation of loops. (c) The result of converting the polytree into a factor graph, which retains the tree structure.
+
+
+                        precise form of the factorization. Figure 8.45 shows an example of a fully connected
+                        undirected graph along with two different factor graphs. In (b), the joint distri-
+                        bution is given by a general form p(x) = f (x1 , x2 , x3 ), whereas in (c), it is given
+                        by the more speciﬁc factorization p(x) = fa (x1 , x2 )fb (x1 , x3 )fc (x2 , x3 ). It should
+                        be emphasized that the factorization in (c) does not correspond to any conditional
+                        independence properties.
+
+                             8.4.4 The sum-product algorithm
+                             We shall now make use of the factor graph framework to derive a powerful class
+                        of efﬁcient, exact inference algorithms that are applicable to tree-structured graphs.
+                        Here we shall focus on the problem of evaluating local marginals over nodes or
+                        subsets of nodes, which will lead us to the sum-product algorithm. Later we shall
+                        modify the technique to allow the most probable state to be found, giving rise to the
+                        max-sum algorithm.
+                             Also we shall suppose that all of the variables in the model are discrete, and
+                        so marginalization corresponds to performing sums. The framework, however, is
+                        equally applicable to linear-Gaussian models in which case marginalization involves
+                        integration, and we shall consider an example of this in detail when we discuss linear
+Section 13.3            dynamical systems.
+
+         Figure 8.44    (a) A fragment of a di-              x1                 x2     x1                        x2
+                        rected graph having a lo-
+                        cal cycle. (b) Conversion
+                        to a fragment of a factor
+                        graph having a tree struc-                                                      f (x1 , x2 , x3 )
+                        ture, in which f (x1 , x2 , x3 ) =
+                        p(x1 )p(x2 |x1 )p(x3 |x1 , x2 ).
+                                                                           x3                           x3
+                                                                     (a)                               (b)
+
+[Page 419]
+8.4. Inference in Graphical Models                  403
+
+     x1                       x2            x1                     x2               x1        fa              x2
+
+
+                                                          f (x1 , x2 , x3 )
+                                                                                         fb              fc
+
+                     x3                                   x3                                        x3
+               (a)                                      (b)                                   (c)
+
+Figure 8.45 (a) A fully connected undirected graph. (b) and (c) Two factor graphs each of which corresponds
+to the undirected graph in (a).
+
+
+                               There is an algorithm for exact inference on directed graphs without loops known
+                          as belief propagation (Pearl, 1988; Lauritzen and Spiegelhalter, 1988), and is equiv-
+                          alent to a special case of the sum-product algorithm. Here we shall consider only the
+                          sum-product algorithm because it is simpler to derive and to apply, as well as being
+                          more general.
+                               We shall assume that the original graph is an undirected tree or a directed tree or
+                          polytree, so that the corresponding factor graph has a tree structure. We ﬁrst convert
+                          the original graph into a factor graph so that we can deal with both directed and
+                          undirected models using the same framework. Our goal is to exploit the structure of
+                          the graph to achieve two things: (i) to obtain an efﬁcient, exact inference algorithm
+                          for ﬁnding marginals; (ii) in situations where several marginals are required to allow
+                          computations to be shared efﬁciently.
+                               We begin by considering the problem of ﬁnding the marginal p(x) for partic-
+                          ular variable node x. For the moment, we shall suppose that all of the variables
+                          are hidden. Later we shall see how to modify the algorithm to incorporate evidence
+                          corresponding to observed variables. By deﬁnition, the marginal is obtained by sum-
+                          ming the joint distribution over all variables except x so that
+                                                                      
+                                                             p(x) =       p(x)                             (8.61)
+                                                                        x\x
+
+                          where x \ x denotes the set of variables in x with variable x omitted. The idea is
+                          to substitute for p(x) using the factor graph expression (8.59) and then interchange
+                          summations and products in order to obtain an efﬁcient algorithm. Consider the
+                          fragment of graph shown in Figure 8.46 in which we see that the tree structure of
+                          the graph allows us to partition the factors in the joint distribution into groups, with
+                          one group associated with each of the factor nodes that is a neighbour of the variable
+                          node x. We see that the joint distribution can be written as a product of the form
+                                                                   
+                                                        p(x) =           Fs (x, Xs )                        (8.62)
+                                                                  s∈ne(x)
+
+                          ne(x) denotes the set of factor nodes that are neighbours of x, and Xs denotes the
+                          set of all variables in the subtree connected to the variable node x via the factor node
+
+[Page 420]
+404       8. GRAPHICAL MODELS
+
+      Figure 8.46   A fragment of a factor graph illustrating the
+                    evaluation of the marginal p(x).
+
+                                                                                                      µfs →x (x)
+
+
+                                                                          Fs (x, Xs )
+                                                                                                 fs                x
+
+
+                    fs , and Fs (x, Xs ) represents the product of all the factors in the group associated
+                    with factor fs .
+                         Substituting (8.62) into (8.61) and interchanging the sums and products, we ob-
+                    tain
+                                                                
+                                                            
+                                             p(x) =                   Fs (x, Xs )
+                                                                s∈ne(x)          Xs
+                                                                  
+                                                          =               µfs →x (x).                                  (8.63)
+                                                                s∈ne(x)
+
+                    Here we have introduced a set of functions µfs →x (x), deﬁned by
+                                                             
+                                               µfs →x (x) ≡      Fs (x, Xs )                                           (8.64)
+                                                                          Xs
+
+                    which can be viewed as messages from the factor nodes fs to the variable node x.
+                    We see that the required marginal p(x) is given by the product of all the incoming
+                    messages arriving at node x.
+                         In order to evaluate these messages, we again turn to Figure 8.46 and note that
+                    each factor Fs (x, Xs ) is described by a factor (sub-)graph and so can itself be fac-
+                    torized. In particular, we can write
+                          Fs (x, Xs ) = fs (x, x1 , . . . , xM )G1 (x1 , Xs1 ) . . . GM (xM , XsM )                    (8.65)
+                    where, for convenience, we have denoted the variables associated with factor fx , in
+                    addition to x, by x1 , . . . , xM . This factorization is illustrated in Figure 8.47. Note
+                    that the set of variables {x, x1 , . . . , xM } is the set of variables on which the factor
+                    fs depends, and so it can also be denoted xs , using the notation of (8.59).
+                         Substituting (8.65) into (8.64) we obtain
+                                                                                       
+                                                                                      
+                     µfs →x (x) =           ...       fs (x, x1 , . . . , xM )               Gm (xm , Xsm )
+                                         x1         xM                                  m∈ne(fs )\x    Xxm
+                                                                                         
+                                   =          ...        fs (x, x1 , . . . , xM )                     µxm →fs (xm )    (8.66)
+                                         x1         xM                                  m∈ne(fs )\x

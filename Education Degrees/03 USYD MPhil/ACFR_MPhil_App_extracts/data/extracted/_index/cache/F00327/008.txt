@@ -1,0 +1,817 @@
+[Page 141]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                         141
+
+   We conclude from the experiments in this section that the optimal net size is approx-
+imately 320 hidden units, and that training nets with the 30 features selected with the
+Koller-Sahami feature selector yields better performance than using all 180 inputs.
+
+Experiment 2: Using Unused Features as Extra Outputs
+In the previous experiment, the 150 features not selected for use as inputs by feature selection
+were thrown away. They were not used as inputs or as outputs. In this section we use some
+of the features not used as inputs as extra outputs for multitask learning.
+    The Koller-Sahami algorithm is told how many attributes to remove. It does not auto-
+matically determine when to stop removing attributes. We ran the Koller-Sahami feature
+selector and had it remove all 180 attributes in the DNA problem. Because the feature
+selector is a greedy algorithm that removes attributes one-at-a-time, this creates an order-
+ing on the attributes. As above, we use the last 30 attributes removed by the algorithm as
+inputs.
+    Rather than ignore the remaining 150 attributes, we use the next 30 attributes as extra
+outputs for multitask learning. These are the attributes of the remaining 150 attributes
+that the feature selector considers most useful. (We use 30 of the remaining attributes
+instead of all 150 as extra outputs mainly for computational eciency. When the number
+of extra outputs on a net is large, the number of hidden units must be increased almost
+proportionately so that each output is guaranteed a certain minimum number of hidden
+units. Using all 150 unused inputs as extra outputs yields nets so large that we could not
+a ord to run many trials.)
+    The multitask learning net has 30 inputs, 3 outputs for the main task, and an additional
+30 outputs for the 30 attributes that were not selected to be used as inputs. The multitask
+learning net has 1280 hidden units (instead of 320) because it is learning many more tasks.
+We have not attempted to nd the optimal number of hidden units for the multitask learning
+net, and we suspect that the multitask learning net would perform better with more than
+1280 hidden units. This biases our experiments in favor of the nets that do not use extra
+outputs because we are using a nearly optimal number of hidden units on those nets (and
+that near-optimal net size was determined using the same dataset).
+
+[Page 142]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                     142
+
+Table 5.2: Cross-Entropy Performance of Di erent Combinations of Inputs and Outputs.
+All di erences except the di erence between Net2 and Net4 are statistically signi cant at
+.05 or better.
+     Net HiddenUnits Inputs ExtraOutputs CrossEntropy StdErr
+     Net1         320           180             0                0.257         0.006
+     Net2         320            30             0                0.180         0.009
+     Net3         1280           30            30                0.167         0.006
+     Net4         320            60             0                0.187         0.006
+
+    Table 5.2 shows the cross-entropy error for four di erent nets. Table 5.3 shows the
+prediction accuracy for the same four nets. Net1 has 320 hidden units and uses all 180
+inputs. This is the traditional way of training on this task without any feature selection.
+Net2 has the same number of hidden units, but uses only the 30 features selected by feature
+selection as inputs. Net3 is the multitask learning net. It uses the same 30 attributes as
+inputs as Net2. Net3, however, also uses the next best 30 attributes as extra outputs. These
+are attributes that are ignored by Net2. Finally, Net4 uses as inputs both the 30 attributes
+used by Net2 as inputs, and the 30 attributes used by Net3 as extra outputs. Net4 thus uses
+all the attributes Net3 uses, but Net4 uses all of them as inputs. It has no extra outputs.
+
+Table 5.3: Predictive Accuracy of Di erent Combinations of Inputs and Outputs. The
+di erence between Net2 and Net3 just misses being signi cant at .05 with 10 trials.
+      Net HiddenUnits Inputs ExtraOutputs % Accuracy StdErr
+      Net1         320           180             0              90.98%         0.35
+      Net2         320            30             0              94.16%         0.19
+      Net3         1280           30            30              94.32%         0.18
+      Net4         320            60             0              93.66%         0.21
+
+    Net1 is clearly the worst performer on this problem. Using all 180 attributes as inputs
+is not the best thing to do. Using only the 30 features selected with the Koller-Sahami
+algorithm as inputs (Net2) yields signi cantly better performance. Net3, however, performs
+even better. It is best to use some of the features not used as inputs as extra outputs
+instead of ignoring them. Net4, which uses all features used by Net3 (but as inputs), does
+not perform as well as Net3 (nor even as well as Net2).
+    Net3 reduces the cross entropy 7.2% compared with Net2, and 10.7% compared with
+Net4, which uses the same features. In predictive accuracy, Net3 reduces the error 2.7%
+
+[Page 143]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                        143
+
+compared to Net2, and 10.4% compared with Net4. In the DNA splice-junction domain
+it is better to use some of the features as extra outputs than as inputs. Moreover, in this
+domain at least, the Koller-Sahami feature selection algorithm is an e ective way of selecting
+some input features as candidates for use as extra outputs. We do not, however, know if
+the Koller-Sahami algorithm is an e ective way of selecting which of the available outputs
+should be used for MTL. Although we used the next 30 features not used as inputs as the
+extra MTL outputs, we do not know if this yields the best 30 outputs for MTL.
+    The results with splice-junction show that the bene t of using a feature as an extra
+output is di erent from the bene t of using that feature as an input. As an input, the net
+has access to the feature's values on the training and test cases for prediction. As an output,
+however, the net is instead biased to learn a mapping from the other input features to that
+output. The splice-junction results demonstrate that what is learned for this mapping is
+sometimes more useful than the feature value itself, particularly if the value of the feature
+as an additional input is marginal or even harmful.
+    This section showed that the DNA splice-junction domain contains features that improve
+recognition accuracy more if used as extra outputs than if used as inputs. This result
+con rms our expectation that there are real-world problems where some features could be
+better used as extra outputs than as inputs. Using the features selected with the Koller-
+Sahami feature selector as inputs yields better accuracy than using all the features as inputs.
+Even better accuracy can be obtained by using some of the features not used as inputs as
+extra outputs instead of ignoring them (or using them as additional inputs). Many real-
+world problems might bene t from a similar combination of feature selection and multitask
+learning.
+
+5.3 Using Features as Both Inputs and MTL Outputs
+We have extra tasks that can be used as inputs, but using them as inputs sometimes hurts
+performance (e.g., if they are too noisy). The bene t of using the extra MTL outputs,
+however, is sometimes not as large as the bene t of using them as inputs (e.g., when they
+are not too noisy). Furthermore, there is an interesting regime where they help learning
+
+[Page 144]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                                                                                  144
+
+when used as an output, or as an input. Figure 5.11 shows a blow-up of these regions from
+two of the problems presented in Section 5.1.
+                    0.18
+
+
+                                                                                          0.64
+                    0.17
+
+
+                    0.16                                                                  0.63
+    Test Set RMSE
+
+
+                                                                         Test Set Error
+                    0.15                               "STL+IN"
+                                                          "MTL"                           0.62
+                                                          "STL"
+
+
+                    0.14
+
+                                                                                          0.61          "STL+IN"
+                                                                                                           "MTL"
+                                                                                                           "STL"
+                    0.13
+
+
+                                                                                           0.6
+                    0.12
+                           0.0   0.2   0.5     0.8    1.0    1.2   1.5                           0.50    0.60      0.70      0.80      0.90   1.00
+                                       Feature Noise Scale                                                  Correlation of Extra Feature
+
+
+Figure 5.11: Blow-ups of the regions of most practical interest for the problem in Sec-
+tion 5.1.2 and the classi cation problem in Section 5.1.3. STL is STL using the regular
+inputs. STL+IN is STL using the extra feature(s) as extra inputs. MTL uses the extra
+feature as an extra output.
+
+In this region there are bene ts from using the extra features both as extra inputs and as
+extra outputs.
+    Wouldn't it be nice if we could use these extra tasks both as extra input features and
+as extra output tasks? The diculty of using the same task values as inputs and outputs is
+that backprop would almost certainly learn connections that would directly map the input
+to its corresponding output. Since a direct connection like this would present zero error
+to the output, nothing of interest would be learned for the extra outputs in the hidden
+layer. Putting the same task values on the inputs and outputs of a simple, fully-connected
+feedforward MTL net e ectively turns MTL o .
+
+5.3.1 Using Network Architecture to Isolate Outputs from Inputs
+Figure 5.12 shows an architecture that combines the architectures in Figures 5.3 and 5.4. It
+uses two disjoint hidden layers to prevent output tasks from \seeing" the same task value
+
+[Page 145]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                       145
+
+that is used as an input. The architecture allows some of the bene ts of MTL. That is,
+it learns models internally for the extra tasks (even though they are used as inputs) and
+makes what is learned by those models available to the main task.
+                                        Extra Output     Main Output
+
+
+                           MTL Hidden                                    STL+IN Hidden
+                             Layer                                           Layer
+
+
+                                         binary inputs   binary inputs
+                                         coding for A    coding for B       Extra Input
+
+                                          R e g u l a r I n p u t s
+
+
+Figure 5.12: An MTL architecture that combines learning the main task using an extra
+input feature, and learning an extra task that is this input feature. Each arrow represents
+full feed-forward connections between the two layers.
+
+    The two hidden layers in Figure 5.12 are not at di erent depths, but connect to di erent
+inputs and outputs. The hidden layer on the right \sees" all inputs, and connects on the
+output side to the main task (and to any extra tasks that would not be used as extra inputs).
+This is similar to the hidden layer in the STL net that has extra inputs (Figure 5.3). The
+hidden layer on the left, however, does not see the extra inputs; it sees only the regular
+inputs. On the output side, however, it connects to not only the main task, but also to
+the extra tasks that are also being used as extra inputs. This hidden layer is similar to the
+hidden layer in the MTL net in Figure 5.4. It learns the extra tasks, but does not see those
+tasks as inputs. Because this hidden layer does not see the extra tasks as inputs, it cannot
+learn direct connections to map tasks used as inputs to those same tasks used as outputs.
+It must learn a model for the extra outputs, even though a di erent part of the same net is
+using those same extra tasks as extra inputs.
+
+5.3.2 Results
+Figure 5.13 shows the results of using the architecture in Figure 5.12 on problem F1(A,B)
+using EF(A) and EF(B) both as extra input features and as extra output tasks. MTL
+
+[Page 146]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                      146
+
+using the extra features as both inputs and outputs performs as well as MTL with just the
+extra outputs in the high noise regions of the graph, and better in the low noise regions of
+the graph. The performance of STL using the extra features as extra inputs is still better
+when the extra features have very low noise. But the tradeo point where it becomes
+better to use the extra features as extra outputs shifts towards lower noise when compared
+with Figure 5.5. Although MTL+IN appears to perform better than MTL for high noise
+regions of the graph, these di erences are not signi cant. All methods are not statistically
+distinguishable from each other for noise scales 10.0 or above.
+
+                         0.18
+
+                         0.17
+         Test Set RMSE
+
+
+                         0.16
+
+                         0.15
+
+                         0.14                                   "STL+IN"
+                                                                   "MTL"
+                                                                   "STL"
+                         0.13                                   "MTL+IN"
+
+                         0.12
+                                0.0 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0
+                                              Feature Noise Scale
+
+Figure 5.13: Performance on F3(A,B) of STL with the regular inputs, STL with the extra
+input for EF(A) and EF(B), and MTL with extra output tasks for EF(A) and EF(B).
+
+    Figure 5.14 shows the results of using the same architecture on the classi cation problem
+from Section 5.1.3. Again, using the extra feature as both inputs and outputs improves the
+performance of MTL in the region where  is closer to one (i.e., where the features have less
+noise and are more useful as inputs) and shifts the point where the tradeo between using
+the extra feature only as an extra input, and using it as both extra inputs and outputs,
+happens. Although performance appears to be slightly worse at the low  part of the graph,
+the di erences there are not statistically signi cant with 50 trials.
+
+[Page 147]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                                  147
+
+
+                          0.65
+
+
+                          0.64
+         Test Set Error
+
+
+                          0.63
+
+
+                          0.62
+
+
+                          0.61          "STL+IN"
+                                           "MTL"
+                                           "STL"
+                                        "MTL+IN"
+                           0.6
+
+
+                                 0.00              0.25               0.50             0.75   1.00
+                                                          Correlation of Extra Feature
+
+Figure 5.14: STL, STL with the feature used as an extra input, and MTL where the feature
+used as an extra output vs.  on the Classi cation Problem
+
+    Figure 5.15 shows blow-ups of Figures 5.13 and 5.14 similar to those shown in Fig-
+ure 5.11. In both graphs, the curve for MTL+IN yields performance between STL+IN and
+MTL where the extra feature is most useful (low noise or high correlation). This shifts the
+tradeo points where it is better to just use the extra feature as an input for STL. This
+suggests MTL+IN will outperform STL+IN on real problems. Moreover, it demonstrates
+the existence of regions (noise scales 0.75{1.5 and  0.6{0.8) where MTL+IN is the best
+performer. If you want best performance on these problems in these regions you must use
+MTL+IN.
+
+5.3.3 Discussion
+We conclude that this approach to using some features as both inputs and as extra outputs
+has promise. If we can devise better architectures that allow MTL+IN to always perform
+as well as, or better than, the best of STL and MTL, there will never be a reason to use
+STL or STL+IN.
+   Not all features can be used as extra outputs using the architecture in Figure 5.12. In
+
+[Page 148]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                                                                                   148
+                    0.18
+
+
+                                                                                          0.64
+                    0.17
+
+
+                    0.16                                                                  0.63
+    Test Set RMSE
+
+
+                                                                         Test Set Error
+                    0.15                              "STL+IN"
+                                                         "MTL"                            0.62
+                                                         "STL"
+                                                      "MTL+IN"
+
+                    0.14
+
+                                                                                          0.61          "STL+IN"
+                                                                                                           "MTL"
+                                                                                                           "STL"
+                    0.13                                                                                "MTL+IN"
+
+
+                                                                                           0.6
+                    0.12
+                           0.0   0.2   0.5     0.8    1.0    1.2   1.5                           0.50     0.60      0.70      0.80      0.90   1.00
+                                       Feature Noise Scale                                                   Correlation of Extra Feature
+
+
+Figure 5.15: Blow-ups of the same regions shown in 5.11. STL is STL using the regular
+inputs. STL+IN is STL using the extra feature(s) as extra inputs. MTL uses the extra
+feature as an extra output. MTL+IN is the addition to the graphs. It uses the extra
+feature(s) as both inputs and extra MTL outputs.
+
+order for extra outputs to be more useful than the extra inputs, there must be enough
+information in the other inputs to learn the problem. Fortunately, in many real world
+domains there is considerable redundancy in the input features. We are convinced many
+real problems would bene t from using some of the inputs as outputs instead. We are
+currently exploring alternate architectures that may improve performance further, and that
+will allow all features to be used as both inputs and outputs.
+
+5.4 Chapter Summary
+This chapter shows that the bene t of using a feature as an extra output is di erent from
+the bene t of using that feature as an input. As an input, the net has access to the value
+of the feature on both the training and test cases. As an output, the net only has access
+to the value of the feature during training, and it is biased to learn a mapping from the
+other inputs in the training set to that output. It is this mapping that is then available to
+the net during testing instead of the value of the feature itself. Because of this di erence,
+sometimes it is better to use some features as outputs rather than as inputs.
+
+[Page 149]
+CHAPTER 5. SOME INPUTS WORK BETTER AS EXTRA OUTPUTS                                     149
+
+    In Section 5.1 we demonstrated that some features are more useful as extra outputs.
+In this section we used synthetic problems where it is easy to understand which features
+would more useful as outputs than as inputs and why. In Section 5.2 we showed a real-world
+problem, DNA SPLICE-JUNCTION, where some features were more useful as outputs than
+as inputs. We also showed that feature selection could be employed to nd inputs that might
+be more useful as extra outputs. Feature selection nds a good subset of the features to
+use as inputs. Features not used as inputs are then candidates for use as extra outputs.
+This approach avoids the combinatorial explosion that would occur if we tried to evaluate
+all possible combinations of features used as inputs or as extra outputs.
+    The graphs in Section 5.1 make it clear that some features help when used either as an
+input, or as an output. Since the bene t of using a feature as an extra output is di erent
+from that of using it as an input, can we get both bene ts? Yes. The approach we followed is
+to break the single fully connected hidden layer used in previous MTL nets into two disjoint
+hidden layers, one of which is not able to see all the inputs. This architecture reaps both
+bene ts by allowing some features to be used simultaneously as both inputs and outputs
+while preventing learning direct feedthrough identity mappings. This method is still being
+re ned, but the early results are promising. We were able to achieve performance on two
+synthetic problems from Section 5.1 using some features as both inputs and extra outputs
+that we could not achieve by using those features as just inputs or just extra outputs.
+Further development and testing on real problems is necessary before we can judge how
+useful it will be in practice to use features as both inputs and extra MTL outputs.
+    Most of the performance di erences we observe in this chapter are small. The bene t of
+using some features that could be used as inputs as extra outputs instead is often not that
+large. Using inputs as extra MTL outputs probably will not be the most important applica-
+tion of MTL to real problems. This chapter does, however, show that MTL can potentially
+be applied to any real world problem because most real problems have a feature selection
+problem and this creates the possibility that some of those features not selected for use as
+inputs might best be used as outputs instead of discarded. Moreover, if we can improve the
+technology that allows features to be used as both inputs and extra MTL outputs on one
+net, MTL potentially would be applicable to all problems in machine learning.
+
+[Page 150]
+Chapter 6
+Beyond Basics
+The basic machinery for doing multitask learning in neural nets is already present in back-
+propagation. Backprop, however, was not designed to do MTL well. This chapter is presents
+a few techniques that make multitask learning in backprop nets work better. Some of the
+techniques may be counterintuitive. Some are so important that if they are not followed,
+multitask learning can hurt generalization performance instead of helping it.
+    MTL trains multiple tasks in parallel not because this is a more ecient way to learn
+many tasks, but because the information in the training signals for other tasks can help
+one task be learned better. Sometimes what is optimal for one task is not optimal for all
+tasks. When this is the case, it is important to optimize the technique so that performance
+on the main task is best, even if this hurts performance on the extra tasks. If several or
+all of the tasks are important, it may be best to rerun learning for each important task,
+with the technique optimized for each important task one at a time. This point-of-view
+is important. It allows us to develop asymmetric methods that favor performance on one
+task at the expense of poorer performance on other tasks. Unlike previous chapters, all
+the methods in this chapter improve performance on the main task(s) by treating the main
+task(s) di erently than the extra tasks. The only method described in this chapter used on
+problems earlier in this thesis is early stopping on tasks individually. The other methods
+presented in this chapter could be applied to most problems examined in this thesis. We
+expect that in many cases this would improve the performance of MTL.
+
+
+                                           150
+
+[Page 151]
+CHAPTER 6. BEYOND BASICS                                                                   151
+
+6.1 Early Stopping
+Most of the neural net experiments reported in this thesis use early stopping. Early stopping
+is a way of preventing over tting by halting the training of error-driven procedures like
+backprop before they achieve minimum error on the training set. Early stopping is usually
+done using an independent test set (the \halt set") that is not used for backpropagating
+errors. Performance on the halt set is monitored as backpropagation is done on the training
+set, and training is halted when performance on the halt set stops improving or starts
+getting worse. Early stopping is important in most applications of backprop nets if one is
+to achieve best performance.
+    Recall the 1D-ALVINN domain used in Section 2.1. In this problem the main task is to
+predict the steering direction for an autonomous vehicle given images of the road in front of
+the vehicle. We applied MTL to 1D-ALVINN by training a neural net on eight extra tasks
+while it trained on the main steering task:
+ whether the road is one or two lanes      location of centerline (2-lane roads only)
+ location of left edge of road             location of right edge of road
+ location of road center                   intensity of road surface
+ intensity of region bordering road        intensity of centerline (2-lane roads only)
+
+     The MTL net for 1D-ALVINN has nine outputs, one for the main steering task and one
+for each of the eight extra tasks. Figure 6.1 shows nine graphs, one for each of the nine tasks
+trained on the MTL net. Each graph is the root-mean-squared-error of one of the outputs
+on a halt set as the MTL net trains. Usually, training causes the error on the halt set to
+fall, then level o , then begin to rise again; performance on the training set (not shown
+because it quickly falls o the bottom of the scale) continues to fall throughout training.
+Early stopping halts training at the epoch where performance on the halt set is best.
+     By examining the graphs, it is clear that the best place to halt training di ers for each
+task. The road center task reaches peak performance after 200,000 backprop passes, but
+the main steering task would perform best if halted at 125,000 passes. (Table 6.1 shows the
+best place to halt each task.) There is no one epoch where training can be stopped so as
+to achieve maximum performance on all tasks. If all the tasks are important, and one net
+
+[Page 152]
+CHAPTER 6. BEYOND BASICS                                                                                                                                                                                                                                             152
+                          0.65                                                                                       0.6                                                                                       0.55
+                                                              number_of_lanes                                                                             road_left_edge                                                                            road_right_edge
+                                                                                                                    0.55
+                           0.6                                                                                                                                                                                  0.5
+root-mean-squared-error
+
+
+                                                                                          root-mean-squared-error
+
+
+                                                                                                                                                                                     root-mean-squared-error
+                                                                                                                     0.5
+
+                          0.55                                                                                                                                                                                 0.45
+                                                                                                                    0.45
+
+
+                                                                                                                     0.4
+                           0.5                                                                                                                                                                                  0.4
+
+                                                                                                                    0.35
+                          0.45                                                                                                                                                                                 0.35
+                                                                                                                     0.3
+
+
+                           0.4                                                                                      0.25                                                                                        0.3
+                                 0   200000    400000      600000      800000     1e+06                                    0   200000    400000      600000      800000      1e+06                                    0   200000    400000      600000      800000      1e+06
+                                          backprop passes (epochs x 100)                                                            backprop passes (epochs x 100)                                                             backprop passes (epochs x 100)
+                           0.7                                                                                       0.4                                                                                        0.8
+                                                                    line_center                                                                              road_center                                                                              road_greylevel
+
+                          0.65                                                                                      0.35                                                                                       0.75
+root-mean-squared-error
+
+
+                                                                                          root-mean-squared-error
+
+
+                                                                                                                                                                                     root-mean-squared-error
+                           0.6                                                                                       0.3                                                                                        0.7
+
+
+                          0.55                                                                                      0.25                                                                                       0.65
+
+
+                           0.5                                                                                       0.2                                                                                        0.6
+
+
+                          0.45                                                                                      0.15                                                                                       0.55
+                                 0   200000    400000      600000      800000     1e+06                                    0   200000    400000      600000      800000      1e+06                                    0   200000    400000      600000      800000      1e+06
+                                          backprop passes (epochs x 100)                                                            backprop passes (epochs x 100)                                                             backprop passes (epochs x 100)
+                           0.8                                                                                        2                                                                                         0.5
+                                                             nonroad_greylevel                                                                              line_greylevel                                                                         steering_direction
+
+                          0.75                                                                                       1.8                                                                                       0.45
+root-mean-squared-error
+
+
+                                                                                          root-mean-squared-error
+
+
+                                                                                                                                                                                     root-mean-squared-error
+                           0.7                                                                                       1.6                                                                                        0.4
+
+
+                          0.65                                                                                       1.4                                                                                       0.35
+
+
+                           0.6                                                                                       1.2                                                                                        0.3
+
+
+                          0.55                                                                                        1                                                                                        0.25
+                                 0   200000    400000      600000      800000     1e+06                                    0   200000    400000      600000      800000      1e+06                                    0   200000    400000      600000      800000      1e+06
+                                          backprop passes (epochs x 100)                                                            backprop passes (epochs x 100)                                                             backprop passes (epochs x 100)
+
+
+                            Figure 6.1: Test-Set Performance of MTL Net Trained on Nine 1D-ALVINN Tasks.
+
+is to be used to predict all the tasks, one place to halt training is where the error on all the
+outputs combined is minimized. Figure 6.2 shows the mean RMS error of the nine tasks
+combined as the MTL net is trained. The best average RMSE occurs at 75,000 backprop
+passes.
+    But using one net to make predictions for all the tasks is suboptimal. Better performance
+can be achieved by halting training on each output individually and using the snapshot of
+the net taken at that epoch to make predictions for that task. We refer to the net halted
+when performance on particular task is best as a \snapshot" because the MTL net is still
+trained on all tasks until a snapshot has been made for all tasks of interest. In 1D-ALVINN,
+
+[Page 153]
+CHAPTER 6. BEYOND BASICS                                                                          153
+                                    0.8
+                                                                   all_9_tasks_combined
+
+         root-mean-squared-error   0.75
+
+
+                                    0.7
+
+
+                                   0.65
+
+
+                                    0.6
+
+
+                                   0.55
+                                          0   200000    400000      600000      800000    1e+06
+                                                   backprop passes (epochs x 100)
+
+                 Figure 6.2: Combined Test-Set Performance on all 1D-ALVINN Tasks.
+
+if all tasks were of interest (unlikely since there probably is little use for predictions of the
+road intensity), there would be nine snapshots made of the MTL net, one for each of the
+nine tasks.
+    Table 6.1 compares the performance on 1D-ALVINN if early stopping is done per task
+with the performance that would be obtained by halting training for the entire MTL net
+at one place using the combined RMSE. On average, halting tasks individually reduces
+error 9.0%. This is a large di erence. For some tasks, the performance of the MTL net is
+worse than the performance of STL on this task if the MTL net is not halted on that task
+individually but is halted at the point where the combined error is lowest. We conclude
+that if tasks do not all reach peak performance at the same time (the usual case), it is
+important to do early stopping individually on each task of interest. Early stopping on
+tasks individually is very important. We used it for all experiments reported in this thesis.
+(Section 8.1 shows how performance on NETtalk could be improved by stopping on tasks
+individually.
+    Before leaving this topic, it is important to recognize that the training curves for the
+
+[Page 154]
+CHAPTER 6. BEYOND BASICS                                                                  154
+
+Table 6.1: Performance of MTL on each 1D-ALVINN task when training is halted on
+each task individually compared with the performance on the tasks when halting using the
+combined RMSE across all tasks. Halting on each task individually reduces error about 9%
+on average.
+TASK                   Halted Individually           Halted Combined           Difference
+                      BP Pass     Performance     BP Pass      Performance
+1: 1 or 2 Lanes       100000         0.444         75000          0.456            2.7%
+2: Left Edge          100000         0.309         75000          0.321            3.9%
+3: Right Edge         100000         0.376         75000          0.381            1.3%
+4: Line Center         75000         0.486         75000          0.486            0.0%
+5: Road Center        200000         0.208         75000          0.239           14.9%
+6: Road Greylevel     750000         0.552         75000          0.680           23.2%
+7: Edge Greylevel     375000         0.518         75000          0.597           15.3%
+8: Line Greylevel        1           1.010         75000          1.158           14.7%
+9: Steering           125000         0.276         75000          0.292            5.8%
+
+individual outputs on a net with multiple outputs like an MTL net are not necessarily
+monotonic. While it is not unheard of for the test-set error of a single-output net to be non-
+monotonic, the training-set error for a single-output net should descend monotonically or
+become at. If batch gradient descent is done properly, the training-set error should never
+increase. This does not hold for errors measured for individual outputs on a multiple-output
+net. The aggregate training-set error summed across all outputs should never increase,
+and the aggregate test-set error will usually have a single minimum, but any one output
+may exhibit more complex behavior. The graph for road greylevel (graph number 6) in
+Figure 6.1 shows a strong multimodal test-set curve. The corresponding training set curve
+for this output is similar in shape. The extra complexity of MTL training curves sometimes
+makes judging when to halt training more dicult.
+    Because the generalization curves for individual tasks often are multimodal, we do early
+stopping by training MTL nets until the halt-set performance of all tasks appears to have
+levelled o or begun over tting. Often this is well beyond the point where the main task
+stopped improving. We then examine the entire generalization curve for the main task to
+  nd the backprop pass where performance was maximized. We use the network saved at
+that time for future predictions (or repeat training but stop at that backprop pass).
+
+[Page 155]
+CHAPTER 6. BEYOND BASICS                                                                   155
+
+6.2 Learning Rates
+The graphs showing the learning curves for the nine 1D-ALVINN tasks in the previous
+section raise some interesting questions. Is it possible to control the rates at which di erent
+tasks train so they each reach their best halt-set performance at the same time? Might
+controlling the rates at which di erent tasks train yield better MTL performance for the
+main task? Would best performance on each task be achieved if each task reached peak
+performance at the same time? If not, is it better for extra tasks to learn slower or faster
+than the main task? Can we make a general statement about how fast extra tasks should
+learn relative to the main task, or will this be di erent for each extra task?
+    The rate at which di erent tasks learn using vanilla backpropagation is almost certainly
+not optimal for MTL. Consider a task that trains many times slower than the main task.
+Most of what is learned for the slow task is learned after the snapshot for the main task is
+taken. Thus most of what is learned for the slow task cannot bene t the main task.
+    Surprisingly, a task that is learned many times faster than the main task can also hurt
+the performance of the main task. If the fast task is well into over tting by the time the
+main task is learned, the representation in the hidden layer for the fast task probably is not
+as useful to the main task as it would have been before it began to over t. Moreover, if the
+main task shares considerably with this faster task, the faster task may pull the main task
+into premature over tting.
+
+6.2.1 Learning Rate Optimization
+The easiest and most direct method of controlling the rate at which di erent tasks learn
+is to use di erent learning rate on each task, i.e., on each output. Consider again the 1D-
+ALVINN problem. The MTL net for 1D-ALVINN has nine outputs, one for the main task
+and one for each of the eight extra tasks. In the previous experiments we used the same
+learning rate for each output. To roughly balance the importance of each task to training,
+we preprocessed the data sets by rescaling the outputs for each task so that they have the
+same variance. Even with this variance preprocessing, however, we observed that tasks
+train at di erent rates as shown in Figure 6.1.
+
+[Page 156]
+CHAPTER 6. BEYOND BASICS                                                                                156
+
+    Rather than use the same learning rate for each task, can we adjust learning rates so
+that performance on the main task is optimized? For problems like 1D-ALVINN that have
+a small number of extra tasks, we can use gradient descent to optimize the learning rates
+of the extra tasks.
+    We use perturbation to estimate the gradient of the generalization performance of the
+main task with respect to the learning rates of the extra tasks. First, we estimate the
+generalization performance of the initial learning rates (usually we initialize the learning
+rates of all tasks to 1.0) by training an MTL net until early stopping on the main task halts
+training. The performance on the halt set is an estimate of the performance given those
+learning rates. Then we perturb the learning rate for one task by increasing it. Again we
+train a net (from the same initial weights as before, and using the same train and halt sets),
+halt training on the main task using the halt set, and measure the performance of the net
+on the halt set. We do this for each extra task. If there are eight extra tasks, we must train
+nine neural nets to estimate the gradient once.1
+
+6.2.2 E ect on the Main Task
+We applied gradient descent on the learning rates for the eight extra tasks in 1D-ALVINN
+using the estimated gradients computed as described above. To minimize the number
+of times the gradient must be computed, we do line searches so that each gradient is fully
+exploited before a new one must be computed. Once the line search converges, we recompute
+the gradient at the new point. We repeat the process until the early-stopping performance
+on the halt set stops improving.
+    Because this procedure repeatedly evaluates performance on the same halt set, over t-
+ting to that halt set is more likely than it is when using the halt set once for early stopping.
+   1
+    It is possible to analytically compute the gradient of the learning rate for each output that will reduce
+error on the main task output fastest on each backprop pass. This has the disadvantage, however, of favoring
+learning rates that optimize performance on the training set, not generalization performance. Often what
+works best on the training set does not generalize well. The main goal of MTL is to improve generalization
+accuracy. Because of this, we use the performance on the test set as the criterion we wish to optimize.
+Unfortunately, we know of no general way to analytically compute or estimate the e ect of di erent learning
+rates on test set performance, though there may heuristic methods that work well in practice..
+
+[Page 157]
+CHAPTER 6. BEYOND BASICS                                                                  157
+
+We have not found this to be a problem so far. As usual, we report results from a second
+independent test set to prevent this from yielding optimistically good estimated generaliza-
+tion performance. (Where over tting to the halt set becomes a problem, one solution is to
+split the halt set into two halt sets, one which is used to do early stopping when each net is
+trained, and the other used to halt the outer level learning rate optimization process before
+it over ts to the rst halt set.)
+    Table 6.2 shows the performance on the main task before and after optimizing the
+learning rates of the eight extra tasks. The rst ve rows in the table are the results from
+  ve di erent runs using di erent data sets and initial network weights. The bottom row in
+the table is the average of the ve trials. Optimizing the learning rates for the extra MTL
+tasks improved the performance on the main task an additional 11.5%. This improvement
+is over and above the original improvement of 15%{25% for MTL over STL.
+Table 6.2: Performance of MTL on the main Steering Direction task before and after
+optimizing the learning rates of the eight extra task. The performance is measured using
+an an independent test set not used for backpropagation or training learning rates.
+TRIAL          Before Optimization            After Optimization            Difference
+Trial 1                 0.227                          0.213                   -6.2%
+Trial 2                 0.276                          0.241                  -12.7%
+Trial 3                 0.249                          0.236                   -5.2%
+Trial 4                 0.276                          0.231                  -16.3%
+Trial 5                 0.276                          0.234                  -15.2%
+Average                 0.261                          0.231                 -11.5% *
+
+
+6.2.3 Learning Rates and How Fast the Tasks Train
+Table 6.3 shows the nal optimized learning rates for each of the eight extra MTL tasks
+in each of the ve trials. Each of the learning rates was initialized to 1.0 before gradient
+descent.
+    From Table 6.2 we know that optimizing the learning rates for the extra tasks improves
+performance considerably on the main task. Yet no strong pattern emerges from the learning
+rates learned for these extra tasks in Table 6.3. (Because we are using small training sets
+here, considerable variation between runs is expected.) One clear pattern is that the average
+learning rate learned for the extra tasks is somewhat smaller than that for the main task.
+
+[Page 158]
+CHAPTER 6. BEYOND BASICS                                                                     158
+
+Table 6.3: Learning rates learned for the eight extra tasks in 1D-ALVINN. All learning
+rates were initialized to 1 before training.
+TASK                   Trial 1     Trial 2     Trial 3     Trial 4     Trial 5     Average
+1: 1 or 2 Lanes          1.22        0.83        0.92        0.99        0.94         0.98
+2: Left Edge             0.56        1.24        1.05        0.99        1.05         0.98
+3: Right Edge            0.74        0.62        1.01        0.96        0.87         0.88
+4: Line Center           1.43        0.58        0.91        0.51        0.98         0.88
+5: Road Center           0.68        0.59        1.04        0.75        1.11         0.83
+6: Road Greylevel        1.19        1.16        0.91        1.42        1.02         1.14
+7: Edge Greylevel        1.02        0.89        0.83        0.64        0.90         0.86
+8: Line Greylevel        0.95        0.79        0.92        1.02        0.98         0.93
+Average                  0.97        0.84        0.95        0.91        0.98         0.93
+
+It also looks like the Road Greylevel task consistently receives large learning rates, and the
+Road Center task often receives low learning rates.
+    Examining the training curves for all the tasks as the learning rates are optimized shows
+that the changes in the learning rates of the extra tasks has a signi cant e ect on the rate at
+which the extra tasks are learned. And, perhaps more interestingly, it also has a signi cant
+e ect on the rate at which the main task is learned.
+    It is dicult to present learning curves for all the tasks during gradient descent on learn-
+ing rates in a concise and intelligible fashion without some form of animation. Figure 6.7 (at
+the end of this chapter) is an attempt to summarize the e ect of learning rate optimization
+during one of the shorter optimization runs. The horizontal axis is the number of epochs
+required for peak generalization performance on each task to be achieved. This is a measure
+of how fast tasks are training. Points towards the left side of the graph indicate tasks that
+trained quickly (in few epochs); points toward the right side of the graph indicate tasks
+that trained more slowly (required more epochs). The gure shows ve snapshots during
+learning. The rst snapshot is before optimization has begun when the learning rates are
+all equal to 1. The second snapshot is after 2 steps of gradient descent, the third after 3
+steps of descent, etc. Each snapshot shows the learning speed of all nine tasks.
+    Several things are evident from looking at graphs like those in Figure 6.7. Task 8
+(predicting the greylevel of the centerline) is always predicted best before the MTL net
+has been trained with backpropagation. This is consistent with the learning curve for this
+
+[Page 159]
+CHAPTER 6. BEYOND BASICS                                                                              159
+
+task shown in Figure 6.1 which shows that it begins over tting immediately. This is not
+too surprising: the centerline is an extremely small feature in the images, so learning it is
+probably too dicult given the relatively small training sets used in these experiments.
+     The speed at which Task 9, the main steering task, reaches optimum performance
+changes considerably during learning rate optimization. This is surprising because the
+learning rate of the main task is not changed. The only way learning rate optimization can
+a ect the main task is by a ecting the hidden layer representation developing for the extra
+tasks, which the main task can share.
+     By the end of learning rate optimization, all tasks except Task 6 reach their peak
+performance before the main task, Task 9, even though they did not all train faster than
+the main task before the learning rates were optimized. We see this in most trials. In some
+trials, the speed of the main task (Task 9) is slowed so that the other tasks come before it,
+as in this trial. In other trials where the speed of the main task is not slowed, the other
+tasks are speeded up so that they fall before or nearer the main task. In general, it seems
+that learning rate optimization drives the extra tasks so that they learn roughly 1 to 2 times
+faster than the main task. This suggests that tasks bene cial to the main task help it most
+if they are learned somewhat faster than the main task, but not too much faster.
+     So what about Task 6, predicting the road greylevel? In all trials this task ended up
+being learned last. Surprisingly, if one looks at the learning rates for this task in Table 6.3,
+it is the one task that consistently receives a learning rate greater than 1. In the absence
+of other e ects, one expects increasing the learning rate to make an output train faster.2
+We can only conclude that just as the learning speed of the main task can be slowed by
+reducing the learning rates on other tasks it shares with, Task 6 is also slowed by the reduced
+learning rates on the other tasks (and is, perhaps, even more sensitive to this). The increase
+in the learning rate for Task 6 may be an attempt by optimization to partially overcome
+this slowing { Task 6 would be learned even later if its learning rate were not increased.
+   2
+    Pushing a task to train faster does not necessarily mean it will reach its peak performance faster, but
+we observe that it usually does in practice.
+
+[Page 160]
+CHAPTER 6. BEYOND BASICS                                                                             160
+
+6.2.4 The Performance of the Extra Tasks
+What is the performance on the eight extra tasks after the learning rates for these tasks
+have been optimized to maximize the performance of the main task? Is performance on the
+extra tasks sacri ced to obtain better performance on the main task?
+    Table 6.4 shows the RMS Error for the eight extra outputs before and after learning rate
+optimization. Performance on 7 of the 8 extra tasks also improves. This is surprising because
+the criterion being optimized is the performance on the main task, not the performance on
+any of these extra tasks.3 What is good for the goose appears to be good for the gander.
+The main task is learned best if performance on the extra tasks is also improved. In this
+domain, learning rate optimization improves performance on the main task by adjusting the
+learning rates of the extra tasks so that a hidden layer representation is learned that has
+broad utility to most tasks in the domain. It would be interesting to see if this optimization
+increases sharing in the hidden layer.
+
+Table 6.4: Performance of the MTL nets on the extra tasks before and after learning rates
+have been optimized to improve performance on the main task.
+TASK                     Before Optimization After Optimization % Difference
+1: 1 or 2 Lanes                    0.398                          0.387                    -2.8%
+2: Left Edge                       0.282                          0.272                    -3.5%
+3: Right Edge                      0.356                          0.287                   -19.4%
+4: Line Center                     0.459                          0.381                   -17.0%
+5: Road Center                     0.232                          0.176                   -24.1%
+6: Road Greylevel                  0.531                          0.586                   +10.4%
+7: Edge Greylevel                  0.632                          0.537                   -15.0%
+8: Line Greylevel                  1.007                          0.920                    -8.6%
+Average                            0.487                          0.443                    -9.0%
+
+
+6.2.5 Learning Rates for Harmful Tasks
+Interestingly, the only task whose performance is hurt by learning rate optimization is Task
+6, the task that learns slowest after learning rate optimization, and the task that consistently
+gets the largest learning rates from the optimization. This raises an interesting question: is
+   3
+    For this experiment we do early stopping on the nal training run for each task individually so that we
+see how well each extra task is learned by the learning rates that were optimized for the main task.

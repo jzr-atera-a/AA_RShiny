@@ -1,0 +1,2467 @@
+{
+ "course": "M08",
+ "overview": {
+  "lead": "Un procesador sirve en la medida en que se comunica: los puertos, las interrupciones y los temporizadores son su conexión con el mundo.",
+  "paras": [
+   "Comunicación del procesador con periféricos: puertos, interrupciones, acceso directo a memoria y temporización. Es el núcleo práctico de E/S de la carrera y su módulo más largo.",
+   "**En la tesis CPM.** En la tesis: la USART del PIC a 9 600 baudios, el enlace serie de 115 200 baudios entre el Arduino y la Jetson, el bus I²C del MD22 y las interrupciones de Timer1 y Timer2 del programa integral."
+  ],
+  "outcomes": [
+   "Configurar puertos paralelos (PIO, 8255).",
+   "Calcular tramas y baudios de una UART.",
+   "Atender periféricos con interrupciones.",
+   "Explicar el DMA.",
+   "Programar temporizadores y PWM."
+  ],
+  "themes": [
+   "Interfaz en paralelo",
+   "Interfaz en serie",
+   "Controladores de interrupción",
+   "DMA",
+   "Temporizadores",
+   "Video y disco flexible"
+  ],
+  "headline": [
+   {
+    "value": "10",
+    "label": "semanas"
+   },
+   {
+    "value": "6",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "3 de 6",
+    "label": "bloque: Microcomputadoras"
+   },
+   {
+    "value": "4",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Interfaz en paralelo: PIO Z80 y PPI 8255"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Interfaz en serie: UART, RS-232 e I²C"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Controladores de interrupción"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Acceso directo a memoria (DMA)"
+     },
+     {
+      "label": "Tema 5",
+      "text": "Temporizadores y contadores programables"
+     },
+     {
+      "label": "Tema 6",
+      "text": "Controladores de video y de disco flexible"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Etapa 1 · Sistema PIC (PIC16F877A, BK300)",
+   "Etapa 2 · Sensores y actuadores"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "paralelo",
+   "kind": "unit",
+   "n": 1,
+   "title": "Interfaz en paralelo: PIO Z80 y PPI 8255",
+   "tagline": "Ocho bits a la vez hacia el mundo exterior.",
+   "topics": [
+    "Puerto paralelo",
+    "Z80 PIO",
+    "Intel 8255 PPI",
+    "Modos de operación",
+    "Handshake",
+    "Decodificación de puertos"
+   ],
+   "lead": "Un **puerto paralelo** saca o recibe un byte completo en un solo ciclo. El **Z80 PIO** y el **Intel 8255** son interfaces programables: por software se decide qué líneas son entradas y cuáles salidas, y si hay protocolo de saludo (handshake).",
+   "sections": [
+    {
+     "h": "Z80 PIO",
+     "p": [
+      "Dos puertos de 8 bits (A y B) con cuatro modos: 0 salida, 1 entrada, 2 bidireccional (solo A) y 3 de bits (cada línea entrada o salida). Tiene líneas de handshake (RDY y STB') y genera interrupciones vectorizadas en el modo 2 del Z80."
+     ]
+    },
+    {
+     "h": "Intel 8255 PPI",
+     "p": [
+      "Tres puertos de 8 bits (A, B, C) y un registro de control. Modo 0: E/S básica; modo 1: con handshake usando líneas del puerto C; modo 2: bus bidireccional en el puerto A. La palabra de control 80h pone los tres puertos como salidas. Lo usaron las PC IBM para el teclado y la bocina."
+     ]
+    },
+    {
+     "h": "Handshake",
+     "p": [
+      "El periférico avisa que hay dato (STB') y el puerto responde que lo tomó (IBF o RDY). Así se sincronizan dos dispositivos de velocidades distintas, como una computadora y una impresora."
+     ]
+    },
+    {
+     "h": "Decodificación",
+     "p": [
+      "Con las líneas bajas A0 y A1 se elige el registro interno (puerto A, B, C o control) y con las altas, mediante un 74138 o compuertas, el chip-select. En el Z80 la E/S usa IORQ' y solo A0–A7."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Palabra de control",
+     "def": "Byte que configura el modo y la dirección de los puertos."
+    },
+    {
+     "term": "Handshake",
+     "def": "Señales de saludo para sincronizar la transferencia."
+    },
+    {
+     "term": "Latch de salida",
+     "def": "El puerto mantiene el último dato escrito."
+    },
+    {
+     "term": "Buffer de entrada",
+     "def": "Aísla y lee el estado de las líneas externas."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Control del 8255 (modo 0)",
+     "expr": "1 0 0 A CH 0 B CL  (1 = entrada)",
+     "note": null
+    },
+    {
+     "name": "Todas salidas",
+     "expr": "palabra = 80h",
+     "note": null
+    },
+    {
+     "name": "Corriente por línea",
+     "expr": "típicamente ≤ 2.5 mA: usar buffers o transistores para cargas",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Encender LED con un 8255",
+    "setup": "El 8255 está en los puertos 40h–43h; se quieren 8 LED en el puerto A.",
+    "steps": [
+     "`LD A,80h` / `OUT (43h),A` — los tres puertos como salidas.",
+     "`LD A,55h` / `OUT (40h),A` — enciende los LED alternados.",
+     "Cada LED con su resistor de 330 Ω y un buffer 74LS244."
+    ],
+    "result": "Con dos instrucciones OUT el puerto A queda configurado y muestra 0101 0101."
+   },
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Lectura de un teclado por un puerto paralelo con handshake",
+     "nodes": [
+      {
+       "id": "tecla",
+       "label": "Teclado",
+       "text": "Pone el código",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "stb",
+       "label": "STB'",
+       "text": "Aviso de dato",
+       "col": 2
+      },
+      {
+       "id": "pio",
+       "label": "PIO / 8255",
+       "text": "Guarda el byte",
+       "col": 3
+      },
+      {
+       "id": "cpu",
+       "label": "Z80",
+       "text": "IN A,(puerto)",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tecla",
+       "to": "stb",
+       "label": ""
+      },
+      {
+       "from": "stb",
+       "to": "pio",
+       "label": "latch"
+      },
+      {
+       "from": "pio",
+       "to": "cpu",
+       "label": "interrupción o sondeo"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Palabras de control del 8255 en modo 0",
+     "columns": [
+      "Puerto A",
+      "Puerto C alto",
+      "Puerto B",
+      "Puerto C bajo",
+      "Palabra"
+     ],
+     "rows": [
+      [
+       "Salida",
+       "Salida",
+       "Salida",
+       "Salida",
+       "80h"
+      ],
+      [
+       "Entrada",
+       "Salida",
+       "Salida",
+       "Salida",
+       "90h"
+      ],
+      [
+       "Salida",
+       "Salida",
+       "Entrada",
+       "Salida",
+       "82h"
+      ],
+      [
+       "Entrada",
+       "Entrada",
+       "Entrada",
+       "Entrada",
+       "9Bh"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "80h: los tres puertos del 8255 como salidas.",
+    "El handshake sincroniza dispositivos de distinta velocidad.",
+    "Cargas de más de unos mA necesitan buffer o transistor."
+   ],
+   "check": [
+    {
+     "q": "¿Qué palabra de control pone el puerto A como entrada y el resto como salidas?",
+     "a": "**90h**."
+    },
+    {
+     "q": "¿Qué modo del PIO permite elegir cada línea como entrada o salida?",
+     "a": "El modo 3 (de bits)."
+    },
+    {
+     "q": "¿Qué líneas de dirección eligen el registro interno del 8255?",
+     "a": "A0 y A1."
+    }
+   ]
+  },
+  {
+   "id": "serie",
+   "kind": "unit",
+   "n": 2,
+   "title": "Interfaz en serie: UART, RS-232 e I²C",
+   "tagline": "Un bit tras otro por pocas líneas, a cualquier distancia.",
+   "topics": [
+    "Asíncrona y síncrona",
+    "Trama UART",
+    "Velocidad en baudios",
+    "RS-232 y MAX232",
+    "Z80 SIO y 8251",
+    "I²C y SPI"
+   ],
+   "lead": "La comunicación **serie** manda los bits uno por uno. En la **asíncrona** (UART) cada byte va enmarcado con bits de inicio y de paro; en la **síncrona** (SPI, I²C) un reloj compartido marca cada bit.",
+   "sections": [
+    {
+     "h": "La trama UART",
+     "p": [
+      "Línea en reposo en 1; bit de inicio (0); 5 a 8 bits de datos empezando por el menos significativo; paridad opcional; uno o dos bits de paro (1). Con 8N1 (8 datos, sin paridad, 1 paro) cada byte ocupa 10 bits: a 9 600 baudios se mandan 960 bytes/s."
+     ]
+    },
+    {
+     "h": "Velocidad y error",
+     "p": [
+      "El receptor muestrea a la mitad de cada bit con su propio reloj; tolera un error de reloj de alrededor de ±2 %. Por eso los relojes de UART se escogen con cristales como 1.8432 MHz o 11.0592 MHz, divisibles exactamente entre los baudios estándar. La tesis CPM hace este cálculo para el PIC16F877A a 4 MHz: a 9 600 y 19 200 baudios el error es de 0.16 %, pero 115 200 baudios daría +8.51 %, fuera de tolerancia; por eso el enlace del PIC con la Jetson se fijó en 9 600 baudios."
+     ]
+    },
+    {
+     "h": "RS-232",
+     "p": [
+      "Norma eléctrica: 1 lógico = −3 a −15 V, 0 = +3 a +15 V. El MAX232 convierte de TTL a RS-232 con bombas de carga. Hoy se usan convertidores USB-serie; el Arduino de la tesis se comunica así con la Jetson Nano."
+     ]
+    },
+    {
+     "h": "Controladores serie y buses síncronos",
+     "p": [
+      "El Z80 SIO y el Intel 8251 USART hacen la conversión paralelo-serie por hardware. I²C usa dos líneas de colector abierto (SDA y SCL) con direcciones de 7 bits: es el bus que une el Arduino con el puente H MD22 (dirección 0x58) en la tesis. SPI usa cuatro líneas y es más rápido."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Baudio",
+     "def": "Símbolos por segundo; en UART binaria, bits por segundo."
+    },
+    {
+     "term": "8N1",
+     "def": "8 bits de datos, sin paridad, 1 bit de paro."
+    },
+    {
+     "term": "Paridad",
+     "def": "Bit extra que hace par o impar el número de unos."
+    },
+    {
+     "term": "Dirección I²C",
+     "def": "7 bits que identifican a cada esclavo del bus."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Duración de un bit",
+     "expr": "T_bit = 1 / baudios",
+     "note": null
+    },
+    {
+     "name": "Bytes por segundo (8N1)",
+     "expr": "B = baudios / 10",
+     "note": null
+    },
+    {
+     "name": "Divisor de baudios",
+     "expr": "N = f_clk / (16 · baudios)",
+     "note": null
+    },
+    {
+     "name": "Error",
+     "expr": "e = (baudios_real − baudios_deseado) / baudios_deseado",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Baudios con un cristal de 1.8432 MHz",
+    "setup": "UART con divisor ÷16 seguido de un divisor programable N.",
+    "steps": [
+     "Para 9 600: N = 1 843 200 / (16 · 9 600) = 12 exacto.",
+     "Para 115 200: N = 1 exacto.",
+     "Error = 0 % en ambos casos."
+    ],
+    "result": "Ese cristal da baudios estándar sin error; con 20 MHz hay que revisar el error de cada velocidad."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Trama UART 8N1 del carácter 'A' (41h = 0100 0001)",
+     "columns": [
+      "Inicio",
+      "b0",
+      "b1",
+      "b2",
+      "b3",
+      "b4",
+      "b5",
+      "b6",
+      "b7",
+      "Paro"
+     ],
+     "rows": [
+      [
+       "0",
+       "1",
+       "0",
+       "0",
+       "0",
+       "0",
+       "0",
+       "1",
+       "0",
+       "1"
+      ]
+     ],
+     "subtitle": "Los datos van del bit menos significativo al más significativo"
+    },
+    {
+     "type": "bar",
+     "title": "Tiempo para mandar 1 KB por UART 8N1",
+     "labels": [
+      "1 200",
+      "9 600",
+      "57 600",
+      "115 200"
+     ],
+     "values": [
+      8.533,
+      1.067,
+      0.178,
+      0.089
+     ],
+     "suffix": " s",
+     "horizontal": false,
+     "takeaway": "A 115 200 baudios un kilobyte tarda 89 ms; a 1 200, más de 8 s."
+    }
+   ],
+   "takeaways": [
+    "8N1: 10 bits por byte.",
+    "Error de reloj aceptable: ±2 %.",
+    "I²C: dos líneas, pull-ups y direcciones de 7 bits."
+   ],
+   "check": [
+    {
+     "q": "¿Cuánto dura un bit a 9 600 baudios?",
+     "a": "≈ **104 µs**."
+    },
+    {
+     "q": "¿Qué CI convierte TTL a RS-232?",
+     "a": "El MAX232."
+    },
+    {
+     "q": "¿Cuál es la dirección I²C del MD22 en la tesis CPM?",
+     "a": "0x58."
+    }
+   ]
+  },
+  {
+   "id": "interrupciones",
+   "kind": "unit",
+   "n": 3,
+   "title": "Controladores de interrupción",
+   "tagline": "Atender al periférico cuando lo pide, no preguntarle todo el tiempo.",
+   "topics": [
+    "Sondeo contra interrupción",
+    "INT y NMI del Z80",
+    "Modos IM 0, 1 y 2",
+    "Cadena de prioridad",
+    "Intel 8259A",
+    "Rutina de servicio"
+   ],
+   "lead": "Con **sondeo** la CPU pregunta una y otra vez si el periférico está listo; con **interrupciones** el periférico avisa y la CPU deja lo que hace, atiende la **rutina de servicio** y regresa.",
+   "sections": [
+    {
+     "h": "Interrupciones del Z80",
+     "p": [
+      "NMI' (no enmascarable) salta siempre a 0066h. INT' (enmascarable) se habilita con EI y se inhibe con DI. Al aceptarla, la CPU guarda el PC en la pila e inhabilita nuevas interrupciones."
+     ]
+    },
+    {
+     "h": "Modos del Z80",
+     "p": [
+      "IM 0: el periférico pone una instrucción en el bus (compatible con el 8080). IM 1: salta a 0038h. IM 2: **vectorizada**: el periférico entrega un byte que, junto con el registro I, forma la dirección de una tabla donde está la dirección de su rutina. Es la que usan PIO, CTC y SIO."
+     ]
+    },
+    {
+     "h": "Prioridad",
+     "p": [
+      "En el Z80 los periféricos se encadenan por IEI e IEO (cadena tipo margarita): el más cercano a la CPU tiene más prioridad. En sistemas Intel, el **8259A** atiende 8 fuentes (ampliable a 64 en cascada), resuelve la prioridad y entrega el vector."
+     ]
+    },
+    {
+     "h": "Rutina de servicio",
+     "p": [
+      "Guardar registros (PUSH o EXX), atender al periférico, restaurar, `EI` y `RETI`. Debe ser breve: mientras corre, otras interrupciones esperan. En el programa integral del PIC de la tesis, la rutina de interrupción atiende dos fuentes: Timer2 (base de 1 ms, de la que salen el ciclo de 200 ms y el vigilante de 500 ms) y Timer1 (pulsos de servo a 50 Hz)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Sondeo (polling)",
+     "def": "Revisar repetidamente el estado de un periférico."
+    },
+    {
+     "term": "Latencia",
+     "def": "Tiempo desde la petición hasta que empieza la rutina."
+    },
+    {
+     "term": "Vector",
+     "def": "Dirección (o índice) de la rutina de servicio."
+    },
+    {
+     "term": "RETI",
+     "def": "Regreso de interrupción que avisa a los periféricos Z80."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Vector en IM 2",
+     "expr": "dirección de la tabla = I·256 + byte del periférico",
+     "note": null
+    },
+    {
+     "name": "NMI",
+     "expr": "PC ← 0066h",
+     "note": null
+    },
+    {
+     "name": "IM 1",
+     "expr": "PC ← 0038h",
+     "note": null
+    },
+    {
+     "name": "Carga de CPU por sondeo",
+     "expr": "uso = t_sondeo · f_sondeo",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Montar una interrupción IM 2",
+    "setup": "Rutina del CTC en 9000h; tabla en 8100h; el CTC entrega el vector 10h.",
+    "steps": [
+     "`LD A,81h` / `LD I,A`.",
+     "En 8110h y 8111h guardar la dirección 9000h (00h, 90h).",
+     "`IM 2` / `EI`."
+    ],
+    "result": "Cuando el CTC interrumpe, el Z80 lee la dirección en 8110h y salta a 9000h."
+   },
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Atención de una interrupción en modo 2",
+     "nodes": [
+      {
+       "id": "per",
+       "label": "Periférico",
+       "text": "Pide INT'",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "cpu",
+       "label": "Z80",
+       "text": "Acepta y guarda PC",
+       "col": 2
+      },
+      {
+       "id": "tabla",
+       "label": "Tabla de vectores",
+       "text": "I·256 + vector",
+       "col": 3
+      },
+      {
+       "id": "isr",
+       "label": "Rutina de servicio",
+       "text": "… EI / RETI",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "per",
+       "to": "cpu",
+       "label": "INT'"
+      },
+      {
+       "from": "cpu",
+       "to": "tabla",
+       "label": "lee"
+      },
+      {
+       "from": "tabla",
+       "to": "isr",
+       "label": "salta"
+      },
+      {
+       "from": "isr",
+       "to": "cpu",
+       "label": "regresa"
+      }
+     ]
+    },
+    {
+     "type": "versus",
+     "title": "Sondeo frente a interrupciones",
+     "mid": "vs",
+     "left": {
+      "title": "Sondeo",
+      "items": [
+       "Simple de programar",
+       "Desperdicia tiempo de CPU",
+       "Latencia variable"
+      ]
+     },
+     "right": {
+      "title": "Interrupciones",
+      "items": [
+       "La CPU trabaja en otra cosa",
+       "Respuesta rápida",
+       "Más hardware y cuidado con la pila"
+      ]
+     }
+    }
+   ],
+   "takeaways": [
+    "IM 2 da a cada periférico su propia rutina.",
+    "La rutina guarda y restaura registros y termina con EI y RETI.",
+    "NMI no se puede inhibir: se reserva para fallas."
+   ],
+   "check": [
+    {
+     "q": "¿A qué dirección salta el Z80 con una NMI?",
+     "a": "**0066h**."
+    },
+    {
+     "q": "¿Qué CI de Intel gestiona 8 interrupciones con prioridad?",
+     "a": "El 8259A."
+    },
+    {
+     "q": "¿Qué forma la dirección de la tabla en IM 2?",
+     "a": "El registro I (byte alto) y el vector del periférico (byte bajo)."
+    }
+   ]
+  },
+  {
+   "id": "dma",
+   "kind": "unit",
+   "n": 4,
+   "title": "Acceso directo a memoria (DMA)",
+   "tagline": "Mover bloques de datos sin pasar por la CPU.",
+   "topics": [
+    "Concepto de DMA",
+    "BUSREQ' y BUSACK'",
+    "Z80 DMA e Intel 8237",
+    "Modos de transferencia",
+    "Aplicaciones"
+   ],
+   "lead": "Con **DMA** un controlador toma el bus y transfiere datos entre un periférico y la memoria directamente, mucho más rápido que con instrucciones IN/OUT y sin ocupar a la CPU.",
+   "sections": [
+    {
+     "h": "Cómo funciona",
+     "p": [
+      "El controlador DMA pide el bus con BUSREQ'; el Z80 termina el ciclo actual, pone sus buses en alta impedancia y responde con BUSACK'. El DMA genera direcciones y señales de control, transfiere y devuelve el bus."
+     ]
+    },
+    {
+     "h": "Controladores",
+     "p": [
+      "El Z80 DMA tiene dos puertos y transfiere, busca y compara bloques. El Intel 8237A, usado en las PC IBM, tiene 4 canales con registros de dirección y contador; el disco flexible y el sonido lo usaban."
+     ]
+    },
+    {
+     "h": "Modos",
+     "p": [
+      "Byte a byte (roba un ciclo y devuelve el bus), ráfaga (transfiere todo el bloque de una vez) y continuo. La ráfaga es la más rápida pero detiene a la CPU mientras dura."
+     ]
+    },
+    {
+     "h": "Aplicaciones",
+     "p": [
+      "Discos, adquisición de datos a alta velocidad, video, audio y comunicaciones. Los microcontroladores modernos (como el STM32 o el ESP32) traen DMA para el ADC y la UART."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Bus master",
+     "def": "Dispositivo que controla el bus en ese momento."
+    },
+    {
+     "term": "Robo de ciclo",
+     "def": "El DMA toma el bus un ciclo a la vez."
+    },
+    {
+     "term": "Ráfaga",
+     "def": "Transferencia de todo el bloque en una sola toma de bus."
+    },
+    {
+     "term": "Contador de bytes",
+     "def": "Registro del DMA con cuántos bytes faltan."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tiempo con CPU (Z80, INI)",
+     "expr": "≈ 16 T por byte",
+     "note": null
+    },
+    {
+     "name": "Tiempo con DMA en ráfaga",
+     "expr": "≈ 3–4 T por byte",
+     "note": null
+    },
+    {
+     "name": "Ganancia",
+     "expr": "≈ 4 veces más rápido",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Mover 4 KB de un disco a RAM",
+    "setup": "Z80 a 4 MHz.",
+    "steps": [
+     "Con INIR: 4 096 × 21 T ≈ 86 000 T = 21.5 ms.",
+     "Con DMA en ráfaga, ≈ 4 T por byte: 16 384 T = 4.1 ms."
+    ],
+    "result": "El DMA es unas cinco veces más rápido y la CPU queda libre en el modo byte a byte."
+   },
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Toma del bus por el DMA",
+     "nodes": [
+      {
+       "id": "dma",
+       "label": "Controlador DMA",
+       "text": "BUSREQ'",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "cpu",
+       "label": "Z80",
+       "text": "BUSACK', buses en Z",
+       "col": 2
+      },
+      {
+       "id": "xfer",
+       "label": "Transferencia",
+       "text": "Periférico ↔ RAM",
+       "col": 3
+      },
+      {
+       "id": "fin",
+       "label": "Fin de bloque",
+       "text": "Devuelve el bus",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "dma",
+       "to": "cpu",
+       "label": "pide"
+      },
+      {
+       "from": "cpu",
+       "to": "xfer",
+       "label": "cede"
+      },
+      {
+       "from": "xfer",
+       "to": "fin",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "type": "bar",
+     "title": "Tiempo para mover 4 KB a 4 MHz",
+     "labels": [
+      "Programa con IN",
+      "INIR",
+      "DMA ráfaga"
+     ],
+     "values": [
+      26.6,
+      21.5,
+      4.1
+     ],
+     "suffix": " ms",
+     "horizontal": false,
+     "takeaway": "El DMA hace la transferencia en una fracción del tiempo."
+    }
+   ],
+   "takeaways": [
+    "DMA = transferir sin la CPU.",
+    "BUSREQ' y BUSACK' ceden el bus.",
+    "Ráfaga: rápida pero detiene a la CPU."
+   ],
+   "check": [
+    {
+     "q": "¿Qué hace el Z80 al recibir BUSREQ'?",
+     "a": "Termina el ciclo, pone sus buses en alta impedancia y responde con BUSACK'."
+    },
+    {
+     "q": "¿Cuántos canales tiene el 8237A?",
+     "a": "**4**."
+    },
+    {
+     "q": "¿Para qué periféricos conviene DMA?",
+     "a": "Para los que mueven bloques grandes: discos, video, audio, ADC rápidos."
+    }
+   ]
+  },
+  {
+   "id": "temporizadores",
+   "kind": "unit",
+   "n": 5,
+   "title": "Temporizadores y contadores programables",
+   "tagline": "Medir tiempo, generar frecuencias y contar eventos.",
+   "topics": [
+    "Z80 CTC",
+    "Intel 8253/8254",
+    "Modos de operación",
+    "Base de tiempo",
+    "PWM y generación de baudios"
+   ],
+   "lead": "Un **temporizador programable** es un contador que se carga con un valor y cuenta pulsos del reloj (temporizador) o de una señal externa (contador). Al llegar a cero genera una salida o una interrupción.",
+   "sections": [
+    {
+     "h": "Z80 CTC",
+     "p": [
+      "Cuatro canales de 8 bits con preescalador de 16 o 256. En modo temporizador: t = T_clk × preescala × constante. Cada canal puede interrumpir en IM 2. Se usa para la base de tiempo del sistema y para generar los baudios del SIO."
+     ]
+    },
+    {
+     "h": "Intel 8253 / 8254",
+     "p": [
+      "Tres contadores de 16 bits y seis modos (interrupción al terminar, monoestable, generador de pulsos, onda cuadrada, disparo por software y por hardware). En la PC IBM el canal 0 daba la interrupción de reloj de 18.2 Hz y el canal 2 la bocina."
+     ]
+    },
+    {
+     "h": "Temporizadores en microcontroladores",
+     "p": [
+      "El PIC16F877A tiene Timer0 (8 bits), Timer1 (16 bits) y Timer2 (8 bits con periodo y postescala) que alimenta el módulo **CCP en modo PWM**. En el programa integral de la tesis, Timer2 da una base de 1 ms (de ahí sale el ciclo de 5 Hz y el vigilante de 500 ms) y Timer1 genera por software los pulsos de 50 Hz de los servos. La tesis calcula además que, a 4 MHz, el PWM de hardware no baja de f = f_osc/(4·16·256) ≈ 244 Hz: cinco veces más que los 50 Hz de un servo, una de las razones para pasar los actuadores al Arduino."
+     ]
+    },
+    {
+     "h": "PWM",
+     "p": [
+      "Con un temporizador y un comparador se genera una onda cuadrada de periodo fijo y ancho variable: el **ciclo de trabajo** controla la potencia media en un motor o la posición de un servo (pulsos de 1 a 2 ms cada 20 ms)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Preescalador",
+     "def": "Divisor previo del reloj del temporizador."
+    },
+    {
+     "term": "Constante de tiempo",
+     "def": "Valor cargado en el contador."
+    },
+    {
+     "term": "Recarga automática",
+     "def": "El contador vuelve a su valor inicial al llegar a cero."
+    },
+    {
+     "term": "Ciclo de trabajo",
+     "def": "Fracción del periodo en alto: D = t_on/T."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Periodo del CTC",
+     "expr": "t = T_clk · P · N",
+     "note": null
+    },
+    {
+     "name": "Timer2 del PIC (periodo PWM)",
+     "expr": "T_PWM = (PR2 + 1) · 4 · T_osc · preescala",
+     "note": null
+    },
+    {
+     "name": "Timer0 del PIC",
+     "expr": "t = (256 − TMR0) · 4 · T_osc · preescala",
+     "note": null
+    },
+    {
+     "name": "Ciclo de trabajo",
+     "expr": "D = t_on / T",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Interrupción de 10 ms con el CTC",
+    "setup": "Z80 a 4 MHz, preescala 256.",
+    "steps": [
+     "T por cuenta = 256 / 4 MHz = 64 µs.",
+     "N = 10 ms / 64 µs = 156.25 → N = 156.",
+     "Periodo real = 156 × 64 µs = 9.984 ms (−0.16 %)."
+    ],
+    "result": "Constante 156 con preescala 256 da una base de tiempo de 9.98 ms."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Salida PWM de un temporizador con ciclo de trabajo del 25 % y 75 %",
+     "x": [
+      0.0,
+      0.01,
+      0.02,
+      0.03,
+      0.04,
+      0.05,
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1,
+      0.11,
+      0.12,
+      0.13,
+      0.14,
+      0.15,
+      0.16,
+      0.17,
+      0.18,
+      0.19,
+      0.2,
+      0.21,
+      0.22,
+      0.23,
+      0.24,
+      0.25,
+      0.26,
+      0.27,
+      0.28,
+      0.29,
+      0.3,
+      0.31,
+      0.32,
+      0.33,
+      0.34,
+      0.35,
+      0.36,
+      0.37,
+      0.38,
+      0.39,
+      0.4,
+      0.41,
+      0.42,
+      0.43,
+      0.44,
+      0.45,
+      0.46,
+      0.47,
+      0.48,
+      0.49,
+      0.5,
+      0.51,
+      0.52,
+      0.53,
+      0.54,
+      0.55,
+      0.56,
+      0.57,
+      0.58,
+      0.59,
+      0.6,
+      0.61,
+      0.62,
+      0.63,
+      0.64,
+      0.65,
+      0.66,
+      0.67,
+      0.68,
+      0.69,
+      0.7,
+      0.71,
+      0.72,
+      0.73,
+      0.74,
+      0.75,
+      0.76,
+      0.77,
+      0.78,
+      0.79,
+      0.8,
+      0.81,
+      0.82,
+      0.83,
+      0.84,
+      0.85,
+      0.86,
+      0.87,
+      0.88,
+      0.89,
+      0.9,
+      0.91,
+      0.92,
+      0.93,
+      0.94,
+      0.95,
+      0.96,
+      0.97,
+      0.98,
+      0.99,
+      1.0,
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
+      1.06,
+      1.07,
+      1.08,
+      1.09,
+      1.1,
+      1.11,
+      1.12,
+      1.13,
+      1.14,
+      1.15,
+      1.16,
+      1.17,
+      1.18,
+      1.19,
+      1.2,
+      1.21,
+      1.22,
+      1.23,
+      1.24,
+      1.25,
+      1.26,
+      1.27,
+      1.28,
+      1.29,
+      1.3,
+      1.31,
+      1.32,
+      1.33,
+      1.34,
+      1.35,
+      1.36,
+      1.37,
+      1.38,
+      1.39,
+      1.4,
+      1.41,
+      1.42,
+      1.43,
+      1.44,
+      1.45,
+      1.46,
+      1.47,
+      1.48,
+      1.49,
+      1.5,
+      1.51,
+      1.52,
+      1.53,
+      1.54,
+      1.55,
+      1.56,
+      1.57,
+      1.58,
+      1.59,
+      1.6,
+      1.61,
+      1.62,
+      1.63,
+      1.64,
+      1.65,
+      1.66,
+      1.67,
+      1.68,
+      1.69,
+      1.7,
+      1.71,
+      1.72,
+      1.73,
+      1.74,
+      1.75,
+      1.76,
+      1.77,
+      1.78,
+      1.79,
+      1.8,
+      1.81,
+      1.82,
+      1.83,
+      1.84,
+      1.85,
+      1.86,
+      1.87,
+      1.88,
+      1.89,
+      1.9,
+      1.91,
+      1.92,
+      1.93,
+      1.94,
+      1.95,
+      1.96,
+      1.97,
+      1.98,
+      1.99,
+      2.0,
+      2.01,
+      2.02,
+      2.03,
+      2.04,
+      2.05,
+      2.06,
+      2.07,
+      2.08,
+      2.09,
+      2.1,
+      2.11,
+      2.12,
+      2.13,
+      2.14,
+      2.15,
+      2.16,
+      2.17,
+      2.18,
+      2.19,
+      2.2,
+      2.21,
+      2.22,
+      2.23,
+      2.24,
+      2.25,
+      2.26,
+      2.27,
+      2.28,
+      2.29,
+      2.3,
+      2.31,
+      2.32,
+      2.33,
+      2.34,
+      2.35,
+      2.36,
+      2.37,
+      2.38,
+      2.39,
+      2.4,
+      2.41,
+      2.42,
+      2.43,
+      2.44,
+      2.45,
+      2.46,
+      2.47,
+      2.48,
+      2.49,
+      2.5,
+      2.51,
+      2.52,
+      2.53,
+      2.54,
+      2.55,
+      2.56,
+      2.57,
+      2.58,
+      2.59,
+      2.6,
+      2.61,
+      2.62,
+      2.63,
+      2.64,
+      2.65,
+      2.66,
+      2.67,
+      2.68,
+      2.69,
+      2.7,
+      2.71,
+      2.72,
+      2.73,
+      2.74,
+      2.75,
+      2.76,
+      2.77,
+      2.78,
+      2.79,
+      2.8,
+      2.81,
+      2.82,
+      2.83,
+      2.84,
+      2.85,
+      2.86,
+      2.87,
+      2.88,
+      2.89,
+      2.9,
+      2.91,
+      2.92,
+      2.93,
+      2.94,
+      2.95,
+      2.96,
+      2.97,
+      2.98,
+      2.99,
+      3.0
+     ],
+     "xlab": "Periodos",
+     "ylab": "Salida (desplazada)",
+     "series": [
+      {
+       "name": "D = 25 %",
+       "values": [
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        2.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        2.2
+       ],
+       "color": "#3E93EF"
+      },
+      {
+       "name": "D = 75 %",
+       "values": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+       ],
+       "color": "#0F4C81"
+      }
+     ],
+     "takeaway": "El periodo es el mismo; cambia el tiempo en alto y con él la potencia media."
+    },
+    {
+     "type": "table",
+     "title": "Modos del 8254",
+     "columns": [
+      "Modo",
+      "Nombre",
+      "Uso típico"
+     ],
+     "rows": [
+      [
+       "0",
+       "Interrupción al llegar a cero",
+       "Retardo único"
+      ],
+      [
+       "1",
+       "Monoestable redisparable",
+       "Pulso de duración fija"
+      ],
+      [
+       "2",
+       "Generador de pulsos",
+       "Base de tiempo"
+      ],
+      [
+       "3",
+       "Onda cuadrada",
+       "Baudios, bocina"
+      ],
+      [
+       "4",
+       "Disparo por software",
+       "Estrobo"
+      ],
+      [
+       "5",
+       "Disparo por hardware",
+       "Estrobo externo"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "t = T_clk × preescala × constante.",
+    "PWM: periodo fijo, ancho variable.",
+    "Servos: 1–2 ms cada 20 ms."
+   ],
+   "check": [
+    {
+     "q": "¿Qué frecuencia da un 8254 en modo 3 con reloj de 1.193 MHz y N = 1 193?",
+     "a": "≈ **1 kHz**."
+    },
+    {
+     "q": "¿Qué temporizador del PIC alimenta el PWM?",
+     "a": "El Timer2."
+    },
+    {
+     "q": "¿Cuál es el periodo de la señal de un servo?",
+     "a": "20 ms (50 Hz)."
+    }
+   ]
+  },
+  {
+   "id": "video_disco",
+   "kind": "unit",
+   "n": 6,
+   "title": "Controladores de video y de disco flexible",
+   "tagline": "Los periféricos que hicieron útil a la microcomputadora.",
+   "topics": [
+    "Generación de video",
+    "Memoria de video",
+    "CRTC 6845",
+    "Disco flexible",
+    "Controlador FDC 765",
+    "Pistas y sectores"
+   ],
+   "lead": "El **controlador de video** lee la memoria de pantalla y genera las señales de sincronía para el monitor; el **controlador de disco flexible** convierte órdenes de lectura y escritura en pulsos para la cabeza y el motor.",
+   "sections": [
+    {
+     "h": "Video",
+     "p": [
+      "Una pantalla de texto de 80 × 25 caracteres ocupa 2 000 bytes de memoria de video; un generador de caracteres (ROM) convierte cada código en puntos. El CRTC 6845 de Motorola genera las direcciones de memoria, la sincronía horizontal (≈ 15.7 kHz) y la vertical (60 Hz)."
+     ]
+    },
+    {
+     "h": "Disco flexible",
+     "p": [
+      "El disco gira a 300 rpm; los datos se organizan en pistas concéntricas divididas en sectores (por ejemplo, 80 pistas × 18 sectores × 512 bytes × 2 caras = 1.44 MB). El controlador FDC 765 (NEC µPD765, Intel 8272) mueve la cabeza, busca el sector, separa datos y reloj (codificación MFM) y transfiere por DMA."
+     ]
+    },
+    {
+     "h": "Su lugar hoy",
+     "p": [
+      "Los discos flexibles desaparecieron, pero la idea sigue: memorias SD y USB con controladores que ocultan la geometría. El video de los sistemas embebidos usa pantallas LCD con controladores propios (HD44780 para texto, ILI9341 para color)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Sincronía",
+     "def": "Pulsos que alinean el barrido del monitor."
+    },
+    {
+     "term": "Generador de caracteres",
+     "def": "ROM que convierte un código ASCII en matriz de puntos."
+    },
+    {
+     "term": "Pista y sector",
+     "def": "Organización física de un disco."
+    },
+    {
+     "term": "MFM",
+     "def": "Codificación que mezcla reloj y datos en el disco."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Capacidad de un disco",
+     "expr": "C = caras × pistas × sectores × bytes/sector",
+     "note": null
+    },
+    {
+     "name": "Memoria de video de texto",
+     "expr": "M = columnas × renglones (× 2 con atributos)",
+     "note": null
+    },
+    {
+     "name": "Frecuencia horizontal",
+     "expr": "f_H = renglones de barrido × f_V",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Capacidad de un disco de 3½ pulgadas",
+    "setup": "2 caras, 80 pistas, 18 sectores de 512 bytes.",
+    "steps": [
+     "C = 2 × 80 × 18 × 512 = 1 474 560 bytes.",
+     "= 1 440 KiB."
+    ],
+    "result": "El famoso «1.44 MB» son 1 440 KiB."
+   },
+   "visuals": [
+    {
+     "type": "grid",
+     "title": "Periféricos clásicos de la microcomputadora",
+     "cols": 3,
+     "items": [
+      {
+       "label": "CRTC 6845",
+       "text": "Video de texto"
+      },
+      {
+       "label": "FDC 765",
+       "text": "Disco flexible"
+      },
+      {
+       "label": "8237",
+       "text": "DMA del disco"
+      },
+      {
+       "label": "8259",
+       "text": "Interrupciones"
+      },
+      {
+       "label": "8253",
+       "text": "Reloj y bocina"
+      },
+      {
+       "label": "8255",
+       "text": "Teclado"
+      }
+     ]
+    },
+    {
+     "type": "bar",
+     "title": "Capacidad de discos flexibles (KB)",
+     "labels": [
+      "5¼ SD",
+      "5¼ DD",
+      "5¼ HD",
+      "3½ DD",
+      "3½ HD"
+     ],
+     "values": [
+      180,
+      360,
+      1200,
+      720,
+      1440
+     ],
+     "suffix": " KB",
+     "horizontal": false
+    }
+   ],
+   "takeaways": [
+    "Video de texto: columnas × renglones bytes.",
+    "El FDC usa DMA para transferir sectores.",
+    "Capacidad = caras × pistas × sectores × bytes."
+   ],
+   "check": [
+    {
+     "q": "¿Cuánta memoria ocupa una pantalla de 40 × 25 sin atributos?",
+     "a": "**1 000 bytes**."
+    },
+    {
+     "q": "¿A qué velocidad gira un disco flexible?",
+     "a": "≈ 300 rpm."
+    },
+    {
+     "q": "¿Qué controlador generaba la sincronía en las primeras PC?",
+     "a": "El CRTC 6845."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Un sistema Z80 con sus controladores",
+   "tagline": "Cómo conversa la CPU con el mundo en el Módulo VIII.",
+   "flow": {
+    "title": "Un sistema Z80 con sus controladores",
+    "lanes": [
+     {
+      "id": "c",
+      "label": "CPU"
+     },
+     {
+      "id": "i",
+      "label": "Interfaces"
+     },
+     {
+      "id": "s",
+      "label": "Servicios"
+     },
+     {
+      "id": "m",
+      "label": "Mundo"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "cpu",
+      "label": "Z80",
+      "sub": "Programa",
+      "kind": "controller",
+      "lane": "c",
+      "row": 1
+     },
+     {
+      "id": "ram",
+      "label": "RAM",
+      "sub": "Buffers",
+      "kind": "store",
+      "lane": "c",
+      "row": 2
+     },
+     {
+      "id": "pio",
+      "label": "PIO / 8255",
+      "sub": "Paralelo",
+      "kind": "process",
+      "lane": "i",
+      "row": 1
+     },
+     {
+      "id": "sio",
+      "label": "SIO / UART",
+      "sub": "Serie",
+      "kind": "process",
+      "lane": "i",
+      "row": 2
+     },
+     {
+      "id": "ctc",
+      "label": "CTC / 8254",
+      "sub": "Tiempo",
+      "kind": "data",
+      "lane": "i",
+      "row": 3
+     },
+     {
+      "id": "pic",
+      "label": "Prioridad de interrupción",
+      "sub": "IEI/IEO, 8259",
+      "kind": "guard",
+      "lane": "s",
+      "row": 1
+     },
+     {
+      "id": "dma",
+      "label": "DMA",
+      "sub": "Bloques",
+      "kind": "process",
+      "lane": "s",
+      "row": 2
+     },
+     {
+      "id": "leds",
+      "label": "Teclado y LED",
+      "sub": "8 bits",
+      "kind": "actuator",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "term",
+      "label": "Terminal / PC",
+      "sub": "RS-232",
+      "kind": "external",
+      "lane": "m",
+      "row": 2
+     },
+     {
+      "id": "disco",
+      "label": "Disco",
+      "sub": "Sectores",
+      "kind": "store",
+      "lane": "m",
+      "row": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "cpu",
+      "to": "pio",
+      "label": "OUT",
+      "style": "control"
+     },
+     {
+      "from": "pio",
+      "to": "leds",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "cpu",
+      "to": "sio",
+      "label": "",
+      "style": "control"
+     },
+     {
+      "from": "sio",
+      "to": "term",
+      "label": "bits",
+      "style": "data"
+     },
+     {
+      "from": "ctc",
+      "to": "sio",
+      "label": "baudios",
+      "style": "control"
+     },
+     {
+      "from": "ctc",
+      "to": "pic",
+      "label": "INT",
+      "style": "event"
+     },
+     {
+      "from": "sio",
+      "to": "pic",
+      "label": "INT",
+      "style": "event"
+     },
+     {
+      "from": "pio",
+      "to": "pic",
+      "label": "INT",
+      "style": "event"
+     },
+     {
+      "from": "pic",
+      "to": "cpu",
+      "label": "vector",
+      "style": "event"
+     },
+     {
+      "from": "dma",
+      "to": "ram",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "disco",
+      "to": "dma",
+      "label": "",
+      "style": "data"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Salida paralelo",
+      "why": "El Z80 escribe un byte y el PIO lo mantiene en los LED.",
+      "nodes": [
+       "cpu",
+       "pio",
+       "leds"
+      ],
+      "edges": [
+       "cpu>pio",
+       "pio>leds"
+      ]
+     },
+     {
+      "title": "Comunicación serie",
+      "why": "El CTC genera los baudios y el SIO serializa los bytes hacia la terminal.",
+      "nodes": [
+       "ctc",
+       "sio",
+       "term",
+       "cpu"
+      ],
+      "edges": [
+       "ctc>sio",
+       "cpu>sio",
+       "sio>term"
+      ]
+     },
+     {
+      "title": "Interrupciones",
+      "why": "Cada periférico pide atención; la cadena de prioridad entrega el vector.",
+      "nodes": [
+       "pio",
+       "sio",
+       "ctc",
+       "pic",
+       "cpu"
+      ],
+      "edges": [
+       "pio>pic",
+       "sio>pic",
+       "ctc>pic",
+       "pic>cpu"
+      ]
+     },
+     {
+      "title": "Bloques por DMA",
+      "why": "El disco llena la RAM sin pasar por la CPU.",
+      "nodes": [
+       "disco",
+       "dma",
+       "ram"
+      ],
+      "edges": [
+       "disco>dma",
+       "dma>ram"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Interrupciones en vez de sondeo",
+     "b": "La CPU queda libre y la respuesta es predecible."
+    },
+    {
+     "t": "Un reloj exacto para la serie",
+     "b": "El CTC divide un cristal elegido para los baudios."
+    },
+    {
+     "t": "DMA para volumen",
+     "b": "Bloques grandes sin cargar la CPU."
+    }
+   ],
+   "refs": [
+    "Brey, B. B. (1995) *Los microprocesadores Intel: 8086/8088, 80186, 80286, 80386 y 80486. Arquitectura, programación e interfaces*. 3.ª ed. México: Prentice Hall Hispanoamericana. ISBN 968-880-481-9.",
+    "Zaks, R. (1985) *Programación del Z80*. Madrid: Ediciones Anaya Multimedia. ISBN 84-7614-043-6.",
+    "Zilog, Inc. (2016) *Z80 CPU User Manual* (UM008011-0816). San José, CA: Zilog.",
+    "Angulo Usategui, J. M., Romero Yesa, S. y Angulo Martínez, I. (2006) *Microcontroladores PIC: diseño práctico de aplicaciones. Segunda parte: PIC16F87X, PIC18FXXXX*. 2.ª ed. Madrid: McGraw-Hill. ISBN 84-481-4627-1."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Interfaces y Controladores",
+   "tagline": "4 fórmulas en LaTeX, 1 derivación(es) paso a paso.",
+   "lead": "Los periféricos programables liberan a la CPU: el puerto mantiene datos, la UART serializa, el temporizador mide el tiempo, las interrupciones avisan y el DMA mueve bloques.",
+   "cards": [
+    {
+     "t": "UART 8N1",
+     "b": "10 bits por byte."
+    },
+    {
+     "t": "IM 2",
+     "b": "Dirección $= I \\cdot 256 + v$."
+    },
+    {
+     "t": "Temporizador",
+     "b": "$t = T_{clk}\\,P\\,N$."
+    },
+    {
+     "t": "PWM",
+     "b": "$D = t_{on}/T$."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Divisor de baudios",
+     "tex": "N = \\frac{f_{clk}}{16\\,B}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Error de baudios",
+     "tex": "e = \\frac{B_{real} - B}{B}",
+     "where": null,
+     "note": "Aceptable si $|e| < 2\\%$."
+    },
+    {
+     "name": "Periodo PWM (PIC)",
+     "tex": "T = (PR2 + 1)\\cdot 4\\,T_{osc}\\cdot P",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Capacidad de disco",
+     "tex": "C = c\\cdot p\\cdot s\\cdot b",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [
+    {
+     "title": "Error de baudios del PIC16F877A a 4 MHz (BRGH = 1), como en la tesis",
+     "steps": [
+      {
+       "tex": "X = \\frac{4\\,000\\,000}{16\\cdot 9600} - 1 = 25.04",
+       "why": "Valor ideal de SPBRG."
+      },
+      {
+       "tex": "SPBRG = 25 \\Rightarrow B_{real} = \\frac{4\\times10^6}{16\\cdot26} = 9615",
+       "why": "El divisor real es SPBRG + 1."
+      },
+      {
+       "tex": "e = \\frac{9615 - 9600}{9600} = +0.16\\%",
+       "why": "Dentro de la tolerancia de ±2 %; a 115 200 baudios el error sería de +8.51 %."
+      }
+     ]
+    }
+   ],
+   "example": null,
+   "pitfalls": [
+    "Olvidar el RETI al final de una rutina de interrupción Z80.",
+    "Calcular el divisor sin el +1 del registro."
+   ],
+   "takeaways": [
+    "Un cristal de 1.8432 MHz da baudios exactos."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Interfaces y Controladores",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "uart",
+     "values": {}
+    },
+    {
+     "id": "pwm",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Interfaces y Controladores",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "Con 8N1, ¿cuántos bits ocupa cada byte?",
+     "options": [
+      "10",
+      "8",
+      "9",
+      "11"
+     ],
+     "answer": 0,
+     "why": "Inicio + 8 datos + paro."
+    },
+    {
+     "q": "La palabra de control 80h del 8255 configura:",
+     "options": [
+      "los tres puertos como salidas",
+      "todo como entradas",
+      "modo 2",
+      "el puerto C"
+     ],
+     "answer": 0,
+     "why": "Modo 0, todo salida."
+    },
+    {
+     "q": "En IM 2 la dirección de la tabla la forman:",
+     "options": [
+      "I y el vector del periférico",
+      "solo el PC",
+      "0038h",
+      "SP"
+     ],
+     "answer": 0,
+     "why": "Vectorizada."
+    },
+    {
+     "q": "El DMA pide el bus al Z80 con:",
+     "options": [
+      "BUSREQ'",
+      "INT'",
+      "WAIT'",
+      "NMI'"
+     ],
+     "answer": 0,
+     "why": "El Z80 responde con BUSACK'."
+    },
+    {
+     "q": "¿Qué temporizador del PIC16F877A genera el PWM?",
+     "options": [
+      "Timer2",
+      "Timer0",
+      "Timer1",
+      "WDT"
+     ],
+     "answer": 0,
+     "why": "Con PR2 y el módulo CCP."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explica cómo atenderías una tecla con interrupción en un Z80.",
+     "points": [
+      "PIO en modo de entrada con interrupción",
+      "Vector y tabla en IM 2",
+      "Rutina que lee el puerto",
+      "EI y RETI"
+     ]
+    }
+   ]
+  }
+ ]
+}

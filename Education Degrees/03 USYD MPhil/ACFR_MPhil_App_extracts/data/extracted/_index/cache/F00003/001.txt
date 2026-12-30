@@ -1,0 +1,147 @@
+[Document properties] Title: Description of Code: | Author: hugh
+
+[Page 1]
+Laboratory 1a and 1b: Bayes Theorem and information fusion methods
+
+The purpose of these two laboratories are to fix simple ideas of data fusion using
+Bayes theorem and to provide some understanding of Shannon and mutual
+information. A description of the code provided appears below.
+
+Part 1
+Begin by loading the file data.m (just type data at the prompt). This provides the
+likelihood and prior data for the simple examples developed in the course notes. Now
+run the function bayes as
+Posterior1=bayes(like1,prior,obs)
+Where obs=1,2, or 3, depending on the instantiated observation. This function simply
+computes the normalised point-wise product to yield a posterior after observation.
+Bayes can be applied successively to produce the posterior after observation by sensor
+1 or 2 (like2). You are first asked to reproduce the results in the lecture notes. If you
+have time, write likelihood functions for some new sensors.
+
+Run the script file pmap.m (just type pmap at the prompt). This will reproduce the
+example of two bearing sensors described in the lecture notes. Note the functions used
+to generate likelihood information and the simple product used to compute the
+updated posterior. If you have time, edit the code to look at other combinations of
+sensor likelihood function.
+
+Part 2
+Run the script file bayes_examples.m (just type bayes_examples at the prompt).
+This will produce the time-update and observation update for the one dimensional
+filtering problems described in the file Bayes Filtering. First, see how the observation
+models and motion models are formed. Then look at the file pconv1 which performs
+the convolution for the time update step. Note the way convolution “blurs” the
+density. Next look at the file pupdate1 which performs the multiplication for the
+observation update step. Note the way multiplication sharpens the density. Try other
+motion and observation models. Apply a number of successive steps and look at the
+more general convergence properties of the time-observation update cycle.
+
+Part 3
+Reload the file data.m. The function entropy (see below) can be used to compute the
+entropy associated with a probability distribution. Using the methods described above,
+compute posteriors from different likelihoods following observation and then
+compute the entropy associated with each of these posteriors. Confirm intuition by
+observing reduction in entropy following observation. Now use the function
+mutualinfo to compute the expected information gain prior to taking an observation.
+Explore the dependence of this on both prior and likelihood. Manually, using entropy
+and mutualinfo, work through the sensor management problem described in the
+lecture notes. If you have time, work through a similar process for the more general
+distributions generated in bayes_examples. In particular explore the entropy
+increases following time updates as well as entropy reduction following observation.
+
+[Page 2]
+Description of Code:
+
+Bayes.m:
+posterior=bayes(like,prior,obs)
+%
+% posterior=bayes(like,prior,obs)
+%
+% like is an N*M array of N state, M observation likelihoods
+% prior is an N dimensional vector of prior probabilities
+% obs is the column (observation) of the likelihood to be used
+
+
+Bayes_examples.m: Simple example of time and observation update using Bayes
+Theorem.
+
+Data.m: some example data for use with Bayes.m
+
+
+Entropy.m:
+
+en=entropy(P)
+%
+% en=entropy(P)
+%
+% function to compute the entropy associated with a distribution P
+% the matrix P is assumed to be a conditional distribution with
+% the columns of P being the state dimension
+
+Gauss1d.m:
+fx=gauss1d(m,var,x)
+%
+% FX=GAUSS1D(M,VAR,X)
+%
+% function to generate a 1D gaussian
+% X is an array of x values on which the Gaussian is to be generated
+% M is the mean of the Gaussian
+% VAR is the variance of the Gaussian
+% FX is a vector of probability values defined on XMESH
+% output can be plotted in the form plot(x,fx)
+
+
+Gnorm.m:
+function fx=gnorm(fx,x)
+%
+% FX=GNORM(FX,X)
+%
+% function to renormalise distribution
+%
+
+Gauss.m, Gauss2.m: Two dimensional Gaussians
+
+normalise.m: 2d distribution normalisation.
+
+Pmap.m: runs interesting 2d distribution cases.
+
+[Page 3]
+Mutualinfo.m
+mi=mutualinfo(like,prior)
+%
+% mi=mutualinfo(like,prior)
+
+% function to compute mutual information gain
+% from a prior (a column vector of length N)
+% and a likelihood matrix (a matrix of N rows and M columns
+%
+
+Pconv1d.m:
+fxy=pconv1d(fx,fy,x)
+%
+% FXY=PCONVD1(fx,fy,x)
+%
+% function to convolve two one-dimensional probability distributions
+% FX, FY vectors of probability density
+% X range of values over which density is defined
+
+Pprod1d.m:
+fxy=pprod1d(fx,fy,x)
+%
+% FXY=PPROD1D(fx,fy,x)
+%
+% function to multiply two probability distirbutions
+% FX, FY vectors of probability density
+% X range of values over which density is defined
+
+Sog1d.m:
+fx=sog1d(m,vars,w,x)
+%
+% FX=SOG1D(M,VARS,W,X)
+%
+% Sum of Gaussians (SOG) model generation
+% M is a column vector of means
+% VAR is a column vector of variances
+% X is a range for evaluation
+% W is a vector of weights
+%
+% Then FX=SUM(W(i)*GAUSS(M(i),VARS(i)))

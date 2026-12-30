@@ -1,0 +1,495 @@
+[Page 41]
+Recursive Bayes Updating: Example IIf
+
+                                                        Prior Location Density
+                                                                                                                                          Location likelihood from Sensor 1
+
+
+                               −3
+                          x 10
+                      6                                                                                0.04
+
+                                                                                                       0.03
+                      4
+
+                                                                                                       0.02
+                      2
+                                                                                                       0.01
+
+                      0                                                                                  0
+                     50                                                                                50
+
+
+                          40                                                                                  40
+
+
+                                 30                                                                                30
+
+
+                                      20                                                                                20
+                                                                                                  50                                                                                       50
+                                                                                             40                                                                                     40
+                                           10                                           30                                   10                                                30
+                    Y Range (km)                                          20                           Y Range (km)                                              20
+                                                           10                                                                                      10
+                                                0                                                                                 0
+                                                    0                    X Range (km)                                                 0                         X Range (km)
+
+
+                                                                (a)                                                                                     (b)
+
+
+Figure 1: Generalised Bayes Theorem. The ﬁgures show plots of two-dimensional distribution functions deﬁned on a grid of x and y points: (a) Prior distribution;
+(b) likelihood function for ﬁrst sensor.
+
+
+       Introduction to Estimation and Data Fusion                                                                                                                               Slide 41
+
+[Page 42]
+Recursive Bayes Updating: Example IIg
+
+                                                Posterior location density after one observation from sensor 1                                        Posterior location density after two observations from sensor 1
+
+
+                     0.06                                                                                                   0.1
+
+                                                                                                                           0.08
+                     0.04
+                                                                                                                           0.06
+
+                                                                                                                           0.04
+                     0.02
+                                                                                                                           0.02
+
+                       0                                                                                                     0
+                     50                                                                                                    50
+
+
+                            40                                                                                                    40
+
+
+                                 30                                                                                                    30
+
+
+                                      20                                                                                                    20
+                                                                                                                      50                                                                                                     50
+                                                                                                                 40                                                                                                     40
+                                           10                                                        30                                          10                                                        30
+                     Y Range (km)                                                     20                                   Y Range (km)                                                     20
+                                                                       10                                                                                                    10
+                                                   0                                                                                                     0
+                                                        0                            X Range (km)                                                             0                            X Range (km)
+
+
+                                                                            (c)                                                                                                   (d)
+
+
+Figure 2: Generalised Bayes Theorem. The ﬁgures show plots of two-dimensional distribution functions deﬁned on a grid of x and y points: (c) posterior after
+one application of Bayes Theorem; (d) posterior after two applications.
+
+
+       Introduction to Estimation and Data Fusion                                                                                                                                                            Slide 42
+
+[Page 43]
+Recursive Bayes Updating: An Example IIh
+• A second sensor (sensor 2) now takes observations of the target from a location
+  xs2 = 50, ys2 = 20km.
+• Figure shows the target likelihood P2(z3 | x, y) following an observation z3 by this sensor.
+• It can be seen that this sensor (like sensor 1), has high bearing resolution, but almost no range
+  resolution.
+• However, because the sensor is located at a diﬀerent site, we would expect that the combination of
+  bearing information from the two sensors would provide accurate location data.
+• Indeed, following point-wise multiplication of the second sensor likelihood with the new prior (the
+  posterior P (x, y | z1, z2) from the previous two observations of sensor 1), we obtain the posterior
+  P (x, y | z1, z2, z3) shown in Figure which shows all probability mass highly concentrated around a
+  single target location.
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 43
+
+[Page 44]
+Recursive Bayes Updating: Example IIi
+
+                                                    Location likelihood from Sensor 2                                             Posterior location density following update from sensor 2
+
+
+                 0.04                                                                                     1
+
+                                                                                                        0.8
+                 0.03
+                                                                                                        0.6
+                 0.02
+                                                                                                        0.4
+                 0.01                                                                                   0.2
+
+                    0                                                                                     0
+                  50                                                                                    50
+
+
+                        40                                                                                    40
+
+
+                             30                                                                                    30
+
+
+                                  20                                                                                    20
+                                                                                                   50                                                                                              50
+                                                                                              40                                                                                              40
+                                       10                                                30                                  10                                                     30
+                  Y Range (km)                                             20                           Y Range (km)                                                 20
+                                                             10                                                                                       10
+                                            0                                                                                     0
+                                                0                         X Range (km)                                                 0                            X Range (km)
+
+
+                                                                  (e)                                                                                      (f )
+
+
+Figure 3: Generalised Bayes Theorem. The ﬁgures show plots of two-dimensional distribution functions deﬁned on a grid of x and y points: (e) likelihood function
+for second sensor; (f) ﬁnal posterior.
+
+
+       Introduction to Estimation and Data Fusion                                                                                                                              Slide 44
+
+[Page 45]
+Recursive Bayes Updating: An Example IIj
+• The general approach demonstrated in this example has broad appeal in situations where
+ case-speciﬁc prior knowledge can be obtained.
+• For example, if the problem we are interested in is tracking in an underwater environment, with
+ passive accoustics then we could add knowledge about no-go areas (such as land forms) by simply
+ setting the prior to be zero in these areas; P (x = xland, y = yland) = 0.
+• In other examples, constraints such as road-ways could be used.
+
+
+    Introduction to Estimation and Data Fusion                                  Slide 45
+
+[Page 46]
+Generalised Bayesian Filtering: Problem Statement
+• xk : The state vector to be estimated at time k.
+• uk : A control vector, assumed known, and applied at time k − 1 to drive the state from xk−1 to xk
+  at time k.
+• zk : An observation taken of the state xk at time k.
+
+                            In addition, the following sets are also deﬁned:
+• The history of states: Xk = {x0, x1, · · · , xk } = {Xk−1, xk } .
+• The history of control inputs: Uk = {u1, u2, · · · , uk } = {Uk−1, uk } .
+• The history of state observations: Zk = {z1, z2, · · · , zk } = {Zk−1, zk } .
+
+
+• Recursively estimate Posterior P (xk | Zk , Uk , x0).
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 46
+
+[Page 47]
+Sensor and Motion Models
+• Observation model describes the probability of making an observation zk when the true state x(k)
+ is known
+                                                 P (zk | xk ).
+• Assume conditional independence
+                                             k
+                                                                  k
+                                                                   
+                           P (Zk | Xk ) =         P (zi | Xk ) =         P (zi | xi).
+                                            i=1                    i=1
+
+• Assume vehicle model is Markov:
+                                            P (xk | xk−1, uk ).
+
+
+   Introduction to Estimation and Data Fusion                                           Slide 47
+
+[Page 48]
+Observation Update Step
+• Expand joint distribution in terms of the state
+              P (xk , zk | Zk−1, Uk , x0) = P (xk | zk , Zk−1, Uk , x0)P (zk | Zk−1, Uk , x0)
+                                          = P (xk | Zk , Uk , x0)P (zk | Zk−1Uk )
+
+• and the observation
+              P (xk , zk | Zk−1, Uk , x0) = P (zk | xk , Zk−1, Uk , x0)P (xk | Zk−1, Uk , x0)
+                                          = P (zk | xk )P (xk | Zk−1, Uk , x0)
+
+• Rearranging:
+                                              P (zk | xk )P (xk | Zk−1, Uk , x0)
+                        P (xk | Z , U , x0) =
+                                  k   k
+                                                                                 .
+                                                      P (zk | Zk−1, Uk )
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 48
+
+[Page 49]
+Observation Update Step
+
+
+                                                               P(z  x = x )
+                                                                  k   k   1
+
+             1.2
+                                                                  P(zk xk = x2)
+              1
+
+             0.8
+                                                                               P(z = x  x )
+             0.6                                                                   k    1       k
+
+
+                                                                                       P( x −)
+             0.4                                                                            k
+
+
+             0.2
+
+              0
+
+                   15
+                                                                                       50
+                        10
+                                                                          40
+                                  5                             30
+                                                      20
+                                      0
+                                                 10
+                                             0
+                              Z                            X
+
+
+Introduction to Estimation and Data Fusion                                                          Slide 49
+[Visual content - page 49: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 50]
+Time Update Step: Total Probability Theorem:
+
+
+                               
+    P (xk | Zk−1, Uk , x0) =       P (xk , xk−1 | Zk−1, Uk x0)dxk−1
+                               
+                          =        P (xk | xk−1, Zk−1, Uk , x0)P (xk−1 | Zk−1, Uk , x0)dxk−1
+                               
+                          =        P (xk | xk−1, uk )P (xk−1 | Zk−1, Uk−1, x0)dxk−1
+
+
+Introduction to Estimation and Data Fusion                                       Slide 50
+
+[Page 51]
+Time Update Step
+
+
+                                                                      P(xk−1,xk)
+
+                                             ∫ P(x ,x   )dx
+                                                  k   k−1   k−1
+             1.2                                                                        P(xk−1)
+              1
+
+             0.8
+                                      P(x )
+                                         k
+             0.6
+
+             0.4
+
+             0.2    P(xkxk−1)                                                                    ∫ P(xk,xk−1)dxk
+              0
+
+               50
+                                                                          xk=f(xk−1,Uk)
+                        40
+
+                                 30                                                                 15
+
+                                         20                                               10
+
+                                                  10                       5
+                                  xk−1                      0     0                xk
+
+
+Introduction to Estimation and Data Fusion                                                                     Slide 51
+[Visual content - page 51: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 52]
+Recursive Solution
+• Prediction:
+                      P (xk | Zk−1, Uk , x0) = P (xk−1 | Zk−1, Uk−1, x0)dxk−1
+• Update
+                      P (xk | Zk , Uk , x0) = K.P (zk | xk )P (xk | Zk−1, Uk , x0)
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 52
+[Visual content - page 52: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 53]
+Generalised Bayesian Filtering: Example Ia
+• For low-dimensional problems, it is possible, and instructive, to implement the general Bayesian
+ ﬁlter in a direct form.
+• Consider a scalar-valued state xk indexed by time k.
+• Assume that the state-transition is Markovian with deﬁned state-transition probability
+ P (xk | xk−1, uk ), where uk is a known control applied to drive xk−1 to xk .
+• Assume also a prior probability P (xk−1).
+• The prior information can be predicted forward to time k as
+                                             
+                            P (xk | uk ) =       P (xk | xk−1, uk )P (xk−1)dxk−1.
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 53
+
+[Page 54]
+Generalised Bayesian Filtering: Example Ib
+• This time-prediction step is essentially a convolution of two probability densities; P (xk−1) and
+  P (xk | xk−1, uk ).
+• The process of convolution acts to “blur” or spread the prior density with the uncertainty arising
+  from state transition.
+• Figure is an example of this process.
+• The time-prediction step clearly represents a loss of information as the prediction is more widely
+  spread than the prior.
+• More generally, convolution results in information loss.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 54
+
+[Page 55]
+Generalised Bayesian Filtering: Example Ic
+                                     Prediction Step for the Bayes Filter
+             0.35
+                                                                                    Prior
+                                                                                    Motion Model
+                                                                                    Prediction
+              0.3
+
+
+             0.25
+
+
+              0.2
+
+
+             0.15
+
+
+              0.1
+
+
+             0.05
+
+
+               0
+               −10   −8   −6    −4        −2          0         2           4   6       8          10
+
+
+Introduction to Estimation and Data Fusion                                                         Slide 55
+
+[Page 56]
+Generalised Bayesian Filtering: Example Id
+• For low dimensional problems, the convolution for the time-prediction can be implemented directly.
+• The direct approach scales exponentially with state dimension.
+• An eﬃcient implementation of convolution is to use multiplication in the frequency domain:
+       % input is two N-length vectors of the two densities
+       INPUT: fx[N], fy[N];
+       % time-reverse one to get fxy(tau-t)
+       fy=fliplr(fy);
+       % convolution in time is multiplication in frequency:
+       X=fft(fx); Y=fft(fy);
+       Fxy=X.*conj(Y)/N;
+       % take inverse. Only use real part and centre
+       fxy=ifftshift(real(ifft(Fxy)));
+       % normalise
+       fxy=gnorm(fxy,x);
+
+
+    Introduction to Estimation and Data Fusion                                  Slide 56
+
+[Page 57]
+Generalised Bayesian Filtering: Example Ie
+• For the observation update step an observation model P (zk | xk ) is required.
+• This is generally a two-dimensional function of both zk and xk .
+• When an observation zk = z is made, a likelihood function P (zk = z | xk ) deﬁned on the state
+  only is generated.
+• The observation update is then simply the normalised product of the prediction with this likelihood
+                           P (xk | uk , zk = z) = C.P (zk = z | xk )P (xk | uk ).                   (1)
+• This computation can be implemented as a point-wise product of the arrays, P (xk | uk ) and
+  P (zk = z | xk ), both deﬁned only on xk .
+• Figure shows the peaks of the posterior distribution is a weighted sum of the peaks of the
+  prediction and likelihood, and that the “spread” of the posterior distribution is less than the
+  spread of either the prediction or likelihood.
+• The observation-update step clearly represents a gain of information as the updated density is
+  more compact than the prediction.
+• More generally, multiplication of probability densities results in information gain.
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 57
+
+[Page 58]
+Generalised Bayesian Filtering: Example If
+                                     Update Step for the Bayes Filter
+             0.35
+                                                                            Prediction
+                                                                            Observation Model
+                                                                            Update
+              0.3
+
+
+             0.25
+
+
+              0.2
+
+
+             0.15
+
+
+              0.1
+
+
+             0.05
+
+
+               0
+               −10   −8   −6    −4      −2          0         2         4   6        8          10
+
+
+Introduction to Estimation and Data Fusion                                                      Slide 58
+
+[Page 59]
+Distributed Data Fusion with Bayes Theorem
+
+• Providing basic conditional probability rules are followed, not diﬃcult to construct data fusion
+  architectures.
+• Three Possible Approaches:
+ – Communicate observations
+ – Communicate likelihoods
+ – Communicate local posteriors
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 59
+
+[Page 60]
+The Independent Likelihood Pool
+                                                                         Fusion Centre                            P(x)
+
+                                                                                                       n
+                                                                                    P(x|Z n )=C P( x) Π Λ i(x)
+                                                                                                       i=1
+
+
+                                                               Λ 1 (x)                    Λ i(x)                           Λ n (x)
+
+
+                                                             Sensor 1                                  Sensor i                      Sensor n
+
+
+                                                       P(z 1 |x)           ......              P(z i|x)           ......       P(z n|x)
+
+
+                                                                             z1               zi                    zn
+
+
+                                                                                                   X
+
+
+Figure 4: The distributed implementation of the independent likelihood pool. Each sensor maintains it’s own model in the form of a conditional probability
+distribution Pi (zi | x). On arrival of a measurement, zi , the sensor model is instantiated with the associated observation to form a likelihood Λi (x). This is
+transmitted to a central fusion centre were the normalised product of likelihoods and prior yields the posterior distribution P (x | Zn ).
+
+
+       Introduction to Estimation and Data Fusion                                                                                               Slide 60

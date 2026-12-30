@@ -1,0 +1,647 @@
+[Document properties] Title: D:/coorduavs/Documents/Aamas Paper/aamas2010_cameraReady/aamas2010_cameraReady.dvi
+
+[Page 1]
+Decentralised Coordination of Unmanned Aerial Vehicles
+      for Target Search using the Max-Sum Algorithm
+
+        Francesco M. Delle Fave                            Zhe Xu                            Alex Rogers &
+           University Of Southampton          Australian Centre for Field Robotics        Nicholas R. Jennings
+         Electronics & Computer Science            The University of Sydney                University Of Southampton
+             fmdf08r@ecs.soton.ac.uk             zhxu4204@uni.sydney.edu.au              Electronics & Computer Science
+                                                                                            {acr,nrj}@ecs.soton.ac.uk
+
+
+ABSTRACT                                                             online and decentralised coordination mechanism, based on
+This paper considers the coordination of a team of Un-               the max-sum algorithm, has recently been demonstrated to
+manned Aerial Vehicles (UAVs) that are deployed to search            be effective on a number of benchmark problems, includ-
+for a moving target within a continuous space. We present            ing graph-colouring [7] and the coordination of mobile sen-
+an online and decentralised coordination mechanism, based            sors that were constrained to move within a graph repre-
+on the max-sum algorithm, to address this problem. In do-            senting an indoor environment [12]. However, to date, such
+ing so, we introduce a novel coordination technique to the           approaches have not been applied to the more challenging
+field of robotic search, and we extend the max-sum algo-             problem of coordinating the paths of UAVs that move in an
+rithm beyond the much simpler coordination problems to               unconstrained continuous space.
+which it has been applied to date. Within a simulation en-             Thus, it is this shortcoming that we address in this pa-
+vironment, we benchmarked our max-sum algorithm against              per. More specifically, we present a study of how the max-
+three other existing approaches for coordinating UAVs. The           sum algorithm can be applied to the coordination of UAVs
+results showed that coordination with the max sum algo-              tasked to search for a target in a continuous space. We
+rithm out-performed a best response algorithm, which rep-            benchmarked our approach against an adaption of the best
+resents the state of the art in the coordination of UAVs             response algorithm used in [3] and against two other ap-
+for search, by up to 28%. The results further showed that            proaches to coordination found in the literature; a non-
+the max-sum algorithm out-performed an implicitly coor-              coordinated approach and an implicitly coordinated approach
+dinated approach, where the coordination arises from the             where the agents make decisions based on a shared under-
+agents making decisions based on a common belief by up to            standing of the environment [10]. Our empirical results
+29% and finally a non-coordinated approach by up to 69%.             showed that the max-sum approach out-performed all the
+                                                                     aforementioned approaches.
+                                                                       Thus, against this background, this paper makes the fol-
+1. INTRODUCTION                                                      lowing contributions to the state of the art:
+In recent years, Multi-Agent Systems (MAS) research has
+started to focus on coordination mechanisms for teams of                • For the first time, we apply the max-sum algorithm to
+agents, in which the agents represent robotic platforms, such             the challenging task of coordinating a team of UAVs
+as Unmanned Aerial Vehicles (UAVs), that are deployed for                 tasked to search for a target in a continuous space.
+information gathering tasks, such as searching for a moving               By doing this, we introduce a novel coordination tech-
+target [12]. Within these domains, a decentralised approach               nique to the field of robotic search, and we extend the
+to coordination is often favoured due to its robustness to                max-sum algorithm beyond the simpler coordination
+failures of individual agents [4], the potential presence of              problems to which it has been applied to date [7, 12].
+complex topologies [5], the absence of a single point of fail-          • We benchmarked the max-sum coordination algorithm
+ure [12], scalability and modularity [6]. However, decentral-             against three existing approaches that have been pro-
+isation introduces two key challenges: (i) how to fuse infor-             posed for coordinating UAVs for search and showed
+mation from the UAVs in order to maintain a common belief                 that it out-performed the explicitly coordinated ap-
+about the state of the target, and (ii) how to coordinate the             proach based on a best response algorithm [3] by up
+motion of the UAVs in order to collect the most informative               to 28%, the implicitly implicitly coordinated approach
+observations and avoid redundant coverage of the environ-                 by up to 29% and finally a non-coordinated approach
+ment. The first of these challenges is commonly known as                  by up to 69%.
+the Decentralised Data Fusion (DDF) problem and has re-
+ceived extensive attention in the data fusion literature [2, 6].        The remainder of this paper is organised as follows. In
+The second of these challenges has received less attention,          Section 2 we analyse the relevant literature that motivated
+and is thus the topic of this paper.                                 our study of this problem. In Section 3 we formulate the
+   Typically, the coordination must also be performed within         search task as a multi-agent coordination problem. In Sec-
+a highly dynamic environment; the most evident reason for            tion 4 we define the coordination framework that we built
+which is the dynamic motion of the target and the UAVs.              in order to address the coordination problem. We then em-
+For this reason, offline approaches, such as pre-computing           pirically compare the coordination approaches, and present
+the paths for the whole team, are not feasible, and the co-          the results in Section 5. Finally, we conclude in Section 6,
+ordination must be performed online in real-time. Now, an            and mention some ongoing improvements to this work.
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+2. RELATED WORK                                                     12] was particular interesting, as it demonstrated that the
+Significant contributions towards solving the decentralised         max-sum algorithm is applicable to more complex problems
+coordination problem have been made in both the MAS and             than described in [7]. Additionally, a number of similari-
+robotics communities. Approaches to coordinating a multi-           ties between the search problem and the spatial phenomena
+agent system were classified into three different levels in [10]:   monitoring problem were noted, such as the need to coop-
+                                                                    eratively explore an environment.
+   • A non-coordinated approach where the agents do not                These similarities motivate the study of the applicability
+     share messages or otherwise take into account the ac-          of the max-sum algorithm to the online, decentralised coor-
+     tions of other agents in the system                            dination of UAVs for search. Other features of the max-sum
+   • An implicitly coordinated approach where the agents            algorithm that made it attractive for this problem include its
+     share their observations, but make individual decisions        any-time nature, efficient scalability (in the order of nearby
+     on what action to take next. This is also known as a           UAVs, rather than UAVs in the entire team) and its decen-
+     coordinated approach [6, 10].                                  tralised nature [7, 12].
+
+   • An explicitly coordinated approach where the agents            3.    THE TARGET SEARCH PROBLEM
+     share both observations and predictions of what they
+                                                                    In this section, we introduce the model of the search task.
+     expect to gain in future observations. This is also
+                                                                    We define a continuous search area A where the UAVs op-
+     known as a cooperative approach [6, 10].
+                                                                    erate to search for the target. Each UAV maintains an in-
+This framework has been widely used in the coordination lit-        ternal representation of the area A by discretising the area
+erature in both the MAS [11] and robotics [6] communities,          into a grid G with a resolution depending on the setting of
+and is also used in this paper.                                     the problem. Each cell of the grid G represents a specific
+   Previous work from the robotics community has consid-            rectangular area within the search area. We model the con-
+ered a search problem similar to the one studied here and           tinuous time system using small, discrete time steps, and
+proposed a decentralised Bayesian solution to the DDF prob-         assume that all the UAVs have time synchronisation (e.g.
+lem. While the approach to coordination in the aforemen-            through GPS time).
+tioned work was limited to implicit coordination, the work             We define the search task by modeling the motion of the
+was extended to consider explicit coordination by formu-            agents, the target and the UAVs, and the sensor model.
+lating the problem as a distributed optimisation problem            First, we outline the motion model of the two classes of
+[3]. This was iteratively solved by using either a Jacobi           agents, the UAVs and the target. Secondly, we introduce
+or Gauss-Siedel type algorithm, where at every iteration,           the sensor model. In this work, it is assumed that each
+each individual calculates its best response, given the previ-      UAV uses a fixed, downward pointing camera to detect the
+ously communicated best responses of other UAVs and the             target.
+expected impact on the environment associated with these
+actions. Once calculated, every individual communicates its         3.1     Agent Motion Model
+new best response, and its expected impact on the environ-          The scenario mentioned in the previous section suggests two
+ment and the cycle starts again. As acknowledged by the             types of agents, the UAVs and the target. In the following
+author, this approach is susceptible to converging to a local       sections, we will first describe the motion model of the tar-
+optimum, rather than the global optimum. For the pur-               get, and then of the UAVs.
+poses of this paper, this approach is referred to as the best
+response algorithm.                                                 3.1.1    Target Motion Model
+   A variation of this approach was used in another study on        The target moves following a simple probabilistic Markov
+the use of UAVs for search and track [6], where each agent          motion model. The state of the target at time k is defined
+calculates its best response based on all previously commu-         as xTk = (i, j), and the probability of the target transitioning
+nicated best responses of other agents and their expected           to another cell is:
+impacts on the environment, but in this case, the algorithm                                                1
+does not iterate. While it was acknowledged that this ap-                              P xTk+1 |xTk =                            (1)
+                                                                                                        |Adj (xTk )|
+proach is sub-optimal, it was argued that this was necessary
+                                                                    where Adj xTk is the set of cells adjacent to xTk as well as
+                                                                                     
+in a highly dynamic environment, since in the time required
+for the iteration to take place, the environment would have         xTk itself.
+changed, rendering the iterated solution sub-optimal [6].
+   On the other hand, work from the MAS community showed            3.1.2    UAV Motion Model
+that the max-sum algorithm could out-perform best-response          The team of UAVs is formally defined as a set S of agents.
+algorithms for coordination [7], albeit on less complex prob-       Every UAV has the following kinematic motion model:
+lems. The max-sum algorithm is an approximate message
+passing algorithm, where every agent tries to find the best                                  ẋ = V cos ψ                       (2)
+joint control action by negotiating with its neighbouring                                    ẏ = V sin ψ                       (3)
+agents. The max-sum algorithm is an application of the                                       ż = 0                       (4)
+generalised distributive law, a class of message passing algo-
+rithms [1], and has been well used and studied in the field of                                    g tan φ
+                                                                                            ψ̇ =                          (5)
+information theory and for coordinating mobile sensors [11,                                          V
+12].                                                                where V is the UAV velocity, g is the acceleration due to
+   The application of the max-sum algorithm to the coordi-          gravity, ψ is the UAV heading and φ is the UAV bank angle,
+nation of mobile sensors to monitor spatial phenomena [11,          which is limited to some maximum value |φ| ≤ φmax . We
+
+[Page 3]
+multiplied by a term α that models the range-dependent
+                                                                   characteristics of the sensor. In this case, the range depen-
+                                                                   dent characteristics were modeled as:
+                                                                                                        
+                                                                                                      R
+                                                                                          α = exp −                          (7)
+                                                                                                      R0
+                                                                    Where R is the range from the sensor to the cell in ques-
+                                                                   tion and R0 is a constant term that was tuned to model
+                                                                   the range-dependency   of the sensor. Therefore, the value of
+                                                                   P zki = Dki |xTk for each cell in the grid G has a value vary-
+                                                                                   
+                                                                   ing from 0, when the cell is not within the footprint and α
+                                                                   when the cell is completely covered by the footprint.
+                                                                      The UAVs share these observations with each other to
+                                                                   maintain a consistent belief of the distribution over the state
+                                                                   of the target across the UAVs. Assuming that the obser-
+                                                                   vations by the UAV sensors are conditionally independent,
+                                                                   then
+                                                                                              Y|S|                  
+                                                                               P zk = D̄k |xTk =     P zki = D̄ki |xTk                    (8)
+    Figure 1: Illustration of camera footprint.1                                                        i=1
+
+                                                                                           |S|
+                                                                   where D̄k = D̄k1 ∩...∩D̄k . Defining ok (i, j) = P zk = D̄k |xTk ,
+                                                                                                                                   
+                                                                   the above equation means that:
+assume that the velocity of the UAV remains constant at
+the cruise speed, which was taken as 25m/s, and that the                                                |S|
+                                                                                                        Y
+maximum bank angle is 25 degrees.                                                                ok =         oik                         (9)
+                                                                                                        i=1
+3.2 Sensor Model
+Each UAV uses a fixed, downward pointing camera to detect          4.    OUR COORDINATION SOLUTION
+the target. The camera is assumed to capture one frame             In this section, we outline the framework for coordinating
+per second. The primary interest in the sensor model is            the sensor platforms such that they can collectively search
+to characterise the footprint of the camera, as well as the        for a target. We first introduce the data fusion methodol-
+probability of detecting a target within that footprint.           ogy, based on the Bayesian formulation in [2], and then the
+   Formally, we denote sensor observations by the ith UAV          coordination approach we used.
+at the kth time step as zki , where zki can take on one of two
+values, Dki , representing a target detection event, or D¯ki ,     4.1     Bayesian Estimation
+representing a no-detection event. We further define zk as         In this work, the probabilistic belief of the target’s position
+the net observations by all UAVs.                                  over the grid G is defined as a matrix PkT , with each element
+   Moreover, we define a matrix oik , where the (i, j)th ele-      of the matrix representing the probability of the target being
+ment represents the probability of the sensor on UAV i not         in the corresponding cell in G at time k:
+detecting the target, conditional on the target being at the                                                   
+(i, j)th cell:                                                                      PkT (i, j) = P xTk = (i, j)               (10)
+                                                
+                  oik (i, j) = P zki = D̄ki |xTk             (6)   The estimation process involves two steps; the update step
+                                                                 that fuses observations into the belief, and the prediction
+Naturally, P zki = D¯ki |xTk = 1 − P zki = Dki |xTk .
+                                                      
+                                                                   step that propagates the belief to account for the dynamic
+   In order to model P zki = Dki |xTk , we first characterised
+                                                                  nature of the target. These steps are described further in
+the footprint of the camera, which was modeled as a pin-hole       the following sub-sections.
+camera [14]. As a consequence of this, the footprint can be           A series of snapshots showing the changes in the distribu-
+easily computed by making a flat Earth assumption and by           tion over the state of the target as the estimation process is
+simple geometric arguments. Figure 1 shows an example of           carried out is shown in Figure 4.
+a camera footprint.1                                               4.1.1      Update
+                                                      −
+                                                      →
+   When the quadrilateral defined by the points Pi for i ∈
+                                                                   We adopted the same Bayesian update equation as used in
+[1, 4] in Figure 1 is overlaid onto the grid G, the probability   previous work [3, 8] to fuse the observations made by the
+of detecting the target, that is P zki = Dki |xTk , is assumed
+                                                                   UAVs into their belief of the state of the target. Thus,
+to be linearly proportional to the ratio of the area of the
+cell covered by the quadrilateral to the total area of the cell,
+                                                                                                  1  T                                  
+                                                                               i
+                                                                   P xTk+1 |zk+1   , ...z1i =          P xk+1 |zki , ...z1i P zk+1i
+                                                                                                                                      |xTk+1
+1
+                                                                                                    C1
+  The authors would like to acknowledge V Scordamaglia’s                                                                                  (11)
+MATLAB function ’Trajectory and Attitude Plot Version              where C1 is a normalising constant to ensure that the proba-
+2’ as the source of the aircraft model used in a number            bility distribution function
+of illustrations in this document. It can be obtained from                       i
+                                                                                                     (PDF) integrates       to unity, and is
+http://www.mathworks.com/matlabcentral/fileexchange/4572-          equal to P zk+1                                i
+                                                                                       |zki , ...z1i . Here, P zk+1     |xTk+1 is the sensor
+                                                                   model, and takes on the value of P zki = Dk |xTk = 1 − oik
+                                                                                                                                  
+trajectory-and-attitude-plot-version-2
+
+[Page 4]
+Figure 3: Control space of one UAV, and their asso-
+                                                                ciated sensor footprints. Each shade of grey denotes
+                                                                one element of the control space.1
+         (a)                (b)                 (c)
+
+Figure 2: Cross-coupling of utility functions. Given
+                                                                present the max-sum approach for explicit coordination.
+the same prior PDF, an observation by the first
+UAV alone gives a utility of 0.5192 (a), while an               4.2.1    Control Space
+observation by the second UAV alone gives a util-
+                                                                We assume that there exists a discrete set of pre-computed,
+ity of 0.2372 (b). Finally, the utility of both UAVs
+                                                                dynamically feasible trajectories that can be followed by the
+is 0.5694 (c). The heights of the PDFs have been
+                                                                UAVs, from which the coordination strategies can choose.
+exaggerated for presentation purposes.1
+                                                                This approach of discretising the action space of a robotic
+                                                                platform has been widely used in the robotics community,
+                                                                with a famous example being the online path planner on
+                                                   
+when the target is detected, and P zki = D¯ki |xTk = oik in
+                                                                Stanley, the robot which won the DARPA Grand Challenge
+the case the target is not detected.                            [13]. In this work, this set of pre-computed trajectories is
+   Now, assuming conditional independence of the observa-       calculated  based on a set of nominal  bank angles, in this case
+tions by the UAVs, we have:                                     
+                                                                   −25◦ −8◦ 0◦ 8◦ 25◦ . These were chosen as they
+                                                                                               
+                                                                give a good spread in the resulting control actions, which is
+                             
+        P xTk+1 |zk+1 , ...z1                          (12)
+                                                                illustrated in Figure 3.
+                 1                                
+                                                                   From this description of the control space, it should be
+             =     P xTk+1 |zk , ...z1 P zk+1 |xTk+1   (13)
+                C2                                              clear that the future observations of a UAV can be predicted
+                                                                for each member of the control space. Since each member is
+Again, C2 is a normalising constant. An illustration of the
+                                                                defined by a path and bank angle, the camera footprints, and
+Bayesian update step is shown in Figure 2.
+                                                                hence the sensor model, can be predicted before taking the
+4.1.2    Prediction                                             action. This ability to predict the observations is exploited
+                                                                for coordination, and is discussed further in Section 4.2.3.
+The Bayesian prediction step is used to estimate the target’s
+                                                                   The joint action space between two or more UAVs, then,
+current state considering the target’s motion model and the
+                                                                is the set of all permutations of the individual control spaces
+belief on its previous state, before incorporating the new
+                                                                of each UAV. With five members in the control space of one
+observations. As with the Bayesian update equation, we
+                                                                UAV, this means that two UAVs will have a joint control
+adopted the prediction equation used in previous work [3,
+                                                                space of size 25, three UAVs will have a joint control space
+8], which is based on the Chapman-Kolmogorov theorem
+                                                                of size 125 and so on.
+[9]. Adaptation to this problem gives:
+                                                              4.2.2    Receding Horizon Control
+          P xTk+1 |zk , ...z1                           (14)
+                 Z                                              A number of factors mean that it is difficult or impossible
+               = P (xk+1 |xk ) P (xk |zk , ...z1 ) dxtk (15)    to determine the control actions that the UAVs should take
+                                                                to find the target in the shortest time to optimality. These
+                                                                include:
+Here, P (xk+1 |xk ) is the target probabilistic motion model
+described previously.                                              • Imperfect models of the sensor characteristics and UAV
+                                                                     motion and control
+4.2 Coordination
+In this section, we define the approach that was applied           • The dynamic nature of the environment, as manifested
+to the cooperative search problem. We first introduce the            in the ever-changing PDF representing the belief of the
+control space for the UAVs and the concept of receding hori-         state of the target. This means that in the time it takes
+zon control. We then define the utility function and finally         to compute the optimal control action, the state of the
+
+[Page 5]
+(a)                                                 (b)
+
+
+                                   (c)                                                (d)
+
+
+                                   (e)                                                (f)
+
+Figure 4: A series of snapshots showing the changes in the probability distribution over the state of the target
+as the UAVs search. The height of the distribution is exaggerated for visualisation purposes.1
+
+
+                                                               4.2.3    Utility Function
+                                                               The global utility function used in this work, which sums
+                                                               up the performance of the UAV team, is a function of the
+                                                               cumulative probability of detecting of the target, that is,
+                                                               the probability of detecting the target given all the observa-
+                                                               tions made, and borrows from previous work on coordinating
+                                                               UAVs for search [3]. Over a prediction horizon of N steps,
+                                                               the utility function is defined as:
+                                                                                                              
+                                                                             J (u, N ) = P D̄1:k − P D̄1:k+N             (16)
+                                                               Here,
+                                                                                          n
+         Figure 5: Receding horizon control                                               Y
+                                                                           P (D̄1:n ) =         P (zi = D̄|zi−1 , ..., z1 )   (17)
+                                                                                          i=1
+
+     world has changed, possibly rendering the computed        It can be seen that Equation 17 can be evaluated by calcu-
+     action sub-optimal.                                       lating the cumulative product of the normalisation constants
+                                                               in the Bayesian update equation. To calculate utilities for
+   • The large search space, defined by the combinations of    each member of the control space, the observations that the
+     the control spaces of each UAV over the entire mission    UAV was predicted to make were fused into a copy of the
+                                                               PDF of the state of the target maintained by the UAV. As
+To compensate for these factors, receding horizon control is
+                                                               noted in the work which introduced this utility function, it
+used to approximate the optimal solution. Receding horizon
+                                                               attempts to maximise the increase in the cumulative prob-
+control was selected as it is a common technique used in the
+                                                               ability of detection [3]. This utility function was selected as
+literature to give computationally tractable solutions given
+                                                               it is already established in the search and track literature
+imperfect models of the world and a dynamic environment
+                                                               [3].
+[3, 6]. Put simply, receding horizon control chooses the ac-
+                                                                  Hence, the goal of the system is to find the joint control
+tion that is optimal in some sense over a given prediction
+                                                               that maximises the global utility - for a detailed definition
+horizon. This action is only executed for a length of time
+                                                               of how such joint paths are computed, refer to Section 4.2.1.
+less than the prediction horizon, before a new optimal ac-
+                                                               However, the computation of the global utility for a joint
+tion is computed and the cycle is repeated. The concept of
+                                                               control is not trivial, as the actions of one UAV may affect
+receding horizon control is illustrated in Figure 5.
+                                                               the utility of another UAV. This occurs when the sensor
+                                                               footprints of two UAVs overlap, as shown in Figure 2.
+
+[Page 6]
+In order to apply the max-sum algorithm, the global util-        A1            A2           A3             A4            A5
+ity function must be the sum of the individual contributions        U1            U2           U3               U4          U5
+of each UAV in the team. To address this requirement, we
+decomposed the global utility function into the utilities of
+the individual UAVs using the concept of incremental utili-
+ties [11]. This approach consists of establishing an ordering
+of the agents in the team by assigning each agent a unique ID
+number. In the context of UAVs, this could be the tail num-          p1           p2           p3               p4          p5
+ber of UAV. The individual utility of UAV i is then defined
+as the incremental increase in the global utility function due
+to the predicted action of UAV i, considering the predicted
+actions of all UAVs j where j < i.                               Figure 6: An example of a factor graph, here the
+   As an example, consider the utilities shown in Figure 2.      predicted observations of UAV 5 are independent of
+The incremental utility of UAV (b) is calculated by taking       those of all the other agents, while the predicted
+into account the value of its own observations and those         observations of UAV 4 are independent of those of
+made by UAV (a). Specifically, the incremental utility of        UAV 1.
+UAV (b) is calculated by subtracting the value in Figure 2
+(a) from the value in Figure 2 (c), namely, 0.5694−0.5192 =
+0.0502.                                                          observations anonymous. By this, we mean that the UAV
+                                                                 receiving the predicted observations does not need to know
+                                                                 about the sensing model of the UAV that transmitted it,
+4.2.4    Explicit Coordination with Max-Sum                      as the sensing model is already encoded in the predicted
+The max-sum algorithm is an approximate message passing          observation. On the other hand, if a geometrically based
+algorithm, where every agent tries to find the best joint con-   method was used, the receiving UAV would need to have
+trol action by negotiating with its neighbouring agents. For     knowledge of the sensor model of the UAV sending the pre-
+completeness, we present a brief description of the max-sum      dicted observation, which would restrict its applicability to
+algorithm here. For a more sound and complete description,       homogeneous systems. However, it is acknowledged that a
+refer to [7]. The max-sum algorithm operates over a factor       limitation of this approach is that it scales linearly with the
+graph, a particular type of bipartite graph, containing two      number of UAVs in the system, as each UAV needs to con-
+types of nodes, “variables” and “functions”. Each variable       sider the predicted observations of every other UAV. Hav-
+node is connected to a subset of the function nodes, while       ing said this, it would be trivial to introduce domain-specific
+each function node is connected to a subset of the variable      heuristics that allow a UAV to reject predicted observations
+nodes.                                                           that clearly do not overlap with its predicted observations,
+   In order to apply the max-sum algorithm to our multi          without having to calculate the utilities. This would mean
+agent framework, a variable node pn and a function node          that a UAV would only need to calculate the utilities for a
+Un were defined for every UAV n. Each variable pn repre-         subset of the other UAVs, thereby improving the scalability.
+sents the possible trajectories that the nth UAV can take,       One such heuristic that could be applied in this situation is
+as defined in Section 4.2.1. Each function node represents       a threshold on the Euclidean distance between the UAVs.
+the individual utility of the nth UAV, as defined in Section     If another UAV is sufficiently far away so that its footprint
+4.2.3. The edges of the factor graph were computed dynami-       will not overlap, then its predicted observations can be safely
+cally, by building connections between function and variable     ignored.
+nodes. Each variable node pn was always connected to the            Once the factor graph was computed, negotiation started.
+corresponding Un and vice-versa, as the control action by        During negotiations, function and variable nodes each sends
+the nth UAV always affects its utility. Every time the UAVs      a different type of message:
+negotiate, the function node Un , owned by UAV n, is con-
+nected to a subset of variables pm , owned by a subset of           • From variable to function:
+UAVs m. To belong to m, a UAV must have lower ID than                                         X
+n, due to the way in which the individual utilities of the                Qpn →Um (pn ) =                  RUm0 →pn (pn)         (18)
+                                                                                            U 0 ∈Adj(pn)
+UAVs were defined in Section 4.2.3. Additionally, the pre-                                   m
+                                                                                             Um0 6=Um
+dicted observations made by the UAV must overlap with the
+predicted observations of UAV n.
+                                                                    • From function to variable:
+   Whether two predicted observations overlapped was de-
+termined by evaluating the utility of the two individual pre-             RUm →pn (pn )                                       (19)
+dicted observations, and the joint utility of both predicted                                                                 
+observations together. If the two individual utilities summed                                      X                          
+to the joint utility, then the two actions were considered ad-            = max 
+                                                                                Um (pm ) +                     Qpn0 →Um (pn0 )
+                                                                             pm \pn                                            
+ditive, and hence independent, and the variable node of the                                     p 0 ∈Adj(Um )
+                                                                                                 n
+other UAV was not connected to the function node Un . Oth-                                         pn0 6=pn
+
+erwise, the utilities were sub-additive, and the variable node                                                                   (20)
+was connected to Un . An example of a factor graph built
+following this procedure can be found in Figure 6.               where every pi represents a variable node, every Ui repre-
+   We chose to use this utility-based method of determining      sents a function node, and the operator Adj(.) is used to
+whether predicted observations overlapped over geometrically-    represent the set of connected nodes of a variable or func-
+based methods as this makes the source of the predicted          tion node.
+
+[Page 7]
+The negotiation takes place within this asynchronous mes-             decision based on both the common prior information,
+sage passing phase. The algorithm is guaranteed to converge              as well as the predicted observations communicated
+to the optimal joint action if the factor graph has a tree               by other UAVs. The best response algorithm is an ex-
+structure. Otherwise, it finds an approximate solution [7].              ample of an explicit coordination algorithm that is the
+In this particular application, the factor graph will usually            state of the art for the coordination of UAVs for search
+be cyclic.                                                               [3, 6]. It is for this reason that this paper benchmarks
+   It should be noted that the incremental nature of the indi-           the performance of the max-sum algorithm against the
+vidual contributions to the global utility function described            performance of the best response algorithm. The best
+in Section 4.2.3 tends to reduce the number of edges in this             response algorithm operates by having every UAV de-
+graph, as function nodes are only connected to variables                 termine the best control action it can choose, given
+nodes belonging to UAVs with a lower or equal ID. Addi-                  its belief, and given its knowledge about the control
+tionally, a function node is only connected to a variable node           actions that the other UAVs of the team are going to
+if it depends on that variable, further sparsifying the graph.           take, based on what the other UAVs have previously
+Empirical evidence suggests that this sparsity improves the              communicated. Every UAV then broadcasts its new
+convergence and computational time of the max-sum algo-                  decision, and the cycle is repeated. In the previous
+rithm [11, 12].                                                          application of the best response algorithm for coordi-
+                                                                         nating UAVs, two termination criterion were defined, a
+5. EXPERIMENTS                                                           theoretical one, where the procedure was iterated until
+                                                                         the best joint control action was found, and a practi-
+This section describes the results of simulations performed
+                                                                         cal one where the procedure iterated until the solution
+to test hypotheses on the effect of coordination on the per-
+                                                                         converged to a given threshold [3]. In our case, to be
+formance of a team of UAVs. The performance metric was
+                                                                         able to compare this approach to the max-sum algo-
+the average time taken for a team of UAVs to obtain a 95%
+                                                                         rithm, we fixed the number of iterations that both the
+cumulative probability of detecting the target, conditioned
+                                                                         max-sum algorithm and the best response algorithms
+on all the observations made by the UAVs up to that time.
+                                                                         were allowed to go through before termination. Ad-
+In other words, had there been a target in the search area,
+                                                                         ditionally, while the previous work optimised over a
+there would have been a 95% probability of detecting it in
+                                                                         continuous control domain [3], the best response algo-
+this time. At time k, this probability was calculated by
+                                                                         rithm was only allowed to optimise over the discrete
+1 − P D̄1:k . As noted previously, P D̄1:k is the proba-
+                                                                         control domain available to the max-sum algorithm in
+bility of not detecting the target up to time k, based on the
+                                                                         this work.
+observations by the team of UAVs up time k.
+   This section first presents a description of other approaches   5.2    Methodology
+to coordination against which the max-sum algorithm was
+benchmarked in Section 5.1. Following this, the hypotheses         This section describes the methodology that was used to test
+themselves and the experimental methodology used to test           the following hypotheses in simulation:
+these hypotheses are described in Section 5.2. Finally, the
+                                                                      • Teams of UAVs that were explicitly coordinating us-
+results of the experiments are presented and discussed in
+                                                                        ing the max-sum algorithm would out-perform teams
+Sections 5.3 and 5.4.
+                                                                        of the same size that were explicitly coordinating by
+5.1 Benchmark Algorithms                                                using the best response algorithm, which would in turn
+                                                                        out-perform teams that were implicitly coordinating,
+In this section, we outline the three approaches to coordina-
+                                                                        which would out-perform teams that were not coordi-
+tion that the max-sum algorithm was benchmarked against.
+                                                                        nated. Naturally, a shorter time taken to obtain a 95%
+These approaches are classified into the three levels of coor-
+                                                                        cumulative probability of detecting the target meant
+dination described in [10].
+                                                                        that a team had performed better.
+Non-Coordination: In the non coordinated approach, each               • A single UAV would perform equally well for all levels
+    UAV selects its control to optimise the utility function            of coordination.
+    described in Section 4.2.3 over a given horizon, inde-
+    pendently of the other UAVs. This optimisation oc-             First, the methodology is outlined. This is followed by a
+    curs on the basis of different PDFs on the state of the        listing of the controlled variables in the experimental de-
+    target, since the UAVs also do not share observations.         sign. Lastly, the experimental variables being tested are
+Implicit Coordination: In the implicitly coordinated ap-           presented.
+    proach, each UAV selects its control to optimise the              In recognition of the possibility that the initial positions
+    utility function described in Section 4.2.3 over a given       of the UAVs would influence the result, ten sets of random
+    horizon, independently of the other UAVs. In this              initial positions were generated for teams of one, two and five
+    case, the UAVs communicates observations so that               UAVs. Each team then flew a simulated search mission using
+    each UAV maintains the same belief of the state of             each of the four types of coordination, starting from each
+    the target, and makes decisions based on this shared           of the ten initial positions. For each simulated mission, the
+    belief. In this case, the implicit coordination arises         time to achieve a 95% confidence in detecting the target was
+    because each UAV is making its decision based on a             recorded. After all 120 simulated missions were complete,
+    common prior belief of the state of the target.                the mission times for each team size/level of coordination
+                                                                   combination was averaged across the ten initial positions.
+Explicit Coordination with Best Response: In the ex-               This gave average mission times for each team size/level of
+    plicitly coordinated approach, the UAVs make a team            coordination combination. Finally, for each team size, a
+
+[Page 8]
+Student’s t test with a 95% confidence interval was applied
+to determine if the differences between the average times for
+each type of coordination were statistically significant.
+
+5.2.1    Controlled Variables
+The controlled variables in this experiment were:
+   • The characteristics of the UAV (e.g. cruise speed, con-
+     trol space, initial position)
+
+   • The characteristics of the sensors used to detect the
+     target (e.g. field of view, the R0 value used to model
+     the range-dependent error characteristics).
+
+   • The data fusion method and implementation used to
+     fuse observations from the sensors on-board UAVs, ob-
+     servations received from other UAVs, as well as the
+     prior belief on the state of the target.                                               (a)
+   • The prediction horizon over which the utility function
+     was evaluated
+
+5.2.2    Experimental Variables
+The experimental variables used in this work were:
+   • The three team sizes
+
+   • The four levels of coordination (non coordinated, im-
+     plicitly coordinated, explicitly coordinated using the
+     best response algorithm and using the max-sum algo-
+     rithm)
+
+5.3 Results
+The results obtained from the simulated missions are illus-
+trated in Figure 7. The differences between the times for
+the different types of coordination in the two and five UAV
+teams are evident. A Student’s t test showed that the dif-
+ferences in the performance of the max-sum algorithm com-                                  (b)
+pared to the best response algorithm, implicit coordination
+and no coordination were statistically significant. Specifi-
+cally, these results illustrated that for a team of two UAVs,
+explicit coordination with the Max-Sum algorithm reduced
+mission times by 9% compared with explicit coordination
+with the best response algorithm, by 14% compared with
+implicit coordination, and by 43% compared with no coor-
+dination. In a team of five UAVs, explicit coordination with
+the max-sum algorithm reduced mission times by 28% com-
+pared against explicit coordination with the best response
+algorithm, by 29% compared against implicit coordination,
+and 69% when compared against no coordination.
+   On the other hand, the differences that can be observed in
+the one UAV team are much smaller, and a Student’s t test
+showed that these differences were statistically insignificant.
+This self-evident result verified that no level of coordination
+was unfairly advantaged or disadvantaged.
+
+5.4 Discussion                                                                              (c)
+The simulation results showed that explicit coordination us-
+ing the max-sum algorithm out-performed the best response         Figure 7: Times to achieve a 95% cumulative prob-
+algorithm, implicit coordination and no coordination. The         ability of detection for one (a), two (b) and five
+simulation results further showed that implicit coordination      (c) UAVs. The top and bottom of the central box
+out-performed no coordination. Finally the simulation re-         in each box plot depicts the 25% and the 75% per-
+sults showed that the best response algorithm out-performed       centiles of the results, while the central mark repre-
+implicit coordination only in the case of a two UAV team,         sents the median. The two whiskers extend to the
+but not a five UAV team. It is hypothesised that this was         most extreme data points that are not considered
+                                                                  outliers, which are represented individually by the
+                                                                  cross “+” symbols.
+
+[Page 9]
+because the number of iterations required for the best re-      8.   REFERENCES
+sponse algorithm to converge to a good solution is a function    [1] S. Aji and R. McEliece. The Generalized Distributive Law.
+                                                                     IEEE Transactions on Information Theory, 46(2):325–343,
+of the number of agents in the system. However, the termi-           2000.
+nation criterion used for the best response and max-sum          [2] F. Bourgault, T. Furukawa, and H. Durrant-Whyte.
+algorithms, defined in Section 5.1 may not have allowed the          Coordinated decentralized search for a lost target in a
+best response algorithm to converge in the five UAV case.            Bayesian world. In Proceedings of the IEEE/RSJ
+   From these observations, we can see that all of the hy-           International Conference on Intelligent Robots and
+potheses outlined previously were verified, except the hy-           Systems (IROS 03), pages 48–53, 2003. Las Vegas, USA.
+pothesis comparing the performance of the best response          [3] F. Bourgault, T. Furukawa, and H. F. Durrant-Whyte.
+                                                                     Decentralized Bayesian negotiation for cooperative search.
+algorithm against implicit coordination. It is believed that         In Proceedings of the IEEE/RSJ International Conference
+by modifying the termination criterion of the best response          on Intelligent Robots and Systems (IROS 04), pages 2681–
+algorithm to allow it to converge, the hypothesised differ-          2686, 2004. Sendai, Japan.
+ence in the performance will also become evident for larger      [4] A. Chapman, R. A. Micillo, R. Kota, and N. R. Jennings.
+teams of UAVs.                                                       Decentralised dynamic task allocation: A practical game
+   The results also showed that by explicitly coordinating           theoretic approach. In Proceedings of the Eighth
+with the max-sum algorithm, the performance relative to              International Conference on Autonomous Agents and
+                                                                     Multiagent Systems (AAMAS 09), pages 915–922, 2009.
+other methods of coordination was not affected by the size           Budapest, Hungary.
+of the team, except for the degenerate case of a single UAV      [5] A. Chapman, A. Rogers, N. R. Jennings, and D. Leslie. A
+team. Hence, it can be asserted that the max-sum algorithm           unifying framework for iterative approximate best response
+is a valid approach to inducing explicit coordination in a           algorithms for distributed constraint optimisation problems.
+team of robotic platforms.                                           The Knowledge Engineering Review, pages 1–32, 2009.
+                                                                 [6] D. T. Cole. A Cooperative UAS Architecture for
+                                                                     Information-Theoretic Search and Track. PhD thesis,
+6. CONCLUSIONS                                                       University Of Sydney, 2009.
+In this paper, we applied the max-sum algorithm, developed       [7] A. Farinelli, A. Rogers, A. Petcu, and N. R. Jennings.
+in [7], to coordinate a team of UAVs to search for a dynamic         Decentralised coordination of low-power embedded devices
+target. We benchmarked the max-sum algorithm against                 using the max sum algorithm. In Proceedings of the
+                                                                     Seventh International Conference on Autonomous Agents
+three other types of coordination approaches, namely the             and Multi-Agent Systems (AAMAS 08), pages 639–646,
+best response algorithm [3], representing the state of the           2008. Estoril, Portugal.
+art in the coordination of UAVs for search, the implicitly       [8] T. Furukawa, F. Bourgault, B. Lavis, and
+coordinated approach where agents make decisions individ-            H. Durrant-Whyte. Recursive Bayesian search-and-tracking
+ually, based on common information, and the non coordi-              using coordinated UAVs for lost targets. In Proceedings of
+nated approach, where the UAVs do not share any infor-               the IEEE Conference on Robotics and Automation (ICRA
+mation at all. To compare the performance of the different           06), pages 2521–2526, 2006. Orlando, USA.
+                                                                 [9] G. Grimmett and D. Stirzaker. Probability and Random
+approaches, we measured the average time taken for a team
+                                                                     Processes. Oxford University Press, USA, 2001.
+of UAVs to obtain a given confidence of detecting the tar-      [10] B. Grocholsky. Information-Theoretic Control of Multiple
+get. By doing this, we showed that coordination with the             Sensor Platforms. PhD thesis, University of Sydney, 2002.
+max-sum algorithm out-performed the best response algo-         [11] R. Stranders. Coordinating teams of mobile sensors for
+rithm by 28%, implicitly coordinated approach by 29% and             monitoring environmental phenomena. Technical report,
+the non-coordinated approach by 69% in the case of five              University of Southampton.
+UAVs, and by 9%, 14% and 43% respectively for teams of               http://eprints.ecs.soton.ac.uk/17535/.
+two UAVs.                                                       [12] R. Stranders, A. Farinelli, A. Rogers, and N. R. Jennings.
+                                                                     Decentralised coordination of mobile sensors using the max
+   These results indicate that the max-sum algorithm has
+                                                                     sum algorithm. In Proceedings of the Twenty-first
+potential to be applied in complex systems operating in dy-          International Joint Conference on Artificial Intelligence
+namic environments. Hence, the future of this work is to             (IJCAI 09), pages 299–304, 2009. Pasadena USA.
+test the application of max-sum algorithm for coordination      [13] S. Thrun, M. Montemerlo, H. Dahlkamp, D. Stavens,
+in high-fidelity simulations, such as Software-in-the-Loop           A. Aron, J. Diebel, P. Fong, J. Gale, M. Halpenny, and
+and Hardware-in-the-Loop simulations and finally, through            G. Hoffmann. Stanley: The robot that won the DARPA
+a flight demonstration.                                              Grand Challenge. Journal of Field Robotics, 23(9):1–43,
+                                                                     2006.
+                                                                [14] G. Xu and Z. Zhang. Epipolar Geometry in Stereo, Motion,
+7. ACKNOWLEDGMENTS                                                   and Object Recognition: a Unified Approach. Springer,
+This research was undertaken as part of the ALADDIN (Au-             1996.
+tonomous Learning Agents for Decentralised Data and In-
+formation Systems) Project and is jointly funded by a BAE
+Systems and EPSRC (Engineering and Physical Research
+Council) strategic partnership (EP/C548051/1), and also
+as part of the Systems Engineering for Autonomous Sys-
+tems (SEAS) Defence Technology Centre established by the
+UK Ministry of Defence. Zhe Xu is supported by the ARC
+Centre of Excellence programme, funded by the Australian
+Research Council (ARC) and the New South Wales State
+Government.

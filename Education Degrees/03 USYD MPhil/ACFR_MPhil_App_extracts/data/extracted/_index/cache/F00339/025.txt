@@ -1,0 +1,1103 @@
+[Page 481]
+466   10. APPROXIMATE INFERENCE
+
+
+            divergence, and the minimum occurs when qj (Zj ) =       p(X, Zj ). Thus we obtain a
+            general expression for the optimal solution qj (Zj ) given by
+
+                                   ln qj (Zj ) = Ei=j [ln p(X, Z)] + const.                 (10.9)
+
+            It is worth taking a few moments to study the form of this solution as it provides the
+            basis for applications of variational methods. It says that the log of the optimal so-
+            lution for factor qj is obtained simply by considering the log of the joint distribution
+            over all hidden and visible variables and then taking the expectation with respect to
+            all of the other factors {qi } for i = j.
+                  The additive constant in (10.9) is set by normalizing the distribution qj (Zj ).
+            Thus if we take the exponential of both sides and normalize, we have
+
+                                                 exp (Ei=j [ln p(X, Z)])
+                                 qj (Zj ) =                                  .
+                                                 exp (Ei=j [ln p(X, Z)]) dZj
+
+            In practice, we shall ﬁnd it more convenient to work with the form (10.9) and then re-
+            instate the normalization constant (where required) by inspection. This will become
+            clear from subsequent examples.
+                 The set of equations given by (10.9) for j = 1, . . . , M represent a set of con-
+            sistency conditions for the maximum of the lower bound subject to the factorization
+            constraint. However, they do not represent an explicit solution because the expres-
+            sion on the right-hand side of (10.9) for the optimum qj (Zj ) depends on expectations
+            computed with respect to the other factors qi (Zi ) for i = j. We will therefore seek
+            a consistent solution by ﬁrst initializing all of the factors qi (Zi ) appropriately and
+            then cycling through the factors and replacing each in turn with a revised estimate
+            given by the right-hand side of (10.9) evaluated using the current estimates for all of
+            the other factors. Convergence is guaranteed because bound is convex with respect
+            to each of the factors qi (Zi ) (Boyd and Vandenberghe, 2004).
+
+                10.1.2 Properties of factorized approximations
+                 Our approach to variational inference is based on a factorized approximation to
+            the true posterior distribution. Let us consider for a moment the problem of approx-
+            imating a general distribution by a factorized distribution. To begin with, we discuss
+            the problem of approximating a Gaussian distribution using a factorized Gaussian,
+            which will provide useful insight into the types of inaccuracy introduced in using
+            factorized approximations. Consider a Gaussian distribution p(z) = N (z|µ, Λ−1 )
+            over two correlated variables z = (z1 , z2 ) in which the mean and precision have
+            elements                                                   
+                                           µ1                   Λ11 Λ12
+                                    µ=           ,      Λ=                                 (10.10)
+                                           µ2                   Λ21 Λ22
+            and Λ21 = Λ12 due to the symmetry of the precision matrix. Now suppose we
+            wish to approximate this distribution using a factorized Gaussian of the form q(z) =
+            q1 (z1 )q2 (z2 ). We ﬁrst apply the general result (10.9) to ﬁnd an expression for the
+
+[Page 482]
+10.1. Variational Inference            467
+
+
+                optimal factor q1 (z1 ). In doing so it is useful to note that on the right-hand side we
+                only need to retain those terms that have some functional dependence on z1 because
+                all other terms can be absorbed into the normalization constant. Thus we have
+
+                    ln q1 (z1 ) = Ez2 [ln p(z)] + const
+                                                                                    
+                                            1
+                                 = Ez2 − (z1 − µ1 ) Λ11 − (z1 − µ1 )Λ12 (z2 − µ2 ) + const
+                                                      2
+                                            2
+                                     1 2
+                                 = − z1 Λ11 + z1 µ1 Λ11 − z1 Λ12 (E[z2 ] − µ2 ) + const. (10.11)
+                                     2
+                Next we observe that the right-hand side of this expression is a quadratic function of
+                z1 , and so we can identify q  (z1 ) as a Gaussian distribution. It is worth emphasizing
+                that we did not assume that q(zi ) is Gaussian, but rather we derived this result by
+                variational optimization of the KL divergence over all possible distributions q(zi ).
+                Note also that we do not need to consider the additive constant in (10.9) explicitly
+                because it represents the normalization constant that can be found at the end by
+Section 2.3.1   inspection if required. Using the technique of completing the square, we can identify
+                the mean and precision of this Gaussian, giving
+
+                                              q  (z1 ) = N (z1 |m1 , Λ− 1
+                                                                       11 )                      (10.12)
+
+                where
+                                          m1 = µ1 − Λ−
+                                                     11 Λ12 (E[z2 ] − µ2 ) .
+                                                       1
+                                                                                                 (10.13)
+                By symmetry, q2 (z2 ) is also Gaussian and can be written as
+
+                                              q2 (z2 ) = N (z2 |m2 , Λ− 1
+                                                                       22 )                      (10.14)
+
+                in which
+                                          m2 = µ2 − Λ−
+                                                     22 Λ21 (E[z1 ] − µ1 ) .
+                                                       1
+                                                                                                 (10.15)
+                Note that these solutions are coupled, so that q  (z1 ) depends on expectations com-
+                puted with respect to q  (z2 ) and vice versa. In general, we address this by treating
+                the variational solutions as re-estimation equations and cycling through the variables
+                in turn updating them until some convergence criterion is satisﬁed. We shall see
+                an example of this shortly. Here, however, we note that the problem is sufﬁciently
+                simple that a closed form solution can be found. In particular, because E[z1 ] = m1
+                and E[z2 ] = m2 , we see that the two equations are satisﬁed if we take E[z1 ] = µ1
+                and E[z2 ] = µ2 , and it is easily shown that this is the only solution provided the dis-
+Exercise 10.2   tribution is nonsingular. This result is illustrated in Figure 10.2(a). We see that the
+                mean is correctly captured but that the variance of q(z) is controlled by the direction
+                of smallest variance of p(z), and that the variance along the orthogonal direction is
+                signiﬁcantly under-estimated. It is a general result that a factorized variational ap-
+                proximation tends to give approximations to the posterior distribution that are too
+                compact.
+                     By way of comparison, suppose instead that we had been minimizing the reverse
+                Kullback-Leibler divergence KL(pq). As we shall see, this form of KL divergence
+
+[Page 483]
+468         10. APPROXIMATE INFERENCE
+
+Figure 10.2 Comparison           of
+                                            1                                   1
+the two alternative forms for the
+Kullback-Leibler divergence. The
+green contours corresponding to        z2                                  z2
+1, 2, and 3 standard deviations for
+a correlated Gaussian distribution
+                                         0.5                                 0.5
+p(z) over two variables z1 and z2 ,
+and the red contours represent
+the corresponding levels for an
+approximating    distribution q(z)
+over the same variables given by
+the product of two independent              0                                   0
+                                                0      0.5     z1      1            0      0.5     z1   1
+univariate Gaussian distributions
+                                                       (a)                                 (b)
+whose parameters are obtained by
+minimization of (a) the Kullback-
+Leibler divergence KL(qp), and
+(b) the reverse Kullback-Leibler
+divergence KL(pq).
+
+
+                      is used in an alternative approximate inference framework called expectation prop-
+Section 10.7          agation. We therefore consider the general problem of minimizing KL(pq) when
+                      q(Z) is a factorized approximation of the form (10.5). The KL divergence can then
+                      be written in the form
+                                                            M
+                                                               
+                                       KL(pq) = − p(Z)            ln qi (Zi ) dZ + const        (10.16)
+                                                                i=1
+
+                      where the constant term is simply the entropy of p(Z) and so does not depend on
+                      q(Z). We can now optimize with respect to each of the factors qj (Zj ), which is
+Exercise 10.3         easily done using a Lagrange multiplier to give
+                                                               
+                                             qj (Zj ) = p(Z)       dZi = p(Zj ).              (10.17)
+                                                                    i= j
+
+                      In this case, we ﬁnd that the optimal solution for qj (Zj ) is just given by the corre-
+                      sponding marginal distribution of p(Z). Note that this is a closed-form solution and
+                      so does not require iteration.
+                           To apply this result to the illustrative example of a Gaussian distribution p(z)
+                      over a vector z we can use (2.98), which gives the result shown in Figure 10.2(b).
+                      We see that once again the mean of the approximation is correct, but that it places
+                      signiﬁcant probability mass in regions of variable space that have very low probabil-
+                      ity.
+                           The difference between these two results can be understood by noting that there
+                      is a large positive contribution to the Kullback-Leibler divergence
+                                                              
+                                                                          p(Z)
+                                              KL(qp) = − q(Z) ln                  dZ                (10.18)
+                                                                          q(Z)
+
+[Page 484]
+10.1. Variational Inference            469
+
+
+                (a)                                   (b)                                   (c)
+
+Figure 10.3 Another comparison of the two alternative forms for the Kullback-Leibler divergence. (a) The blue
+contours show a bimodal distribution p(Z) given by a mixture of two Gaussians, and the red contours correspond
+to the single Gaussian distribution q(Z) that best approximates p(Z) in the sense of minimizing the Kullback-
+Leibler divergence KL(pq). (b) As in (a) but now the red contours correspond to a Gaussian distribution q(Z)
+found by numerical minimization of the Kullback-Leibler divergence KL(qp). (c) As in (b) but showing a different
+local minimum of the Kullback-Leibler divergence.
+
+
+                       from regions of Z space in which p(Z) is near zero unless q(Z) is also close to
+                       zero. Thus minimizing this form of KL divergence leads to distributions q(Z) that
+                       avoid regions in which p(Z) is small. Conversely, the Kullback-Leibler divergence
+                       KL(pq) is minimized by distributions q(Z) that are nonzero in regions where p(Z)
+                       is nonzero.
+                            We can gain further insight into the different behaviour of the two KL diver-
+                       gences if we consider approximating a multimodal distribution by a unimodal one,
+                       as illustrated in Figure 10.3. In practical applications, the true posterior distri-
+                       bution will often be multimodal, with most of the posterior mass concentrated in
+                       some number of relatively small regions of parameter space. These multiple modes
+                       may arise through nonidentiﬁability in the latent space or through complex nonlin-
+                       ear dependence on the parameters. Both types of multimodality were encountered in
+                       Chapter 9 in the context of Gaussian mixtures, where they manifested themselves as
+                       multiple maxima in the likelihood function, and a variational treatment based on the
+                       minimization of KL(qp) will tend to ﬁnd one of these modes. By contrast, if we
+                       were to minimize KL(pq), the resulting approximations would average across all
+                       of the modes and, in the context of the mixture model, would lead to poor predictive
+                       distributions (because the average of two good parameter values is typically itself
+                       not a good parameter value). It is possible to make use of KL(pq) to deﬁne a useful
+                       inference procedure, but this requires a rather different approach to the one discussed
+Section 10.7           here, and will be considered in detail when we discuss expectation propagation.
+                            The two forms of Kullback-Leibler divergence are members of the alpha family
+[Visual content - page 484: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 485]
+470         10. APPROXIMATE INFERENCE
+
+
+                  of divergences (Ali and Silvey, 1966; Amari, 1985; Minka, 2005) deﬁned by
+                                                                                
+                                           4                (1+α)/2     (1−α)/2
+                           Dα (pq) =             1 − p(x)          q(x)        dx          (10.19)
+                                        1 − α2
+
+                  where −∞ < α < ∞ is a continuous parameter. The Kullback-Leibler divergence
+                  KL(pq) corresponds to the limit α → 1, whereas KL(qp) corresponds to the limit
+Exercise 10.6     α → −1. For all values of α we have Dα (pq) ⩾ 0, with equality if, and only if,
+                  p(x) = q(x). Suppose p(x) is a ﬁxed distribution, and we minimize Dα (pq) with
+                  respect to some set of distributions q(x). Then for α ⩽ −1 the divergence is zero
+                  forcing, so that any values of x for which p(x) = 0 will have q(x) = 0, and typically
+                  q(x) will under-estimate the support of p(x) and will tend to seek the mode with the
+                  largest mass. Conversely for α ⩾ 1 the divergence is zero-avoiding, so that values
+                  of x for which p(x) > 0 will have q(x) > 0, and typically q(x) will stretch to cover
+                  all of p(x), and will over-estimate the support of p(x). When α = 0 we obtain a
+                  symmetric divergence that is linearly related to the Hellinger distance given by
+                                                      
+                                         DH (pq) =       p(x)1/2 − q(x)1/2 dx.                 (10.20)
+
+                  The square root of the Hellinger distance is a valid distance metric.
+
+                      10.1.3 Example: The univariate Gaussian
+                       We now illustrate the factorized variational approximation using a Gaussian dis-
+                  tribution over a single variable x (MacKay, 2003). Our goal is to infer the posterior
+                  distribution for the mean µ and precision τ , given a data set D = {x1 , . . . , xN } of
+                  observed values of x which are assumed to be drawn independently from the Gaus-
+                  sian. The likelihood function is given by
+                                                                                    
+                                                  τ N/2            τ
+                                                                       N
+                                   p(D|µ, τ ) =            exp −          (xn − µ) .
+                                                                                   2
+                                                                                                   (10.21)
+                                                   2π                2
+                                                                       n=1
+
+                  We now introduce conjugate prior distributions for µ and τ given by
+
+                                            p(µ|τ ) = N µ|µ0 , (λ0 τ )−1                          (10.22)
+                                              p(τ ) = Gam(τ |a0 , b0 )                            (10.23)
+
+                  where Gam(τ |a0 , b0 ) is the gamma distribution deﬁned by (2.146). Together these
+Section 2.3.6     distributions constitute a Gaussian-Gamma conjugate prior distribution.
+                       For this simple problem the posterior distribution can be found exactly, and again
+Exercise 2.44     takes the form of a Gaussian-gamma distribution. However, for tutorial purposes
+                  we will consider a factorized variational approximation to the posterior distribution
+                  given by
+                                                  q(µ, τ ) = qµ (µ)qτ (τ ).                       (10.24)
+
+[Page 486]
+10.1. Variational Inference           471
+
+
+                 Note that the true posterior distribution does not factorize in this way. The optimum
+                 factors qµ (µ) and qτ (τ ) can be obtained from the general result (10.9) as follows.
+                 For qµ (µ) we have
+                          ln qµ (µ) = Eτ [ln p(D|µ, τ ) + ln p(µ|τ )] + const
+                                                                                
+                                         E[τ ]                   N
+                                                                               2
+                                     = −        λ0 (µ − µ0 ) +
+                                                             2
+                                                                      (xn − µ) + const. (10.25)
+                                           2
+                                                                     n=1
+
+                 Completing the square over µ we see that qµ (µ) is a Gaussian N µ|µN , λ−
+                                                                                         N
+                                                                                          1
+                                                                                            with
+Exercise 10.7    mean and precision given by
+                                                        λ0 µ0 + N x
+                                                µN    =                                           (10.26)
+                                                          λ0 + N
+                                                λN    = (λ0 + N )E[τ ].                           (10.27)
+                 Note that for N → ∞ this gives the maximum likelihood result in which µN = x
+                 and the precision is inﬁnite.
+                     Similarly, the optimal solution for the factor qτ (τ ) is given by
+                           ln qτ (τ ) = Eµ [ln p(D|µ, τ ) + ln p(µ|τ )] + ln p(τ ) + const
+                                                                 N
+                                       = (a0 − 1) ln τ − b0 τ +    ln τ
+                                                 N              2
+                                           τ      
+                                         − Eµ         (xn − µ)2 + λ0 (µ − µ0 )2 + const           (10.28)
+                                           2
+                                                     n=1
+
+                 and hence qτ (τ ) is a gamma distribution Gam(τ |aN , bN ) with parameters
+                                                 N
+                                aN    = a0 +                                                      (10.29)
+                                                 2    N
+                                            1          
+                                bN    = b0 + Eµ              (xn − µ)2 + λ0 (µ − µ0 )2 .          (10.30)
+                                            2
+                                                       n=1
+
+Exercise 10.8    Again this exhibits the expected behaviour when N → ∞.
+                      It should be emphasized that we did not assume these speciﬁc functional forms
+                 for the optimal distributions qµ (µ) and qτ (τ ). They arose naturally from the structure
+Section 10.4.1   of the likelihood function and the corresponding conjugate priors.
+                      Thus we have expressions for the optimal distributions qµ (µ) and qτ (τ ) each of
+                 which depends on moments evaluated with respect to the other distribution. One ap-
+                 proach to ﬁnding a solution is therefore to make an initial guess for, say, the moment
+                 E[τ ] and use this to re-compute the distribution qµ (µ). Given this revised distri-
+                 bution we can then extract the required moments E[µ] and E[µ2 ], and use these to
+                 recompute the distribution qτ (τ ), and so on. Since the space of hidden variables for
+                 this example is only two dimensional, we can illustrate the variational approxima-
+                 tion to the posterior distribution by plotting contours of both the true posterior and
+                 the factorized approximation, as illustrated in Figure 10.4.
+
+[Page 487]
+472              10. APPROXIMATE INFERENCE
+
+
+      2                                                          2
+           (a)                                                        (b)
+  τ                                                          τ
+
+
+      1                                                          1
+
+
+      0                                    µ                     0                                     µ
+      −1                      0                        1         −1                      0                         1
+      2                                                          2
+           (c)                                                        (d)
+  τ                                                          τ
+
+
+      1                                                          1
+
+
+      0                                    µ                     0                                     µ
+      −1                      0                        1         −1                      0                         1
+
+Figure 10.4 Illustration of variational inference for the mean µ and precision τ of a univariate Gaussian distribu-
+tion. Contours of the true posterior distribution p(µ, τ |D) are shown in green. (a) Contours of the initial factorized
+approximation qµ (µ)qτ (τ ) are shown in blue. (b) After re-estimating the factor qµ (µ). (c) After re-estimating the
+factor qτ (τ ). (d) Contours of the optimal factorized approximation, to which the iterative scheme converges, are
+shown in red.
+
+
+                            In general, we will need to use an iterative approach such as this in order to
+                        solve for the optimal factorized posterior distribution. For the very simple example
+                        we are considering here, however, we can ﬁnd an explicit solution by solving the
+                        simultaneous equations for the optimal factors qµ (µ) and qτ (τ ). Before doing this,
+                        we can simplify these expressions by considering broad, noninformative priors in
+                        which µ0 = a0 = b0 = λ0 = 0. Although these parameter settings correspond to
+                        improper priors, we see that the posterior distribution is still well deﬁned. Using the
+Appendix B              standard result E[τ ] = aN /bN for the mean of a gamma distribution, together with
+                        (10.29) and (10.30), we have
+                                              
+                                                1 
+                                                   N
+                                    1
+                                         =E           (xn − µ)2 = x2 − 2xE[µ] + E[µ2 ].                 (10.31)
+                                   E[τ ]        N
+                                                    n=1
+
+                        Then, using (10.26) and (10.27), we obtain the ﬁrst and second order moments of
+[Visual content - page 487: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 488]
+10.1. Variational Inference     473
+
+
+                 qµ (µ) in the form
+                                                                                 1
+                                      E[µ] = x,                E[µ2 ] = x2 +           .       (10.32)
+                                                                               N E[τ ]
+
+Exercise 10.9    We can now substitute these moments into (10.31) and then solve for E[τ ] to give
+                                           1                 1
+                                                      =         (x2 − x2 )
+                                          E[τ ]            N −1
+                                                             1 
+                                                                  N
+                                                      =          (xn − x)2 .                   (10.33)
+                                                           N −1
+                                                                  n=1
+
+                 We recognize the right-hand side as the familiar unbiased estimator for the variance
+                 of a univariate Gaussian distribution, and so we see that the use of a Bayesian ap-
+Section 1.2.4    proach has avoided the bias of the maximum likelihood solution.
+
+                     10.1.4 Model comparison
+                     As well as performing inference over the hidden variables Z, we may also
+                 wish to compare a set of candidate models, labelled by the index m, and having
+                 prior probabilities p(m). Our goal is then to approximate the posterior probabilities
+                 p(m|X), where X is the observed data. This is a slightly more complex situation
+                 than that considered so far because different models may have different structure
+                 and indeed different dimensionality for the hidden variables Z. We cannot there-
+                 fore simply consider a factorized approximation q(Z)q(m), but must instead recog-
+                 nize that the posterior over Z must be conditioned on m, and so we must consider
+                 q(Z, m) = q(Z|m)q(m). We can readily verify the following decomposition based
+Exercise 10.10   on this variational distribution
+                                                                          p(Z, m|X)
+                         ln p(X) = Lm −                   q(Z|m)q(m) ln                        (10.34)
+                                                                           q(Z|m)q(m)
+                                              m       Z
+
+                 where the Lm is a lower bound on ln p(X) and is given by
+                                                                         p(Z, X, m)
+                                  Lm =                q(Z|m)q(m) ln                        .   (10.35)
+                                                                          q(Z|m)q(m)
+                                          m       Z
+
+                 Here we are assuming discrete Z, but the same analysis applies to continuous latent
+                 variables provided the summations are replaced with integrations. We can maximize
+Exercise 10.11   Lm with respect to the distribution q(m) using a Lagrange multiplier, with the result
+
+                                                  q(m) ∝ p(m) exp{Lm }.                        (10.36)
+
+                 However, if we maximize Lm with respect to the q(Z|m), we ﬁnd that the solutions
+                 for different m are coupled, as we expect because they are conditioned on m. We
+                 proceed instead by ﬁrst optimizing each of the q(Z|m) individually by optimization
+
+[Page 489]
+474         10. APPROXIMATE INFERENCE
+
+
+                  of (10.35), and then subsequently determining the q(m) using (10.36). After nor-
+                  malization the resulting values for q(m) can be used for model selection or model
+                  averaging in the usual way.
+
+
+            10.2. Illustration: Variational Mixture of Gaussians
+
+                  We now return to our discussion of the Gaussian mixture model and apply the vari-
+                  ational inference machinery developed in the previous section. This will provide a
+                  good illustration of the application of variational methods and will also demonstrate
+                  how a Bayesian treatment elegantly resolves many of the difﬁculties associated with
+                  the maximum likelihood approach (Attias, 1999b). The reader is encouraged to work
+                  through this example in detail as it provides many insights into the practical appli-
+                  cation of variational methods. Many Bayesian models, corresponding to much more
+                  sophisticated distributions, can be solved by straightforward extensions and general-
+                  izations of this analysis.
+                       Our starting point is the likelihood function for the Gaussian mixture model, il-
+                  lustrated by the graphical model in Figure 9.6. For each observation xn we have
+                  a corresponding latent variable zn comprising a 1-of-K binary vector with ele-
+                  ments znk for k = 1, . . . , K. As before we denote the observed data set by X =
+                  {x1 , . . . , xN }, and similarly we denote the latent variables by Z = {z1 , . . . , zN }.
+                  From (9.10) we can write down the conditional distribution of Z, given the mixing
+                  coefﬁcients π, in the form
+                                                              N 
+                                                               K
+                                                  p(Z|π) =              πkznk .                      (10.37)
+                                                              n=1 k=1
+
+                  Similarly, from (9.11), we can write down the conditional distribution of the ob-
+                  served data vectors, given the latent variables and the component parameters
+                                                         N 
+                                                          K
+                                                                                        znk
+                                      p(X|Z, µ, Λ) =               N xn |µk , Λ−
+                                                                               k
+                                                                                 1
+                                                                                                     (10.38)
+                                                         n=1 k=1
+
+                  where µ = {µk } and Λ = {Λk }. Note that we are working in terms of precision
+                  matrices rather than covariance matrices as this somewhat simpliﬁes the mathemat-
+                  ics.
+                       Next we introduce priors over the parameters µ, Λ and π. The analysis is con-
+Section 10.4.1    siderably simpliﬁed if we use conjugate prior distributions. We therefore choose a
+                  Dirichlet distribution over the mixing coefﬁcients π
+                                                                            
+                                                                            K
+                                         p(π) = Dir(π|α0 ) = C(α0 )               πkα0 −1            (10.39)
+                                                                            k=1
+
+                  where by symmetry we have chosen the same parameter α0 for each of the compo-
+                  nents, and C(α0 ) is the normalization constant for the Dirichlet distribution deﬁned
+
+[Page 490]
+10.2. Illustration: Variational Mixture of Gaussians            475
+
+        Figure 10.5   Directed acyclic graph representing the Bayesian mix- π          zn                Λ
+                      ture of Gaussians model, in which the box (plate) de-
+                      notes a set of N i.i.d. observations. Here µ denotes
+                      {µk } and Λ denotes {Λk }.
+
+                                                                                       xn                µ
+
+
+                                                                                               N
+
+
+Section 2.2.1         by (B.23). As we have seen, the parameter α0 can be interpreted as the effective
+                      prior number of observations associated with each component of the mixture. If the
+                      value of α0 is small, then the posterior distribution will be inﬂuenced primarily by
+                      the data rather than by the prior.
+                          Similarly, we introduce an independent Gaussian-Wishart prior governing the
+                      mean and precision of each Gaussian component, given by
+
+                                  p(µ, Λ) = p(µ|Λ)p(Λ)
+                                                 
+                                                 K
+                                             =         N µk |m0 , (β0 Λk )−1 W(Λk |W0 , ν0 )        (10.40)
+                                                 k=1
+
+                      because this represents the conjugate prior distribution when both the mean and pre-
+Section 2.3.6         cision are unknown. Typically we would choose m0 = 0 by symmetry.
+                           The resulting model can be represented as a directed graph as shown in Fig-
+                      ure 10.5. Note that there is a link from Λ to µ since the variance of the distribution
+                      over µ in (10.40) is a function of Λ.
+                           This example provides a nice illustration of the distinction between latent vari-
+                      ables and parameters. Variables such as zn that appear inside the plate are regarded
+                      as latent variables because the number of such variables grows with the size of the
+                      data set. By contrast, variables such as µ that are outside the plate are ﬁxed in
+                      number independently of the size of the data set, and so are regarded as parameters.
+                      From the perspective of graphical models, however, there is really no fundamental
+                      difference between them.
+
+                          10.2.1 Variational distribution
+                           In order to formulate a variational treatment of this model, we next write down
+                      the joint distribution of all of the random variables, which is given by
+
+                              p(X, Z, π, µ, Λ) = p(X|Z, µ, Λ)p(Z|π)p(π)p(µ|Λ)p(Λ)                   (10.41)
+
+                      in which the various factors are deﬁned above. The reader should take a moment to
+                      verify that this decomposition does indeed correspond to the probabilistic graphical
+                      model shown in Figure 10.5. Note that only the variables X = {x1 , . . . , xN } are
+                      observed.
+
+[Page 491]
+476        10. APPROXIMATE INFERENCE
+
+
+                     We now consider a variational distribution which factorizes between the latent
+                 variables and the parameters so that
+                                           q(Z, π, µ, Λ) = q(Z)q(π, µ, Λ).                      (10.42)
+                 It is remarkable that this is the only assumption that we need to make in order to
+                 obtain a tractable practical solution to our Bayesian mixture model. In particular, the
+                 functional form of the factors q(Z) and q(π, µ, Λ) will be determined automatically
+                 by optimization of the variational distribution. Note that we are omitting the sub-
+                 scripts on the q distributions, much as we do with the p distributions in (10.41), and
+                 are relying on the arguments to distinguish the different distributions.
+                      The corresponding sequential update equations for these factors can be easily
+                 derived by making use of the general result (10.9). Let us consider the derivation of
+                 the update equation for the factor q(Z). The log of the optimized factor is given by
+                                  ln q  (Z) = Eπ,µ,Λ [ln p(X, Z, π, µ, Λ)] + const.            (10.43)
+                 We now make use of the decomposition (10.41). Note that we are only interested in
+                 the functional dependence of the right-hand side on the variable Z. Thus any terms
+                 that do not depend on Z can be absorbed into the additive normalization constant,
+                 giving
+                        ln q  (Z) = Eπ [ln p(Z|π)] + Eµ,Λ [ln p(X|Z, µ, Λ)] + const.           (10.44)
+                 Substituting for the two conditional distributions on the right-hand side, and again
+                 absorbing any terms that are independent of Z into the additive constant, we have
+                                                      N 
+                                                       K
+                                            
+                                         ln q (Z) =             znk ln ρnk + const              (10.45)
+                                                      n=1 k=1
+
+                 where we have deﬁned
+                                                       1               D
+                                ln ρnk    = E[ln πk ] + E [ln |Λk | ] − ln(2π)
+                                                       2               2
+                                              1        
+                                            − Eµk ,Λk (xn − µk ) Λk (xn − µk )
+                                                                    T
+                                                                                                (10.46)
+                                              2
+                 where D is the dimensionality of the data variable x. Taking the exponential of both
+                 sides of (10.45) we obtain
+                                                             N 
+                                                              K
+                                                  
+                                                q (Z) ∝                ρznk
+                                                                          nk
+                                                                             .                  (10.47)
+                                                             n=1 k=1
+
+                 Requiring that this distribution be normalized, and noting that for each value of n
+Exercise 10.12   the quantities znk are binary and sum to 1 over all values of k, we obtain
+                                                             N 
+                                                              K
+                                                                        znk
+                                                 q  (Z) =             rnk                      (10.48)
+                                                             n=1 k=1
+
+[Page 492]
+10.2. Illustration: Variational Mixture of Gaussians                       477
+
+
+where                                             ρnk
+                                        rnk =                 .                       (10.49)
+                                                 
+                                                 K
+                                                        ρnj
+                                                 j =1
+
+We see that the optimal solution for the factor q(Z) takes the same functional form
+as the prior p(Z|π). Note that because ρnk is given by the exponential of a real
+quantity, the quantities rnk will be nonnegative and will sum to one, as required.
+    For the discrete distribution q  (Z) we have the standard result
+                                         E[znk ] = rnk                                (10.50)
+from which we see that the quantities rnk are playing the role of responsibilities.
+Note that the optimal solution for q  (Z) depends on moments evaluated with respect
+to the distributions of other variables, and so again the variational update equations
+are coupled and must be solved iteratively.
+     At this point, we shall ﬁnd it convenient to deﬁne three statistics of the observed
+data set evaluated with respect to the responsibilities, given by
+                                 
+                                 N
+                    Nk       =         rnk                                            (10.51)
+                                 n=1
+
+                                 1 
+                                        N
+                    xk       =       rnk xn                                           (10.52)
+                                 Nk
+                                        n=1
+
+                                  1 
+                                    N
+                    Sk       =                rnk (xn − xk )(xn − xk )T .             (10.53)
+                                 Nk
+                                        n=1
+
+Note that these are analogous to quantities evaluated in the maximum likelihood EM
+algorithm for the Gaussian mixture model.
+     Now let us consider the factor q(π, µ, Λ) in the variational posterior distribu-
+tion. Again using the general result (10.9) we have
+                                                    
+                                                    K
+                    
+                ln q (π, µ, Λ) = ln p(π) +                ln p(µk , Λk ) + EZ [ln p(Z|π)]
+                                                    k=1
+                            K 
+                             N
+                        +             E[znk ] ln N xn |µk , Λ−
+                                                             k
+                                                               1
+                                                                 + const.             (10.54)
+                            k=1 n=1
+
+We observe that the right-hand side of this expression decomposes into a sum of
+terms involving only π together with terms only involving µ and Λ, which implies
+that the variational posterior q(π, µ, Λ) factorizes to give q(π)q(µ, Λ). Further-
+more, the terms involving µ and Λ themselves comprise a sum over k of terms
+involving µk and Λk leading to the further factorization
+                                                    
+                                                    K
+                             q(π, µ, Λ) = q(π)            q(µk , Λk ).                (10.55)
+                                                    k=1
+
+[Page 493]
+478        10. APPROXIMATE INFERENCE
+
+
+                 Identifying the terms on the right-hand side of (10.54) that depend on π, we have
+                                                  
+                                                  K               K 
+                                                                   N
+                          ln q  (π) = (α0 − 1)         ln πk +             rnk ln πk + const       (10.56)
+                                                  k=1             k=1 n=1
+
+                 where we have used (10.50). Taking the exponential of both sides, we recognize
+                 q  (π) as a Dirichlet distribution
+                                                    q  (π) = Dir(π|α)                              (10.57)
+                 where α has components αk given by
+                                                        α k = α0 + N k .                            (10.58)
+                      Finally, the variational posterior distribution q  (µk , Λk ) does not factorize into
+                 the product of the marginals, but we can always use the product rule to write it in the
+                 form q  (µk , Λk ) = q  (µk |Λk )q  (Λk ). The two factors can be found by inspecting
+                 (10.54) and reading off those terms that involve µk and Λk . The result, as expected,
+Exercise 10.13   is a Gaussian-Wishart distribution and is given by
+                            q  (µk , Λk ) = N µk |mk , (βk Λk )−1 W(Λk |Wk , νk )                  (10.59)
+                 where we have deﬁned
+                               βk   = β0 + Nk                                                       (10.60)
+                                       1
+                              mk    =    (β0 m0 + Nk xk )                                           (10.61)
+                                      βk
+                                                        β0 Nk
+                            Wk−1    = W0−1 + Nk Sk +          (xk − m0 )(xk − m0 )T                 (10.62)
+                                                      β0 + Nk
+                               νk   = ν0 + Nk .                                                     (10.63)
+                 These update equations are analogous to the M-step equations of the EM algorithm
+                 for the maximum likelihood solution of the mixture of Gaussians. We see that the
+                 computations that must be performed in order to update the variational posterior
+                 distribution over the model parameters involve evaluation of the same sums over the
+                 data set, as arose in the maximum likelihood treatment.
+                      In order to perform this variational M step, we need the expectations E[znk ] =
+                 rnk representing the responsibilities. These are obtained by normalizing the ρnk that
+                 are given by (10.46). We see that this expression involves expectations with respect
+                 to the variational distributions of the parameters, and these are easily evaluated to
+Exercise 10.14   give
+                                        
+                               Eµk ,Λk (xn − µk )T Λk (xn − µk )
+                                              = Dβk−1 + νk (xn − mk )T Wk (xn − mk ) (10.64)
+                                                
+                                                D                
+                                                      νk + 1 − i
+                        ln Λk ≡ E [ln |Λk | ] =    ψ                + D ln 2 + ln |Wk | (10.65)
+                                                            2
+                                                        i=1
+                                                           )
+                              k ≡ E [ln πk ] = ψ(αk ) − ψ(α
+                           ln π                                                                     (10.66)
+
+[Page 494]
+10.2. Illustration: Variational Mixture of Gaussians              479
+
+
+                 where we have introduced deﬁnitions       k and π
+                                                       of Λ       k , and ψ(·) is the digamma function
+                                                
+                 deﬁned by (B.25), with α  = k αk . The results (10.65) and (10.66) follow from
+Appendix B       the standard properties of the Wishart and Dirichlet distributions.
+                      If we substitute (10.64), (10.65), and (10.66) into (10.46) and make use of
+                 (10.49), we obtain the following result for the responsibilities
+
+                                1/2 exp − D − νk (xn − mk )T Wk (xn − mk ) .
+                            k Λ
+                      rnk ∝ π                                                                    (10.67)
+                                 k
+                                          2βk  2
+                 Notice the similarity to the corresponding result for the responsibilities in maximum
+                 likelihood EM, which from (9.13) can be written in the form
+                                                  1
+                           rnk ∝ πk |Λk |1/2 exp − (xn − µk )T Λk (xn − µk )                     (10.68)
+                                                  2
+                 where we have used the precision in place of the covariance to highlight the similarity
+                 to (10.67).
+                      Thus the optimization of the variational posterior distribution involves cycling
+                 between two stages analogous to the E and M steps of the maximum likelihood EM
+                 algorithm. In the variational equivalent of the E step, we use the current distributions
+                 over the model parameters to evaluate the moments in (10.64), (10.65), and (10.66)
+                 and hence evaluate E[znk ] = rnk . Then in the subsequent variational equivalent
+                 of the M step, we keep these responsibilities ﬁxed and use them to re-compute the
+                 variational distribution over the parameters using (10.57) and (10.59). In each case,
+                 we see that the variational posterior distribution has the same functional form as the
+                 corresponding factor in the joint distribution (10.41). This is a general result and is
+Section 10.4.1   a consequence of the choice of conjugate distributions.
+                      Figure 10.6 shows the results of applying this approach to the rescaled Old Faith-
+                 ful data set for a Gaussian mixture model having K = 6 components. We see that
+                 after convergence, there are only two components for which the expected values
+                 of the mixing coefﬁcients are numerically distinguishable from their prior values.
+                 This effect can be understood qualitatively in terms of the automatic trade-off in a
+Section 3.4      Bayesian model between ﬁtting the data and the complexity of the model, in which
+                 the complexity penalty arises from components whose parameters are pushed away
+                 from their prior values. Components that take essentially no responsibility for ex-
+                 plaining the data points have rnk  0 and hence Nk  0. From (10.58), we see
+                 that αk  α0 and from (10.60)–(10.63) we see that the other parameters revert to
+                 their prior values. In principle such components are ﬁtted slightly to the data points,
+                 but for broad priors this effect is too small to be seen numerically. For the varia-
+                 tional Gaussian mixture model the expected values of the mixing coefﬁcients in the
+Exercise 10.15   posterior distribution are given by
+                                                             αk + N k
+                                                  E[πk ] =            .                          (10.69)
+                                                             Kα0 + N
+                 Consider a component for which Nk  0 and αk  α0 . If the prior is broad so that
+                 α0 → 0, then E[πk ] → 0 and the component plays no role in the model, whereas if
+
+[Page 495]
+480           10. APPROXIMATE INFERENCE
+
+Figure 10.6 Variational Bayesian
+mixture of K = 6 Gaussians ap-            0                                 15
+plied to the Old Faithful data set, in
+which the ellipses denote the one
+standard-deviation density contours
+for each of the components, and the
+density of red ink inside each ellipse
+corresponds to the mean value of
+the mixing coefﬁcient for each com-
+ponent. The number in the top left
+of each diagram shows the num-
+ber of iterations of variational infer-
+ence. Components whose expected
+mixing coefﬁcient are numerically in-
+distinguishable from zero are not
+plotted.
+                                          60                                120
+
+
+                        the prior tightly constrains the mixing coefﬁcients so that α0 → ∞, then E[πk ] →
+                        1/K.
+                             In Figure 10.6, the prior over the mixing coefﬁcients is a Dirichlet of the form
+                        (10.39). Recall from Figure 2.5 that for α0 < 1 the prior favours solutions in which
+                        some of the mixing coefﬁcients are zero. Figure 10.6 was obtained using α0 = 10−3 ,
+                        and resulted in two components having nonzero mixing coefﬁcients. If instead we
+                        choose α0 = 1 we obtain three components with nonzero mixing coefﬁcients, and
+                        for α = 10 all six components have nonzero mixing coefﬁcients.
+                             As we have seen there is a close similarity between the variational solution for
+                        the Bayesian mixture of Gaussians and the EM algorithm for maximum likelihood.
+                        In fact if we consider the limit N → ∞ then the Bayesian treatment converges to the
+                        maximum likelihood EM algorithm. For anything other than very small data sets,
+                        the dominant computational cost of the variational algorithm for Gaussian mixtures
+                        arises from the evaluation of the responsibilities, together with the evaluation and
+                        inversion of the weighted data covariance matrices. These computations mirror pre-
+                        cisely those that arise in the maximum likelihood EM algorithm, and so there is little
+                        computational overhead in using this Bayesian approach as compared to the tradi-
+                        tional maximum likelihood one. There are, however, some substantial advantages.
+                        First of all, the singularities that arise in maximum likelihood when a Gaussian com-
+                        ponent ‘collapses’ onto a speciﬁc data point are absent in the Bayesian treatment.
+[Visual content - page 495: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 496]
+10.2. Illustration: Variational Mixture of Gaussians           481
+
+
+                 Indeed, these singularities are removed if we simply introduce a prior and then use a
+                 MAP estimate instead of maximum likelihood. Furthermore, there is no over-ﬁtting
+                 if we choose a large number K of components in the mixture, as we saw in Fig-
+                 ure 10.6. Finally, the variational treatment opens up the possibility of determining
+                 the optimal number of components in the mixture without resorting to techniques
+Section 10.2.4   such as cross validation.
+
+                     10.2.2 Variational lower bound
+                      We can also straightforwardly evaluate the lower bound (10.3) for this model.
+                 In practice, it is useful to be able to monitor the bound during the re-estimation in
+                 order to test for convergence. It can also provide a valuable check on both the math-
+                 ematical expressions for the solutions and their software implementation, because at
+                 each step of the iterative re-estimation procedure the value of this bound should not
+                 decrease. We can take this a stage further to provide a deeper test of the correctness
+                 of both the mathematical derivation of the update equations and of their software im-
+                 plementation by using ﬁnite differences to check that each update does indeed give
+                 a (constrained) maximum of the bound (Svensén and Bishop, 2004).
+                      For the variational mixture of Gaussians, the lower bound (10.3) is given by
+                                                          p(X, Z, π, µ, Λ)
+                      L =                  q(Z, π, µ, Λ) ln                       dπ dµ dΛ
+                                                               q(Z, π, µ, Λ)
+                               Z
+                          = E[ln p(X, Z, π, µ, Λ)] − E[ln q(Z, π, µ, Λ)]
+                          = E[ln p(X|Z, µ, Λ)] + E[ln p(Z|π)] + E[ln p(π)] + E[ln p(µ, Λ)]
+                            −E[ln q(Z)] − E[ln q(π)] − E[ln q(µ, Λ)]                    (10.70)
+
+                 where, to keep the notation uncluttered, we have omitted the superscript on the
+                 q distributions, along with the subscripts on the expectation operators because each
+                 expectation is taken with respect to all of the random variables in its argument. The
+Exercise 10.16   various terms in the bound are easily evaluated to give the following results
+
+                                          1
+                                               K
+                     E[ln p(X|Z, µ, Λ)] =    Nk               k − Dβ −1 − νk Tr(Sk Wk )
+                                                          ln Λ       k
+                                          2
+                                               k=1
+
+                                             −νk (xk − mk )T Wk (xk − mk ) − D ln(2π)          (10.71)
+                                             N 
+                                              K
+                         E[ln p(Z|π)] =                       k
+                                                       rnk ln π                                (10.72)
+                                             n=1 k=1
+
+                                                                   
+                                                                   K
+                           E[ln p(π)] = ln C(α0 ) + (α0 − 1)                 k
+                                                                          ln π                 (10.73)
+                                                                    k=1
+
+[Page 497]
+482        10. APPROXIMATE INFERENCE
+
+
+                                             1
+                                                  K
+                           E[ln p(µ, Λ)] =                         k − Dβ0
+                                                D ln(β0 /2π) + ln Λ
+                                             2                          βk
+                                                 k=1
+
+                                −β0 νk (mk − m0 )T Wk (mk − m0 )                + K ln B(W0 , ν0 )
+
+                                    (ν0 − D − 1)        1
+                                                      K            K
+                                +                 ln Λk −    νk Tr(W0−1 Wk )                         (10.74)
+                                          2               2
+                                                   k=1             k=1
+
+
+                                          N 
+                                           K
+                          E[ln q(Z)] =                rnk ln rnk                                     (10.75)
+                                          n=1 k=1
+
+                                          
+                                          K
+                          E[ln q(π)] =                      k + ln C(α)
+                                                (αk − 1) ln π                                        (10.76)
+                                          k=1
+                                          
+                                          K                                
+                                                  1       D           βk           D
+                       E[ln q(µ, Λ)] =              ln Λk + ln                  −     − H [q(Λk )]   (10.77)
+                                                  2        2           2π           2
+                                          k=1
+
+                 where D is the dimensionality of x, H[q(Λk )] is the entropy of the Wishart distribu-
+                 tion given by (B.82), and the coefﬁcients C(α) and B(W, ν) are deﬁned by (B.23)
+                 and (B.79), respectively. Note that the terms involving expectations of the logs of the
+                 q distributions simply represent the negative entropies of those distributions. Some
+                 simpliﬁcations and combination of terms can be performed when these expressions
+                 are summed to give the lower bound. However, we have kept the expressions sepa-
+                 rate for ease of understanding.
+                      Finally, it is worth noting that the lower bound provides an alternative approach
+                 for deriving the variational re-estimation equations obtained in Section 10.2.1. To do
+                 this we use the fact that, since the model has conjugate priors, the functional form of
+                 the factors in the variational posterior distribution is known, namely discrete for Z,
+                 Dirichlet for π, and Gaussian-Wishart for (µk , Λk ). By taking general parametric
+                 forms for these distributions we can derive the form of the lower bound as a function
+                 of the parameters of the distributions. Maximizing the bound with respect to these
+Exercise 10.18   parameters then gives the required re-estimation equations.
+
+                     10.2.3 Predictive density
+                      In applications of the Bayesian mixture of Gaussians model we will often be
+                                                                       of the observed variable. As-
+                 interested in the predictive density for a new value x
+                 sociated with this observation will be a corresponding latent variable 
+                                                                                        z, and the pre-
+                 dictive density is then given by
+                                  
+                         |X) =
+                       p(x                   p(x  z, µ, Λ)p(
+                                                |          z|π)p(π, µ, Λ|X) dπ dµ dΛ          (10.78)
+                                    b
+                                    z
+
+[Page 498]
+10.2. Illustration: Variational Mixture of Gaussians              483
+
+
+                 where p(π, µ, Λ|X) is the (unknown) true posterior distribution of the parameters.
+                 Using (10.37) and (10.38) we can ﬁrst perform the summation over z to give
+                                 K 
+                                 
+                        |X) =
+                      p(x                         |µk , Λ−
+                                             πk N x       k
+                                                            1
+                                                              p(π, µ, Λ|X) dπ dµ dΛ.             (10.79)
+                                 k=1
+
+                 Because the remaining integrations are intractable, we approximate the predictive
+                 density by replacing the true posterior distribution p(π, µ, Λ|X) with its variational
+                 approximation q(π)q(µ, Λ) to give
+                                K 
+                                
+                      |X) =
+                    p(x                          |µk , Λ−
+                                            πk N x       k
+                                                           1
+                                                             q(π)q(µk , Λk ) dπ dµk dΛk          (10.80)
+                                k=1
+
+                 where we have made use of the factorization (10.55) and in each term we have im-
+                 plicitly integrated out all variables {µj , Λj } for j = k The remaining integrations
+Exercise 10.19   can now be evaluated analytically giving a mixture of Student’s t-distributions
+
+                                               1
+                                                   K
+                                        |X) =
+                                      p(x               |mk , Lk , νk + 1 − D)
+                                                  αk St(x                                        (10.81)
+                                               
+                                               α
+                                                  k=1
+
+                 in which the k th component has mean mk , and the precision is given by
+                                                       (νk + 1 − D)βk
+                                              Lk =                    Wk                         (10.82)
+                                                           (1 + βk )
+                 in which νk is given by (10.63). When the size N of the data set is large the predictive
+Exercise 10.20   distribution (10.81) reduces to a mixture of Gaussians.
+
+                     10.2.4 Determining the number of components
+                      We have seen that the variational lower bound can be used to determine a pos-
+Section 10.1.4   terior distribution over the number K of components in the mixture model. There
+                 is, however, one subtlety that needs to be addressed. For any given setting of the
+                 parameters in a Gaussian mixture model (except for speciﬁc degenerate settings),
+                 there will exist other parameter settings for which the density over the observed vari-
+                 ables will be identical. These parameter values differ only through a re-labelling of
+                 the components. For instance, consider a mixture of two Gaussians and a single ob-
+                 served variable x, in which the parameters have the values π1 = a, π2 = b, µ1 = c,
+                 µ2 = d, σ1 = e, σ2 = f . Then the parameter values π1 = b, π2 = a, µ1 = d,
+                 µ2 = c, σ1 = f , σ2 = e, in which the two components have been exchanged, will
+                 by symmetry give rise to the same value of p(x). If we have a mixture model com-
+                 prising K components, then each parameter setting will be a member of a family of
+Exercise 10.21   K! equivalent settings.
+                      In the context of maximum likelihood, this redundancy is irrelevant because the
+                 parameter optimization algorithm (for example EM) will, depending on the initial-
+                 ization of the parameters, ﬁnd one speciﬁc solution, and the other equivalent solu-
+                 tions play no role. In a Bayesian setting, however, we marginalize over all possible
+
+[Page 499]
+484           10. APPROXIMATE INFERENCE
+
+       Figure 10.7   Plot of the variational lower bound
+                     L versus the number K of com-
+                     ponents in the Gaussian mixture
+                     model, for the Old Faithful data,
+                     showing a distinct peak at K =
+                     2 components. For each value
+                     of K, the model is trained from
+                     100 different random starts, and
+                     the results shown as ‘+’ symbols
+                                                         p(D|K)
+                     plotted with small random hori-
+                     zontal perturbations so that they
+                     can be distinguished. Note that
+                     some solutions ﬁnd suboptimal
+                     local maxima, but that this hap-
+                     pens infrequently.
+
+
+                                                                        1    2     3       4   5     6
+                                                                                       K
+
+
+                     parameter values. We have seen in Figure 10.2 that if the true posterior distribution
+                     is multimodal, variational inference based on the minimization of KL(qp) will tend
+                     to approximate the distribution in the neighbourhood of one of the modes and ignore
+                     the others. Again, because equivalent modes have equivalent predictive densities,
+                     this is of no concern provided we are considering a model having a speciﬁc number
+                     K of components. If, however, we wish to compare different values of K, then we
+                     need to take account of this multimodality. A simple approximate solution is to add
+Exercise 10.22       a term ln K! onto the lower bound when used for model comparison and averaging.
+                          Figure 10.7 shows a plot of the lower bound, including the multimodality fac-
+                     tor, versus the number K of components for the Old Faithful data set. It is worth
+                     emphasizing once again that maximum likelihood would lead to values of the likeli-
+                     hood function that increase monotonically with K (assuming the singular solutions
+                     have been avoided, and discounting the effects of local maxima) and so cannot be
+                     used to determine an appropriate model complexity. By contrast, Bayesian inference
+Section 3.4          automatically makes the trade-off between model complexity and ﬁtting the data.
+                          This approach to the determination of K requires that a range of models having
+                     different K values be trained and compared. An alternative approach to determining
+                     a suitable value for K is to treat the mixing coefﬁcients π as parameters and make
+                     point estimates of their values by maximizing the lower bound (Corduneanu and
+                     Bishop, 2001) with respect to π instead of maintaining a probability distribution
+Exercise 10.23       over them as in the fully Bayesian approach. This leads to the re-estimation equation
+
+                                                             1 
+                                                                  N
+                                                        πk =     rnk                                 (10.83)
+                                                             N
+                                                                  n=1
+
+                     and this maximization is interleaved with the variational updates for the q distribution
+                     over the remaining parameters. Components that provide insufﬁcient contribution
+
+[Page 500]
+10.2. Illustration: Variational Mixture of Gaussians              485
+
+
+                to explaining the data will have their mixing coefﬁcients driven to zero during the
+                optimization, and so they are effectively removed from the model through automatic
+                relevance determination. This allows us to make a single training run in which we
+                start with a relatively large initial value of K, and allow surplus components to be
+                pruned out of the model. The origins of the sparsity when optimizing with respect to
+Section 7.2.2   hyperparameters is discussed in detail in the context of the relevance vector machine.
+                    10.2.5 Induced factorizations
+                     In deriving these variational update equations for the Gaussian mixture model,
+                we assumed a particular factorization of the variational posterior distribution given
+                by (10.42). However, the optimal solutions for the various factors exhibit additional
+                factorizations. In particular, the solution for q  (µ, Λ) is given by the product of an
+                independent distribution q  (µk , Λk ) over each of the components k of the mixture,
+                whereas the variational posterior distribution q  (Z) over the latent variables, given
+                by (10.48), factorizes into an independent distribution q  (zn ) for each observation n
+                (note that it does not further factorize with respect to k because, for each value of n,
+                the znk are constrained to sum to one over k). These additional factorizations are a
+                consequence of the interaction between the assumed factorization and the conditional
+                independence properties of the true distribution, as characterized by the directed
+                graph in Figure 10.5.
+                     We shall refer to these additional factorizations as induced factorizations be-
+                cause they arise from an interaction between the factorization assumed in the varia-
+                tional posterior distribution and the conditional independence properties of the true
+                joint distribution. In a numerical implementation of the variational approach it is
+                important to take account of such additional factorizations. For instance, it would
+                be very inefﬁcient to maintain a full precision matrix for the Gaussian distribution
+                over a set of variables if the optimal form for that distribution always had a diago-
+                nal precision matrix (corresponding to a factorization with respect to the individual
+                variables described by that Gaussian).
+                     Such induced factorizations can easily be detected using a simple graphical test
+                based on d-separation as follows. We partition the latent variables into three disjoint
+                groups A, B, C and then let us suppose that we are assuming a factorization between
+                C and the remaining latent variables, so that
+                                            q(A, B, C) = q(A, B)q(C).                           (10.84)
+                Using the general result (10.9), together with the product rule for probabilities, we
+                see that the optimal solution for q(A, B) is given by
+                                 ln q  (A, B) = EC [ln p(X, A, B, C)] + const
+                                               = EC [ln p(A, B|X, C)] + const.                  (10.85)
+                We now ask whether this resulting solution will factorize between A and B, in
+                other words whether q  (A, B) = q  (A)q  (B). This will happen if, and only if,
+                ln p(A, B|X, C) = ln p(A|X, C) + ln p(B|X, C), that is, if the conditional inde-
+                pendence relation
+                                                A ⊥⊥ B | X, C                             (10.86)

@@ -1,0 +1,954 @@
+[Page 421]
+392                                                                                           Chapter 11.          Planning
+
+
+                      At(Spare,Trunk)                    Ai(Spare,Ground)
+                                                                          I   ~   t   (   ~    p   a   r   e   ~   ~   x   l       e   )   F   ]
+                      At(Flat,Axle)                      -I At(Flat,Axle)
+
+
+                                        -
+          I     Figure 11.8 The incomplete partial-order plan for the tire problem, after choosing actions                     (
+          1     for the first two open preconditions. Boxes represent actions, with preconditions on the left                  I
+                and effects on the right. (Effects are omitted, except for that of the Start action.) Dark arrows
+                represent causal links protecting the proposition at the head of the arrow.
+
+
+              3. Pick the l A t ( F l a t , Axle) precondition of PutOn(Spare, Axle). Just to be contrary,
+                 choose the LeaveOvernight action rather than the Remove(Flat, Axle) action. Notice
+                 that LeaveOvernight also has the effect lAt(Spare, Ground),which means it conflicts
+                 with the causal link
+                         Renove(Spare, Trunk) At(span.GrOund)
+                                                    -----t    P utOn(Spare,Axle) .
+                 To resolve the conflict we add an ordering constraint putting LeaveOvernight before
+                 Remove(Spare, Trunk). The resulting plan is shown in Figure 11.9. (Why does this
+                 resolve the conflict, and why is there no other way to resolve it?)
+
+                        AYSpare,Trunk)   Remove(Spare,Trunk)
+
+
+                     AKSpare,Trunk)           II
+                     Ai(Flat,hle)            tI
+
+
+                                                   lAf(Spare,Ground)
+                                                   lAt(Spare,Trunk)
+
+
+                Figure 11.9        The plan after choosing LeaveOvernight as the action for achieving
+                               ,
+                ~ A t ( F l a tAxle). To avoid a conflict with the causal link from Remove(Spare,Trunk)
+      (         that protects At(Spare,Ground), LeaveOvernight is constrained to occur before                              1
+                Remove(Spare,Trunk),as shown by the dashed arrow.
+
+              4. The only remaining open precondition at this point is the At (Spare, P u n k ) precondi-
+                 tion of the action Remove(Spare, Trunk). The only action that can achieve it is the ex-
+                 isting Start action, but the causal link from Start to Remove(Spare, Trunk) is in con-
+                                                 ,
+                 flict with the ~ A t ( S p a r eTrunk) effect of LeaveOvernight. This time there is no way
+                 to resolve the conflict with LeaveOvernight: we cannot order it before Start (because
+                 nothing can come before Start), and we cannot order it after Remove(Spare, Trunk)
+                 (because there is already a constraint ordering it before Remove(Spare, Trunk)). So
+                 we are forced to back up, remove the LeaveOvernzght action and the last two causal
+                 links, and return to the state in Figure 11.8. In essence, the planner has proved that
+                 LeaveOvernight doesn't work as a way to change a tire.
+
+[Page 422]
+Section 11.3.     Partial-Order Planning                                                                       393
+
+                  5. Consider again the l A t ( F l a t , Axle) precondition of lDutOn(Spare,Axle). This time,
+                     we choose Remove(Flat, Axle).
+                  6. Once again, pick the At(Spare, Trunk) precondition of Remove(Spare, Trunk) and
+                     choose Start to achieve it. This time there are no conflicts.
+                  7. Pick the At(Flat, Axle) precondition of Remove(Fi!at,Axle), and choose Start to
+                     achieve it. This gives us a complete, consistenl. plan--in other words a solution-as
+                     shown in Figure 11.10.
+
+
+                                     ie,
+                         ~ t ( ~ p a Trunk)
+                          At(Nat,Axle)
+                                                         pare,drouna)
+                                                         1Af(Flat,Axle)
+                                                                          pPutOn(Spare,l\xle)+~t(~~are.~xje)   v]
+
+                    Figure 11.10 The final solution to the tire problem. Note that Remove(Spare,Trunk)
+                    and Remove(Flat,Azle) can be done in either order, as long as they are completed before
+                    the Put On (Spare,Axle) action.
+
+
+                Although this example is very simple, it illustrates some of the strengths of partial-order
+                planning. First, the causal links lead to early pruning of pclrtions of the search space that,
+                because of irresolvable conflicts, contain no solutions. Secoi~d,the solution in Figure 11.10
+                is a partial-order plan. In this case the advantage is small, because there are only two possible
+                linearizations; nonetheless, an agent might welcome the flexibility-for example, if the tire
+                has to be changed in the middle of heavy traffic.
+                       The example also points to some possible improvement!; that could be made. For exam-
+                ple, there is duplication of effort: Start is linked to Rlemove(Spare,Trunk) before the con-
+                flict causes a backtrack and is then unlinked by backtracking even though it is not involved
+                in the conflict. It is then relinked as the search continues. This is typical of chronological
+                backtracking and might be mitigated by dependency-directed backtracking.
+
+                Partial-order planning with unbound variables
+                In this section, we consider the complications that ca.n~arise when POP is used with first-
+                order action representations that include variables. Suppose we have a blocks world problem
+                (Figure 11.4) with the open precondition On(A,B) and the action
+
+                       Action(Move(b,x,y ) ,
+                         P RECOND : On(b,x) A Clear(b) A Clear(y),
+                         E FFE C T : On(b,y ) A Clear(x) A 1On(b,x ) A 1Clear(y)).
+
+[Page 423]
+394                                                                       Chapter 11.         Planning
+
+      This action achieves On ( A ,B ) because the effect On (b, y) unifies with On ( A ,B ) with the
+      substitution {b/A,y/B). We then apply this substitution to the action, yielding
+             Action(Move(A,x, B ) ,
+               P R E C O N D : O x)      ~ (AA ,Clear(A)A Clear(B),
+               E F F E C T : 0 n ( A ,B ) A Clear(x)A On(A,x) A Clear(B)).
+                                                    1              1
+
+
+      This leaves the variable x unbound. That is, the action says to move block A from somewhere,
+      without yet saying whence. This is another example of the least commitment principle: we
+      can delay making the choice until some other step in the plan makes it for us. For example,
+      suppose we have On(A,D) in the initial state. Then the Start action can be used to achieve
+       On(A,x ) ,binding x to D. This strategy of waiting for more information before choosing x
+      is often more efficient than trying every possible value of x and backtracking for each one
+      that fails.
+            The presence of variables in preconditions and actions complicates the process of de-
+      tecting and resolving conflicts. For example, when Move(A,x, B ) is added to the plan, we
+      will need a causal link
+            Move(A,x, B ) o n ! B ) Finish .
+      If there is another action M2 with effect l O n ( A ,z),then M2 conflicts only if z is B. To ac-
+      commodate this possibility, we extend the representation of plans to include a set of inequal-
+      ity constraints of the form z # X where z is a variable and X is either another variable or a
+      constant symbol. In this case, we would resolve the conflict by adding z # B , which means
+      that future extensions to the plan can instantiate z to any value except B. Anytime we apply
+      a substitution to a plan, we must check that the inequalities do not contradict the substitution.
+      For example, a substitution that includes x/y conflicts with the inequality constraint x # y.
+      Such conflicts cannot be resolved, so the planner must backtrack.
+            A more extensive example of POP planning with variables in the blocks world is given
+      in Section 12.6.
+
+      Heuristics for partial-order planning
+      Compared with total-order planning, partial-order planning has a clear advantage in being
+      able to decompose problems into subproblems. It also has a disadvantage in that it does
+      not represent states directly, so it is harder to estimate how far a partial-order plan is from
+      achieving a goal. At present, there is less understanding of how to compute accurate heuristics
+      for partial-order planning than for total-order planning.
+            The most obvious heuristic is to count the number of distinct open preconditions. This
+      can be improved by subtracting the number of open preconditions that match literals in the
+      Start state. As in the total-order case, this overestimates the cost when there are actions
+      that achieve multiple goals and underestimates the cost when there are negative interactions
+      between plan steps. The next section presents an approach that allows us to get much more
+      accurate heuristics from a relaxed problem.
+            The heuristic function is used to choose which plan to refine. Given this choice, the
+      algorithm generates successors based on the selection of a single open precondition to work
+
+[Page 424]
+Section 11.4.         Planning Graphs                                                                             395
+
+                   on. As in the case of variable selection on constraint satisfaction algorithms, this selection
+                   has a large impact on efficiency. The most-constrained-variable heuristic from CSPs can
+                   be adapted for planning algorithms and seems to work well. The idea is to select the open
+                   condition that can be satisfied in the fewest number of ways. There are two special cases
+                   of this heuristic. First, if an open condition cannot be achieved by any action, the heuristic
+                   will select it; this is a good idea because early detection of impossibility can save a great
+                   deal of work. Second, if an open condition can be achieved in only one way, then it should
+                   be selected because the decision is unavoidable and could provide additional constraints on
+                   other choices still to be made. Although full computation of the number of ways to satisfy
+                   each open condition is expensive and not always worthwhile, experiments show that handling
+                   the two special cases provides very substantial speedlq~s.
+
+
+                   All of the heuristics we have suggested for total-order and partial-order planning can suffer
+PLANNING G RA PH   from inaccuracies. This section shows how a special data structure called a planning graph
+                   can be used to give better heuristic estimates. These heuristics can be applied to any of the
+                   search techniques we have seen so far. Alternatively, we can extract a solution directly from
+                   the planning graph, uslng a specialized algorithm such as the one called G RAPHPLAN .
+LEVELS                     A planning graph consists of a sequence of levels that correspond to time steps in the
+                   plan, where level 0 is the initial state. Each level contains a set of literals and a set of actions.
+                   Roughly speaking, the literals are all those that could be true at that time step, depending on
+                   the actions executed at preceding time steps. Also roughly spealung, the actions are all those
+                   actions that could have their preconditions satisfied at that time step, depending on which of
+                   the literals actually hold. We say "roughly speaking" because the planning graph records only
+                   a restricted subset of the possible negative interactions among actions; therefore, it might be
+                   optimistic about the minimum number of time steps required for a literal to become true.
+                   Nonetheless, this number of steps in the planning graph provides a good estimate of how
+                   difficult it is to achieve a given literal from the initial state. More importantly, the planning
+                   graph is defined in such a way that it can be constructed very efficiently.
+                           Planning graphs work only for propositional planning problems-ones with no vari-
+                   ables. As we mentioned in Section 11.1, both STRIPSand ADL representations can be
+                   propositionalized. For problems with large numbers ad objects, this could result in a very
+                   substantial blowup in the number of action schemata. Despite this, planning graphs have
+                   proved to be effective tools for solving hard planning problems.
+                           We will illustrate planning graphs with a simple example. (More complex examples
+                   lead to graphs that won't fit on the page.) Figure 1 1.11 shows a problem, and Figure 11.12
+                    shows its planning graph. We start with state level So,which represents the problem's initial
+                    state. We follow that with action level Ao,in which we place all the actions whose precon-
+                    jditions are satisfied in the previous level. Each action is connected to its preconditions in So
+                    and its effects in S1,in this case introducing new literals into ,S1 that were not in So.
+
+[Page 425]
+396                                                                                                   Chapter     11.      Planning
+
+
+                                    Init (Have ( C a k e ) )
+                                    Goal (Have ( C a k e ) A Eaten ( Cake))
+                                    Action(Eat ( C a k e )
+                                      P RECOND: Have ( C a k e )
+                                      EFFECT: 1 Have( Cake) A Eaten(Cake))
+                                    Action(Bake( Cake)
+                                      P RECOND: 1Have(Cake)
+                                      EFFECT: Have ( C a k e )
+
+                               1    Figure 11.11     The "have cake and eat cake too'' problem.                                       I
+
+
+                                    Figure 11.12 The planning graph for the "have cake and eat cake too" problem up to level
+                                    S2. Rectangles indicate actions (small squares indicate persistence actions) and straight lines
+                               I    indicate preconditions and effects. Mutex links are shown as curved gray lines.                   I
+
+                                      The planning graph needs a way to represent inaction as well as action. That is, it needs
+                               the equivalent of the frame axioms in situation calculus that allow a literal to remain true
+                               from one situation to the next if no action alters it. In a planning graph this is done with a
+ACTIONS                        set of persistence actions. For every positive and negative literal C , we add to the problem
+                               a persistence action with precondition C and effect C . Figure 11.12 shows one "real" action,
+                                Eat(Cake) in Ao, along with two persistence actions drawn as small square boxes.
+                                      Level A. contains all the actions that could occur in state So, but just as importantly it
+                               records conflicts between actions that would prevent them from occurring together. The gray
+M U T U A L E X C L U S IO N   lines in Figure 11.12 indicate mutual exclusion (or mutex) links. For example, Eat(Cake)
+MUTEX                          is mutually exclusive with the persistence of either Have ( Cake) or 1Eaten ( Cake). We shall
+                               see shortly how mutex links are computed.
+                                     Level S1contains all the literals that could result from picking any subset of the ac-
+                               tions in Ao. It also contains mutex links (gray lines) indicating literals that could not appear
+                               together, regardless of the choice of actions. For example, Have ( Cake) and Eaten ( Cake)
+                               are mutex: depending on the choice of actions in Ao,one or the other, but not both, could be
+                               the result. In other words, Sl represents multiple states, just as regression state-space search
+                               does, and the mutex links are constraints that define the set of possible states.
+                                     We continue in this way, alternating between state level St and action level A, until we
+                               reach a level where two consecutive levels are identical. At this point, we say that the graph
+
+[Page 426]
+Section 11.4.      Planning Graphs                                                                          397
+
+LEVELED OFF     has leveled off. Every subsequent level will be identical, so further expansion is unnecessary.
+                      What we end up with is a structure where every A, level contains all the actions that are
+                applicable in S,, along with constraints saying which pairs of actions cannot both be executed.
+                Every S, level contains all the literals that could result from any possible choice of actions
+                in A,-1, along with constraints saying which pairs of literals are not possible. It is important
+                to note that the process of constructing the planning graph does not require choosing among
+                actions, which would entail combinatorial search. Instead, it just records the impossibility
+                of certain choices using mutex links. The complexity of constructing the planning graph
+                is a low-order polynomial in the number of actions and literals, whereas the state space is
+                exponential in the number of literals.
+                      We now define mutex links for both actions and literals A mutex relation holds between
+                two actions at a given level if any of the following three conditions holds:
+                      Inconsistent efects: one action negates an effect of the other. For example Eat(Cake)
+                      and the persistence of Have(Cake) have inconsrstent effects because they disagree on
+                      the effect Have ( Cake).
+                      Interference: one of the effects of one action is the negation of a precondition of the
+                      other. For example Eat(Cake) interferes with the persistence of Have(Cake) by negat-
+                      ing its precondition.
+                      Competing needs: one of the preconditions of one action is mutually exclusive with a
+                      precondition of the other. For example, Bake( Cake) and Eat (Cake) are mutex because
+                      they compete on the value of the Have( Cake) precondition.
+                A mutex relation holds between two literals at the same level rf one is the negation of the other
+                or if each possible pair of actions that could achieve the two literals is mutually exclusive.
+                This condition is called inconsistent support. For example, Have(Cake) and Eaten(Cake)
+                are mutex in S1 because the only way of achieving Have( Cake), the persistence action, is
+                mutex with the only way of achieving Eaten( Cake), namely Eat (Cake). In S2 the two
+                literals are not mutex because there are new ways of achieving them, such as Bake(Cake)
+                and the persistence of Eaten(Cake), that are not muter;.
+
+                Planning graphs for heuristic estimation
+              A planning graph, once constructed, is a rich source of information about the problem. For
+              example, a literal that does not appear in thejinal level of the graph cannot be achieved by
+              any plan. This observation can be used in backward search as follows: any state containing
+              an unachievable literal has a cost h(n)= oo. Similarl!i, in partial-order planning, any plan
+              with an unachievable open condition has h(n)= oo.
+                     This idea can be made more general. We can estimate the cost of achieving any goal
+              literal as the level at which it first appears in the plannnng gr,aph. We will call this the level
+LEVEL COST    cost of the goal. In Figure 11.12, Have (Cake) has level cost 0 and Eaten( Cake) has level
+              cost 1. It is easy to show (Exercise 11.9) that these estimates are admissible for the individual
+              goals. The estimate might not be very good, however, because planning graphs allow several
+              actions at each level whereas the heuristic counts just the level and not the number of actions.
+SERIALPLANNING
+GRAPH         For  this reason, it is common to use a serial planning graph for computing heuristics. A
+
+[Page 427]
+398                                                                              Chapter     11.     Planning
+
+             serial graph insists that only one action can actually occur at any given time step; this is done
+             by adding mutex links between every pair of actions except persistence actions. Level costs
+             extracted from serial graphs are often quite reasonable estimates of actual costs.
+                    To estimate the cost of a conjunction of goals, there are three simple approaches. The
+MAX-LEVEL    max-level heuristic simply takes the maximum level cost of any of the goals; this is ad-
+LEVEL SUM    missible, but not necessarily very accurate. The level sum heuristic, following the subgoal
+             independence assumption, returns the sum of the level costs of the goals; this is inadmissible
+             but works very well in practice for problems that are largely decomposable. It is much more
+             accurate than the number-of-unsatisfied-goals heuristic from Section 11.2. For our problem,
+                                                                                                     +
+             the heuristic estimate for the conjunctive goal Have ( Cake) A Eaten ( Cake) will be 0 1 = 1,
+             whereas the correct answer is 2. Moreover, if we eliminated the Bake(Cake) action, the es-
+SE~LEVEL     timate would still be 1, but the conjunctive goal would be impossible. Finally, the set-level
+             heuristic finds the level at which all the literals in the conjunctive goal appear in the planning
+             graph without any pair of them being mutually exclusive. This heuristic gives the correct
+             values of 2 for our original problem and infinity for the problem without Bake(Cake). It
+            dominates the max-level heuristic and works extremely well on tasks in which there is a good
+            deal of interaction among subplans.
+                    As a tool for generating accurate heuristics, we can view the planning graph as a relaxed
+            problem that is efficiently soluble. To understand the nature of the relaxed problem, we need
+            to understand exactly what it means for a literal g to appear at level S, in the planning graph.
+            Ideally, we would like it to be a guarantee that there exists a plan with i action levels that
+            achieves g, and also that if g does not appear that there is no such plan. Unfortunately,
+            making that guarantee is as difficult as solving the original planning problem. So the planning
+            graph makes the second half of the guarantee (if g does not appear, there is no plan), but
+            if g does appear, then all the planning graph promises is that there is a plan that possibly
+            achieves g and has no "obvious" flaws. An obvious flaw is defined as a flaw that can be
+            detected by considering two actions or two literals at a time-in other words, by looking at
+            the mutex relations. There could be more subtle flaws involving three, four, or more actions,
+            but experience has shown that it is not worth the computational effort to keep track of these
+            possible flaws. This is similar to the lesson learned from constraint satisfaction problems that
+            it is often worthwhile to compute 2-consistency before searching for a solution, but less often
+            worthwhile to compute 3-consistency or higher. (See Section 5.2.)
+
+            The G R A P H P L A N algorithm
+            This subsection shows how to extract a plan directly from the planning graph, rather than
+            just using the graph to provide a heuristic. The G RAPHPLAN algorithm (Figure 11.13) has
+            two main steps, which alternate within a loop. First, it checks whether all the goal literals
+            are present in the current level with no mutex links between any pair of them. If this is the
+            case, then a solution might exist within the current graph, so the algorithm tries to extract that
+            solution. Otherwise, it expands the graph by adding the actions for the current level and the
+            state literals for the next level. The process continues until either a solution is found or it is
+            learned that no solution exists.
+
+[Page 428]
+Section 11.4..      Planning Graphs                                                                                                        399
+
+
+                 1 function G R A P H P L A N ( ~returns
+                                                  ~ O ~ ~solution
+                                                          ~ ~ ) or failure                                                                         1
+                     graph + I N I T I A L - P L A N N I N G - G R A P H ( ~ ~ ~ ~ ~ ~ ~ )
+                     goals +- G OALS [problem]
+                     loop do
+
+
+                                                                                               -
+                        if goals all non-mutex in last level of graph then clo
+                             solution + E X T R A C T - S O L U T ~ O Ngoals,       ( ~ ~ ~L ~E ~P,J G T H ( ~ ~ U P ~ ) )
+                             if solution # failure then return solution
+                                                                                   ~ ~ ~ return
+                             else if N O - S O L U T I O N - P O S S I B L E ( ~ ~then   )         failure
+                         graph c E X P A N D - G R A P H ( problem) ~~~~~,
+
+
+                      Figure 11.13      The G RAPHPLAN algorithm. GRAPHPLANalternates between a solution
+                      extraction step and a graph expansion step. E XTRACT -S OLUTION looks for whether a plan
+                      can be found, starting at the end and searching backwards. E XPAND - G RAPH adds the actions
+                      for the current level and the state literals for the next level.
+
+
+                        Let us now trace the operation of G RAPHPLAN on the spare tire problem from Sec-
+                 tion 11.1. The entire graph is shown in Figure 11.14. The first line of G RAPHPLAN ini-
+                 tializes the planning graph to a one-level (So)graph consisting of the five literals from the
+                 initial state. The goal literal At(Spare, Axle) is not present in So,so we need not call
+                 EXTRACT-SOLUTION-we are certain that there is no solution yet. Instead, E XPAND -G RAPH
+                 adds the three actions whose preconditions exist at level So (i.e., all the actions except
+                 PutOn(Spare, Axle)), along with persistence actions for all the literals in So.The effects
+                 of the actions are added at level S1. E XPAND -G RAPH then looks for mutex relations and
+                 adds them to the graph.
+
+
+                     At(Spare,Trunk)
+                                                f
+                                                  -                    At(Spare,Trunk)                                       At(Spare,Trunk)
+
+
+                                                                    1At(Spare,Trunk)                                    iAt(Spare,Trunk)
+
+
+                                                                                                                        yAt(Spare,Axle)
+
+
+                    -iAt(Flat,Ground)             -
+                                                  I                  1At(Flat,Ground)
+                                                                       At(Flat,Ground)
+                                                                                                                             At(Spare,Axle)
+                                                                                                                        i A t ( F / a t ,Ground)
+                                                                                                                             At(F/at,Ground)
+
+
+                      Figure 11.14     The planning graph for the spare tire problem after expansion to level S2.
+                      Mutex links are shown as gray lines. Only some represientative mutexes are shown, because
+                      the graph would be too cluttered if we showed them alll. The solution is indicated by bold
+                      lines and outlines.
+
+[Page 429]
+400                                                                         Chapter 11.        Planning
+
+           At(Spare, Axle) is still not present in S1,so again we do not call E XTRACT-S OLUTION.
+      The call to E XPAND -G RAPH gives us the planning graph shown in Figure 11.14. Now that
+      we have the full complement of actions, it is worthwhile to look at some of the examples of
+      mutex relations and their causes:
+          8    Inconsistent effects: Remove (Spare, Trunk) is mutex with LeaveOvernight because
+              one has the effect At (Spare, Ground) and the other has its negation.
+              Inteference: Remove(Flat, Axle) is mutex with LeaveOvernight because one has the
+              precondition At(Flat, A d e ) and the other has its negation as an effect.
+              Competing needs: Put On (Spare, Axle) is mutex with Remove (Flat,Axle) because
+              one has At (Flat, Axle) as a precondition and the other has its negation.
+              Inconsistent support: At(Spare, Axle) is mutex with At(Flat, Axle) in S2because the
+              only way of achieving At(Spare, Axle) is by PutOn(Spare, Axle), and that is mutex
+              with the persistence action that is the only way of achieving At(Flat, Axle). Thus, the
+              mutex relations detect the immediate conflict that arises from trying to put two objects
+              in the same place at the same time.
+      This time, when we go back to the start of the loop, all the literals from the goal are present
+      in S2,and none of them is mutex with any other. That means that a solution might ex-
+      ist, and E XTRACT-S OLUTION will try to find it. In essence, E XTRACT-S OLUTION solves a
+      Boolean CSP whose variables are the actions at each level, and the values for each variable
+      are in or out of the plan. We can use standard CSP algorithms for this, or we can define
+      E XTRACT-S OLUTION as a search problem, where each state in the search contains a pointer
+      to a level in the planning graph and a set of unsatisfied goals. We define this search problem
+      as follows:
+              The initial state is the last level of the planning graph, S,, along with the set of goals
+              from the planning problem.
+              The actions available in a state at level Siare to select any conflict-free subset of the
+              actions in Ai-1 whose effects cover the goals in the state. The resulting state has level
+              Si-1 and has as its set of goals the preconditions for the selected set of actions. By
+              "conflict-free," we mean a set of actions such that no two of them are mutex, and no
+              two of their preconditions are mutex.
+              The goal is to reach a state at level Sosuch that all the goals are satisfied.
+              The cost of each action is 1.
+      For this particular problem, we start at S2with the goal At(Spare, Axle). The only choice we
+      have for achieving the goal set is PutOn(Spare, Axle). That brings us to a search state at S1
+      with goals At(Spare, Ground) and 1 A t (Flat, Axle). The former can be achieved only by
+      Remove (Spare, Trunk), and the latter by either Remove (Flat, Axle) or LeaveOvernight.
+      But Leaveovernight is mutex with Remove(Spare, Trunk),so the only solution is to choose
+      Remove(Spare, Trunk) and Remove(Flat, Axle). That brings us to a search state at So with
+      the goals At(Spare, Trunk) and At(Flat, Axle). Both of these are present in the state, so
+      we have a solution: the actions Remove(Spare, Trunk) and Remove(Flat, Axle) in level
+      Ao, followed by PutOn(Spare, Axle) in A1.
+
+[Page 430]
+Section 11.4.      Planning Graphs                                                                           401
+
+                      We know that planning is PSPACE-complete and that constructing the planning graph
+                takes polynomial time, so it must be the case that solutjon extraction is intractable in the worst
+                case. Therefore, we will need some heuristic guidance for ch~oosingamong actions during the
+                backward search. One approach that works well in piractice is a greedy algorithm based on
+                the level cost of the literals. For any set of goals, we proceed in the following order:
+                   1. Pick first the literal with the highest level cost.
+                   2. To achieve that literal, choose the action with tlhe easiest preconditions first. That is,
+                      choose an action such that the sum (or maximum) of the level costs of its preconditions
+                      is smallest.
+
+                Termination of G R APHP L A N
+                So far, we have skated over the question of termination. If a problem has no solution, can
+                we be sure that G RAPHP LAN will not loop forever, extending the planning graph at each
+                iteration? The answer is yes, but the full proof is beyond the scope of this book. Here, we
+                outline just the main ideas, particularly the ones that shed liglnt on planning graphs in general.
+                       The first step is to notice that certain properties of planning graphs are monotonically
+                increasing or decreasing. "X increases monotonically" means that the set of Xs at level i f 1
+                is a superset (not necessarily proper) of the set at level i. The properties are as follows:
+                      Literals increase monotonically: Once a literal appears at a given level, it will appear
+                      at all subsequent levels. This is because of the persistence actions; once a literal shows
+                      up, persistence actions cause it to stay forever.
+                      Actions increase monotonically: Once an action appears at a given level, it will appear at
+                      all subsequent levels. This is a consequence of literals' increasing; if the preconditions
+                      of an action appear at one level, they will appear at subsequent levels, and thus so will
+                      the action.
+                      Mutexes decrease monotonically: If two actions are mutex at a given level Ai, then they
+                      will also be mutex for all previous levels at which they both appear. The same holds for
+                      mutexes between literals. It might not always appear that way in the figures, because
+                      the figures have a simplification: they display neither literals that cannot hold at level
+                      Si nor actions that cannot be executed at level Ai.We can see that "mutexes decrease
+                      monotonically" is true if you consider that these invisible literals and actions are mutex
+                      with everything.
+                          The proof is a little complex, but can be handled by cases: if actions A and B are
+                      mutex at level Ai, it must be because of one of th'e three types of mutex. The first two,
+                      inconsistent effects and interference, are properties of the actions themselves, so if the
+                      actions are mutex at Ai, they will be mutex at every level. The third case, competing
+                      needs, depends on conditions at level Si: that level must contain a precondition of A
+                      that is mutex with a precondition of B. Now, these two preconditions can be mutex if
+                      they are negations of each other (in which case they would be mutex in every level) or if
+                      all actions for achieving one are mutex with all actions :for achieving the other. But we
+                      already know that the available actions are increasing nnonotonically, so by induction,
+                      the mutexes must be decreasing.
+
+[Page 431]
+402                                                                            Chapter 11.        Planning
+
+          Because the actions and literals increase and the mutexes decrease, and because there are
+          only a finite number of actions and literals, every planning graph will eventually level off-
+          all subsequent levels will be identical. Once a graph has leveled off, if it is missing one of the
+          goals of the problem, or if two of the goals are mutex, then the problem can never be solved,
+          and we can stop the G RAPHPLAN algorithm and return failure. If the graph levels off with
+          all goals present and nonmutex, but E XTRACT-S OLUTION fails to find a solution, then we
+          might have to extend the graph again a finite number of times, but eventually we can stop.
+          This aspect of termination is more complex and is not covered here.
+
+11.5 P L A N N I N G WITH P ROPOSITIONAL L OGIC
+
+         We saw in Chapter 10 that planning can be done by proving a theorem in situation calculus.
+         That theorem says that, given the initial state and the successor-state axioms that describe
+         the effects of actions, the goal will be true in a situation that results from a certain action
+         sequence. As early as 1969, this approach was thought to be too inefficient for finding inter-
+         esting plans. Recent developments in efficient reasoning algorithms for propositional logic
+         (see Chapter 7) have generated renewed interest in planning as logical reasoning.
+               The approach we take in this section is based on testing the satisfiability of a logi-
+         cal sentence rather than on proving a theorem. We will be finding models of propositional
+         sentences that look like this:
+                initial state /\ all possible action descriptions A goal
+         The sentence will contain proposition symbols corresponding to every possible action occur-
+         rence; a model that satisfies the sentence will assign true to the actions that are part of a
+         correct plan and false to the others. An assignment that corresponds to an incorrect plan will
+         not be a model, because it will be inconsistent with the assertion that the goal is true. If the
+         planning problem is unsolvable, then the sentence will be unsatisfiable.
+
+         Describing planning problems in propositional logic
+         The process we will follow to translate S T RI P S problems into propositional logic is a textbook
+         example (so to speak) of the knowledge representation cycle: We will begin with what seems
+         to be a reasonable set of axioms, we will find that these axioms allow for spurious unintended
+         models, and we will write more axioms.
+               Let us begin with a very simple air transport problem. In the initial state (time 0), plane
+         PI is at S F 0 and plane P2 is at JFK. The goal is to have PI at JFK and P2 at SFO; that is,
+         the planes are to change places. First, we will need distinct proposition symbols for assertions
+         about each time step. We will use superscripts to denote the time step, as in Chapter 7. Thus,
+         the initial state will be written as
+                At(Pl, SFO)' r\ At(P2,JFK)' .
+         (Remember that At(Pl, SFO)O is an atomic symbol.) Because propositional logic has no
+         closed-world assumption, we must also specify the propositions that are not true in the initial
+
+[Page 432]
+Section 11.5.       Planning with Propositional Logic                                                                           403
+
+                state. If some propositions are unknown in the initial state, then they can be left unspecified
+                (the open world assumption). In this example we specify:
+
+
+                The goal itself must be associated with a particular time step. Since we do not know a priori
+                how many steps it takes to achieve the goal, we can try asserting that the goal is true in the
+                initial state, time T = 0. That is, we assert At(Pl, JFK)' A At(P2,SFO)'. If that fails, we
+                try again with T = 1, and so on until we reach the minimum feasible plan length. For each
+                value of T, the knowledge base will include only sentences covering the time steps from 0
+                up to T. To ensure termination, an arbitrary upper limit, T,,,     is imposed. This algorithm
+                is shown in Figure 11.15. An alternative approach that avoids multiple solution attempts is
+                discussed in Exercise 11.17.
+
+
+                                                    ),,l, e m returns
+                    function S A T ~ ~ ~ ~ ( p r o bT         ,       solution or failure
+                      inputs: problem, a planning problem
+                              T,,,, an upper limit for plan length
+                      for T = 0 to T,, do
+                         cnf, mapping +- T R A N S L A T E - T O - S A TT()~ ~ ~ ~ ~ ~ ~ ,
+                         assignment + S A T - S O L V E R ( ~ ~ ~ )
+                        if assignm.ent is not null then
+                                                                     (~~~~~~~~~~,
+                           return E X T R A C T - S O L U T I O Nmapping)
+                      return failure
+                I
+                                                                                                -   -   -   -   -   -   -   -   -
+
+
+                       Figure 11.15 The SATPLANalgorithm. The planning problem is translated into a CNF
+                       sentence in which the goal is asserted to hold at a fixecl time rstep T and axioms are included
+                       for each time step up to T. (Details of the translation are given in the text.) If the satisfiability
+                       algorithm finds a model, then a plan is extracted by loslking at those proposition symbols that
+                       refer to actions and are assigned true in the model. BF no model exists, then the process is
+                       repeated with the goal moved one step later.
+
+
+                      The next issue is how to encode action descriptions in propositional logic. The most
+                straightforward approach is to have one proposition symbol for each action occurrence; for
+                example, Fly(Pl, SFO, JFK)' is true if plane PI flies from, S F 0 to JFK at time 0. As in
+                Chapter 7, we write propositional versions of the successor--state axioms developed for the
+                situation calculus in Chapter 10. For example, we have
+                        A ~ ( P ,JFK)'
+                                 ,     o ( A t ( ~ 1JFK)'
+                                                     ,                       , K , SliO)' A At(P1, JFK)'))
+                                                          A l ( ~ l y ( P 1J F
+                                           v (FZy(Pl,SFO, JFK)' A At(P1, S I ~ O ) ' ).                    (ll.l)
+                That is, plane PI will be at JFK at time 1 if it was at JFK at time 0 and didn't fly away, or
+                it was at S F 0 at time 0 and flew to JFK. We need one such axiom for each plane, airport,
+                and time step. Moreover, each additional airport adds another way to travel to or from a given
+                airport and hence adds more disjuncts to the right-hand side of each axiom.
+                       With these axioms in place, we can run the satisfiability algorithm to find a plan. There
+                ought to be a plan that achieves the goal at time T = 1:namely, the plan in which the two
+
+[Page 433]
+404                                                                                             Chapter     11.       Planning
+
+                   planes swap places. Now, suppose the KB is
+                           initial state A successor-state axionzs A             ,                                        (11.2)
+                   which asserts that the goal is true at time T = 1. You can check that the assignment in which
+                           Fly ( P I ,SFO, JFK)' and Fly (P2,J F K ; SFO)'
+                   are true and all other action symbols are false is a model of the KB. So far, so good. Are
+                   there other possible models that the satisfiability algorithm might return? Indeed, yes. Are
+                   all these other models satisfactory plans? Alas, no. Consider the rather silly plan specified by
+                   the action symbols
+                           Fly(Pl,SFO, JFK)' and Fly(P1, J F K , SFO)' and Fly(P2, J F K , SFO)'
+                   This plan is silly because plane PI starts at SFO, so the action Fly(Pl, J F K , SFO)' is
+                   infeasible. Nonetheless, the plan is a model of the sentence in Equation (1 1.2)! That is, it
+                   is consistent with everything we have said so far about the problem. To understand why,
+                   we need to look more carefully at what the successor-state axioms (such as Equation (11.1))
+                   say about actions whose preconditions are not satisfied. The axioms do predict correctly that
+                   nothing will happen when such an action is executed (see Exercise 1 1.15), but they do not say
+                   that the action cannot be executed! To avoid generating plans with illegal actions, we must
+PRECoNDITloN
+AXIOMS             add precondition axioms stating that an action occurrence requires the preconditions to be
+                   sati~fied.~For example, we need
+                                        , , SFO)'
+                          F ~ Y ( PJ ~F K             + A ~ ( PJFK)'
+                                                                ~, .
+                   Because A t ( P l , JFK)' is stated to be false in the initial state, this axiom ensures that every
+                   model also has Fly(Pl, J F K , SFO)' set to false. With the addition of precondition axioms,
+                   there is exactly one model that satisfies all of the axioms when the goal is to be achieved at
+                   time 1, namely the model in which plane PI flies to JFK and plane P2 flies to SFO. Notice
+                   that this solution has two parallel actions, just as with G R A PHPL A N or POP.
+                          More surprises emerge when we add a third airport, L A X . Now, each plane has two
+                   actions that are legal in each state. When we run the satisfiability algorithm, we find that
+                   a model with Fly ( P I ,SFO, JFK)' and Fly(P2,J F K , SFO)' and Fly(P2,J F K , LAX)'
+                   satisfies all the axioms. That is, the successor-state and precondition axioms allow a plane to
+                   fly to two destinations at once! The preconditions for the two flights by P2 are satisfied in the
+                   initial state; the successor-state axioms say that P2 will be at S F 0 and L A X at time 1; so the
+                   goal is satisfied. Clearly, we must add more axioms to eliminate these spurious solutions. One
+ACTION EXCLUSION
+AXIOMS             approach is to add action exclusion axioms that prevent simultaneous actions. For example,
+                   we can insist on complete exclusion by adding all possible axioms of the form
+                          i ( F l y ( P 2 ,J F K , SFO)' A Fly(P2, J F K , L A X )') .
+                   These axioms ensure that no two actions can occur at the same time. They eliminate all
+                   spurious plans, but also force every plan to be totally ordered. This loses the flexibility of
+                   partially ordered plans; also, by increasing the number of time steps in the plan, computation
+                   time may be lengthened.
+                      Notice that the addition of precondition axioms means that we need not include preconditions for actions in
+                   the successor-state axioms.
+
+[Page 434]
+Section 11.5.         Planning with Propositional Logic                                                        405
+                                                                       --
+
+
+                          Instead of complete exclusion, we can require only partial exclusion-that is, rule out
+                   simultaneous actions only if they interfere with each other. The conditions are the same as
+                   those for mutex actions: two actions cannot occur simultat~eouslyif one negates a precon-
+                   dition or effect of the other. For example, Fly(P2,J F K , S15'0)' and Fly ( P 2 ,J F K , LAX)'
+                   cannot both occur, because each negates the precondition of the other; on the other hand,
+                    Fly ( P I ,SFO, JFEI)' and Fly(P2,J F K , SFO)' can occur together because the two planes
+                   do not interfere. Partial exclusion eliminates spurious plans without forcing a total ordering.
+                          Exclusion axioms sometimes seem a rather blunt instrument. Instead of saying that a
+                   plane cannot fly to two airports at the same time, we might simply insist that no object can be
+                   in two places at once:
+                         YP,2,y, t x # Y =+ l ( A t ( ~xIt, A A ~ ( PYIt)
+                                                                      , .
+                                                                                      C
+
+
+                   This fact, combined with the successor-state axioms, implies that a plane cannot fly to two
+STATECONSTRAINTS   airports at the same time. Facts such as this are called state constraints. In propositional
+                   logic, of course, we have to write out all the ground instances of each state constraint. For the
+                   airport problem, the state constraint suffices to rule out all spurious plans. State constraints
+                   are often much more compact than action exclusion axioms.,but they are not always easy to
+                   derive from the original S TRI PS description of a problem.
+                         To suinmarize, planning as satisfiability involves finding models for a sentence contain-
+                   ing the initial state, the goal, the successor-state axioms, the precondition axioms, and either
+                   the action exclusion axioms or the state constraints. It can be shown that this collection of ax-
+                   ioms is sufficient, in the sense that there are no longer any spurious "solutions." Any model
+                   satisfying the propositional sentence will be a valid plan for the original problem-that is,
+                   every linearization of the plan is a legal sequence of actions that reaches the goal.
+
+                   Complexity of propositional encodings
+                   The principal drawback of the propositional approach is the sheer size of the propositional
+                   knowledge base that is generated from the original planining problem. For example, the action
+                   schema Fly (p, a1, a2)becomes T x (Planes( x I Airpo~tsl2 different proposition symbols. In
+                   general, the total number of action symbols is bounded by T x I Act 1 x IOIP, where \Act1 is
+                   the number of action schemata, (01is the number of objects in the domain, and P is the
+                   maximum arity (number of arguments) of any action schema. The number of clauses is
+                   larger still. For example, with 10 time steps, 12 planes, and 30 airports, the complete action
+                   exclusion axiom has 583 million clauses.
+                         Because the number of action symbols is exponential in the arity of the action schema,
+                   one answer might be to try to reduce the arity. We can do this by borrowing an idea from
+                   semantic networks (Chapter 10). Semantic networks use only binary predicates; predicates
+                   with more arguments are reduced to a set of binary predicates that describe each argument
+                   separately. Applying this idea to an action symbol such as Fly(P1, SFO, JFK)', we obtain
+                   three new symbols:
+                           FlY1( P ~ ) :'  plane Pl flew at time 0
+                                            ) ' origin of the flight was S F 0
+                           ~ l y ~ ( ~ F:0 the
+                           Flys ( JFEI)' : the destination of the flight was ,TFK .
+
+[Page 435]
+406                                                                                    Chapter    1I .     Planning
+
+SYMBOLSPLITTING   This process, called symbol splitting, eliminates the need for an exponential number of sym-
+                  bols. Now we only need T x (Act( x P x 101.
+                        Symbol splitting by itself can reduce the number of symbols, but does not automatically
+                  reduce the number of axioms in the KB. That is, if each action symbol in each clause were
+                  simply replaced by a conjunction of three symbols, then the total size of the KB would remain
+                  roughly the same. Symbol splitting actually does reduce the size of the KB because some
+                  of the split symbols will be irrelevant to certain axioms and can be omitted. For example,
+                  consider the successor-state axiom in Equation (11. I), modified to include LAX and to omit
+                  action preconditions (which will be covered by separate precondition axioms):
+                         At(Pl, JFK)'    H   (At(P1,JFK)' A -Fly(Pl, JFK, SFO)' A i F l y ( P 1 ;JFK, L A X )')
+                                             v FZY(P,,S F O , J F K ) Ov F ~ Y ( P ,L, A X , J F K ) O.
+                  The first condition says that PI will be at J F K if it was there at time 0 and didn't fly from
+                  J F K to any other city, no matter which one; the second says it will be there if it flew to J F K
+                  from another city, no matter which one. Using the split symbols, we can simply omit the
+                  argument whose value does not matter:
+
+
+                  Notice that S F 0 and LAX are no longer mentioned in the axiom. More generally, the split
+                  action symbols now allow the size of each successor-state axiom to be independent of the
+                  number of airports. Similar reductions occur with the precondition axioms and action exclu-
+                  sion axioms (see Exercise 11.16). For the case described earlier with 10 time steps, 12 planes,
+                  and 30 airports, the complete action exclusion axiom is reduced from 583 million clauses to
+                  9,360 clauses.
+                        There is one drawback: the split-symbol representation does not allow for parallel ac-
+                  tions. Consider the two parallel actions Fly(P1,S F O , JFK)' and Fly(P2,J F K , SFO)'.
+                  Converting to the split representation, we have
+
+
+                  It is no longer possible to determine what happened! We know that PI and P2 flew, but we
+                  cannot identify the origin and destination of each flight. This means that a complete action
+                  exclusion axiom must be used, with the drawbacks noted previously.
+                         Planners based on satisfiability can handle large planning problems-for example, find-
+                  ing optimal 30-step solutions to blocks-world planning problems with dozens of blocks. The
+                  size of the propositional encoding and the cost of solution are highly problem-dependent, but
+                  in most cases the memory required to store the propositional axioms is the bottleneck. One
+                  interesting finding from this work has been that backtracking algorithms such as DPLL are
+                  often better at solving planning problems than local search algorithms such as WALKSAT.
+                  This is because the majority of the propositional axioms are Horn clauses, which are handled
+                  efficiently by the unit propagation technique. This observation has led to the development of
+                  hybrid algorithms combining some random search with backtracking and unit propagation.
+
+[Page 436]
+Section 11.6.      Analysis of Planning Approaches                                                        407
+
+
+                Planning is an area of great current interest within A[. One reason for this is that it combines
+                the two major areas of A1 we have covered so far: search and logic. That is, a planner can
+                be seen either as a program that searches for a solution or arbone that (constructively) proves
+                the existence of a solution. The cross-fertilization of ideas from the two areas has led to both
+                improvements in performance amounting to several orders of magnitude in the last decade
+                and an increased use of planners in industrial applications. Unfortunately, we do not yet have
+                a clear understanding of which techniques work best on which kinds of problems. Quite
+                possibly, new techniques will emerge that dominate existing methods.
+                        Planning is foremost an exercise in controlling combil~atsrialexplosion. If there are p
+                primitive propositions in a domain, then there are 2 P states. For complex domains, p can grow
+                quite large. Consider that objects in the domain have properties (Locatton, Color, etc.) and
+                relations (At, On, Between, etc.). With d objects in a domain wit11 ternary relations, we get
+                 2d3 states. We might conclude that, in the worst case, planning is hopeless.
+                        Against such pessimism, the divide-and-conquer approach can be a powerful weapon.
+                In the best case-full decomposability of the problem-divide-and-conqueroffers an expo-
+                 nential speedup. Decomposability is destroyed, however, by negative interactions between
+                 actions. Partial-order planners deal with this with causal links, a powerful representational
+                 approach, but unfortunately each conflict must be resolved with a choice (put the conflicting
+                 action before or after the link), and the choices can multiply exponentially. G RAPHPLAN
+                 avoids these choices during the graph construction phase, using mutex links to record con-
+                 flicts without actually malung a choice as to how to resolve them. SATPLANrepresents a
+                 similar range of mutex relations, but does so by using the general CNF form rather than a
+                 specific da.ta structure. How well this works depends on the SAT solver used.
+                        Sometimes it is possible to solve a problem efficiently by recognizing that negative
+SERIALIZABLE
+SUBGOALS         interactions can be ruled out. We say that a problem has serializable subgoals if there exists
+                 an order of subgoals such that the planner can achieve them in that order, without having to
+                 undo any of the previously achieved subgoals. For example, in the blocks world, if the goal is
+                 to build a tower (e.g., A on B, which in turn is on C, which in turn is on the Table), then the
+                 subgoals are serializable bottom to top: if we first achieve C on Table, we will never have to
+                 undo it while we are achieving the other subgoals. A planner that uses the bottom-to-top trick
+                 can solve any problem in the blocks world domain without backtracking (although it might
+                 not always find the shortest plan).
+                        As a more complex example, for the Remote Agent planner which commanded NASA's
+                 Deep Space One spacecraft, it was determined that the propositions involved in command-
+                 ing a spacecraft are serializable. This is perhaps not too surprising, because a spacecraft is
+                 designed by its engineers to be as easy as possible to controll (subject to other constraints).
+                 Taking advantage of the serialized ordering of goals, the Rernote Agent planner was able to
+                 eliminate most of the search. This meant that it was fast enough to control the spacecraft in
+                 real time, something previously considered impossible.
+
+[Page 437]
+408                                                                      Chapter 11.        Planning
+
+              There is more than one way to control combinatorial explosions. We saw in Chapter 5
+       that there are many techniques for controlling backtracking in constraint satisfaction problems
+       (CSPs), such as dependency-directed backtracking. All of these techniques can be applied to
+      planning. For example, extracting a solution from a planning graph can be formulated as a
+      Boolean CSP whose variables state whether a given action should occur at a given time. The
+      CSP can be solved using any of the algorithms in Chapter 5, such as min-conflicts. A closely
+      related method, used in the BLACKBOX      system, is to convert the planning graph into a CNF
+      expression and then extract a plan by using a SAT solver. This approach seems to work better
+      than SATPLAN,presumably because the planning graph has already eliminated many of the
+      impossible states and actions from the problem. 1 also works better than GRAPHPLAN,
+      presumably because a satisfiability search such as WALKSAThas much greater flexibility
+      than the strict backtracking search that G RAPHPLAN uses.
+             There is no doubt that planners such as G RAPHPLAN, SATPLAN,and BLACKBOX             have
+      moved the field of planning forward, both by raising the level of performance of planning sys-
+      tems and by clarifying the representational and combinatorial issues involved. These methods
+      are, however, inherently propositional and thus are limited in the domains they can express.
+      (For example, logistics problems with a few dozen objects and locations can require gigabytes
+      of storage for the corresponding CNF expressions.) It seems likely that first-order representa-
+      tions and algorithms will be required if further progress is to occur, although structures such
+      as planning graphs will continue to be useful as a source of heuristics.
+
+
+      In this chapter, we defined the problem of planning in deterministic, fully observable envi-
+      ronments. We described the principal representations used for planning problems and several
+      algorithmic approaches for solving them. The points to remember are:
+           Planning systems are problem-solving algorithms that operate on explicit propositional
+           (or first-order) representations of states and actions. These representations make possi-
+           ble the derivation of effective heuristics and the development of powerful and flexible
+           algorithms for solving problems.
+           The S TRIPS language describes actions in terms of their preconditions and effects and
+           describes the initial and goal states as conjunctions of positive literals. The ADL lan-
+           guage relaxes some of these constraints, allowing disjunction, negation, and quantifiers.
+           State-space search can operate in the forward direction (progression) or the backward
+           direction (regression). Effective heuristics can be derived by making a subgoal inde-
+           pendence assumption and by various relaxations of the planning problem.
+           Partial-order planning (POP) algorithms explore the space of plans without commit-
+           ting to a totally ordered sequence of actions. They work back from the goal, adding
+           actions to the plan to achieve each subgoal. They are particularly effective on problems
+           amenable to a divide-and-conquer approach.
+
+[Page 438]
+Section 11.7.     Summary                                                                                      409
+
+                  a A planning graph can be constructed incrementially, starting from the initial state. Each
+                     layer contains a superset of all the literals or actions that could occur at that time step and
+                     encodes mutual exclusion, or mutex, relations among literals or actions that cannot co-
+                     occur. Planning graphs yield useful heuristics for state-space and partial-order planners
+                     and can be used directly in the G RAPHPLAN algorithm.
+                   a The G RAPHPLAN algorithm processes the planning graph, using a backward search to
+                     extract a plan. It allows for some partial ordering among actions.
+                     The SATPLANalgorithm translates a planning problem into propositional axioms and
+                      applies a satisfiability algorithm to find a model that co~~esponds   to a valid plan. Several
+                      different propositional representations have been developed, with varying degrees of
+                      compactness and efficiency.
+                   a Each of the major approaches to planning has its adhe.rents, and there is as yet no con-
+                      sensus on which is best. Competition and cross-fertilization among the approaches have
+                      resulted in significant gains in efficiency for planning systems.
+
+
+             AND H I S T O RI C AL N O T E S
+BIBLIOGRAPHICAL
+
+                A1 planning arose from investigations into state-space search, theorem proving, and control
+                theory and from the practical needs of robotics, scheduling, and other domains. S TRIPS (Fikes
+                and Nilsson, 1971), the first major planning system, illustrates the interaction of these influ-
+                ences. S TRIPS was designed as the planning component of the software for the Shakey robot
+                project at SRI. Its overall control structure was modeled on that of GPS, the General Problem
+                Solver (Newel1and Simon, 1961), a state-space search system that used means-ends analysis.
+                S TRIPS used a version of the QA3 theorem proviilg system (Green, 1969b) as a subroutine for
+                establishing the truth of preconditions for actions. Lifschitz (1986) offers precise definitions
+                and an analysis of the S TRIPS language. Bylander (1992) shows simple S TRIPS planning to
+                be PSPACE-complete. Fikes and Nilsson (1993) give a historical retrospective on the S TRIPS
+                project and a survey of its relationship to more recent planning efforts.
+                       The action representation used by S TRIPS has been far nlorc influential than its algorith-
+                mic approach. Almost all planning systems since then have used one variant or another of the
+                S TRIPS language. Unfortunately, the proliferation of varian1.s has made comparisons need-
+                lessly difficult. With time came a better understanding of the limitations and tradeoffs among
+                formalisms. The Action Description Language, or ADL, (Pedl~ault,1986) relaxed some of the
+                restrictions in the S TRIPS language and made it possible to encode more realistic problems.
+                Nebel (2000) explores schemes for compiling ADL into STRIPS. The Problem Domain De-
+                scription Language or PDDL (Ghallab et al., 1998) was introduced as a computer-parsable,
+                standardized syntax for representing S TRIPS, ADL, and other languages. PDDL has been
+                used as the standard language for the planning competitions at the AIPS conference, begin-
+                ning in 1998.
+                       Planners in the early 1970s generally worked with totally ordered action sequences.
+                Problem decomposition was achieved by computing a subplan for each subgoal and then
+
+[Page 439]
+410                                                                                             Chapter 11.           Planning
+
+LINEARPLANNING    stringing the subplans together in some order. This approach, called linear planning by
+                  Sacerdoti (19754 was soon discovered to be incomplete. It cannot solve some very simple
+                  problems, such as the Sussman anomaly (see Exercise 11.1 I), found by Allen Brown during
+                  experimentation with the H ACKER system (Sussman, 1975). A complete planner must allow
+INTERLEAVING      for interleaving of actions from different subplans within a single sequence. The notion
+                  of serializable subgoals (Korf, 1987) corresponds exactly to the set of problems for which
+                  noninterleaved planners are complete.
+                        One solution to the interleaving problem was goal regression planning, a technique in
+                  which steps in a totally ordered plan are reordered so as to avoid conflict between subgoals.
+                  This was introduced by Waldinger (1975) and also used by Warren's (1974) WARPLAN.
+                  WARPLANis also notable in that it was the first planner to be written in a logic program-
+                 ming language (Prolog) and is one of the best examples of the remarkable economy that can
+                 sometimes be gained by using logic programming: WARPLANis only 100 lines of code,
+                 a small fraction of the size of comparable planners of the time. I NTERPLAN (Tate, 1975a,
+                  1975b) also allowed arbitrary interleaving of plan steps to overcome the Sussman anomaly
+                 and related problems.
+                        The ideas underlying partial-order planning include the detection of conflicts (Tate,
+                  1975a) and the protection of achieved conditions from interference (Sussman, 1975). The
+                 construction of partially ordered plans (then called task networks) was pioneered by the
+                 N OAH planner (Sacerdoti, 1975, 1977) and by Tate's (1975b, 1977) NONLIN
+                        Partial-order planning dominated the next 20 years of research, yet for much of that
+                 time, the field was not widely understood. T WEAK (Chapman, 1987) was a logical recon-
+                 struction and simplification of planning work of this time; his formulation was clear enough
+                 to allow proofs of completeness and intractability (NP-hardness and undecidability) of var-
+                 ious formulations of the planning problem. Chapman's work led to what was arguably
+                 the first simple and readable description of a complete partial-order planner (McAllester
+                 and Rosenblitt, 1991). An implementation of McAllester and Rosenblitt's algorithm called
+                 SNLP (Soderland and Weld, 1991) was widely distributed and allowed many researchers to
+                 understand and experiment with partial-order planning for the first time. The POP algorithm
+                 described in this chapter is based on SNLP.
+                        Weld's group also developed UCPOP (Penberthy and Weld, 1992), the first planner for
+                 problems expressed in ADL. UCPOP incorporated the number-of-unsatisfied-goals heuristic.
+                 It ran somewhat faster than SNLP, but was seldom able to find plans with more than a dozen
+                 or so steps. Although improved heuristics were developed for UCPOP (Joslin and Pollack,
+                 1994; Gerevini and Schubert, 1996), partial-order planning fell into disrepute in the 1990s
+                 as faster methods emerged. Nguyen and Kambhampati (2001) suggest that a rehabilitation is
+                 merited: with accurate heuristics derived from a planning graph, their REPOP planner scales
+                 up much better than G RAPHPLAN and is competitive with the fastest state-space planners.
+                        Avrim Blum and Merrick Furst (1995, 1997) revitalized the field of planning with their
+                 G RAPHPLAN system, which was orders of magnitude faster than the partial-order planners of
+
+                     Some confusion exists over terminology. Many authors use the term nonlinear to mean partially ordered. This
+                 is slightly different from Sacerdoti's original usage referring to interleaved plans.
+
+[Page 440]
+Section 11.7.        Summarv                                                                                 411
+
+                  the time. Other graph planning systems, such as IPP (Koeh~leret al., 1997), S TAN (Fox and
+                  Long, 1998) and SGP (Weld et al., 1998),soon followed. A data structure closely resembling
+                  the planning graph had been developed slightly earlier by Ghallab and Laruelle (1 994), whose
+                  IxTET partial-order planner used it to derive accurate heumstics to guide searches. Nguyen
+                  et al. (2001) give a very thorough analysis of heuristics derived from planning graphs. Our
+                  discussion of planning graphs is based partly on this work and on lecture notes by Subbarao
+                  Kambhampati. As mentioned in the chapter, a plannin~ggraph can be used in many different
+                  ways to guide the search for a solution. The winner ofthe 2002 AIPS planning competition,
+                  LPG (Gerevini and Serina, 2002), searched planning graphs using a local search technique
+                  inspired by WALKSAT.
+                         Planning as satisfiability and the SATPLANalgorithm were proposed by Kautz and
+                  Selman (1992), who were inspired by the surprising success of greedy local search for sat-
+                  isfiability problems. (See Chapter 7.) Kautz et al. (1996) also investigated various forms of
+                   propositional representations for S TRIPS axioms, fincling that the most compact forms did
+                   not necessarily lead to the fastest solution times. A systematic analysis was carried out by
+                   Ernst et al. (1997), who also developed an automatic "compiler" for generating propositional
+                   representations from PDDL problems. The BLACKBOX           planner, which combines ideas from
+                   G RAPHPLAN and SATPLAN,was developed by Kautz and Selman (1998).
+                         The resurgence of interest in state-space planning was pioneered by Drew McDermott's
+                   UNPOPprogram (1996), which was the first to suggest a distance heuristic based on a relaxed
+                   problem with delete lists ignored. The name UNPOP was a reaction to the overwhelming con-
+                   centration on partial-order planning at the time; McDerinott suspected that other approaches
+                   were not getting the attention they deserved. Bonet and Geffner's Heuristic Search Planner
+                   (HSP) and its later derivatives (Bonet and Geffner, 1999) were the first to make state-space
+                   search practical for large planning problems. The most succe:,sful state-space searcher to date
+                   is Hoffmann's (2000) FASTFORWARD         or FF, winner of the AIPS 2000 planning competition.
+                   F F uses a simplified planning graph heuristic with a very fast search algorithm that combines
+                   forward and local search in a novel way.
+                         Most recently, there has been interest in the representation of plans as binary decision
+BINARY DECISION
+DIAGRAMS           diagrams, a compact description of finite automata widely studied in the hardware verifi-
+                   cation community (Clarke and Grumberg, 1987; McMillan, L993). There are techniques for
+                   proving properties of binary decision diagrams, including the property of being a solution to a
+                   planning problem. Cirnatti et al. (1998) present a planner based on this approach. Other rep-
+                   resentations have also been used; for example, Vossen et al. (2001) survey the use of integer
+                   programming for planning.
+                         The jury is still out, but there are now some interesting comparisons of the various
+                   approaches to planning. Helmert (2001) analyzes several classes of planning problems, and
+                   shows that constraint-based approaches, such as G RAPHPLAN and SATPLANare best for NP-
+                   hard domains, while search-based approaches do better in domains where feasible solutions
+                   can be found without backtracking. G RAPHPLAN and SATPLANhave trouble in domains
+                    with many objects, because that means they must create many actions. In some cases the
+                   problem can be delayed or avoided by generating the propositionalized actions dynamically,
+                   only as needed, rather than instantiating them all before the search begins.

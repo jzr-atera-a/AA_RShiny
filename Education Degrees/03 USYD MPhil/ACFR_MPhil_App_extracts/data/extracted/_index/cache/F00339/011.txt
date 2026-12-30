@@ -1,0 +1,1069 @@
+[Page 201]
+184      4. LINEAR MODELS FOR CLASSIFICATION
+
+      Figure 4.3   Illustration of the decision regions for a mul-
+                   ticlass linear discriminant, with the decision
+                   boundaries shown in red. If two points xA                               Rj
+                   and xB both lie inside the same decision re-
+                   gion Rk , then any point xb that lies on the line   Ri
+                   connecting these two points must also lie in
+                   Rk , and hence the decision region must be
+                   singly connected and convex.                                       Rk
+                                                                                                     xB
+                                                                       xA             x̂
+
+
+                   where 0 ⩽ λ ⩽ 1. From the linearity of the discriminant functions, it follows that
+
+                                                  ) = λyk (xA ) + (1 − λ)yk (xB ).
+                                              yk (x                                               (4.12)
+
+                   Because both xA and xB lie inside Rk , it follows that yk (xA ) > yj (xA ), and
+                   yk (xB ) > yj (xB ), for all j = k, and hence yk (x ) > yj (x ), and so x also lies
+                   inside Rk . Thus Rk is singly connected and convex.
+                        Note that for two classes, we can either employ the formalism discussed here,
+                   based on two discriminant functions y1 (x) and y2 (x), or else use the simpler but
+                   equivalent formulation described in Section 4.1.1 based on a single discriminant
+                   function y(x).
+                        We now explore three approaches to learning the parameters of linear discrimi-
+                   nant functions, based on least squares, Fisher’s linear discriminant, and the percep-
+                   tron algorithm.
+
+                       4.1.3 Least squares for classiﬁcation
+                        In Chapter 3, we considered models that were linear functions of the parame-
+                   ters, and we saw that the minimization of a sum-of-squares error function led to a
+                   simple closed-form solution for the parameter values. It is therefore tempting to see
+                   if we can apply the same formalism to classiﬁcation problems. Consider a general
+                   classiﬁcation problem with K classes, with a 1-of-K binary coding scheme for the
+                   target vector t. One justiﬁcation for using least squares in such a context is that it
+                   approximates the conditional expectation E[t|x] of the target values given the input
+                   vector. For the binary coding scheme, this conditional expectation is given by the
+                   vector of posterior class probabilities. Unfortunately, however, these probabilities
+                   are typically approximated rather poorly, indeed the approximations can have values
+                   outside the range (0, 1), due to the limited ﬂexibility of a linear model as we shall
+                   see shortly.
+                        Each class Ck is described by its own linear model so that
+
+                                                      yk (x) = wkT x + wk0                        (4.13)
+
+                   where k = 1, . . . , K. We can conveniently group these together using vector nota-
+                   tion so that
+                                                     y(x) = W , Tx                             (4.14)
+
+[Page 202]
+4.1. Discriminant Functions             185
+
+
+                where W , is a matrix whose k th column comprises the D + 1-dimensional vector
+                                         is the corresponding augmented input vector (1, xT )T with
+                 k = (wk0 , wkT )T and x
+                w
+                a dummy input x0 = 1. This representation was discussed in detail in Section 3.1. A
+                new input x is then assigned to the class for which the output yk = w       is largest.
+                                                                                       kT x
+                                                                   ,
+                    We now determine the parameter matrix W by minimizing a sum-of-squares
+                error function, as we did for regression in Chapter 3. Consider a training data set
+                {xn , tn } where n = 1, . . . , N , and deﬁne a matrix T whose nth row is the vector tTn,
+                                        
+                together with a matrix X whose n row is x
+                                                       th
+                                                                n . The sum-of-squares error function
+                                                                 T
+
+                can then be written as
+                                                                                
+                                        , = 1 Tr (X
+                                   ED (W)                 W, − T)T (X   , − T) .
+                                                                        W                         (4.15)
+                                                   2
+                                                       , to zero, and rearranging, we then obtain the
+                Setting the derivative with respect to W
+                             , in the form
+                solution for W
+                                                  T X)
+                                            , = (X
+                                            W              TT = X
+                                                      −1 X       †T                             (4.16)
+
+                where X                                          as discussed in Section 3.1.1. We
+                        † is the pseudo-inverse of the matrix X,
+                then obtain the discriminant function in the form
+                                                                  T
+                                          y(x) = W , Tx = TT X   † x  .                    (4.17)
+
+                     An interesting property of least-squares solutions with multiple target variables
+                is that if every target vector in the training set satisﬁes some linear constraint
+
+                                                     aT t n + b = 0                               (4.18)
+
+                for some constants a and b, then the model prediction for any value of x will satisfy
+Exercise 4.2    the same constraint so that
+                                                  aT y(x) + b = 0.                             (4.19)
+                Thus if we use a 1-of-K coding scheme for K classes, then the predictions made
+                by the model will have the property that the elements of y(x) will sum to 1 for any
+                value of x. However, this summation constraint alone is not sufﬁcient to allow the
+                model outputs to be interpreted as probabilities because they are not constrained to
+                lie within the interval (0, 1).
+                     The least-squares approach gives an exact closed-form solution for the discrimi-
+                nant function parameters. However, even as a discriminant function (where we use it
+                to make decisions directly and dispense with any probabilistic interpretation) it suf-
+Section 2.3.7   fers from some severe problems. We have already seen that least-squares solutions
+                lack robustness to outliers, and this applies equally to the classiﬁcation application,
+                as illustrated in Figure 4.4. Here we see that the additional data points in the right-
+                hand ﬁgure produce a signiﬁcant change in the location of the decision boundary,
+                even though these point would be correctly classiﬁed by the original decision bound-
+                ary in the left-hand ﬁgure. The sum-of-squares error function penalizes predictions
+                that are ‘too correct’ in that they lie a long way on the correct side of the decision
+
+[Page 203]
+186          4. LINEAR MODELS FOR CLASSIFICATION
+
+
+    4                                                        4
+
+
+    2                                                        2
+
+
+    0                                                        0
+
+
+  −2                                                       −2
+
+
+  −4                                                       −4
+
+
+  −6                                                       −6
+
+
+  −8                                                       −8
+
+    −4     −2       0      2      4      6      8            −4     −2       0      2      4      6      8
+Figure 4.4 The left plot shows data from two classes, denoted by red crosses and blue circles, together with
+the decision boundary found by least squares (magenta curve) and also by the logistic regression model (green
+curve), which is discussed later in Section 4.3.2. The right-hand plot shows the corresponding results obtained
+when extra data points are added at the bottom left of the diagram, showing that least squares is highly sensitive
+to outliers, unlike logistic regression.
+
+
+                        boundary. In Section 7.1.2, we shall consider several alternative error functions for
+                        classiﬁcation and we shall see that they do not suffer from this difﬁculty.
+                             However, problems with least squares can be more severe than simply lack of
+                        robustness, as illustrated in Figure 4.5. This shows a synthetic data set drawn from
+                        three classes in a two-dimensional input space (x1 , x2 ), having the property that lin-
+                        ear decision boundaries can give excellent separation between the classes. Indeed,
+                        the technique of logistic regression, described later in this chapter, gives a satisfac-
+                        tory solution as seen in the right-hand plot. However, the least-squares solution gives
+                        poor results, with only a small region of the input space assigned to the green class.
+                             The failure of least squares should not surprise us when we recall that it cor-
+                        responds to maximum likelihood under the assumption of a Gaussian conditional
+                        distribution, whereas binary target vectors clearly have a distribution that is far from
+                        Gaussian. By adopting more appropriate probabilistic models, we shall obtain clas-
+                        siﬁcation techniques with much better properties than least squares. For the moment,
+                        however, we continue to explore alternative nonprobabilistic methods for setting the
+                        parameters in the linear classiﬁcation models.
+
+                            4.1.4 Fisher’s linear discriminant
+                            One way to view a linear classiﬁcation model is in terms of dimensionality
+                        reduction. Consider ﬁrst the case of two classes, and suppose we take the D-
+
+[Page 204]
+4.1. Discriminant Functions             187
+
+
+    6                                                            6
+
+
+    4                                                            4
+
+
+    2                                                            2
+
+
+    0                                                            0
+
+
+   −2                                                           −2
+
+
+   −4                                                           −4
+
+
+   −6                                                           −6
+    −6      −4      −2        0      2      4      6             −6   −4      −2      0       2      4       6
+
+Figure 4.5 Example of a synthetic data set comprising three classes, with training data points denoted in red
+(×), green (+), and blue (◦). Lines denote the decision boundaries, and the background colours denote the
+respective classes of the decision regions. On the left is the result of using a least-squares discriminant. We see
+that the region of input space assigned to the green class is too small and so most of the points from this class
+are misclassiﬁed. On the right is the result of using logistic regressions as described in Section 4.3.2 showing
+correct classiﬁcation of the training data.
+
+
+                         dimensional input vector x and project it down to one dimension using
+
+                                                                 y = wT x.                                  (4.20)
+
+                         If we place a threshold on y and classify y ⩾ −w0 as class C1 , and otherwise class
+                         C2 , then we obtain our standard linear classiﬁer discussed in the previous section.
+                         In general, the projection onto one dimension leads to a considerable loss of infor-
+                         mation, and classes that are well separated in the original D-dimensional space may
+                         become strongly overlapping in one dimension. However, by adjusting the com-
+                         ponents of the weight vector w, we can select a projection that maximizes the class
+                         separation. To begin with, consider a two-class problem in which there are N1 points
+                         of class C1 and N2 points of class C2 , so that the mean vectors of the two classes are
+                         given by
+                                                    1                           1 
+                                            m1 =             xn ,         m2 =           xn .             (4.21)
+                                                   N1                           N2
+                                                       n ∈ C1                        n ∈ C2
+
+                         The simplest measure of the separation of the classes, when projected onto w, is the
+                         separation of the projected class means. This suggests that we might choose w so as
+                         to maximize
+                                                      m2 − m1 = wT (m2 − m1 )                         (4.22)
+                         where
+                                                                mk = w T mk                                 (4.23)
+
+[Page 205]
+188           4. LINEAR MODELS FOR CLASSIFICATION
+
+
+  4                                                        4
+
+
+  2                                                        2
+
+
+  0                                                        0
+
+
+ −2                                                       −2
+
+
+         −2                 2                 6                   −2                 2                 6
+Figure 4.6 The left plot shows samples from two classes (depicted in red and blue) along with the histograms
+resulting from projection onto the line joining the class means. Note that there is considerable class overlap in
+the projected space. The right plot shows the corresponding projection based on the Fisher linear discriminant,
+showing the greatly improved class separation.
+
+
+                       is the mean of the projected data from class Ck . However, this expression can be
+                       made arbitrarily large simply by increasing the magnitude of    w. To solve this
+                       problem, we could constrain w to have unit length, so that i wi2 = 1. Using
+Appendix E             a Lagrange multiplier to perform the constrained maximization, we then ﬁnd that
+Exercise 4.4           w ∝ (m2 − m1 ). There is still a problem with this approach, however, as illustrated
+                       in Figure 4.6. This shows two classes that are well separated in the original two-
+                       dimensional space (x1 , x2 ) but that have considerable overlap when projected onto
+                       the line joining their means. This difﬁculty arises from the strongly nondiagonal
+                       covariances of the class distributions. The idea proposed by Fisher is to maximize
+                       a function that will give a large separation between the projected class means while
+                       also giving a small variance within each class, thereby minimizing the class overlap.
+                            The projection formula (4.20) transforms the set of labelled data points in x
+                       into a labelled set in the one-dimensional space y. The within-class variance of the
+                       transformed data from class Ck is therefore given by
+                                                             
+                                                       s2k =      (yn − mk )2                         (4.24)
+                                                               n∈Ck
+
+                       where yn = wT xn . We can deﬁne the total within-class variance for the whole
+                       data set to be simply s21 + s22 . The Fisher criterion is deﬁned to be the ratio of the
+                       between-class variance to the within-class variance and is given by
+
+                                                                 (m2 − m1 )2
+                                                       J(w) =                .                             (4.25)
+                                                                   s21 + s22
+                       We can make the dependence on w explicit by using (4.20), (4.23), and (4.24) to
+Exercise 4.5           rewrite the Fisher criterion in the form
+
+[Page 206]
+4.1. Discriminant Functions            189
+
+                                           w T SB w
+                                  J(w) =                                         (4.26)
+                                           w T SW w
+where SB is the between-class covariance matrix and is given by
+
+                           SB = (m2 − m1 )(m2 − m1 )T                            (4.27)
+
+and SW is the total within-class covariance matrix, given by
+                                           
+    SW =        (xn − m1 )(xn − m1 )T +         (xn − m2 )(xn − m2 )T .          (4.28)
+            n∈C1                             n∈C2
+
+Differentiating (4.26) with respect to w, we ﬁnd that J(w) is maximized when
+
+                        (wT SB w)SW w = (wT SW w)SB w.                           (4.29)
+
+From (4.27), we see that SB w is always in the direction of (m2 −m1 ). Furthermore,
+we do not care about the magnitude of w, only its direction, and so we can drop the
+scalar factors (wT SB w) and (wT SW w). Multiplying both sides of (4.29) by S−    W
+                                                                                   1
+
+we then obtain
+                               w ∝ S−W (m2 − m1 ).
+                                       1
+                                                                              (4.30)
+Note that if the within-class covariance is isotropic, so that SW is proportional to the
+unit matrix, we ﬁnd that w is proportional to the difference of the class means, as
+discussed above.
+     The result (4.30) is known as Fisher’s linear discriminant, although strictly it
+is not a discriminant but rather a speciﬁc choice of direction for projection of the
+data down to one dimension. However, the projected data can subsequently be used
+to construct a discriminant, by choosing a threshold y0 so that we classify a new
+point as belonging to C1 if y(x) ⩾ y0 and classify it as belonging to C2 otherwise.
+For example, we can model the class-conditional densities p(y|Ck ) using Gaussian
+distributions and then use the techniques of Section 1.2.4 to ﬁnd the parameters
+of the Gaussian distributions by maximum likelihood. Having found Gaussian ap-
+proximations to the projected classes, the formalism of Section 1.5.1 then gives an
+expression for the optimal threshold. Some justiﬁcation for the Gaussian assumption
+comes from the central limit theorem by noting that y = wT x is the sum of a set of
+random variables.
+
+    4.1.5 Relation to least squares
+    The least-squares approach to the determination of a linear discriminant was
+based on the goal of making the model predictions as close as possible to a set of
+target values. By contrast, the Fisher criterion was derived by requiring maximum
+class separation in the output space. It is interesting to see the relationship between
+these two approaches. In particular, we shall show that, for the two-class problem,
+the Fisher criterion can be obtained as a special case of least squares.
+    So far we have considered 1-of-K coding for the target values. If, however, we
+adopt a slightly different target coding scheme, then the least-squares solution for
+
+[Page 207]
+190        4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                 the weights becomes equivalent to the Fisher solution (Duda and Hart, 1973). In
+                 particular, we shall take the targets for class C1 to be N/N1 , where N1 is the number
+                 of patterns in class C1 , and N is the total number of patterns. This target value
+                 approximates the reciprocal of the prior probability for class C1 . For class C2 , we
+                 shall take the targets to be −N/N2 , where N2 is the number of patterns in class C2 .
+                      The sum-of-squares error function can be written
+
+                                                  1 T
+                                                       N
+                                                                  2
+                                          E=        w xn + w0 − tn .                             (4.31)
+                                                  2
+                                                    n=1
+
+                 Setting the derivatives of E with respect to w0 and w to zero, we obtain respectively
+                                             
+                                             N
+                                                    wT xn + w0 − tn     = 0                      (4.32)
+                                             n=1
+                                         
+                                         N
+                                               wT xn + w0 − tn xn       = 0.                     (4.33)
+                                         n=1
+
+                 From (4.32), and making use of our choice of target coding scheme for the tn , we
+                 obtain an expression for the bias in the form
+                                                        w0 = −wT m                               (4.34)
+                 where we have used
+                                            
+                                            N
+                                                             N       N
+                                                  tn = N 1      − N2    =0                       (4.35)
+                                                             N1      N2
+                                            n=1
+                 and where m is the mean of the total data set and is given by
+
+                                          1 
+                                                   N
+                                                  1
+                                       m=     xn = (N1 m1 + N2 m2 ).                             (4.36)
+                                          N       N
+                                                  n=1
+
+                 After some straightforward algebra, and again making use of the choice of tn , the
+Exercise 4.6     second equation (4.33) becomes
+                                                       
+                                              N1 N2
+                                        SW +         SB w = N (m1 − m2 )                    (4.37)
+                                                N
+                 where SW is deﬁned by (4.28), SB is deﬁned by (4.27), and we have substituted for
+                 the bias using (4.34). Using (4.27), we note that SB w is always in the direction of
+                 (m2 − m1 ). Thus we can write
+                                                   w ∝ S−
+                                                        W (m2 − m1 )
+                                                         1
+                                                                                                 (4.38)
+                 where we have ignored irrelevant scale factors. Thus the weight vector coincides
+                 with that found from the Fisher criterion. In addition, we have also found an expres-
+                 sion for the bias value w0 given by (4.34). This tells us that a new vector x should be
+                 classiﬁed as belonging to class C1 if y(x) = wT (x − m) > 0 and class C2 otherwise.
+
+[Page 208]
+4.1. Discriminant Functions      191
+
+
+    4.1.6 Fisher’s discriminant for multiple classes
+     We now consider the generalization of the Fisher discriminant to K > 2 classes,
+and we shall assume that the dimensionality D of the input space is greater than the
+number K of classes. Next, we introduce D > 1 linear ‘features’ yk = wkT x, where
+k = 1, . . . , D . These feature values can conveniently be grouped together to form
+a vector y. Similarly, the weight vectors {wk } can be considered to be the columns
+of a matrix W, so that
+                                       y = WT x.                                (4.39)
+Note that again we are not including any bias parameters in the deﬁnition of y. The
+generalization of the within-class covariance matrix to the case of K classes follows
+from (4.28) to give
+                                           K
+                                    SW =       Sk                              (4.40)
+                                                k=1
+
+where
+                                    
+                       Sk    =            (xn − mk )(xn − mk )T                (4.41)
+                                   n∈Ck
+                                   1 
+                      mk     =         xn                                      (4.42)
+                                   Nk
+                                         n∈Ck
+
+and Nk is the number of patterns in class Ck . In order to ﬁnd a generalization of the
+between-class covariance matrix, we follow Duda and Hart (1973) and consider ﬁrst
+the total covariance matrix
+                                   
+                                   N
+                            ST =         (xn − m)(xn − m)T                     (4.43)
+                                   n=1
+
+where m is the mean of the total data set
+
+                                 1       1 
+                                     N                K
+                         m=          xn =     Nk mk                            (4.44)
+                                 N        N
+                                    n=1               k=1
+          
+and N = k Nk is the total number of data points. The total covariance matrix can
+be decomposed into the sum of the within-class covariance matrix, given by (4.40)
+and (4.41), plus an additional matrix SB , which we identify as a measure of the
+between-class covariance
+                                ST = SW + S B                              (4.45)
+where
+                              
+                              K
+                       SB =         Nk (mk − m)(mk − m)T .                     (4.46)
+                              k=1
+
+[Page 209]
+192   4. LINEAR MODELS FOR CLASSIFICATION
+
+
+            These covariance matrices have been deﬁned in the original x-space. We can now
+            deﬁne similar matrices in the projected D -dimensional y-space
+                                          K 
+                                          
+                                   sW =              (yn − µk )(yn − µk )T                 (4.47)
+                                          k=1 n∈Ck
+
+            and
+                                            
+                                            K
+                                     sB =         Nk (µk − µ)(µk − µ)T                     (4.48)
+                                            k=1
+
+            where
+                                    1                        1 
+                                                                    K
+                               µk =     yn ,               µ=     Nk µk .                  (4.49)
+                                    Nk                        N
+                                          n∈Ck                     k=1
+
+            Again we wish to construct a scalar that is large when the between-class covariance
+            is large and when the within-class covariance is small. There are now many possible
+            choices of criterion (Fukunaga, 1990). One example is given by
+                                                         1 
+                                           J(W) = Tr s−    W sB .                        (4.50)
+
+            This criterion can then be rewritten as an explicit function of the projection matrix
+            W in the form                                                
+                                J(w) = Tr (WSW WT )−1 (WSB WT ) .                          (4.51)
+            Maximization of such criteria is straightforward, though somewhat involved, and is
+            discussed at length in Fukunaga (1990). The weight values are determined by those
+            eigenvectors of S−                               
+                              W SB that correspond to the D largest eigenvalues.
+                                1
+
+                 There is one important result that is common to all such criteria, which is worth
+            emphasizing. We ﬁrst note from (4.46) that SB is composed of the sum of K ma-
+            trices, each of which is an outer product of two vectors and therefore of rank 1. In
+            addition, only (K − 1) of these matrices are independent as a result of the constraint
+            (4.44). Thus, SB has rank at most equal to (K − 1) and so there are at most (K − 1)
+            nonzero eigenvalues. This shows that the projection onto the (K − 1)-dimensional
+            subspace spanned by the eigenvectors of SB does not alter the value of J(w), and
+            so we are therefore unable to ﬁnd more than (K − 1) linear ‘features’ by this means
+            (Fukunaga, 1990).
+
+                  4.1.7 The perceptron algorithm
+                Another example of a linear discriminant model is the perceptron of Rosenblatt
+            (1962), which occupies an important place in the history of pattern recognition al-
+            gorithms. It corresponds to a two-class model in which the input vector x is ﬁrst
+            transformed using a ﬁxed nonlinear transformation to give a feature vector φ(x),
+            and this is then used to construct a generalized linear model of the form
+
+                                            y(x) = f wT φ(x)                               (4.52)
+
+[Page 210]
+4.1. Discriminant Functions              193
+
+
+                      where the nonlinear activation function f (·) is given by a step function of the form
+
+                                                                  +1, a ⩾ 0
+                                                      f (a) =                                              (4.53)
+                                                                  −1, a < 0.
+
+                      The vector φ(x) will typically include a bias component φ0 (x) = 1. In earlier
+                      discussions of two-class classiﬁcation problems, we have focussed on a target coding
+                      scheme in which t ∈ {0, 1}, which is appropriate in the context of probabilistic
+                      models. For the perceptron, however, it is more convenient to use target values
+                      t = +1 for class C1 and t = −1 for class C2 , which matches the choice of activation
+                      function.
+                           The algorithm used to determine the parameters w of the perceptron can most
+                      easily be motivated by error function minimization. A natural choice of error func-
+                      tion would be the total number of misclassiﬁed patterns. However, this does not lead
+                      to a simple learning algorithm because the error is a piecewise constant function
+                      of w, with discontinuities wherever a change in w causes the decision boundary to
+                      move across one of the data points. Methods based on changing w using the gradi-
+                      ent of the error function cannot then be applied, because the gradient is zero almost
+                      everywhere.
+                           We therefore consider an alternative error function known as the perceptron cri-
+                      terion. To derive this, we note that we are seeking a weight vector w such that
+                      patterns xn in class C1 will have wT φ(xn ) > 0, whereas patterns xn in class C2
+                      have wT φ(xn ) < 0. Using the t ∈ {−1, +1} target coding scheme it follows that
+                      we would like all patterns to satisfy wT φ(xn )tn > 0. The perceptron criterion
+                      associates zero error with any pattern that is correctly classiﬁed, whereas for a mis-
+                      classiﬁed pattern xn it tries to minimize the quantity −wT φ(xn )tn . The perceptron
+                      criterion is therefore given by
+                                                                  
+                                                     EP (w) = −       wT φn tn                        (4.54)
+                                                                   n∈M
+
+
+                  Frank Rosenblatt                        Seymour Papert. This book was widely misinter-
+                  1928–1969                               preted at the time as showing that neural networks
+                                                          were fatally ﬂawed and could only learn solutions for
+                  Rosenblatt’s perceptron played an       linearly separable problems. In fact, it only proved
+                  important role in the history of ma-    such limitations in the case of single-layer networks
+                  chine learning. Initially, Rosenblatt   such as the perceptron and merely conjectured (in-
+                  simulated the perceptron on an IBM      correctly) that they applied to more general network
+                  704 computer at Cornell in 1957,        models. Unfortunately, however, this book contributed
+                  but by the early 1960s he had built     to the substantial decline in research funding for neu-
+special-purpose hardware that provided a direct, par-     ral computing, a situation that was not reversed un-
+allel implementation of perceptron learning. Many of      til the mid-1980s. Today, there are many hundreds,
+his ideas were encapsulated in “Principles of Neuro-      if not thousands, of applications of neural networks
+dynamics: Perceptrons and the Theory of Brain Mech-       in widespread use, with examples in areas such as
+anisms” published in 1962. Rosenblatt’s work was          handwriting recognition and information retrieval be-
+criticized by Marvin Minksy, whose objections were        ing used routinely by millions of people.
+published in the book “Perceptrons”, co-authored with
+[Visual content - page 210: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 211]
+194         4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                  where M denotes the set of all misclassiﬁed patterns. The contribution to the error
+                  associated with a particular misclassiﬁed pattern is a linear function of w in regions
+                  of w space where the pattern is misclassiﬁed and zero in regions where it is correctly
+                  classiﬁed. The total error function is therefore piecewise linear.
+Section 3.1.3         We now apply the stochastic gradient descent algorithm to this error function.
+                  The change in the weight vector w is then given by
+
+                                     w(τ +1) = w(τ ) − η∇EP (w) = w(τ ) + ηφn tn                   (4.55)
+
+                  where η is the learning rate parameter and τ is an integer that indexes the steps of
+                  the algorithm. Because the perceptron function y(x, w) is unchanged if we multiply
+                  w by a constant, we can set the learning rate parameter η equal to 1 without of
+                  generality. Note that, as the weight vector evolves during training, the set of patterns
+                  that are misclassiﬁed will change.
+                       The perceptron learning algorithm has a simple interpretation, as follows. We
+                  cycle through the training patterns in turn, and for each pattern xn we evaluate the
+                  perceptron function (4.52). If the pattern is correctly classiﬁed, then the weight
+                  vector remains unchanged, whereas if it is incorrectly classiﬁed, then for class C1
+                  we add the vector φ(xn ) onto the current estimate of weight vector w while for
+                  class C2 we subtract the vector φ(xn ) from w. The perceptron learning algorithm is
+                  illustrated in Figure 4.7.
+                       If we consider the effect of a single update in the perceptron learning algorithm,
+                  we see that the contribution to the error from a misclassiﬁed pattern will be reduced
+                  because from (4.55) we have
+
+                       −w(τ +1)T φn tn = −w(τ )T φn tn − (φn tn )T φn tn < −w(τ )T φn tn           (4.56)
+
+                  where we have set η = 1, and made use of φn tn 2 > 0. Of course, this does
+                  not imply that the contribution to the error function from the other misclassiﬁed
+                  patterns will have been reduced. Furthermore, the change in weight vector may have
+                  caused some previously correctly classiﬁed patterns to become misclassiﬁed. Thus
+                  the perceptron learning rule is not guaranteed to reduce the total error function at
+                  each stage.
+                       However, the perceptron convergence theorem states that if there exists an ex-
+                  act solution (in other words, if the training data set is linearly separable), then the
+                  perceptron learning algorithm is guaranteed to ﬁnd an exact solution in a ﬁnite num-
+                  ber of steps. Proofs of this theorem can be found for example in Rosenblatt (1962),
+                  Block (1962), Nilsson (1965), Minsky and Papert (1969), Hertz et al. (1991), and
+                  Bishop (1995a). Note, however, that the number of steps required to achieve con-
+                  vergence could still be substantial, and in practice, until convergence is achieved,
+                  we will not be able to distinguish between a nonseparable problem and one that is
+                  simply slow to converge.
+                       Even when the data set is linearly separable, there may be many solutions, and
+                  which one is found will depend on the initialization of the parameters and on the or-
+                  der of presentation of the data points. Furthermore, for data sets that are not linearly
+                  separable, the perceptron learning algorithm will never converge.
+
+[Page 212]
+4.1. Discriminant Functions              195
+
+
+     1                                                        1
+
+
+   0.5                                                       0.5
+
+
+     0                                                        0
+
+
+  −0.5                                                     −0.5
+
+
+    −1                                                       −1
+     −1        −0.5          0         0.5          1         −1         −0.5         0          0.5         1
+
+     1                                                        1
+
+
+   0.5                                                       0.5
+
+
+     0                                                        0
+
+
+  −0.5                                                     −0.5
+
+
+    −1                                                       −1
+     −1        −0.5          0         0.5          1         −1         −0.5         0          0.5         1
+
+Figure 4.7 Illustration of the convergence of the perceptron learning algorithm, showing data points from two
+classes (red and blue) in a two-dimensional feature space (φ1 , φ2 ). The top left plot shows the initial parameter
+vector w shown as a black arrow together with the corresponding decision boundary (black line), in which the
+arrow points towards the decision region which classiﬁed as belonging to the red class. The data point circled
+in green is misclassiﬁed and so its feature vector is added to the current weight vector, giving the new decision
+boundary shown in the top right plot. The bottom left plot shows the next misclassiﬁed point to be considered,
+indicated by the green circle, and its feature vector is again added to the weight vector giving the decision
+boundary shown in the bottom right plot for which all data points are correctly classiﬁed.
+
+[Page 213]
+196         4. LINEAR MODELS FOR CLASSIFICATION
+
+
+Figure 4.8 Illustration of the Mark 1 perceptron hardware. The photograph on the left shows how the inputs
+were obtained using a simple camera system in which an input scene, in this case a printed character, was
+illuminated by powerful lights, and an image focussed onto a 20 × 20 array of cadmium sulphide photocells,
+giving a primitive 400 pixel image. The perceptron also had a patch board, shown in the middle photograph,
+which allowed different conﬁgurations of input features to be tried. Often these were wired up at random to
+demonstrate the ability of the perceptron to learn without the need for precise wiring, in contrast to a modern
+digital computer. The photograph on the right shows one of the racks of adaptive weights. Each weight was
+implemented using a rotary variable resistor, also called a potentiometer, driven by an electric motor thereby
+allowing the value of the weight to be adjusted automatically by the learning algorithm.
+
+
+                           Aside from difﬁculties with the learning algorithm, the perceptron does not pro-
+                      vide probabilistic outputs, nor does it generalize readily to K > 2 classes. The most
+                      important limitation, however, arises from the fact that (in common with all of the
+                      models discussed in this chapter and the previous one) it is based on linear com-
+                      binations of ﬁxed basis functions. More detailed discussions of the limitations of
+                      perceptrons can be found in Minsky and Papert (1969) and Bishop (1995a).
+                           Analogue hardware implementations of the perceptron were built by Rosenblatt,
+                      based on motor-driven variable resistors to implement the adaptive parameters wj .
+                      These are illustrated in Figure 4.8. The inputs were obtained from a simple camera
+                      system based on an array of photo-sensors, while the basis functions φ could be
+                      chosen in a variety of ways, for example based on simple ﬁxed functions of randomly
+                      chosen subsets of pixels from the input image. Typical applications involved learning
+                      to discriminate simple shapes or characters.
+                           At the same time that the perceptron was being developed, a closely related
+                      system called the adaline, which is short for ‘adaptive linear element’, was being
+                      explored by Widrow and co-workers. The functional form of the model was the same
+                      as for the perceptron, but a different approach to training was adopted (Widrow and
+                      Hoff, 1960; Widrow and Lehr, 1990).
+
+
+              4.2. Probabilistic Generative Models
+
+                      We turn next to a probabilistic view of classiﬁcation and show how models with
+                      linear decision boundaries arise from simple assumptions about the distribution of
+                      the data. In Section 1.5.4, we discussed the distinction between the discriminative
+                      and the generative approaches to classiﬁcation. Here we shall adopt a generative
+[Visual content - page 213: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 214]
+4.2. Probabilistic Generative Models            197
+
+Figure 4.9   Plot of the logistic sigmoid function
+                                                   1
+             σ(a) deﬁned by (4.59), shown in
+             red, together with the scaled pro-
+             bit function Φ(λa), for λ2 = π/8,
+             shown in dashed blue, where Φ(a)
+             is deﬁned by (4.114). The scal-
+             ing factor π/8 is chosen so that the
+             derivatives of the two curves are 0.5
+             equal for a = 0.
+
+
+                                                  0
+                                                              −5           0             5
+
+
+             approach in which we model the class-conditional densities p(x|Ck ), as well as the
+             class priors p(Ck ), and then use these to compute posterior probabilities p(Ck |x)
+             through Bayes’ theorem.
+                 Consider ﬁrst of all the case of two classes. The posterior probability for class
+             C1 can be written as
+                                                        p(x|C1 )p(C1 )
+                                 p(C1 |x) =
+                                                p(x|C1 )p(C1 ) + p(x|C2 )p(C2 )
+                                                     1
+                                           =                   = σ(a)                        (4.57)
+                                                1 + exp(−a)
+             where we have deﬁned
+                                                       p(x|C1 )p(C1 )
+                                             a = ln                                          (4.58)
+                                                       p(x|C2 )p(C2 )
+             and σ(a) is the logistic sigmoid function deﬁned by
+                                                            1
+                                             σ(a) =                                          (4.59)
+                                                       1 + exp(−a)
+             which is plotted in Figure 4.9. The term ‘sigmoid’ means S-shaped. This type of
+             function is sometimes also called a ‘squashing function’ because it maps the whole
+             real axis into a ﬁnite interval. The logistic sigmoid has been encountered already
+             in earlier chapters and plays an important role in many classiﬁcation algorithms. It
+             satisﬁes the following symmetry property
+                                               σ(−a) = 1 − σ(a)                              (4.60)
+             as is easily veriﬁed. The inverse of the logistic sigmoid is given by
+                                                         σ 
+                                                a = ln                                       (4.61)
+                                                          1−σ
+             and is known as the logit function. It represents the log of the ratio of probabilities
+             ln [p(C1 |x)/p(C2 |x)] for the two classes, also known as the log odds.
+
+[Page 215]
+198   4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                Note that in (4.57) we have simply rewritten the posterior probabilities in an
+            equivalent form, and so the appearance of the logistic sigmoid may seem rather vac-
+            uous. However, it will have signiﬁcance provided a(x) takes a simple functional
+            form. We shall shortly consider situations in which a(x) is a linear function of x, in
+            which case the posterior probability is governed by a generalized linear model.
+                For the case of K > 2 classes, we have
+                                                      p(x|Ck )p(Ck )
+                                      p(Ck |x) =     
+                                                       j p(x|Cj )p(Cj )
+                                                      exp(ak )
+                                                 =                                         (4.62)
+                                                       j exp(aj )
+
+            which is known as the normalized exponential and can be regarded as a multiclass
+            generalization of the logistic sigmoid. Here the quantities ak are deﬁned by
+                                           ak = ln p(x|Ck )p(Ck ).                          (4.63)
+            The normalized exponential is also known as the softmax function, as it represents
+            a smoothed version of the ‘max’ function because, if ak     aj for all j = k, then
+            p(Ck |x)  1, and p(Cj |x)  0.
+                We now investigate the consequences of choosing speciﬁc forms for the class-
+            conditional densities, looking ﬁrst at continuous input variables x and then dis-
+            cussing brieﬂy the case of discrete inputs.
+
+                4.2.1 Continuous inputs
+                 Let us assume that the class-conditional densities are Gaussian and then explore
+            the resulting form for the posterior probabilities. To start with, we shall assume that
+            all classes share the same covariance matrix. Thus the density for class Ck is given
+            by
+                                  1       1           1
+                  p(x|Ck ) =       D/        /
+                                                 exp − (x − µk )T Σ−1 (x − µk ) .           (4.64)
+                               (2π)   2 |Σ|1   2      2
+            Consider ﬁrst the case of two classes. From (4.57) and (4.58), we have
+                                          p(C1 |x) = σ(wT x + w0 )                          (4.65)
+            where we have deﬁned
+                            w = Σ−1 (µ1 − µ2 )                                              (4.66)
+                                  1     −1     1   −1         p(C1 )
+                            w0 = − µT1Σ          2Σ
+                                           µ1 + µT    µ2 + ln        .                      (4.67)
+                                  2            2              p(C2 )
+            We see that the quadratic terms in x from the exponents of the Gaussian densities
+            have cancelled (due to the assumption of common covariance matrices) leading to
+            a linear function of x in the argument of the logistic sigmoid. This result is illus-
+            trated for the case of a two-dimensional input space x in Figure 4.10. The resulting
+
+[Page 216]
+4.2. Probabilistic Generative Models               199
+
+
+Figure 4.10 The left-hand plot shows the class-conditional densities for two classes, denoted red and blue.
+On the right is the corresponding posterior probability p(C1 |x), which is given by a logistic sigmoid of a linear
+function of x. The surface in the right-hand plot is coloured using a proportion of red ink given by p(C1 |x) and a
+proportion of blue ink given by p(C2 |x) = 1 − p(C1 |x).
+
+
+                       decision boundaries correspond to surfaces along which the posterior probabilities
+                       p(Ck |x) are constant and so will be given by linear functions of x, and therefore
+                       the decision boundaries are linear in input space. The prior probabilities p(Ck ) enter
+                       only through the bias parameter w0 so that changes in the priors have the effect of
+                       making parallel shifts of the decision boundary and more generally of the parallel
+                       contours of constant posterior probability.
+                            For the general case of K classes we have, from (4.62) and (4.63),
+
+                                                         ak (x) = wkT x + wk0                               (4.68)
+
+                       where we have deﬁned
+
+                                                 wk    = Σ−1 µk                                             (4.69)
+                                                          1
+                                                wk0    = − µT  Σ−1 µk + ln p(Ck ).                          (4.70)
+                                                          2 k
+                       We see that the ak (x) are again linear functions of x as a consequence of the cancel-
+                       lation of the quadratic terms due to the shared covariances. The resulting decision
+                       boundaries, corresponding to the minimum misclassiﬁcation rate, will occur when
+                       two of the posterior probabilities (the two largest) are equal, and so will be deﬁned
+                       by linear functions of x, and so again we have a generalized linear model.
+                            If we relax the assumption of a shared covariance matrix and allow each class-
+                       conditional density p(x|Ck ) to have its own covariance matrix Σk , then the earlier
+                       cancellations will no longer occur, and we will obtain quadratic functions of x, giv-
+                       ing rise to a quadratic discriminant. The linear and quadratic decision boundaries
+                       are illustrated in Figure 4.11.
+
+[Page 217]
+200          4. LINEAR MODELS FOR CLASSIFICATION
+
+
+      2.5
+       2
+      1.5
+       1
+      0.5
+       0
+   −0.5
+      −1
+   −1.5
+      −2
+   −2.5
+            −2     −1         0       1        2
+
+Figure 4.11 The left-hand plot shows the class-conditional densities for three classes each having a Gaussian
+distribution, coloured red, green, and blue, in which the red and green classes have the same covariance matrix.
+The right-hand plot shows the corresponding posterior probabilities, in which the RGB colour vector represents
+the posterior probabilities for the respective three classes. The decision boundaries are also shown. Notice that
+the boundary between the red and green classes, which have the same covariance matrix, is linear, whereas
+those between the other pairs of classes are quadratic.
+
+
+                            4.2.2 Maximum likelihood solution
+                             Once we have speciﬁed a parametric functional form for the class-conditional
+                        densities p(x|Ck ), we can then determine the values of the parameters, together with
+                        the prior class probabilities p(Ck ), using maximum likelihood. This requires a data
+                        set comprising observations of x along with their corresponding class labels.
+                             Consider ﬁrst the case of two classes, each having a Gaussian class-conditional
+                        density with a shared covariance matrix, and suppose we have a data set {xn , tn }
+                        where n = 1, . . . , N . Here tn = 1 denotes class C1 and tn = 0 denotes class C2 . We
+                        denote the prior class probability p(C1 ) = π, so that p(C2 ) = 1 − π. For a data point
+                        xn from class C1 , we have tn = 1 and hence
+                                           p(xn , C1 ) = p(C1 )p(xn |C1 ) = πN (xn |µ1 , Σ).
+                        Similarly for class C2 , we have tn = 0 and hence
+                                       p(xn , C2 ) = p(C2 )p(xn |C2 ) = (1 − π)N (xn |µ2 , Σ).
+                        Thus the likelihood function is given by
+                                                   
+                                                   N
+                                                                          t                        1−tn
+                           p(t|π, µ1 , µ2 , Σ) =         [πN (xn |µ1 , Σ)] n [(1 − π)N (xn |µ2 , Σ)]      (4.71)
+                                                   n=1
+
+                        where t = (t1 , . . . , tN )T . As usual, it is convenient to maximize the log of the
+                        likelihood function. Consider ﬁrst the maximization with respect to π. The terms in
+[Visual content - page 217: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 218]
+4.2. Probabilistic Generative Models            201
+
+
+               the log likelihood function that depend on π are
+                                       
+                                       N
+                                              {tn ln π + (1 − tn ) ln(1 − π)} .                 (4.72)
+                                        n=1
+
+               Setting the derivative with respect to π equal to zero and rearranging, we obtain
+
+                                           1 
+                                                   N
+                                                    N1     N1
+                                        π=     tn =    =                                        (4.73)
+                                           N        N    N1 + N2
+                                                  n=1
+
+               where N1 denotes the total number of data points in class C1 , and N2 denotes the total
+               number of data points in class C2 . Thus the maximum likelihood estimate for π is
+               simply the fraction of points in class C1 as expected. This result is easily generalized
+               to the multiclass case where again the maximum likelihood estimate of the prior
+               probability associated with class Ck is given by the fraction of the training set points
+Exercise 4.9   assigned to that class.
+                    Now consider the maximization with respect to µ1 . Again we can pick out of
+               the log likelihood function those terms that depend on µ1 giving
+                
+                N
+                                               1
+                                                   N
+                      tn ln N (xn |µ1 , Σ) = −    tn (xn − µ1 )T Σ−1 (xn − µ1 ) + const. (4.74)
+                                               2
+                n=1                               n=1
+
+               Setting the derivative with respect to µ1 to zero and rearranging, we obtain
+
+                                                       1 
+                                                               N
+                                                  µ1 =     tn xn                                (4.75)
+                                                       N1
+                                                              n=1
+
+               which is simply the mean of all the input vectors xn assigned to class C1 . By a
+               similar argument, the corresponding result for µ2 is given by
+
+                                                       1 
+                                                          N
+                                               µ2 =       (1 − tn )xn                           (4.76)
+                                                       N2
+                                                         n=1
+
+               which again is the mean of all the input vectors xn assigned to class C2 .
+                   Finally, consider the maximum likelihood solution for the shared covariance
+               matrix Σ. Picking out the terms in the log likelihood function that depend on Σ, we
+               have
+
+                            1             1
+                               N                   N
+                          −    tn ln |Σ| −    tn (xn − µ1 )T Σ−1 (xn − µ1 )
+                            2              2
+                              n=1                 n=1
+
+                            1                       1
+                               N                        N
+                          −       (1 − tn ) ln |Σ| −       (1 − tn )(xn − µ2 )T Σ−1 (xn − µ2 )
+                            2                        2
+                              n=1                      n=1
+                               N            N  −1 
+                          = − ln |Σ| − Tr Σ S                                                 (4.77)
+                               2             2
+
+[Page 219]
+202         4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                  where we have deﬁned
+                                                  N1       N2
+                                         S =         S1 +     S2                                   (4.78)
+                                                  N        N
+                                                  1   
+                                        S1 =              (xn − µ1 )(xn − µ1 )T                    (4.79)
+                                                  N1
+                                                     n∈C1
+                                                  1 
+                                        S2 =              (xn − µ2 )(xn − µ2 )T .                  (4.80)
+                                                  N2
+                                                      n∈C2
+
+                  Using the standard result for the maximum likelihood solution for a Gaussian distri-
+                  bution, we see that Σ = S, which represents a weighted average of the covariance
+                  matrices associated with each of the two classes separately.
+                       This result is easily extended to the K class problem to obtain the corresponding
+                  maximum likelihood solutions for the parameters in which each class-conditional
+Exercise 4.10     density is Gaussian with a shared covariance matrix. Note that the approach of ﬁtting
+                  Gaussian distributions to the classes is not robust to outliers, because the maximum
+Section 2.3.7     likelihood estimation of a Gaussian is not robust.
+
+                      4.2.3 Discrete features
+                       Let us now consider the case of discrete feature values xi . For simplicity, we
+                  begin by looking at binary feature values xi ∈ {0, 1} and discuss the extension to
+                  more general discrete features shortly. If there are D inputs, then a general distribu-
+                  tion would correspond to a table of 2D numbers for each class, containing 2D − 1
+                  independent variables (due to the summation constraint). Because this grows expo-
+                  nentially with the number of features, we might seek a more restricted representa-
+Section 8.2.2     tion. Here we will make the naive Bayes assumption in which the feature values are
+                  treated as independent, conditioned on the class Ck . Thus we have class-conditional
+                  distributions of the form
+                                                           
+                                                           D
+                                              p(x|Ck ) =         µxkii (1 − µki )1−xi              (4.81)
+                                                           i=1
+
+                  which contain D independent parameters for each class. Substituting into (4.63) then
+                  gives
+                                      D
+                             ak (x) =    {xi ln µki + (1 − xi ) ln(1 − µki )} + ln p(Ck )       (4.82)
+                                        i=1
+                  which again are linear functions of the input values xi . For the case of K = 2 classes,
+                  we can alternatively consider the logistic sigmoid formulation given by (4.57). Anal-
+                  ogous results are obtained for discrete variables each of which can take M > 2
+Exercise 4.11     states.
+
+                      4.2.4 Exponential family
+                      As we have seen, for both Gaussian distributed and discrete inputs, the posterior
+                  class probabilities are given by generalized linear models with logistic sigmoid (K =
+
+[Page 220]
+4.3. Probabilistic Discriminative Models             203
+
+
+    2 classes) or softmax (K ⩾ 2 classes) activation functions. These are particular cases
+    of a more general result obtained by assuming that the class-conditional densities
+    p(x|Ck ) are members of the exponential family of distributions.
+         Using the form (2.194) for members of the exponential family, we see that the
+    distribution of x can be written in the form
+                                                               
+                           p(x|λk ) = h(x)g(λk ) exp λT  k u(x) .                   (4.83)
+
+    We now restrict attention to the subclass of such distributions for which u(x) = x.
+    Then we make use of (2.236) to introduce a scaling parameter s, so that we obtain
+    the restricted set of exponential family class-conditional densities of the form
+                                          
+                                       1    1                  1 T
+                        p(x|λk , s) = h       x g(λk ) exp      λ x .                (4.84)
+                                       s    s                  s k
+    Note that we are allowing each class to have its own parameter vector λk but we are
+    assuming that the classes share the same scale parameter s.
+        For the two-class problem, we substitute this expression for the class-conditional
+    densities into (4.58) and we see that the posterior class probability is again given by
+    a logistic sigmoid acting on a linear function a(x) which is given by
+
+         a(x) = (λ1 − λ2 )T x + ln g(λ1 ) − ln g(λ2 ) + ln p(C1 ) − ln p(C2 ).       (4.85)
+
+    Similarly, for the K-class problem, we substitute the class-conditional density ex-
+    pression into (4.63) to give
+
+                                      k x + ln g(λk ) + ln p(Ck )
+                            ak (x) = λT                                              (4.86)
+
+    and so again is a linear function of x.
+
+
+4.3. Probabilistic Discriminative Models
+
+    For the two-class classiﬁcation problem, we have seen that the posterior probability
+    of class C1 can be written as a logistic sigmoid acting on a linear function of x, for a
+    wide choice of class-conditional distributions p(x|Ck ). Similarly, for the multiclass
+    case, the posterior probability of class Ck is given by a softmax transformation of a
+    linear function of x. For speciﬁc choices of the class-conditional densities p(x|Ck ),
+    we have used maximum likelihood to determine the parameters of the densities as
+    well as the class priors p(Ck ) and then used Bayes’ theorem to ﬁnd the posterior class
+    probabilities.
+         However, an alternative approach is to use the functional form of the generalized
+    linear model explicitly and to determine its parameters directly by using maximum
+    likelihood. We shall see that there is an efﬁcient algorithm ﬁnding such solutions
+    known as iterative reweighted least squares, or IRLS.
+         The indirect approach to ﬁnding the parameters of a generalized linear model,
+    by ﬁtting class-conditional densities and class priors separately and then applying

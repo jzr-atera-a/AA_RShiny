@@ -1,0 +1,835 @@
+[Page 181]
+152                                                                 Chapter 5.          Constraint Satisfaction Problems
+
+                 structure, one fact stands out: Tasmania is not connected to the mainland.3 Intuitively, it is ob-
+$/:p:#' [LEETS   vious that coloring Tasmania and coloring the mainland are independent subproblems-any
+                 solution for the mainland combined with any solution for Tasmania yields a solution for the
+CONNECTED        whole map. Independence can be ascertained simply by looking for connected components
+                 of the constraint graph. Each component corresponds to a subproblem CSPi. If assignment
+                 S, is a solution of CSP,, then U, S, is a solution of U, CSP,. Why is this important? Con-
+                 sider the following: suppose each CSP, has c variables from the total of n variables, where
+                 c is a constant. Then there are n / c subproblems, each of which takes at most dC work to
+                 solve. Hence, the total work is O(d c n/c), which is linear in n; without the decomposition,
+                 the total work is O(d n ), which is exponential in n. Let's make this more concrete: dividing a
+                 Boolean CSP with n = 80 into four subproblems with c = 20 reduces the worst-case solution
+                 time from the lifetime of the universe down to less than a second.
+                        Completely independent subproblems are delicious, then, but rare. In most cases, the
+                 subproblems of a CSP are connected. The simplest case is when the constraint graph forms a
+                 tree: any two variables are connected by at most one path. Figure 5.10(a) shows a schematic
+                                ~ will show that any tree-structured CSP can be solved in time linear in the
+                 e x a m ~ l e .We
+                 number of variables. The algorithm has the following steps:
+                    1. Choose any variable as the root of the tree, and order the variables from the root to the
+                       leaves in such a way that every node's parent in the tree precedes it in the ordering. (See
+                       Figure 5.10(b).) Label the variables XI,. . . , X, in order. Now, every variable except
+                       the root has exactly one parent variable.
+                    2. For j from n down to 2, apply arc consistency to the arc (Xi,Xj), where Xi is the
+                       parent of Xj, removing values from DOMAIN[&]as necessary.
+                    3. For j from 1 to n, assign any value for Xj consistent with the value assigned for Xi,
+                       where Xi is the parent of Xj.
+                 There are two key points to note. First, after step 2 the CSP is directionally arc-consistent,
+                 so the assignment of values in step 3 requires no backtracking. (See the discussion of k-
+                 consistency on page 147.) Second, by applying the arc-consistency checks in reverse order in
+                 step 2, the algorithm ensures that any deleted values cannot endanger the consistency of arcs
+                 that have been processed already. The complete algorithm runs in time O(nd 2 ).
+                       Now that we have an efficient algorithm for trees, we can consider whether more general
+                 constraint graphs can be reduced to trees somehow. There are two primary ways to do this,
+                 one based on removing nodes and one based on collapsing nodes together.
+                       The first approach involves assigning values to some variables so that the remaining
+                 variables form a tree. Consider the constraint graph for Australia, shown again in Fig-
+                 ure 5.1 l(a). If we could delete South Australia, the graph would become a tree, as in (b).
+                 Fortunately, we can do this (in the graph, not the continent) by fixing a value for SA and
+                 deleting from the domains of the other variables any values that are inconsistent with the
+                 value chosen for SA.
+                     A careful cartographer or patriotic Tasmanian might object that Tasmania should not be colored the same as
+                 its nearest mainland neighbor, to avoid the impression that it might be part of that state.
+                     Sadly, very few regions of the world, with the possible exception of Sulawesi, have tree-structured maps.
+
+[Page 182]
+Section 5.4.        The Structure of Problems                                                                        153
+
+
+               /       Figure 5.10     (a) The constraint graph of a tree-structured CSP. (b) A linear ordering of the
+                       variables consistent with the tree with A as the root.
+                                                                                                                         1
+
+
+                         Now, any solution for the CSP after SA and its constraints are removed will be con-
+                   sistent with the value chosen for SA. (This works for binary CSPs; the situation is more
+                   complicatecl with higher-order constraints.) Therefore, we can solve the remaining tree with
+                   the algoritlm given above and thus solve the whole problem. Of course, in the general case
+                   (as opposed to map coloring) the value chosen for SA could be the wrong one, so we would
+                   need to try each of them. The general algorithm is as follows:
+                     1. Choose a subset S from VARIABLES[CS~]such that the constraint graph becomes a tree
+CYCLE CUTSET            after removal of S. S is called a cycle cutset.
+                     2. For each possible assignment to the variables in S that satisfies all constraints on S,
+                         (a) remove from the domains of the remaining variables any values that are inconsis-
+                             tent with the assignment for S, and
+                         (b) If the remaining CSP has a solution, return it together with the assignment for S.
+                   If the cycle cutset has size c, then the total runtime is O(dC. (n - c)d". If the graph is
+                                 7
+                   "nearly a tree ' then c will be small and the savings over straight backtracking will be huge.
+
+[Page 183]
+154                                                          Chaoter 5.         Constraint Satisfaction Problems
+
+                In the worst case, however, c can be as large as (n - 2). Finding the smallest cycle cutset is
+                NP-hard, but several efficient approximation algorithms are known for this task. The overall
+CUTSET          algorithmic approach is called cutset conditioning; we will see it again in Chapter 14, where
+                it is used for reasoning about probabilities.
+TREE
+DECOMPOSITION
+                       The second approach is based on constructing a tree decomposition of the constraint
+                graph into a set of connected subproblems. Each subproblem is solved independently, and the
+                resulting solutions are then combined. Like most divide-and-conquer algorithms, this works
+                well if no subproblem is too large. Figure 5.12 shows a tree decomposition of the map-
+                coloring problem into five subproblems. A tree decomposition must satisfy the following
+                three requirements:
+                      Every variable in the original problem appears in at least one of the subproblems.
+                      If two variables are connected by a constraint in the original problem, they must appear
+                      together (along with the constraint) in at least one of the subproblems.
+                      If a variable appears in two subproblems in the tree, it must appear in every subproblem
+                      along the path connecting those subproblems.
+                The first two conditions ensure that all the variables and constraints are represented in the
+                decomposition. The third condition seems rather technical, but simply reflects the constraint
+                that any given variable must have the same value in every subproblem in which it appears;
+                the links joining subproblems in the tree enforce this constraint. For example, SA appears in
+                all four of the connected subproblems in Figure 5.12. You can verify from Figure 5.11 that
+                this decomposition makes sense.
+
+
+                    Figure 5.12    A tree decomposition of the constraint graph in Figure 5.1 l(a).
+
+
+                       We solve each subproblem independently; if any one has no solution, we know the en-
+                tire problem has no solution. If we can solve all the subproblems, then we attempt to construct
+
+[Page 184]
+Section 5.5.     Summaqj                                                                                    155
+
+               a global solution as follows. First, we view each subproblem as a "mega-variable" whose do-
+               main is the set of all solutions for the subproblem. For example, the leftmost subproblems in
+               Figure 5.12 is a map-coloring problem with three variables and hence has six solutions-one
+               is { WA = r e d , SA = blue, N T = g r e e n ) . Then, we solve the constraints connecting the
+               subproblems using the efficient algorithm for trees given earlier. The constraints between
+               subproblems simply insist that the subproblem solutions agree on their shared variables. For
+               example, given the solution { WA = r e d , SA = blue, N T = greeen) for the first subproblem,
+               the only consistent solution for the next subproblem is {SA I= blue, NT = green, Q = r e d ) .
+                      A given constraint graph admits many tree decompoc;itions; in choosing a decompo-
+TREE WIDTH     sition, the aim is to make the subproblems as small as possible. The tree width of a tree
+               decomposition of a graph is one less than the size of iihe largest subproblem; the tree width
+               of the graph itself is defined to be the minimum tree width among all its tree decompositions.
+               If a graph has tree width w, and we are given the corresponding tree decomposition, then the
+               problem can be solved in O(ndW+')time. Hence, CSPs with constraint graphs of bounded
+                tree width are solvable in polynomial time. Unfortunately, finding the decomposition with
+               minimal tree width is 1VP-hard, but there are heuristic methods that work well in practice.
+
+
+                   0   Constraint satisfaction problems (or CSPs) consist of variables with constraints on
+                       them. Many important real-world problems can be described as CSPs. The structure of
+                       a CSP can be represented by its constraint graph.
+                   0   Backtracking search, a form of depth-first search, is commonly used for solving CSPs.
+                   a The minimum remaining values and degree heuristics are domain-independent meth-
+                       ods for deciding which variable to choose next in a backtracking search. The least-
+                       constraining-value heuristic helps in ordering the variable values.
+                   a By propagating the consequences of the partial assignments that it constructs, the back-
+                       tracking algorithm can reduce greatly the branching factor of the problem. Forward
+                       checking is the simplest method for doing this. Arc consistency enforcement is a more
+                       powerful technique, but can be more expensive to run.
+                   a Backtracking occurs when no legal assignment can be found for a variable. Conflict-
+                       directed backjumping backtracks directly to the source of the problem.
+                   0   Local search using the min-conflicts heuristic has been applied to constraint satisfaction
+                       problems with great success.
+                   o The complexity of solving a CSP is strongly related to the structure of its constraint
+                       graph. Tree-structured problems can be solved in linear time. Cutset conditioning can
+                       reduce a general CSP to a tree-structured one and is very efficient if a small cutset can
+                       be found. Tree decomposition techniques transform the CSP into a tree of subproblems
+                       and are efficient if the tree width of the constraint graphi is small.
+
+[Page 185]
+156                                                           Chapter 5.        Constraint Satisfaction Problems
+
+
+BIBLIOGRAPHICAL
+             AND H I S T O RI C AL NOTES
+
+                   The earliest work related to constraint satisfaction dealt largely with numerical constraints.
+                  Equational constraints with integer domains were studied by the Indian mathematician Brah-
+DlOPHANTlNE
+EQUATIONS          magupta in the seventh century; they are often called Diophantine equations, after the Greek
+                  mathematician Diophantus (c. 200-284), who actually considered the domain of positive ra-
+                  tionals. Systematic methods for solving linear equations by variable elimination were studied
+                  by Gauss (1829); the solution of linear inequality constraints goes back to Fourier (1827).
+                        Finite-domain constraint satisfaction problems also have a long history. For example,
+GRAPH COLORING    graph coloring (of which map coloring is a special case) is an old problem in mathematics.
+                  According to Biggs et al. (1986), the four-color conjecture (that every planar graph can be
+                  colored with four or fewer colors) was first made by Francis Guthrie, a student of De Morgan,
+                  in 1852. It resisted solution--despite several published claims to the contrary-until a proof
+                  was devised, with the aid of a computer, by Appel and Haken (1977).
+                        Specific classes of constraint satisfaction problems occur throughout the history of
+                  computer science. One of the most influential early examples was the S KETCHPAD sys-
+                  tem (Sutherland, 1963), which solved geometric constraints in diagrams and was the fore-
+                 runner of modern drawing programs and CAD tools. The identification of CSPs as a general
+                 class is due to Ugo Montanari (1974). The reduction of higher-order CSPs to purely binary
+                 CSPs with auxiliary variables (see Exercise 5.11) is due originally to the 19th-century logi-
+                 cian Charles Sanders Peirce. It was introduced into the CSP literature by Dechter (1990b) and
+                 was elaborated by Bacchus and van Beek (1998). CSPs with preferences among solutions are
+                 studied widely in the optimization literature; see Bistarelli et al. (1997) for a generalization
+                 of the CSP framework to allow for preferences. The bucket-elimination algorithm (Dechter,
+                 1999) can also be applied to optimization problems.
+                        Backtracking search for constraint satisfaction is due to Bitner and Reingold (1975),
+                 although they trace the basic algorithm back to the 19th century. Bitner and Reingold also
+                 introduced the MRV heuristic, which they called the most-constrained-variable heuristic.
+                 Brelaz (1979) used the degree heuristic as a tie-breaker after applying the MRV heuristic.
+                 The resulting algorithm, despite its simplicity, is still the best method for k-coloring arbitrary
+                 graphs. Haralick and Elliot (1980) proposed the least-constraining-value heuristic.
+                       Constraint propagation methods were popularized by Waltz's (1975) success on poly-
+                 hedral line-labeling problems for computer vision. Waltz showed that, in many problems,
+                 propagation completely eliminates the need for backtracking. Montanari (1974) introduced
+                 the notion of constraint networks and propagation by path consistency. Alan Mackworth
+                 (1977) proposed the AC-3 algorithm for enforcing arc consistency as well as the general idea
+                 of combining backtracking with some degree of consistency enforcement. AC-4, a more
+                 efficient arc consistency algorithm, was developed by Mohr and Henderson (1986). Soon af-
+                 ter Mackworth's paper appeared, researchers began experimenting with the tradeoff between
+                 the cost of consistency enforcement and the benefits in terms of search reduction. Haralick
+                 and Elliot (1980) favored the minimal forward checking algorithm described by McGregor
+                 (1979), whereas Gaschnig (1979) suggested full arc consistency checking after each variable
+
+[Page 186]
+Section 5.5.     Surnmmj                                                                                 157
+
+               assignment-an algorithm later called MAC by Sabin and Freuder (1994). The latter paper
+               provides somewhat convincing evidence that, on harder CS13s, full arc consistency checlung
+               pays off. Freuder (1978, 1982) investigated the notion of k-consistency and its relationship
+               to the complexity of solving CSPs. Apt (1999) describes a generic algorithmic framework
+               within which consistency propagation algorithms can be analyzed.
+                       Special methods for handling higher-order constraints have been developed primarily
+               within the context of constraint logic programming. Marriott and Stuckey (1998) pro-
+               vide excellent coverage of research in this area. The Alldzfl constraint was studied by Regin
+               (1994). Bounds constraints were incorporated into constraint logic programming by Van Hen-
+               tenryck et al. (1998).
+                       The basic backjumping method is due to John (3aschnig (1977, 1979). Kondrak and
+               van Beek (1997) showed that this algorithm is essentially subsumed by forward checking.
+               Conflict-directed backjumping was devised by Prosser (1993). The most general and pow-
+               erful form of intelligent backtracking was actually developed very early on by Stallman and
+DEPENDENCY-
+DIRECTED
+BACKTRACKING
+                Sussman (1977). Their technique of dependency-directed backtracking led to the develop-
+               ment of truth maintenance systems (Doyle, 1979), which we will discuss in Section 10.8.
+               The connection between the two areas is analyzed by de Kleer (1989).
+                       The work of Stallman and Sussman also introduced the idea of constraint record-
+CONSTRAINT
+RECORDING       ing, in which partial results obtained by search can be saved and reused later in the search.
+                The idea was introduced formally into backtracking search by Dechter (1990a). Backmark-
+BACKMARKING     ing (Gaschnig, 1979) is a particularly simple method in which consistent and inconsistent
+                pairwise assignments are saved and used to avoid rechecking constraints. Backmarking can
+                be combined with conflict-directed backjumping; Kortdrak and van Beek (1997) present a
+                hybrid algoirithm that provably subsumes either metblod taken separately. The method of
+DYNAMIC
+                dynamic backtracking (Ginsberg, 1993) retains successful partial assignments from later
+                subsets of variables when backtracking over an earlier choice that does not invalidate the
+                later success.
+                       Local search in constraint satisfaction problems was popularized by the work of Kirk-
+                patrick et al. (1983) on simulated annealing (see Chapter 4), which is widely used for
+                scheduling problems. The min-con.icts heuristic was first proposed by Gu (1989) and was de-
+                veloped independently by Minton et al. (1992). Sosic and Gu (1994) showed how it could be
+                applied to solve the 3,000,000 queens problem in less than a minute. The astounding success
+                of local search using min-conflicts on the n-queens problem led to a reappraisal of the nature
+                and prevalence of "easy" and " hard problems. Peter Cheeseman et al. (1991) explored the
+                difficulty of randomly generated CSPs and discovered that almost all such problems either
+                 are trivially easy or have no solutions. Only if the parameters of the problem generator are
+                 set in a certain narrow range, within which roughly half of the problems are solvable, do we
+                 find "hard" problem instances. We discuss this phenomenon further in Chapter 7.
+                        Work relating the structure and complexity of CSPs originates with Freuder (1985), who
+                 showed that search on arc-consistent trees works without any backtracking. A similar result,
+                 with extensions to acyclic hypergraphs, was developed in the database community (Beeri
+                 et al., 1983). Since those papers were published, there has been a great deal of progress in
+                developing more general results relating the complexity of solving a CSP to the structure of
+
+[Page 187]
+158                                                              Chapter 5.           Constraint Satisfaction Problems
+
+             its constraint graph. The notion of tree width was introduced by the graph theorists Robertson
+             and Seymour (1986). Dechter and Pearl (1987, 1989), building on the work of Freuder, ap-
+             plied the same notion (which they called induced width) to constraint satisfaction problems
+             and developed the tree decomposition approach sketched in Section 5.4. Drawing on this
+             work and on results from database theory, Gottlob et al. (1999a, 1999b) developed a notion,
+             hypertree width, that is based on the characterization of the CSP as a hypergraph. In addi-
+             tion to showing that any CSP with hypertree width w can be solved in time O(nW+'log n),
+            they also showed that hypertree width subsumes all previously defined measures of "width"
+            in the sense that there are cases where the hypertree width is bounded and the other measures
+            are unbounded.
+                   There are several good surveys of CSP techniques, including those by Kumar (1992),
+            Dechter and Frost (1999), and Bartak (2001); and the encyclopedia articles by Dechter (1992)
+            and Mackworth (1992). Pearson and Jeavons (1997) survey tractable classes of CSPs, cover-
+            ing both structural decomposition methods and methods that rely on properties of the domains
+            or constraints themselves. Kondrak and van Beek (1997) give an analytical survey of back-
+            tracking search algorithms, and Bacchus and van Run (1995) give a more empirical survey.
+            The texts by Tsang (1993) and by Marriott and Stuckey (1998) go into much more depth
+            than has been possible in this chapter. Several interesting applications are described in the
+            collection edited by Freuder and Mackworth (1994). Papers on constraint satisfaction ap-
+            pear regularly in Artificial Intelligence and in the specialist journal, Constraints. The primary
+            conference venue is the International Conference on Principles and Practice of Constraint
+            Programming, often called CP.
+
+-
+
+EXERCISES
+
+
+            5.1 Define in your own words the terms constraint satisfaction problem, constraint, back-
+            tracking search, arc consistency, backjumping and rnin-conflicts.
+            5.2    How many solutions are there for the map-coloring problem in Figure 5. l ?
+            5.3 Explain why it is a good heuristic to choose the variable that is most constrained, but
+            the value that is least constraining in a CSP search.
+            5.4 Consider the problem of constructing (not solving) crossword puzzle^:^ fitting words
+            into a rectangular grid. The grid, which is given as part of the problem, specifies which
+            squares are blank and which are shaded. Assume that a list of words (i.e., a dictionary) is
+            provided and that the task is to fill in the blank squares using any subset of the list. Formulate
+            this problem precisely in two ways:
+               a. As a general search problem. Choose an appropriate search algorithm, and specify a
+                  heuristic function, if you think one is needed. Is it better to fill in blanks one letter at a
+                  time or one word at a time?
+               Ginsberg et al. (1990) discuss several methods for constructing crossword puzzles. Littman et al. (1999) tackle
+            the harder problem of solving them.
+
+[Page 188]
+Section 5.5.        Summary                                                                                   159
+
+                     b. As a constraint satisfaction problem. Should the variables be words or letters?
+                   Which formulation do you think will be better? Why?
+                   5.5   Give precise formulations for each of the following as constraint satisfaction problems:
+FLOOR-PLANNING       a. Rectilinear floor-planning: find nonoverlapping places in a large rectangle for a num-
+                        ber of smaller rectangles.
+CLASS SCHEDULING     b. Class scheduling: There is a fixed number of professors and classrooms, a list of classes
+                        to be offered, and a list of possible time slots for classes. Each professor has a set of
+                        classes that he or she can teach.
+
+                   5.6 Solve the cryptarithmetic problem in Figure 5.2 by hand, using backtracking, forward
+                   checking, and the MRV and least-constraining-value heuristics.
+                   5.7 Figure 5.5 tests out various algorithms on the n-queens problem. Try these same al-
+                   gorithms on map-coloring problems generated randomly as follows: scatter n points on the
+                   unit square; selecting a point X at random, connect X by a straight line to the nearest point
+                   Y such that X is not already connected to Y and the line crosses no other line; repeat the
+                   previous step until no more connections are possible. Construct the performance table for the
+                   largest n you can manage, using both d = 3 and d = 4 colors. Comment on your results.
+                   5.8 Use the AC-3 algorithm to show that arc consistency is able to detect the inconsistency
+                   of the partial assignment { WA = red, V = blue) for the probllem shown in Figure 5.1.
+                   5.9   What is the worst-case complexity of running AC-3 on a tree-structured CSP?
+                   5.10 AC-3 puts back on the queue every arc (X I ,, Xi)      whenever any value is deleted from
+                   the domain of Xi, even if each value of X I , is consistent with several remaining values of Xi.
+                   Suppose that, for every arc (X I,, Xi), we keep track of the number of remaining values of Xi
+                   that are consistent with each value of XI,. Explain how to update these numbers efficiently
+                   and hence show that arc consistency can be enforced in total time O(n 2 d 2 ).
+                                                                             +
+                   5 . 1 Show how a single ternary constraint such as " A B = C" can be turned into three
+                   binary constraints by using an auxiliary variable. You may assume finite domains. (Hint:
+                   consider a new variable that takes on values which are pairs of other values, and consider
+                   constraints such as "X is the first element of the pair Y.") Next, show how constraints with
+                   more than three variables can be treated similarly. Finally, show how unary constraints can be
+                   eliminated by altering the domains of variables. This completes the demonstration that any
+                   CSP can be transformed into a CSP with only binary constraints.
+                   5.12 Suppose that a graph is known to have a cycle cutset of 110more than k nodes. Describe
+                   a simple algorithm for finding a minimal cycle cutset whose runtime is not much more than
+                   O ( n k )for a CSP with n variables. Search the literature for methods for finding approximately
+                   minimal cycle cutsets in time that is polynomial in the size of the cutset. Does the existence
+                   of such algorithms make the cycle cutset method practical?
+                   5.13 Consider the following logic puzzle: In five houses, each with a different color, live
+                   5 persons ofdifferent nationalities, each of whom prefer a different brand of cigarette, a
+
+[Page 189]
+160                                            Chapter 5.       Constraint Satisfaction Problems
+
+      different drink, and a different pet. Given the following facts, the question to answer is
+      ''Where does the zebra live, and in which house do they drink water?"
+            The Englishman lives in the red house.
+            The Spaniard owns the dog.
+            The Norwegian lives in the first house on the left.
+            Kools are smoked in the yellow house.
+            The man who smokes Chesterfields lives in the house next to the man with the fox.
+            The Norwegian lives next to the blue house.
+            The Winston smoker owns snails.
+            The Lucky Strike smoker drinks orange juice.
+            The Ukrainian drinks tea.
+            The Japanese smokes Parliaments.
+            Kools are smoked in the house next to the house where the horse is kept.
+            Coffee is drunk in the green house.
+            The Green house is immediately to the right (your right) of the ivory house.
+            Milk is drunk in the middle house.
+      Discuss different representations of this problem as a CSP. Why would one prefer one repre-
+      sentation over another?
+
+[Page 190]
+In which we examine the problems that arise when we try to plan ahead in a world
+                       where other agents are planning against us.
+
+
+                 Chapter 2 introduced multiagent environments, in which any given agent will need to con-
+                 sider the actions of other agents and how they affect its own welfare. The unpredictability
+                 of these other agents can introduce many possible colntingencies into the agent's problem-
+                 solving process, as discussed in Chapter 3. The distinction between cooperative and compet-
+                 itive multiagent environments was also introduced in Chapter 2. Competitive environments,
+                 in which the agents' goals are in conflict, give rise to adversarial search problems-often
+GAMES            known as games.
+                        Mathematical game theory, a branch of economics, views any multiagent environment
+                 as a game provided that the impact of each agent on the others is "significant," regardless of
+                 whether the agents are cooperative or competitive.' In AI, .'gamesn are usually of a rather
+                 specialized kind-what game theorists call deterministic, turn-taking, two-player, zero-sum
+ZERO-SUM GAMES   games of perfect information. In our terminology, this means deterministic, fully observable
+PERFECT
+INFORMATION      environments in which there are two agents whose actions must alternate and in which the
+                 utility values at the end of the game are always equal and opposite. For example, if one
+                 player wins a game of chess (+I), the other player necessarily loses (-1). It is this opposition
+                 between the agents' utility functions that makes the situation adversarial. We will consider
+                 multiplayer games, non-zero-sum games, and stochastic games briefly in this chapter, but will
+                 delay discussion of game theory proper until Chapter 17.
+                        Games have engaged the intellectual faculties of humans-sometimes to an alarming
+                 degree-for as long as civilization has existed. For A1 researchers, the abstract nature of
+                 games makes them an appealing subject for study. The state of a game is easy to represent,
+                 and agents are usually restricted to a small number of actions whose outcomes are defined by
+                    Environments with very many agents are best viewed as econo~niesrather than games.
+
+[Page 191]
+162                                                                     Chapter 6.        Adversarial Search
+
+               precise rules. Physical games, such as croquet and ice hockey, have much more complicated
+               descriptions, a much larger range of possible actions, and rather imprecise rules defining
+               the legality of actions. With the exception of robot soccer, these physical games have not
+               attracted much interest in the A1 community.
+                     Game playing was one of the first tasks undertaken in AI. By 1950, almost as soon as
+              computers became programmable, chess had been tackled by Konrad Zuse (the inventor of the
+              first programmable computer and the first programming language), by Claude Shannon (the
+              inventor of information theory), by Norbert Wiener (the creator of modern control theory),
+              and by Alan Turing. Since then, there has been steady progress in the standard of play, to the
+              point that machines have surpassed humans in checkers and Othello, have defeated human
+              champions (although not every time) in chess and backgammon, and are competitive in many
+              other games. The main exception is Go, in which computers perform at the amateur level.
+                     Games, unlike most of the toy problems studied in Chapter 3, are interesting because
+              they are too hard to solve. For example, chess has an average branching factor of about 35,
+              and games often go to 50 moves by each player, so the search tree has about 35 looor 10 154
+              nodes (although the search graph has "only" about 10 40 distinct nodes). Games, like the real
+              world, therefore require the ability to make some decision even when calculating the optimal
+              decision is infeasible. Games also penalize inefficiency severely. Whereas an implementation
+              of A* search that is half as efficient will simply cost twice as much to run to completion, a
+              chess program that is half as efficient in using its available time probably will be beaten into
+              the ground, other things being equal. Game-playing research has therefore spawned a number
+              of interesting ideas on how to make the best possible use of time.
+                     We begin with a definition of the optimal move and an algorithm for finding it. We
+              then look at techniques for choosing a good move when time is limited. Pruning allows us
+              to ignore portions of the search tree that make no difference to the final choice, and heuristic
+              evaluation functions allow us to approximate the true utility of a state without doing a com-
+              plete search. Section 6.5 discusses games such as backgammon that include an element of
+IMPERFECT
+INFORMATION   chance; we also discuss bridge, which includes elements of imperfect information because
+              not all cards are visible to each player. Finally, we look at how state-of-the-art game-playing
+              programs fare against human opposition and at directions for future developments.
+
+
+              We will consider games with two players, whom we will call MAX and MIN for reasons that
+              will soon become obvious. M A X moves first, and then they take turns moving until the game
+              is over. At the end of the game, points are awarded to the winning player and penalties are
+              given to the loser. A game can be formally defined as a kind of search problem with the
+              following components:
+                   The initial state, which includes the board position and identifies the player to move.
+                   A successor function, which returns a list of (move, state) pairs, each indicating a legal
+                   move and the resulting state.
+
+[Page 192]
+Section 6.2.     Optimal Decisions in Games                                                                163
+
+TERMINALTEST       a A terminal test, which determines when the galme is over. States where the game has
+                     ended are called terminal states.
+                   a A utility function (also called an objective function or payoff function), which gives
+                     a numeric value for the terminal states. In chess, the outcome is a win, loss, or draw,
+                     with values +1, -1, or 0. Some games have a wider ,variety of possible outcomes; the
+                     payoffs in backgammon range from +I92 to -192. This chapter deals mainly with
+                     zero-sum games, although we will briefly mention non-zero-sum games.
+GAME TREE       The initial state and the legal moves for each side define the game tree for the game. Fig-
+                ure 6.1 shows part of the game tree for tic-tac-toe (noughts and crosses). From the initial
+                state, MAX has nine possible moves. Play alternates between MAX'S placing an x and MIN'S
+                placing an o until we reach leaf nodes corresponding to ter.mina1 states such that one player
+                has three in a row or all the squares are filled. The number on each leaf node indicates the
+                utility value of the terminal state from the point of view of MAX; high values are assumed to
+                be good for M A X and bad for MIN (which is how the players get their names). It is MAX'S job
+                to use the search tree (particularly the utility of terminal states) to determine the best move.
+
+                Optimal strategies
+                In a normal search problem, the optimal solution would be a sequence of moves leading to a
+                goal state-a terminal state that is a win. In a game, on the other hand, MIN has something
+STRATEGY        to say about it. M A X therefore must find a contingent strategy, which specifies MAX'S move
+                in the initial state, then MAX'S moves in the states res~~ltingfrom every possible response by
+                MIN, then MAX'S moves in the states resulting from every possible response by MIN to those
+                moves, and so on. Roughly speaking, an optimal strategy leads to outcomes at least as good
+                as any other strategy when one is playing an infallible oppoinent. We will begin by showing
+                how to find this optimal strategy, even though it should be infeasible for MAX to compute it
+                for games more complex than tic-tac-toe.
+                      Even a simple game like tic-tac-toe is too complex for us to draw the entire game tree,
+                so we will switch to the trivial game in Figure 6.2. The possible moves for M A X at the root
+                node are labeled a l , a2, and as. The possible replies to a1 for MIN are bl, ba, bs, and so on.
+                This particular game ends after one move each by M A X and MIN. (In game parlance, we say
+PLY             that this tree is one move deep, consisting of two half-moves, each of which is called a ply.)
+                The utilities of the terminal states in this game range from 2 lo 14.
+                      Given a game tree, the optimal strategy can be determined by examining the minimax
+ MINIMAXVALUE    value of each node, which we write as MINIMAX- VALUE(^). The minimax value of a node
+                is the utility (for MAX ) of being in the corresponding state, assuming that both players play
+                optimally from there to the end of the game. Obviously, the minimax value of a terminal
+                state is just its utility. Furthermore, given a choice, MAX will prefer to move to a state of
+                maximum value, whereas M IN prefers a state of minirnum value. So we have the following:
+                       MINIMAX- VALUE(^) =
+                            UTILITY(~)                    if n is a terminal state
+                                          MINIMAX-VALUE(S)if n is a MAX node
+                            maxsEsuccessors(n)
+                                          MINIMAX-VALUE(S)if n is a MIN node.
+                            rninsESuccessors(n)
+
+[Page 193]
+164                                                                  Chapter 6.          Adversarial Search
+                                                              - -
+
+
+            TERMINAL
+                   Utility   -1        0      +1
+
+      (    Figure 6.1 A (partial) search tree for the game of tic-tac-toe. The top node is the initial
+           state, and M A X moves first, placing an X in an empty square. We show part of the search tree,
+           giving alternating moves by MIN (0) and MAX, until we eventually reach terminal states,
+      I    which can be assigned utilities according to the rules of the game.
+
+
+                      MAX
+
+
+                       MLN
+
+
+                                  3     12     8       2     4      6       14     5      2
+
+          Figure 6.2 A two-ply game tree. The A nodes are "MAX nodes," in which it is MAX'S
+          turn to move, and the D nodes are "MIN nodes." The terminal nodes show the utility values
+          for MAX;the other nodes are labeled with their minimax values. MAX'S best move at the root
+          is a l , because it leads to the successor with the highest minimax value, and MIN'S best reply
+          is bl, because it leads to the successor with the lowest minimax value.
+
+
+      Let us apply these definitions to the game tree in Figure 6.2. The terminal nodes on the
+      bottom level are already labeled with their utility values. The first MIN node, labeled B, has
+      three successors with values 3, 12, and 8, so its minimax value is 3. Similarly, the other two
+      MIN nodes have minimax value 2. The root node is a MAX node; its successors have minimax
+
+[Page 194]
+Section 6.2.         Optimal Decisions in Games
+
+MINIMAX DECISION    values 3, 2, and 2; so it has a minimax value of 3. We can also identify the minimax decision
+                    at the root: action a1 is the optimal choice for MAX because it leads to the successor with the
+                    highest minimax value.
+                          This definition of optimal play for MAX assumes that MIN also plays optimally-it
+                    maximizes the worst-case outcome for MAX. What if lH1N does not play optimally? Then it
+                    is easy to show (Exercise 6.2) that M A X will do even better. There may be other strategies
+                    against suboptimal opponents that do better than the minimax strategy; but these strategies
+                    necessarily do worse against optimal opponents.
+
+                    The minimax algorithm
+MINIMAX ALGORITHM   The minimax algorithm (Figure 6.3) computes the minimax decision from the current state.
+                    It uses a simple recursive computation of the minimax values of each successor state, directly
+                    implementing the defining equations. The recursion proceecls all the way down to the leaves
+BACKED UP           of the tree, and then the minimax values are backed up through the tree as the recursion
+                    unwinds. For example, in Figure 6.2, the algorithm first recurses down to the three bottom-
+                    left nodes, and uses the UTILITY function on them to discover that their values are 3, 12, and
+                    8 respectively. Then it takes the minimum of these values, 3, and returns it as the backed-up
+                    value of node B. A similar process gives the backed up values of 2 for C and 2 for D. Finally,
+                    we take the maximum of 3,2, and 2 to get the backed-up value of 3 for the root node.
+                          The minimax algorithm performs a complete depth-first exploration of the game tree.
+                    If the maximum depth of the tree is m, and there are b legal moves at each point, then the
+                    time complexity of the minimax algorithm is O(bm ) . The space complexity is O(bm)for
+                    an algorithm that generates all successors at once, or O(m)for an algorithm that generates
+                    successors one at a time (see page 76). For real games, of course, the time cost is totally
+                    impractical, but this algorithm serves as the basis for the mathematical analysis of games and
+                    for more practical algorithms.
+
+                    Optimal decisions in multiplayer games
+                    Many popular games allow more than two players. Let us examine how to extend the minimax
+                    idea to multiplayer games. This is straightforward from the technical viewpoint, but raises
+                    some interesting new conceptual issues.
+                          First, we need to replace the single value for each nocle with a vector of values. For
+                    example, in a three-player game with players A, B, and C , a vector (vA,v ~vc)      , is associated
+                    with each node. For terminal states, this vector gives the utility of the state from each player's
+                    viewpoint. (In two-player, zero-sum games, the two-element kector can be reduced to a single
+                    value because the values are always opposite.) The simplest way to implement this is to have
+                    the U TILITY function return a vector of utilities.
+                          Now we have to consider nonterminal states. Consider the node marked X in the game
+                    tree shown in Figure 6.4. In that state, player C chooses what to do. The two choices lead
+                    to terminal states with utility vectors (21A = 1,v g = 2,v~ =6) and (vA = 4, v a = 2,v c = 3).
+                    Since 6 is bigger than 3, C should choose the first move. This rneans that if state X is reached,
+                    subsequent play will lead to a terminal state with utilities (vll = 1, v~ = 2,v c = 6). Hence,
+
+[Page 195]
+166                                                                               Chapter   6.       Adversarial Search
+
+
+                                                        ( ~ ~ ~ ~ a~ n) action
+               function M I N I M A X - D E C I S I O N returns
+                 inputs: state, current state in game
+                 v +- M A X - V A L U E ( S ~ U ~ ~ )
+                                                            ~ ~ ~value
+                 return the action in S U C C E S S O R S ( with  ~ ~ )v
+
+                                                       )
+               function M A x - V ~ L l J E ( s t a t ereturns  a utility value
+                 if T E R M I N A L - T E S T (then          ~~) UTILITY(S~U~~)
+                                                       ~ ~ ~return
+                 v + -00
+                 for a, s in S u c c ~ s s o ~ s ( s t a tdo e)
+                    v t M A X ( V ,M I N - V A L U E ( S ) )
+                 return v
+
+                                               S ~ ~ ~ ~a )utility value
+              function M I N - ~ A L U E ( returns
+                                                ~ ~ ~return
+                if T E R M I N A L - T E S T ( then   ~~) UTILITY(S~U~~)
+                 V+OO
+                                                            e)
+                 for a , s in S u c c ~ s s o ~ s ( s t a tdo
+                    v t M I N ( V ,M A X - V A L U E ( S ) )
+                 return v
+
+                 Figure 6.3 An algorithm for calculating minimax decisions. It returns the action corre-
+                 sponding to the best possible move, that is, the move that leads to the outcome with the
+                 best utility, under the assumption that the opponent plays to minimize utility. The functions
+                 M A X - V A L U E and M I N - V A L U E go through the whole game tree, all the way to the leaves, to
+                 determine the backed-up value of a state.
+
+
+                     to move
+                        A
+
+
+                                  (1,2,6)     (4,2,3)    (6, 1,2)   (7,4, 1)   5 1 1   (1,5,2)    (7,7,
+                                                                                                      1)   (5,4,5)
+
+                Figure 6.4 The first three ply of a game tree with three players (A, B, C). Each node is
+                labeled with values from the viewpoint of each player. The best move is marked at the root.
+
+
+            the backed-up value of X is this vector. In general, the backed-up value of a node n is the
+            utility vector of whichever successor has the highest value for the player choosing at n.
+                   Anyone who plays multiplayer games, such as ~ i ~ l o m aquickly         ~ ,
+                                                                                    c ~ ~ becomes   aware
+            that there is a lot more going on than in two-player games. Multiplayer games usually involve
+ALLIANCES   alliances, whether formal or informal, among the players. Alliances are made and broken
+
+[Page 196]
+Section 6.3.     Alpha-Beta Pruning                                                                       167
+
+               as the game proceeds. How are we to understand such behavior? Are alliances a natural
+               consequence of optimal strategies for each player in a multiplayer game? It turns out that
+               they can be. For example suppose A and B are in weak positions and C is in a stronger
+               position. Then it is often optimal for both A and B to attack C rather than each other, lest
+               C destroy each of them individually. In this way, colKaboration emerges from purely selfish
+               behavior. Of course, as soon as C weakens under the joint onslaught, the alliance loses its
+               value, and either A or B could violate the agreement. In some cases, explicit alliances merely
+               make concrete what would have happened anyway. In other cases there is a social stigma to
+               breaking an alliance, so players must balance the immediate advantage of breaking an alliance
+               against the long-term disadvantage of being perceived as untrustworthy. See Section 17.6 for
+               more on these complications.
+                     If the game is not zero-sum, then collaboration can also occur with just two players.
+               Suppose, for example, that there is a terminal state with utilities (vA = 1000, v~ = 1000),and
+               that 1000 is the highest possible utility for each player. Then the optimal strategy is for both
+                players to do everything possible to reach this state--that is, the players will automatically
+                cooperate to achieve a mutually desirable goal.
+
+
+               The problem with minimax search is that the numbeir of game states it has to examine is
+               exponential in the number of moves. Unfortunately we can't eliminate the exponent, but we
+               can effectively cut it in half. The trick is that it is possible to compute the correct minimax
+               decision without looking at every node in the game tree. That is, we can borrow the idea
+               of pruning from Chapter 4 in order to eliminate large parts of the tree from consideration.
+ALPHA-BETA
+PRUNING        The particular technique we will examine is called alpha-beta pruning. When applied to a
+               standard minimax tree, it returns the same move as minimax would, but prunes away branches
+               that cannot possibly influence the final decision.
+                     Consider again the two-ply game tree from Figure 6.2. Let's go through the calculation
+               of the optimal decision once more, this time paying careful attention to what we know at
+               each point in the process. The steps are explained in Figure 6.5. The outcome is that we can
+               identify the minimax decision without ever evaluating two of the leaf nodes.
+                     Another way to look at this is as a simplification of the formula for M INIMAX -V ALUE .
+               Let the two unevaluated successors of node C in Figure 6.5 have values x and y and let z be
+               the minimum of x and y. The value of the root node is given by
+                                     O Omax(min(3,12,8),
+                      MINIMAX-VALUE(~=  ~)                 min(2,s, y ) , m i n ( l 4 , 5 , 2 ) )
+                                     = max(3, min(2, x , y), 2 )
+                                     = m a x ( 3 ,z , 2 ) where ;s 5 2
+                                     -
+                                     - 3.
+
+               In other words, the value of the root and hence the minimax decision are independent of the
+               values of the pruned leaves x and y.
+
+[Page 197]
+168                                                                    Chapter 6.         Adversarial Search
+
+
+                             - -   -   -
+
+
+           Figure 6.5 Stages in the calculation of the optimal decision for the game tree in Figure 6.2.
+           At each point, we show the range of possible values for each node. (a) The first leaf below
+           B has the value 3. Hence, B, which is a MIN node, has a value of at most 3. (b) The second
+           leaf below B has a value of 12; MIN would avoid this move, so the value of B is still at most
+           3. (c) The third leaf below B has a value of 8; we have seen all B's successors, so the value
+           of B is exactly 3. Now, we can infer that the value of the root is at least 3, because MAX has
+           a choice worth 3 at the root. (d) The first leaf below C has the value 2. Hence, C , which is
+           a MIN node, has a value of at most 2. But we know that B is worth 3, so MAX would never
+           choose C. Therefore, there is no point in loohng at the other successors of C. This is an
+           example of alpha-beta pruning. (e) The first leaf below D has the value 14, so D is worth at
+           most 14. This is still higher than MAX'S best alternative (i.e., 3), so we need to keep exploring
+           D's successors. Notice also that we now have bounds on all of the successors of the root, so
+           the root's value is also at most 14. (f) The second successor of D is worth 5, so again we
+           need to keep exploring. The third successor is worth 2, so now D is worth exactly 2. MAX'S
+           decision at the root is to move to B, giving a value of 3.
+
+
+            Alpha-beta pruning can be applied to trees of any depth, and it is often possible to
+      prune entire subtrees rather than just leaves. The general principle is this: consider a node n
+      somewhere in the tree (see Figure 6.6), such that Player has a choice of moving to that node.
+      If Player has a better choice m either at the parent node of n or at any choice point further up,
+      then n will never be reached in actual play. So once we have found out enough about n (by
+      examining some of its descendants) to reach this conclusion, we can prune it.
+            Remember that minimax search is depth-first, so at any one time we just have to con-
+      sider the nodes along a single path in the tree. Alpha-beta pruning gets its name from the
+
+[Page 198]
+Section 6.3.    Alpha-Beta Pruning                                                                                       169
+
+
+                   Figure 6.6 Alpha-beta pruning: the general case. If m is lbetter than n for Player, we will
+                   never get to n in play.
+
+               following two parameters that describe bounds on the backed.-up values that appear anywhere
+               along the path:
+               a = the value of the best (i.e., highest-value) choice we have found so far at any choice point
+                   along the path for MAX.
+               p = the value of the best (i.e., lowest-value) choice we have found so far at any choice point
+                   along the path for MIN.
+               Alpha-beta search updates the values of a and /3 as it goes along and prunes the remaining
+               branches at a node (i.e., terminates the recursive call) as soon as the value of the current
+               node is known to be worse than the current a or p value for MAX or MIN, respectively. The
+               complete algorithm is given in Figure 6.7. We encourage the reader to trace its behavior when
+               applied to the tree in Figure 6.5.
+                     The effectiveness of alpha-beta pruning is highly dependent on the order in which the
+               successors are examined. For example, in Figure 6.5(e) and (0,             we could not prune any
+               successors of D at all because the worst successors (from the point of view of MIN) were
+               generated first. If the third successor had been generated first, we would have been able to
+               prune the other two. This suggests that it might be worthwhile to try to examine first the
+               successors that are likely to be best.
+                     If we assume that this can be done,2 then it turns out that alpha-beta needs to examine
+               only 0 ( b m i 2 ) nodes to pick the best move, instead of O ( b m ) for minimax. This means that
+               the effective branching factor becomes & instead of b--for chess, 6 instead of 35. Put
+               another way, alpha-beta can look ahead roughly twice as far as minimax in the same amount
+               of time. If successors are examined in random order rather than best-first, the total number of
+               nodes examined will be roughly ~ ( b ~for ~moderate   / ~ )b. For chess, a fairly simple ordering
+               function (such as trying captures first, then threats, then forward moves, and then backward
+               moves) gets you to within about a factor of 2 of the best-.case 0 ( b m l 2 )result. Adding dynamic
+                  Obviously, it cannot be done perfectly; otherwise the ordering function could be used to play a perfect game!
+
+[Page 199]
+170                                                                               Chapter 6.            Adversarial Search
+
+
+                     function ALPHA-BETA-SEARCH(~~~~~)      returns an action
+                       inputs: state, current state in game
+                 '     u +- M A X - ~ A L U E ( -a,     ~,
+                                                S ~ ~f~oo)
+                       return the action in SUCCESSORS(state) with value v
+
+                     function M A X - V A L U E ( a, ~ ~/3)~returns
+                                                             ~ ~ , a utility value
+                       inputs: state, current state in game
+                               a , the value of the best alternative for M A X along the path to state
+                               p , the value of the best alternative for M I N along the path to state
+                                                    ( ~ ~ return
+                       if T E R M I N A L - T E S T then  ~ ~ ~ ) UTI~lT~(state)
+                       vt-00
+                                                          ~~~~~)
+                       for a , s in S U C C E S S O R S ( do
+                          u +- M A X ( U ,MIN-VALUE(S,   a , P))
+                          if u 2 /3 then return v
+                          a tMAx(a, v )
+                       return u
+
+                     function M I N - ~ A L U E (aS, p)    ~ ~ , a utility value
+                                                       ~ ~returns
+                       inputs: state, current state in game
+                               a, the value of the best alternative for M A X along the path to state
+                               p, the value of the best alternative for M I N along the path to state
+                                                     ( ~ ~ return
+                       if T E R M I N A L - T E S T then   ~~~) u~ILI~~(state)
+                       v+-+cc
+                       for a , s in SUCCESSOR^(^^^^^) do
+                          v tM I N ( UM   , AX -V ALUE (% a, P))
+                          if v 5 a: then return v
+                          P +- M I N ( P ,u )
+                       return v
+
+
+                       Figure 6.7 The alpha-beta search algorithm. Notice that these routines are the same as
+                       the M I N I M A X routines in Figure 6.3, except for the two lines in each of M IN -V ALUE and
+                       M AX -V ALUE that maintain a and /3 (and the bookkeeping to pass these parameters along).
+
+
+                 move-ordering schemes, such as trying first the moves that were found to be best last time,
+                 brings us quite close to the theoretical limit.
+                          In Chapter 3, we noted that repeated states in the search tree can cause an exponential
+                 increase in search cost. In games, repeated states occur frequently because of transposi-
+TRANSPOSITIONS   tions-different permutations of the move sequence that end up in the same position. For
+                 example, if White has one move a1 that can be answered by Black with bl and an unre-
+                 lated move a2 on the other side of the board that can be answered by b2, then the sequences
+                  [ a l ,bl , a2, b2] and [al, b2,az, bl] both end up in the same position (as do the permutations
+                 beginning with a2).It is worthwhile to store the evaluation of this position in a hash table the
+                 first time it is encountered, so that we don't have to recompute it on subsequent occurrences.
+
+[Page 200]
+Section 6.4.      Imperfect, Real-Time Decisions                                                              171
+
+TABLE
+TRANsPoslTloN
+                The hash table of previously seen positions is traditionally (calleda transposition table; it is
+                essentially identical to the closed list in G RAPH -S EARCH (page 83). Using a transposition
+                table can have a dramatic effect, sometimes as much as doubling the reachable search depth
+                in chess. On the other hand, if we are evaluating a million nodes per second, it is not practical
+                to keep all of them in the transposition table. Various strategies have been used to choose the
+                most valuable ones.
+
+
+                The minimax algorithm generates the entire game search space, whereas the alpha-beta algo-
+                rithm allows us to prune large parts of it. However, alpha-beta still has to search all the way
+                to terminal states for at least a portion of the search space. This depth is usually not practical,
+                because moves must be made in a reasonable amount of tiime-typically a few minutes at
+                most. Shannon's 1950 paper, Programming a computer for playing chess, proposed instead
+                that programs should cut off the search earlier and apply a heuristic evaluation function
+                to states in the search, effectively turning nonterminal nodes into terminal leaves. In other
+                words, the suggestion is to alter minimax or alpha-beta in two ways: the utility function is
+                replaced by a heuristic evaluation function EVAL, which gives an estimate of the position's
+CUTOFF TEST     utility, and the terminal test is replaced by a cutoff test that decides when to apply EVAL.
+
+                Evaluation functions
+                An evaluation function returns an estimate of the expected utility of the game from a given
+                position, just as the heuristic functions of Chapter 4 return an estimate of the distance to
+                the goal. The idea of an estimator was not new when Shannon proposed it. For centuries,
+                chess players (and aficionados of other games) have developed ways of judging the value of
+                a position, because humans are even more limited in the amount of search they can do than
+                are computer programs. It should be clear that the performance of a game-playing program
+                is dependent on the quality of its evaluation function. An inaccurate evaluation function will
+                guide an agent toward positions that turn out to be Lost. How exactly do we design good
+                evaluation functions?
+                      First, the evaluation function should order the terminal states in the same way as the
+                true utility function; otherwise, an agent using it miglht select suboptimal moves even if it
+                can see ahead all the way to the end of the game. Second, the computation must not take too
+                long! (The evaluation function could call M INIMAX-D ECISION as a subroutine and calculate
+                the exact value of the position, but that would defeat the whole purpose: to save time.) Third,
+                for nonterminal states, the evaluation function should be strongly correlated with the actual
+                chances of winning.
+                      One might well wonder about the phrase "chances of winning." After all, chess is not
+                a game of chance: we know the current state with certainty, and there are no dice involved.
+                But if the search must be cut off at nonterminal states, then the algorithm will necessarily
+                be uncertain about the final outcomes of those states. This type of uncertainty is induced by

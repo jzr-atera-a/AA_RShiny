@@ -1,0 +1,473 @@
+[Page 1]
+Improved Monte Carlo Localization of Autonomous Robots through
+         Simultaneous Estimation of Motion Model Parameters
+                           Jörg Müller                Christoph Gonsior                    Wolfram Burgard
+
+
+   Abstract— In recent years, there has been an increasing inter-
+est in autonomous navigation for lightweight flying robots. With
+regard to self-localization flying robots have several limitations
+compared to ground vehicles. Due to their limited payload flying
+vehicles possess only limited computational resources and are
+restricted to a few and lightweight sensors. Additionally the
+kinematics of flying robots is rather complex, which requires
+sophisticated motion models that are typically hard to calibrate.
+However, as the sensors provide only a limited amount of
+information, the motion models need to be highly accurate
+to reduce the potential increase of uncertainty caused by the
+movements of the vehicle. In this paper, we present a novel
+approach to simultaneous localization and estimation of motion
+model parameters and their adaptation in the context of a
+particle filter. To deal with sudden changes of parameters, our
+approach utilizes random sampling augmented by additional                 Fig. 1. The robotic indoor blimp [19] used throughout this paper. It is
+damping to avoid oscillations caused by the delayed detection             actuated by two main propellers that pivot together and a third laterally
+of the changes. As we demonstrate in experiments with a real              mounted rear propeller. Four small, lightweight wide-angle sonar sensors
+blimp, our method can deal with very sparse and imprecise                 provide distance measurements to the environment.
+sensor information and outperforms a standard Monte Carlo
+localization approach.                                                       In this paper, we consider the problem of localizing
+                      I. I NTRODUCTION                                    a small-size blimp in indoor environments using Monte
+                                                                          Carlo localization with very sparse sensor information. Our
+    Recently, the robotics community has shown an increasing
+                                                                          blimp [19], which is depicted in Fig. 1, has an effective
+interest in small-sized and low-cost autonomous aerial ve-
+                                                                          payload of 100 grams and is equipped with four miniature
+hicles such as helicopters, quadrotors, or blimps. Especially
+                                                                          sonar sensors. Due to their huge opening angle the sonar
+their low power consumption and safe navigation capabilities
+                                                                          sensors provide only few information about the orientation
+make blimps ideally suited for long-term indoor operation
+                                                                          of the blimp. To cope with this lack of sensor information
+tasks. One of the most fundamental abilities of autonomously
+                                                                          we improve the proposal distribution by simultaneously
+operating robots is to localize themselves in a known en-
+                                                                          estimating the uncertain parameters of the motion model.
+vironment. This has been successfully addressed by Bayes
+                                                                          Our approach allows for an online localization and has
+filter techniques in the past [22]. The smaller a flying robot
+                                                                          a couple of substantial advantages. It does not rely on
+gets, however, the less sensor information is available due to
+                                                                          previous calibration of motion model parameters and can
+their strictly limited number of lightweight and imprecise
+                                                                          adapt to changing parameters during operation. Our method
+sensors. This increases the importance of the prediction
+                                                                          explicitly includes a damping to prevent an overshooting of
+model of the Bayes filter localization which is often also
+                                                                          the parameters for situations, in which parameter changes
+called the motion model of the robot. Most ground vehicles
+                                                                          can only be detected with certain delays. We envision a
+are equipped with wheel encoders and can sense their motion
+                                                                          wide range of applications of our approach including non-
+relative to the ground in a fairly accurate way. Motion
+                                                                          constant payload of the blimp, deformations of the blimp
+models of aerial robots, however, can not rely on direct
+                                                                          due to collisions, or even for ground robots, to deal with,
+measurements of the velocity and in general need to estimate
+                                                                          for example, ground-dependent wheel slippage. Furthermore,
+accelerations due to thrust and air drag. Consequently, the
+                                                                          the estimated parameters in combination with the underlying
+motion models are based on the complex kinematics of the
+                                                                          physical motion model can be used for an online adaption
+vehicle which can be modeled by physical approximations
+                                                                          of motion controllers [18], [25] in autonomous navigation
+and depends on numerous parameters. In practice, these
+                                                                          scenarios.
+parameters are usually hand-tuned by a human operator or
+derived from tedious calibration experiments using expert                    This paper is organized as follows. After discussing related
+knowledge or ground-truth pose estimates.                                 work in the following section, we describe Monte Carlo
+                                                                          localization with simultaneous parameter estimation in sec-
+  This work has partly been supported by the German Research Foundation   tion III and discuss the adaption capabilities to changing
+(DFG) within the Research Training Group 1103 and by the Gottfried
+Wilhelm Leibniz Programme of the DFG. All authors are members of the      parameters during operation. We will then briefly present
+Department of Computer Science at the University of Freiburg, Germany     a probabilistic motion model for robotic indoor blimps in
+
+[Page 2]
+section IV and finally evaluate the improvements of our
+localization system with simultaneous parameter estimation
+in simulation and experiments with a real blimp.
+                    II. R ELATED W ORK
+   In the past, several authors considered the problem of
+localizing small flying vehicles. The majority of approaches,
+however, employed previously learned motion models. For
+example, Ko et al. [11] used the ground-truth estimates of
+a motion capture system for tuning of the motion model.
+Our previous work [15] relies on vision-based ground-truth
+and uses additional IMU sensor information for localization.      Fig. 2. The extended dynamic Bayes network for localization of a mobile
+Acquiring the ground-truth data involves either expensive         robot. It characterizes the evolution of controls u, states x, measurements
+                                                                  z, and parameters of the motion model Θ.
+and bulky systems or lacks sufficient precision to infer highly
+accurate motion models.
+                                                                  motion model prediction in an additional extended Kalman
+   Several approaches have been proposed to improve the
+                                                                  filter to update the model parameters and the IMU bias. In
+proposal distribution in Monte Carlo localization using in-
+                                                                  contrast to our approach this requires to update the model
+formation from sensors other than wheel encoders or control
+                                                                  parameters directly based on the prediction error similar to
+commands. For example, Thrun et al. [23] sample additional
+                                                                  Roy and Thrun [20].
+“dual” particles from the observation likelihood to improve
+                                                                      Some approaches utilize the expectation maximization
+the robustness of the system and to better recover from
+                                                                  algorithm to simultaneously localize a robot and adapt its
+localization failures. Whereas this approach is very effective,
+                                                                  motion model. For example, Eliazar and Parr [5] iterate
+sampling from the observation likelihood is computationally
+                                                                  between estimating the path of the robot and optimizing the
+demanding for range sensors such as sonar or laser range
+                                                                  parameters of the motion model. However, these approaches
+finders. Consequently, sampling from the observation model
+                                                                  are not intended for online applications and require to quickly
+was mainly used for vision-based localization. Grisetti et
+                                                                  optimize the parameters of the motion model given a trajec-
+al. [6] matched laser range scans to improve proposals
+                                                                  tory of the robot which is not the case, e.g., for more complex
+for wheeled robots operating on planar grounds. Later, a
+                                                                  motion models of flying robots such as blimps. Kaboli et
+similar approach was applied together with IMU data to
+                                                                  al. [10] use the Markov Chain Monte Carlo technique to
+localize miniature quadrotors operating in 6 degrees of
+                                                                  learn sensor and motion model parameters from raw sensor
+freedom (DOF) [7], [9]. However, it is unclear whether small
+                                                                  and action data by sampling trajectories and parameters,
+lightweight sensors such as three miniature wide-angle sonar
+                                                                  which typically requires substantial computational resources.
+sensors allow for such a scan matching approach.
+                                                                      In contrast to these previous approaches, our approach
+   One of the first systems for Monte Carlo localization with
+                                                                  provides an online estimation and adaptation of previously
+online calibration of the motion model was developed by Roy
+                                                                  unknown parameters of a complex and potentially non-linear
+and Thrun [20]. They incrementally update the calibration
+                                                                  motion model in the context of localization with particle
+parameters for differential drive robots based on a maximum
+                                                                  filters. Furthermore, compared to multiple model tracking
+likelihood position estimate obtained by scan matching.
+                                                                  systems our approach can deal better with very slow changes
+However, their approach relies on the direct calculation of
+                                                                  in the continuous parameter space.
+parameters out of two consecutive pose estimates which is
+not possible for more sophisticated motion models such as                   III. M ONTE C ARLO L OCALIZATION WITH
+those for blimps. The case of sudden changes of the models                  S IMULTANEOUS PARAMETER E STIMATION
+or their parameters due to failures or collisions of wheeled
+robots is addressed by Plagemann et al. [16], [17]. They             Throughout this paper, we consider the problem of es-
+extend the particle filter localization by motion models of       timating the 6-dimensional pose x = (x, y, z, φ, θ, ψ) of
+different complexity and use a parameter sampling similar         a robot relative to a given map m using Monte Carlo
+to our approach. However, they assume an initially known          localization [3]. The key idea of this approach is to maintain
+model including its parameters and switch online between a        a probability density p(x1:t | z1:t , u1:t ) of the trajectory x1:t
+finite number of models.                                          of the robot given all observations z1:t and control inputs
+   Beside the Monte Carlo localization, Kalman filters are a      u1:t up to time t.
+popular technique for mobile robot localization. For example,
+Martinelli et al. [14] extend the state vector by additional      A. Simultaneous Parameter Estimation
+parameters for odometry errors. However, motion models               In the presence of unknown (and probably time-varying)
+of flying vehicles typically are highly non-linear and our        parameters of the motion of the robot, the underlying Bayes
+wide-angle sonar sensors are not suitable to use within a         network is extended as depicted in Fig. 2. Here, the ad-
+Kalman filter. In the context of localization of UAVs, Bryson     ditional, non-observable parameter nodes are highlighted in
+and Sukkarieh [2] estimate the difference between IMU and         gray. Consequently, the full localization posterior is extended
+
+[Page 3]
+to p(x1:t , Θ1:t | z1:t , u1:t ) which can be factorized to                Following Liu and West [12], we reduce the sample de-
+                                                                           generacy/attrition by adding small random disturbances to
+p(x1:t , Θ1:t | z1:t , u1:t ) = η · p(zt | x1:t , z1:t−1 , Θ1:t , u1:t )
+                                                                           the parameter vector of each sample during resampling.
+                                · p(x1:t , Θ1:t | z1:t−1 , u1:t ) (1)      To prevent a loss of information in the parameter vector
+using Bayes rule where η is a normalizer. We factorize the                 sampling we apply kernel smoothing
+second conditional probability twice and obtain                                      [i]            [i]
+                                                                                  Θt ∼ N (aΘt−1 + (1 − a)Θt−1 , h2 Vt−1 ) ,           (6)
+    p(x1:t , Θ1:t | z1:t−1 , u1:t )
+                                                                           where Θt−1 and Vt−1 are the mean and the covariance of
+                = p(xt , Θt | x1:t−1 , Θ1:t−1 , z1:t−1 , u1:t )
+                                                                           the parameter vector over the particle set at time t − 1. The
+                   · p(x1:t−1 , Θ1:t−1 | z1:t−1 , u1:t )                   constant factors a = 3γ−1       2           2
+                                                                                                 2γ and h = 1 − a only depend on
+                 = p(xt | x1:t−1 , Θ1:t , z1:t−1 , u1:t )                  a discount factor γ, which we set to 0.95.
+                    · p(Θt | x1:t−1 , Θ1:t−1 , z1:t−1 , u1:t )
+                                                                           B. Adaption to Changed Parameters
+                    · p(x1:t−1 , Θ1:t−1 | z1:t−1 , u1:t ) .         (2)
+                                                                              In certain cases, we cannot assume the physical properties
+Under the Markov assumption, (1) together with (2) can be                  of the motion of the robot to be constant for the complete
+simplified to                                                              period of operation. For example, wear and tear, changed
+    p(x1:t , Θ1:t | z1:t , u1:t )                                          payload, collisions, low batteries, or even manual mounting
+                                                                           of banner ads can change the behavior of the robot. Once
+                = η · p(zt | xt )
+                                                                           the parameter vector has converged within the particle filter,
+                    · p(xt | xt−1 , Θt , ut )                              an adaption to one or more changed parameters would
+                    · p(Θt | Θt−1 , x1:t−1 , z1:t−1 )                      take a large number of sampling steps or could simply be
+                    · p(x1:t−1 , Θ1:t−1 | z1:t−1 , u1:t−1 ) .       (3)    impossible.
+                                                                              Fortunately, this problem can be solved in a similar way as
+As in [22], we assume that future controls give no informa-                the well-known “kidnapped robot” problem by sampling an
+tion about the current state of the robot.                                 appropriate number of the particles at random positions [22].
+   To implement this recursive filtering scheme, we use a par-             We analogously cope with parameter changes by drawing the
+ticle filter [4] where a set M of weighted particles represents            parameter vector Θ uniformly from the parameter space for
+the current belief. Each particle represents a hypothesis of a             those random samples. The proportion of random samples is
+robot pose and parameter vector. As the proposal distribution              determined by monitoring the probability of sensor measure-
+we use the motion model combined with the model of the                                     PN            [i]
+                                                                           ments p = N1 i=1 p(zt | xt ) averaged over all particles.
+parameter behavior                                                         We adopt this technique from Gutmann and Fox [8] and
+    π(x1:t , Θ1:t | z1:t , u1:t )                                          extend the resampling by setting the parameter vector of each
+                                                                           particle to a uniform sample with probability
+                = p(xt | xt−1 , Θt , ut )
+                                                                                                                    
+                    · p(Θt | Θt−1 , x1:t−1 , z1:t−1 )                                                         pshort
+                                                                                               max 0, 1 −              .              (7)
+                    · p(x1:t−1 , Θ1:t−1 | z1:t−1 , u1:t−1 ) ,       (4)                                      ν plong
+
+which results in the importance weight                                     Here, pshort and plong are short-term and long-term averages
+                                                                           of the sensor likelihood updated by
+                  [i]     p(x1:t , Θ1:t | z1:t , u1:t )
+                wt =
+                          π(x1:t , Θ1:t | z1:t , u1:t )                                    pshort ← pshort + αshort (p − pshort )     (8)
+                                       [i]
+                        ∝ p(zt | xt ) wt−1                          (5)                    plong ← plong + αlong (p − plong )         (9)
+of the i-th particle at time t.                                            on each correction step with the exponential decay factors
+   Assuming the parameters to be constant over time, the                   0 < αlong ≪ αshort ≤ 1. The parameter ν allows to adjust
+belief update (3) can be performed according to the following              the level at which random samples are added. Thus, this
+three alternating steps:                                                   approach only adds random samples if the short-term average
+   1) In the prediction step, we draw for each particle a new              of the sensor likelihood is less than ν the long-term average.
+       particle according to the parameterized motion model                   However, the sole addition of random parameter samples
+       p(xt | xt−1 , Θt , ut ) given the action ut .                       does not yield superior results since the adaption to changed
+   2) In the correction step, we integrate a new observation               parameters does not start until the pose estimate is slightly
+       zt by assigning a new weight w[i] to each particle                  displaced from the ground-truth caused by wrong parameters
+       according to the sensor model p(zt | xt ).                          and the average observation likelihood is dropped. When
+   3) In the resampling step, we draw a new generation of                  random parameter samples are added, those particles which
+       particles from M (with replacement) such that each                  quickly correct the displacement will get a higher observation
+       sample in M is selected with a probability that is                  likelihood. This leads to an overshooting of the estimated
+       proportional to its weight.                                         parameter values and causes the parameter values to oscillate
+
+[Page 4]
+for several time steps (see Fig. 5, left). We address this oscil-   Reynolds number Re ≈ 30, 000, we can safely reduce
+lation problem by defining a lower bound to the covariance          the drag formula to the quadratic part. Consequently, we
+h2 V, so that the parameter vectors are sampled according to        approximate the drag force and torque of the hull in an
+            [i]          [i]                                        uncoupled way as
+          Θt ∼ N (aΘt−1 + (1 − a)Θt−1 ,
+                                                 T                    FD,h = ( − Dx vx |vx |, −Dy vy |vy |, −Dz vz |vz |,
+                     h2 max(V
+                        g t−1 , ρ Θt−1 Θt−1 ))              (10)
+                                                                                − Dx′ ωx |ωx |, −Dy′ ωy |ωy |, −Dz′ ωz |ωz |)T . (12)
+           g
+where the max-operator    builds a pointwise maximum over
+the diagonal elements of the matrices and takes all other           Analogously, the drag force of each fin acts parallel to its
+elements from the first argument. Here, ρ is the relative           normal and scales with its area and the fin drag coefficient
+covariance bound. This damps the oscillation and allows for         Df . Due to symmetry we can set Dy = Dz , Dy′ = Dz′ , and
+a lower localization error after the change of parameters.          Dx′ ≈ 0 so that the motion model depends on a vector of
+Furthermore, this approach better handles very slow changes         four unknown parameters Θ = [Dx , Dz , Dz′ , Df ]
+of parameters which are typically not detected through a               In our first localization system [15], we used a blimp
+suddenly dropped observation likelihood.                            motion model with fixed parameters and learned those pa-
+   Combining these techniques enables an autonomous robot           rameters from about 8 min recorded data of our blimp based
+to simultaneously estimate previously unknown parameters            on the reference trajectory T ∗ which was acquired using the
+of the motion model in an online fashion and to adapt to            camera integrated in the gondola of the blimp [21]. To find
+changed parameters during operation, which is especially            the parameter vector Θ̂ which minimizes the incremental
+important in case of sparse or imprecise sensor information.        prediction error of the motion model we evaluated 30, 000
+                                                                    uniformly sampled values and started a gradient descent
+ IV. P ROBABILISTIC M OTION M ODELS FOR M INIATURE                  minimization routine from the ten best random parameter
+                      A IRSHIPS                                     vectors. As all of them converged to the same Θ̂, we expect
+   The probabilistic motion model p(xt | ut , xt−1 ) plays a        this to be the global minimum. These previously estimated
+crucial role in the prediction step of the particle filter and      parameters Θ̂ are not used for our proposed localization with
+its proper design is essential for accurate and efficient state     simultaneous parameter estimation.
+estimates. An inaccurate motion model would result in a                The uncertainty of the motion model described above has
+wide-spread proposal distribution and increases the number          basically three sources of uncertainty. Firstly, the applied
+of wasted particles which in turn decreases the efficiency          physical model is only an approximation, and secondly,
+of the filter. To define an accurate probabilistic model, we        the estimated parameters are not guaranteed to be the true
+first create a deterministic physical model of our blimp and        parameters due to imperfection of the reference trajectory
+afterwards extend this model such that it also considers the        and the minimization routine. While both of these are
+sources of uncertainty.                                             systematic errors, thirdly, there are statistical errors such as
+   Miniature airships typically are not equipped with sensors       imperfect motor responses, wind, or numerical errors. In our
+directly measuring their motion such as wheel encoders              localization system, we combine all three sources of error
+found on most ground vehicles. Instead, their motion has            and sample an additive velocity from a multivariate Gaussian
+to be estimated based on forces and torques acting on them.         with zero mean. Its covariance was determined based on the
+In the following, we summarize our physical motion model            remaining error of the parameter optimization routine.
+which is based on [25]. The state of the blimp is defined by
+                                                                                 V. E XPERIMENTAL E VALUATION
+its pose p = (x, y, z, φ, θ, ψ)T consisting of three Cartesian
+translation coordinates and three Euler angles. Accordingly,           The Monte Carlo localization with simultaneous param-
+its velocity is v = (vx , vy , vz , ωx , ωy , ωz )T . The Newton-   eter estimation described above has been implemented and
+Euler equation of motion                                            evaluated using simulation experiments and data acquired
+                                                                    with a real indoor blimp. In our experiments, we consider
+                         dv X                                       the problem of position tracking, i.e., localization with a
+                     M       =       Fexternal               (11)
+                         dt                                         known initial pose. To address the particle depletion problem,
+couples the acceleration of the airship to the external forces      the resampling step is only performed if the number of
+and torques. Thereby, M is the rigid-body inertia matrix and                                          P [i] 2 −1
+                                                                    effective particles [13] neff =     i (w )        drops below
+the external forces are gravity, buoyancy, propelling forces,       a threshold κ. In our experiments, this is set to half the
+air drag forces, and fictitious forces. Except for the air drag     number of particles. As a measure of localization error we
+forces, all constituent parts can be determined in a straight-      used the Euclidean distance between the weighted average
+forward way [25]. In the case of our blimp (see Fig. 1)             of all particles and the reference pose.
+the hull cannot be approximated appropriately by a highly
+symmetrical ellipsoid. Furthermore, the rear fins have an           A. Experiments with a real blimp
+additional stabilizing effect.                                        We evaluated the improvement of the simultaneous pa-
+   In general, two different types of air drag forces can be        rameter estimation in terms of localization error using a
+distinguished: viscous resistance and quadratic drag. Since         1.70 m long blimp [19] in a large indoor environment.
+our blimp operates at velocities exceeding 1 ms having a            The blimp is actuated by two main propellers that pivot
+
+[Page 5]
+0.1
+
+
+                                                                                          rotational error [deg] translational error [m]
+                             1
+ translational error [m]
+                                                                      extended                                                             0.09
+                                                                       standard
+                            0.8                                                                                                            0.08
+                                                                                                                                           0.07
+                            0.6                                                                                                            0.06
+                                                                                                                                           0.05
+                            0.4                                                                                                               5
+                            30                                                                                                              4.5
+rotational error [degree]
+
+
+                                                                      extended                                                                4
+                            25                                         standard
+                                                                                                                                            3.5
+                                                                                                                                              3
+                            20                                                                                                              2.5
+                                                                                                                                              2
+                            15                                                                                                                    0   0.05     0.1           0.15           0.2   0.25   0.3
+                                                                                                                                                                  relative covariance bound
+                            10
+                              1
+                                                                                          Fig. 4. The average translational and rotational RMS localization error
+ success rate
+
+
+                            0.8
+                            0.6                                                           of a 10 minute localization experiment on simulation data. The error bars
+                            0.4
+                                                                      extended
+                                                                                          indicate the 5% confidence intervals over ten runs.
+                            0.2                                        standard
+                              0
+                                  0   2000   4000             6000   8000         10000   our approach can also handle the kidnapped robot problem
+                                               number of particles
+                                                                                          given an extension which can distinguish between parameter
+Fig. 3. The average RMS localization error and the success rate of the                    changes and kidnappings based on drops of the observation
+extended Monte Carlo localization with simultaneous parameter estimation                  likelihood.
+compared to the standard localization with previously learned parameters of
+the motion model. The error bars indicate the 5% confidence intervals over
+ten runs.
+                                                                                          B. Simulation of Changing Parameters
+                                                                                             To evaluate the capability of our localization system to
+together and a third laterally mounted rear propeller for yaw                             adapt to changing parameters of the motion model, we
+rotation. Four small, lightweight wide-angle sonar sensors                                performed a series of experiments on a simulated blimp
+provide distance measurements to the environment, which                                   using our deterministic motion model. The true poses were
+are probabilistically modeled as described in our previous                                passed as observations to the localization system and their
+work [15]. The experimental indoor environment has an area                                likelihood were modeled as a Gaussian distribution with high
+for flying of about 14×7 m2 with a vertical space of 5 m and                              translational and low rotational precision (σtrans = 0.2 m,
+was mapped from 3D laser scans using multi-level surface                                  σrot = 15◦ ).
+maps [24]. To determine the localization error, we put visual                                In an experiment of about 10 minutes of manually operated
+markers onto the floor, which allow us to accurately calculate                            flight we evaluated different relative covariance bounds ρ in
+the pose of the vehicle using the camera integrated in the                                our localization system using 5,000 particles. Note that we
+gondola of the blimp [1].                                                                 experimentally tuned the parameters αshort = 0.2, αlong =
+   In an extensive experiment of about 9 minutes of manually                              0.01, and ν = 0.8 to obtain best results. Although we
+operated flight the blimp covered a distance of about 180 m.                              introduced only little noise to the velocity of the blimp during
+Since we did not use an IMU and the wide-angle sonar                                      simulation, the parameter estimation during localization was
+sensors provide hardly any information about the orientation                              a challenging task due to the correlation of the different
+of the blimp, the localization relies on an accurate prediction                           parameters (see Fig. 5). Furthermore, estimating all parame-
+of the motion model. As can be seen in Fig. 3, the Monte                                  ters requires a certain spectrum of movements. For example,
+Carlo localization with simultaneous estimation of initially                              during the first seconds of our experiment the blimp was
+unknown parameters benefits from the improved proposal                                    controlled to move forward only which resulted in a quick
+distribution. It resulted in a significantly lower rotational                             convergence of solely the drag coefficient Dx .
+localization error compared to the results obtained using the                                Fig. 4 presents the localization accuracy on the simulated
+implementation with previously learned (see section IV) and                               data during which the parameters of the motion model were
+fixed parameters of the motion model. The estimate of the                                 changed as depicted in Fig. 5. Both, the translational and
+parameter vector typically converged within the first minute                              rotational localization error are significantly lower for a
+of the experiment. Although the dimensionality of the state                               relative covariance bound of ρ > 0.15 than without a lower
+estimation problem was increased by the four parameters, the                              bound (ρ = 0) of the covariance of the parameters.
+localization success rate revealed that the number of particles
+required to reliably localize the blimp is substantially smaller                                                                                             VI. C ONCLUSIONS
+using the simultaneous parameter estimation.                                                 In this paper, we presented a novel approach to Monte
+   Furthermore, we tested our localization system with si-                                Carlo localization of autonomous robots with simultane-
+multaneous parameter estimation in a global localization                                  ous estimation of the parameters of the motion model. In
+szenario with initially unknown pose and motion model                                     contrast to other approaches, our systems allows an online
+parameters. We carried out 10 runs with 5,000 particles                                   localization without prior knowledge of all motion model
+each. Whereas the pose estimate typically converged within                                parameters and can adapt to changed parameters during
+the first 10 seconds, it still took 1 minute to determine                                 operation. To avoid oscillations after parameter changes on
+the parameters. Based on these experiments we expect that                                 systems, for which these changes can only be detected with a
+
+[Page 6]
+20                                                                            20
+                                                   fin drag coefficient                                                           fin drag coefficient
+  15                                                         real value         15                                                          real value
+
+  10                                                                            10
+
+  5                                                                              5
+
+  0                                                                              0
+  2                                                                              2
+                                                    x drag coefficient                                                             x drag coefficient
+ 1.5                                                        real value          1.5                                                        real value
+
+  1                                                                              1
+
+ 0.5                                                                            0.5
+
+   0                                                                              0
+   4                                                                              4
+ 3.5                                               y/z drag coefficient         3.5                                               y/z drag coefficient
+   3                                                         real value           3                                                         real value
+ 2.5                                                                            2.5
+   2                                                                              2
+ 1.5                                                                            1.5
+   1                                                                              1
+ 0.5                                                                            0.5
+   0                                                                              0
+ 0.5                                                                            0.5
+                                                  yaw drag coefficient                                                           yaw drag coefficient
+ 0.4                                                        real value          0.4                                                        real value
+ 0.3                                                                            0.3
+ 0.2                                                                            0.2
+ 0.1                                                                            0.1
+  0                                                                              0
+       0       100        200         300         400            500      600         0       100        200         300         400            500      600
+                                    time [s]                                                                       time [s]
+
+
+Fig. 5. The parameter estimation of exemplary localization runs of the simulated blimp without covariance bounding (left) and with ρ = 0.2 (right). The
+area between the 2.5% and 97.5% quantiles of the estimated posterior is marked gray.
+
+certain delay, our approach includes an appropriate damping                     [12] J. Liu and M. West. Combined parameter and state estimation in
+mechanism. In experiments carried out with a real blimp and                          simulation-based filtering. In Arnaud Doucet, Nando de Freitas, and
+                                                                                     Neil Gordon, editors, Sequential Monte Carlo Methods in Practice,
+in simulation, we demonstrated that our system significantly                         chapter 10. 2001.
+outperforms the standard Monte Carlo localization with                          [13] J.S. Liu. Metropolized independent sampling with comparisons to
+previously learned parameters in terms of the localization                           rejection sampling and importance sampling. Statist. Comput., 6, 1996.
+                                                                                [14] A. Martinelli, N. Tomatis, A. Tapus, and R. Siegwart. Simultaneous
+accuracy and the number of particles needed.                                         localization and odometry calibration for mobile robot. In Proc. of the
+                                                                                     IEEE/RSJ Int. Conf. on Intelligent Robots and Systems (IROS), 2003.
+                             R EFERENCES                                        [15] J. Müller, A. Rottmann, and W. Burgard. A probabilistic sonar
+                                                                                     sensor model for robust localization of a small-size blimp in indoor
+ [1] M. Billinghurst and H. Kato. Collaborative augmented reality. Com-              environments using a particle filter. In Proc. of the IEEE Int. Conf. on
+     munications of the ACM, (7), 2002.                                              Robotics & Automation (ICRA), 2009.
+ [2] M. Bryson and S. Sukkarieh. Vehicle model aided inertial navigation        [16] C. Plagemann and W. Burgard. Sequential parameter estimation for
+     for a UAV using low-cost sensors. In Proc. of the Australasian Conf. on         fault diagnosis in mobile robots using particle filters. In Autonome
+     Robotics & Automation (ACRA), 2004.                                             Mobile Systeme 2005 (AMS). Springer, 2005.
+ [3] F. Dellaert, D. Fox, W. Burgard, and W. Thrun. Monte carlo                 [17] C. Plagemann, C. Stachniss, and W. Burgard. Efficient failure detection
+     localization for mobile robots. In Proc. of the IEEE Int. Conf. on              for mobile robots using mixed-abstraction particle filters. In H.I.
+     Robotics & Automation (ICRA), 1999.                                             Christensen, editor, European Robotics Symposium 2006, volume 22
+ [4] A. Doucet. On sequential simulation-based methods for bayesian filter-          of STAR Springer tracts in advanced robotics. Springer Verlag, 2006.
+     ing. Technical report, Signal Processing Group, Dept. of Engeneering,      [18] A. Rottmann, C. Plagemann, P Hilgers, and W. Burgard. Autonomous
+     University of Cambridge, 1998.                                                  blimp control using model-free reinforcement learning in a continuous
+ [5] A.I. Eliazar and R. Parr. Learning probabilistic motion models for              state and action space. In Proc. of the IEEE/RSJ Int. Conf. on
+     mobile robots. In Proc. of the Int. Conf. on Machine Learning, 2004.            Intelligent Robots and Systems (IROS), 2007.
+ [6] G. Grisetti, C. Stachniss, and W. Burgard. Improving grid-based            [19] A. Rottmann, M. Sippel, T. Ziterell, W. Burgard, L. Reindl, and
+     slam with rao-blackwellized particle filters by adaptive proposals and          C. Scholl. Towards an experimental autonomous blimp platform. In
+     selective resampling. In Proc. of the IEEE Int. Conf. on Robotics &             Proc. of the European Conf. on Mobile Robots (ECMR), 2007.
+     Automation (ICRA), 2005.                                                   [20] N. Roy and S. Thrun. Online self-calibration for mobile robots. In
+ [7] S. Grzonka, G. Grisetti, and W. Burgard. Towards a navigation system            Proc. of the IEEE Int. Conf. on Robotics & Automation (ICRA), 1999.
+     for autonomous indoor flying. In Proc. of the IEEE Int. Conf. on           [21] B. Steder, G. Grisetti, S. Grzonka, C. Stachniss, A. Rottmann, and
+     Robotics & Automation (ICRA), 2009.                                             W. Burgard. Learning maps in 3d using attitude and noisy vision
+ [8] J.-S. Gutmann and D. Fox. An experimental comparison of localization            sensors. In Proc. of the IEEE/RSJ Int. Conf. on Intelligent Robots and
+     methods continued. In Proc. of the IEEE/RSJ Int. Conf. on Intelligent           Systems (IROS), 2007.
+     Robots and Systems (IROS), Lausanne, Switzerland, 2002.                    [22] S. Thrun, W. Burgard, and D. Fox. Probabilistic Robotics. MIT Press,
+ [9] R. He, S. Prentice, and N. Roy. Planning in information space for               2005.
+     a quadrotor helicopter in a gps-denied environments. In Proc. of the       [23] S. Thrun, D. Fox, and W. Burgard. Monte carlo localization with
+     IEEE Int. Conf. on Robotics & Automation (ICRA), 2008.                          mixture proposal distribution. In Proc. of the National Conf. on
+[10] A. Kaboli, M. Bowling, and P. Musilek. Bayesian calibration for                 Artificial Intelligence (AAAI), 2000.
+     monte carlo localization. In Proc. of the National Conf. on Artificial     [24] R. Triebel, P. Pfaff, and W. Burgard. Multi-level surface maps for
+     Intelligence (AAAI), 2006.                                                      outdoor terrain mapping and loop closing. In Proc. of the IEEE/RSJ
+[11] J. Ko, D.J. Klein, D. Fox, and D. Haehnel. GP-UKF: Unscented                    Int. Conf. on Intelligent Robots and Systems (IROS), 2006.
+     kalman filters with gaussian process prediction and observation mod-       [25] J.C. Zufferey, A. Guanella, A. Beyeler, and D. Floreano. Flying over
+     els. In Proc. of the IEEE/RSJ Int. Conf. on Intelligent Robots and              the reality gap: From simulated to real indoor airships. Autonomous
+     Systems (IROS), 2007.                                                           Robots, 21(3), 2006.

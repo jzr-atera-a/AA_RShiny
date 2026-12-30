@@ -1,0 +1,425 @@
+[Document properties] Title: blimp.dvi
+
+[Page 1]
+Gaussian Processes and Reinforcement Learning for Identification and
+                  Control of an Autonomous Blimp
+                  Jonathan Ko∗             Daniel J. Klein†               Dieter Fox∗               Dirk Haehnel‡
+  ∗ Dept. of Computer Science & Engineering,           † Dept. of Aeronautics & Astronautics,              ‡ Intel Research Seattle,
+            University of Washington,                         University of Washington,                            Seattle, WA
+                  Seattle, WA                                       Seattle, WA
+
+
+   Abstract— Blimps are a promising platform for aerial
+robotics and have been studied extensively for this purpose.
+Unlike other aerial vehicles, blimps are relatively safe and also
+possess the ability to loiter for long periods. These advantages,
+however, have been difficult to exploit because blimp dynamics
+are complex and inherently non-linear. The classical approach
+to system modeling represents the system as an ordinary
+differential equation (ODE) based on Newtonian principles. A
+more recent modeling approach is based on representing state
+transitions as a Gaussian process (GP). In this paper, we present   Fig. 1. The left image shows the blimp used in our test environment
+a general technique for system identification that combines         equipped with a motion capture system. It has a customized gondola (right
+these two modeling approaches into a single formulation. This is    images) that includes an XScale based computer with sensors, two ducted
+done by training a Gaussian process on the residual between the     fans that can be rotated by 360 degrees, and a webcam.
+non-linear model and ground truth training data. The result is
+a GP-enhanced model that provides an estimate of uncertainty
+in addition to giving better state predictions than either ODE      problem of learning dynamic models from training data [4],
+or GP alone. We show how the GP-enhanced model can be               [6]. GPs have several key properties that make them ideally
+used in conjunction with reinforcement learning to generate a       suited to our problem. They are non-parametric, which lets
+blimp controller that is superior to those learned with ODE or      them model a wide range of dynamical systems. Further-
+GP models alone.
+                                                                    more, they can automatically learn the smoothness and noise
+           I. I NTRODUCTION AND M OTIVATION                         levels of the underlying system. Finally, they provide a notion
+                                                                    of uncertainty about the learned process. This uncertainty can
+   Unmanned aerial vehicles (UAVs) have become a helpful            be very valuable when learning a controller.
+component for many applications where human operation
+is considered unnecessary or too dangerous. Blimps effec-              However, standard GPs assume that the process underlying
+tively combine the capabilities of airplanes with those of          the data is zero-mean, which is clearly not the case when
+hot air balloons into one aircraft. This unique combination         learning a model of blimp dynamics. In order to overcome
+of maneuverability and the ability to float with relatively         this problem, we combine dynamical and data-driven model-
+low power requirements makes a blimp an ideal research              ing to form a single GP-enhanced model. The GP-enhanced
+platform for sensor and control technology. Blimps have             model begins with a classical non-linear dynamical model
+been studied in various contexts. So far, blimp controllers         created by a human expert. The parameters of this blimp
+are mainly based on PID controllers [14], [15], [16] or non-        model are learned using ground truth data. Then a Gaussian
+linear dynamic models [1], [2], [3], [5].                           process is used to model the residual between the prediction
+   System identification is the first step towards designing a      of the dynamical model and ground truth data. Experiments
+controller for an autonomous blimp, and dynamical systems           with an indoor blimp show that the GP-enhanced model
+in general. A system model describes how the state changes          outperforms both the classical non-linear approach and the
+from one instant to the next. The quality of a model can            pure GP-based approach. The GP-enhanced model is then
+be measured by how well it predicts the next state given the        used in reinforcement learning to learn a controller for the
+current state and control input. A higher fidelity model results    blimp.
+in improved state estimation and controller performance.               This paper is organized as follows. The blimp hardware
+   The result of classical dynamic modeling is an ordinary          testbed used in the experiments is described in Section II. In
+differential equation which describes the evolution of the          Section III, the non-linear dynamics of the blimp are derived.
+state. The model can be formulated without collecting any           Our approach to using Gaussian Processes for learning pre-
+training data, however extensive human knowledge is re-             dictive models is described in Section IV. A blimp controller
+quired. Another disadvantage of this approach is that the           is built using reinforcement learning in Section V. Finally,
+system noise is generally difficult to model. Gaussian process      experimental results illustrating the advantages of the GP-
+(GP) regression models have recently been applied to the            enhanced model are presented in Section VI.
+
+[Page 2]
+II. H ARDWARE T ESTBED
+   The blimp used in the experiments (see Fig. 1) is based on
+a commercial 5.5 foot (1.7 meter) blimp envelope [8] with a
+custom built gondola. The gondola includes a small XScale
+PXA271 based computer running Linux with Bluetooth,
+miniSD, and several sensors. The computer is connected to
+a servo controller, a motor controller, and a webcam. The
+motor controller board is used to control the speed of the
+tail motor in both the forward and reverse directions. The        Fig. 2. Body fixed frame of reference for the blimp. Forwards is body X
+servo controller steers the two servos that rotate the gondola    (red), right is body Y (green), and down is body Z (blue).
+motors up to 360 degrees. The gondola motors, two ducted
+fans (GWS EDF-50), are controlled by two standard ESCs              The gondola motors share a common shaft and thus always
+(Electronic Speed Controller) attached to the servo controller.   point at the same angle, µ. Further, the blimp is set up so
+The system is powered by two batteries. A 3.7V/200mAh             that both gondola motors receive the same motor command.
+lithium ion battery supplies the computer and the controllers.    Appropriately, the blimp has a total of three control inputs,
+A bigger 7.4V/1200mAh lithium polymer battery drives the                                              T
+                                                                                       u = ut , ug , uµ ,                   (3)
+ducted fans, the tail motor, and the servos. The total weight
+of the blimp is about 350 grams. Neither the sensors nor the      which are the commands sent to each respective motor.
+webcam were used in our experiments.                                 A detailed derivation of the rigid body dynamics of blimp-
+   All experiments are carried out in a room equipped with a      like vehicles can be found in [3], [13]. The resulting model
+VICON motion capture system. Seven markers were attached          has the form,
+in order to track the blimp in our test environment (see left
+                                                                                                      Rbe v
+                                                                                                                   
+image in Fig. 1). The mean measurement error of markers                         p
+                                                                           d  ξ  =  −1 P H(ξ)
+in the system is about 1cm. The maximum capture rate of
+                                                                                                                    
+                                                                      ṡ =                                            .     (4)
+the system is 120Hz, however, jitter on this system is rather              dt v
+                                                                                      M (P Forces − ω × M v)
+high. The frame rate deviates from the ideal 120Hz with a                       ω        J −1 ( Torques − ω × Jω)
+standard deviation of 12Hz. The system outputs positions of       Here, Rbe is the rotation matrix from body-fixed to inertial
+the markers only. These marker position values are converted      reference, and H is the Euler kinematical matrix.
+to blimp states by the proper transformations. Velocities for        The sum of forces acting on the blimp system in (4) is
+the states are obtained by a smoothed calculation of the slope    evaluated in the body frame and consists of terms for each
+between sample points.                                            motor, gravity, buoyancy, and aerodynamics. The gravity and
+                                                                  buoyancy forces can be computed directly,
+            III. N ONLINEAR B LIMP DYNAMICS
+   The non-linear deterministic model of the blimp derived                      Forcegravity = (Rbe )T [0, 0, −mg]T                  (5)
+in this section is based on standard dynamic and aeronautic                   Forcebuoyancy = (Rbe )T [0, 0, mVρair ]T ,             (6)
+principles. The objective is to create an autonomous non-
+linear plant model of the form,                                   where m and V are the mass and volume of the blimp,
+                                                                  respectively, ρair is the density of air, and g is the gravi-
+                    ṡ(t) = fγ (s(t), u(t)),               (1)    tational constant. Following typical engineering practice, the
+were s(t) is the state, u(t) is the control, and γ is a vector    remaining force terms are modeled parametrically:
+of constants that includes the added mass and inertia, drag                Forceaero drag = −Cd kvkv                                 (7)
+coefficients, center of mass, and volume. The state vector,                                                                     T
+                                         T                          Forcegondola motors = fg (ug )[cos(µ), 0, − sin(µ)]             (8)
+                   s = pT , ξ T , vT , ωT ,
+                        
+                                                           (2)             Forcetail motor = ft (ut )[0, −1, 0] . T
+                                                                                                                                     (9)
+                                                 T
+consists of position pT = [x, y, z], orientation ξ = [φ, θ, ψ]    A quadratic model was used for the mapping from the motor
+parametrized by roll φ, pitch θ, and yaw ψ, translational         command to the resulting force for the gondola motors, fg ,
+velocity vT = [U, V, W ], and angular velocity ω T =              and the tail motor, ft .
+[P, Q, R]. A forward-right-down body-fixed reference frame          Each of the above forces causes a torque about the center
+is attached to the center of buoyancy of the blimp as shown       of buoyancy, about which the sum of torques is evaluated.
+in Fig. 2. The state is measured with respect to a traditional    Thus, each force term creates a corresponding torque term of
+North-East-up inertial reference frame, however the velocity      the form Torquei = ri × Forcei . Here ri is a vector from the
+components are expressed in the body-fixed frame because          center of buoyancy to the application point of the ith force.
+the mass and inertia matrices are constant with respect to this   The only new term is the rotational drag, which is modeled
+frame. Note that these matrices are not necessarily diagonal      as a pure moment,
+due to added mass effects, which account for accelerating
+the surrounding air.                                                                  Torqueaero rot = −Cr ω,                       (10)
+
+[Page 3]
+where
+where Cr is a drag coefficient. The unknown parameter
+vector, γ, includes all coefficients and vectors that cannot             µ = K(X∗ , X)[K(X, X) + σn2 I]−1 y                       (16)
+be measured directly. These parameters were learned by                   Σ = K(X∗ , X∗ )
+minimizing point-wise differences between simulated states                      − K(X∗ , X) [K(X, X) + σn I]−1 K(X, X∗ ). (17)
+and ground truth data from the motion capture system.                  These equations show that the mean function is a linear
+ IV. L EARNING P REDICTIVE M ODELS U SING G AUSSIAN                    combination of the training output y, and the weight of each
+                     P ROCESSES                                        output is directly related to the correlation between X∗ and
+                                                                       the training input.
+A. Preliminaries                                                         The parameters of the kernel function (13), θ =
+   Gaussian processes (GP) are a powerful, non-parametric              [W, σf , σn ], are called the hyperparameters of the Gaussian
+tool for regression in high dimensional spaces. Key advan-             process. These hyperparameters can be learned by maximiz-
+tages of GPs are their ability to provide uncertainty estimates        ing the log likelihood of the training outputs given the inputs,
+and to learn the noise and smoothness parameters from train-                          θmax = argmax {log(p(y|X, θ))} .             (18)
+ing data. More information can be found in [12]. A GP can be                                     θ
+thought of as a “Gaussian over functions”. More precisely,             The log term in (18) can be expressed as
+                                                                                             1
+a GP describes a stochastic process in which the random                     log(p(y|X) = − yT (K(X, X) + σn2 I)−1 y
+variables, in this case the outputs of the modeled function,                                 2                           (19)
+                                                                                     1                        n
+are jointly Gaussian distributed. A Gaussian process is fully                      − log |K(X, X) + σn2 I| − log 2π.
+described by its mean and covariance functions.                                      2                         2
+   The training set D = {(x1 , y1 ), (x2 , y2 ), ..., (xn , yn )} is   B. GP Modeling of Discrete Time Dynamic Processes
+assumed to be drawn from the noisy process                                A discrete time dynamic process can be thought of as a
+                                                                       series of states indexed by time and can be written as
+                        yi = f (xi ) + ǫ ,                     (11)
+                                                                                     s(k + 1) = s(k) + g(s(k), u(k)),             (20)
+where xi is an input vector in Rd and yi is a scalar output
+in R (extension to multiple outputs is possible). The noise            where k is the time index and g is a function which describes
+term ǫ is drawn from N (0, σ 2 ). For convenience, the inputs          the dynamics of the system given the current state s and
+are aggregated into a matrix X = [x1 , x2 , ..., xn ]. The             control inputs u. A Gaussian process can be used to model
+outputs are likewise aggregated, y = [y1 , y2 , ..., yn ]. The         this system by learning the function g based on training data
+joint distribution over the noisy outputs y given inputs X             consisting of a sequence of observed states and controls:
+is a zero-mean Gaussian, and has the form,
+                                                                                             xk = [s(k), u(k)]                    (21)
+              p(y|X) = N (0, K(X, X) + σn2 I),                 (12)               yk = g(s(k), u(k)) ≡ s(k + 1) − s(k).           (22)
+where K(X, X) is the kernel matrix with elements Kij =                 As a results, the GP learns to predict the delta between two
+k(xi , xj ). The kernel function, k(x, x′ ), is a measure of the       consecutive states conditioned on the previous state and the
+“closeness” between inputs. The term σn2 I introduces the              control input.
+Gaussian noise and plays a similar role to that of ǫ in (11).
+   The squared exponential is a commonly used kernel func-             C. Sampling Trajectories from a Gaussian Process
+tion and will be used in this paper. It is,                               Once the parameters of a GP are learned from training
+                                                                       data, the GP can be used to simulate the evolution of the
+                          1
+    k(x, x′ ) = σf2 exp((− (x − x′ )W (x − x′ )T )),           (13)    dynamic process. This is done by sequentially sampling
+                          2                                            states from the predictive distribution.
+where σf2 is the signal variance. The diagonal matrix W                   To see, assume that we have training data X and y
+contains the length scales for each input dimension. The               generated according to (21) and (22), and an initial state
+value of Wii is inversely proportional to the importance of            and control input giving x̂0 = [ŝ(0), u(0)]. The state at
+the i-th input dimension. Learning the matrix W can thus be            time 1 is then given by ŝ(1) = ŝ(0) + ŷ0 , where ŷ0 is the
+used for automatic relevance determination (ARD) [9].                  GP prediction based on the training data and initial state.
+   Given a set of test inputs X∗ , one would like to find the          The predictive distribution p(ŷ0 |y, x̂0 , X) is Gaussian with
+predictive outputs f∗ . The noisy training outputs y and the           mean and variance given by (16) and (17), respectively (with
+test output f∗ are jointly Gaussian:                                   X∗ replaced by x̂0 ). Sampling an instance of ŷ0 from this
+                                                                   distribution provides the information needed to generate the
+                             K(X∗ , X∗ )    K(X∗ , X)
+ p(f∗ , y|X∗ , X) = N 0,                                               state ŝ(1). A new control input u(1) along with ŝ(1) can
+                             K(X, X∗ ) K(X, X) + σn2 I
+                                                         (14)          then used to generate ŝ(2) in a similar way.
+Since y is known, this Gaussian can be conditioned on y to                This process can be iterated until a complete trajectory is
+obtain the predictive distribution for X∗                              sampled. However, care has to be taken that the correlation
+                                                                       between consecutive data points is considered. To do so, one
+                  p(f∗ |y, X∗ , X) = N (µ, Σ),                 (15)    needs to condition future points on the points sampled so far.
+
+[Page 4]
+This can be done elegantly by adding already sampled points                                                                                         u=1
+                                                                                                                                  Continuous time
+to the training data X and y, thereby growing the kernel                                     45
+                                                                                                                                  Discrete time
+
+
+                                                                       Yaw Rate (deg/sec)
+matrices and vectors used in the predictive distributions                                    30
+                                                                                                            t=3
+                                                                                                                     t=6
+                                                                                                                           k=16
+specified by (16) and (17). As a result, if enough trajectories                              15
+are sampled from a particular state, the distribution of                                      0   t=0              Goal                      k=1    u=0
+endpoints of these trajectories will properly represent the real                            −15
+                                                                                                                            k=18
+distribution of endpoints.                                                                  −30
+                                                                                            −45
+                                                                                                                                  k=4
+D. Model Enhancement using the Deterministic Model                                                                                                  u=−1
+                                                                                                  −135 −90        −45   0     45        90   135
+                                                                                                                     Yaw (deg)
+   So far, the evolution of the dynamic system is represented       Fig. 3.    Yaw rate vs. yaw is shown for continuous and discrete time
+by the Gaussian process alone. There are some drawbacks             simulations of the dynamics (1) using the continuous time optimal controller
+to this technique. Because there is a zero mean assumption          (with a zero order hold in the discrete time case). A time step of dt = 0.8s
+                                                                    was chosen to exaggerate the overshooting problem.
+in the GP, test states that are far away from the training
+states will have outputs that tend towards zero. This makes         control problem is formulated for the second order linear
+the choice of training data for the GP very important.              approximation of the yaw dynamics,
+However, the deterministic model developed in Section III                                  
+has prediction quality which is independent of the location of         d ψ        0      1       ψ
+                                                                              =                     +
+the training data. The deterministic model can be combined            dt ψ̇       0 −Kdrag ψ̇
+with the GP model to give more accurate state predictions.
+                                                                                                                
+                                                                                              0       pos      0
+The dynamic system equation then becomes,                                                           u     +          uneg , (24)
+                                                                                             Kupos t          Kuneg t
+
+   s(k + 1) = s(k) + f (s(k), u(k)) + g(s(k), u(k)),        (23)    where ψ is the yaw error (the goal yaw, ψ ∗ , is taken to be
+                                                                    zero without loss of generality) and ψ̇ is the yaw rate. This
+where f describes the change in state given by the determin-        model is a decent approximation for small pitch and roll
+istic model. The function g, which is modeled with a GP, is         angles. All gains are positive and two gains are needed for
+now only responsible for describing the residual between the        the tail motor because it is stronger in one direction than the
+ground truth data and the deterministic non-linear model. To        other. If the tail command, ut , is positive then upost   = ut
+generate training data for the GP, we again use a sequence          and uneg
+                                                                           t   = 0  (and vice versa). The   tail motor command    is
+of observed states and controls. This sequence is first used        limited to ut ∈ [−1, 1].
+to learn the parameters of the non-linear function f . The             The cost functional in the optimal control formulation,
+training data for the GP is then given by xk = [s(k), u(k)]                          Z T
+and yk = s(k + 1) − s(k) − f (s(k), u(k)).                               J(T, u) =       ψ(τ, u(τ ))2 + wψ̇(τ, u(τ ))2 dτ,     (25)
+                                                                                                        0
+
+        V. AUTONOMOUS B LIMP C ONTROL USING                         is minimal when the control drives yaw error and yaw rate
+             R EINFORCEMENT L EARNING                               to zero as fast as possible. The behavior can be adjusted
+                                                                    by the scaling parameter w. The final time, T , is chosen
+   Reinforcement learning based on policy search is fre-            to ensure the integrand can go to zero before T for realistic
+quently used in conjunction with a simulator to circumvent          initial conditions. Linear optimal control theory suggests that
+collecting large amounts of empirical data [10]. Simulator ac-      with limited control authority, the tail motor should be run
+curacy and speed as well as clever controller parametrization       at full strength in a direction that depends on which side of
+are the main factors in successful reinforcement learning.          a switching curve the state lies. An analytical expression for
+The controller must be flexible enough to learn complicated         the switching curve can be found by solving the ODE (24)
+behavior, yet be simple enough to learn in a reasonable             backwards in time from the origin with either full left or right
+amount of time. In this section, we propose a parametrized          control. The resulting controller is shown in the shading of
+yaw controller for the blimp. The objective of this controller      Fig. 3.
+is to steer the blimp from any yaw and yaw rate to a goal              This “optimal” controller works well on a continuous time
+yaw, ψ ∗ , with zero yaw rate. While more complicated tasks         system, however, it does a poor job of controlling yaw on
+could have been considered, this task was chosen to highlight       the real blimp. One primary reason for this is that the blimp
+the improvement offered by the GP-enhanced model.                   controller runs in 1/4sec discrete time. The blimp state
+   Artificial Neural Networks (ANNs) are often chosen as a          tends to drift far across the switching curve before actually
+basis for controller design [11]. In this setting, the parameters   switching the control, resulting in overshooting. This can
+of the controller are the weights of the neural network. If the     be seen in the comparison of continuous and discrete time
+desired controller behavior is well understood, however, then       simulations overlaid on Fig. 3. A second reason for poor
+a more specific controller model can be easier to learn than        performance is that the linear model does not account for
+a very general ANN model. With this in mind, the approach           non-linearity or noise.
+to controller parametrization taken here is based on linear            The parametrized controller inspired by the continuous
+time-optimal control theory and common sense. The optimal           time optimal controller has a total of four parameters.
+
+[Page 5]
+TABLE I
+               P REDICTION QUALITY (RMS ERROR )
+
+ Propagation   p(mm)    ξ(deg)   v(mm/s)     ω(deg/s)   Time(s)
+ method
+ RK               7.6    0.55         25.1      2.18     0.025
+ ODE              7.6    0.55         25.3      2.11     0.289
+ RKGP             1.0    0.10          4.2      0.38     0.036
+ ODEGP            1.0    0.10          4.2      0.36     0.338
+ GPonly           1.3    0.15          5.3      0.81     0.012
+
+
+The first three parameters are the gains in (24). The final
+parameter determines the smoothness of the controller near
+the switching curve. A smooth transition can alleviate the         Fig. 4. RKGP trajectory prediction is much closer to ground truth trajectory.
+overshooting problem, see Fig. 3, caused by discrete time.         numerical integration methods. RK is an extremely fast
+Smoothing is achieved via a hyperbolic tangent function            approximation, and ode45 is less efficient but offers high
+whose slope is determined by the fourth parameter.                 accuracy using variable step sizes with tolerance checking.
+   Reinforcement learning based on policy search is used to        RKGP and ODEGP are mean predictions using the GP-
+find a locally stationary parameter set. Learning is initialized   enhanced approach to propagate the state of the blimp.
+with hand selected parameters. Each set of parameters is           Finally, a Gaussian process (GPonly) is used to predict the
+evaluated by summing the integrand of the cost functional          entire dynamics of the system - the non-linear model is not
+(25) along simulated trajectories. Note that multiple trajec-      used at all. The training output learned by the GP in this case
+tories are often needed because the initial conditions are not     is the difference between successive ground truth states.
+fixed and because the simulation may include noise. When              The results are summarized in Table I. The different
+the model does include noise, the seed of the random number        columns present the root mean squared error of different
+generator is fixed in accordance with PEGASUS [10].                components of the state, averaged over ∼ 250 one second
+                        VI. R ESULTS                               predictions. The first two rows show the accuracy using the
+                                                                   numeric integration methods. The results using ODE are very
+   To test various aspects of our approach, the blimp is flown
+                                                                   similar to the results using RK only. The ODE predictor
+in the motion capture lab described in Section II. To learn
+                                                                   however takes on average 10 times longer than RK. We thus
+predictive models of the blimp that are independent of the
+                                                                   omit the ODE predictor from the other experiments. Results
+blimp’s location and yaw in the lab, we removed all absolute
+                                                                   for prediction incorporating the GP (rows 3 and 4) show
+coordinates from the blimp states and learn prediction models
+                                                                   that learning residuals with the GP significantly improves
+solely based on pitch, roll, and velocities represented in the
+                                                                   prediction quality. The GPonly result shows that the zero
+blimp’s coordinate frame.
+                                                                   mean Gaussian process does not fully extract all relevant
+   Gaussian process calculations were done using Lawer-
+                                                                   aspects of the dynamical system from the training data. A
+ence’s FGPLVM package for Matlab [7]. The hyperparamters
+                                                                   likely source of error is also that the predictions of GPonly
+of the Gaussian process were optimized using a conjugate
+                                                                   go to zero for samples drawn further from the training data.
+gradient optimization. We use the full Gaussian process with
+                                                                      Longer term prediction quality is illustrated in Fig. 4,
+no approximations. Outputs from the Gaussian process are
+                                                                   which shows several sample turns of the blimp running the
+multivariate in that a single Gaussian process is used for
+                                                                   same series of motor commands. The trajectory predicted by
+calculating all output dimensions of the predictive model.
+                                                                   RK deviates far from the real/ground truth trajectory whereas
+All experiments use a discretization period of 1/4sec.
+                                                                   the RKGP trajectory matches the ground truth very well.
+A. Comparing Prediction Quality
+   This experiment is designed to test the prediction quality      B. Trajectory Sampling with Noise
+of the various models. The blimp is first flown to collect            By incorporating noise into the GP predictions, trajectories
+training data. This data is used to learn optimal parameters       can be sampled that have the same characteristics as real
+for the non-linear model. Additionally, the GP was used            trajectories. To evaluate this capability, the blimp is run
+to learn residuals between the predictions of the non-linear       from extremely similar initial starting conditions (within
+model and the ground truth. A total of ∼ 1000 training points      human error) with the same motor commands for twenty
+are used here.                                                     trials. Using the starting condition and motor commands,
+   Prediction quality is assessed on additional test trajecto-     the same trajectories are simulated either with RKGP using
+ries. From these trajectories we randomly choose states and        only the mean prediction, or with RKGP using both the
+predict the state one second into the future using different       mean prediction and its accompanying correlated noise (see
+methods. The predicted state is then compared to the true          Section IV-C). The distribution of the endpoints is then
+state provided by the motion capture system. To perform            compared to the ground truth, as summarized in Table II. As
+prediction based on the non-linear model, we use Runge-            expected, using the noise from the GP significantly increases
+Kutta (RK) and Matlab’s ode45 (ODE), which are different           the similarity between real and predicted data. Ignoring noise
+
+[Page 6]
+TABLE II
+                                                                                                                                    RKGP
+                   E NDPOINTS OF TRAJECTORIES                                                       30                              RK
+
+                    Mean Yaw     Mean Yaw       σ Yaw       σ Yaw
+ Simulator            (deg)      Vel (deg/s)     (deg)    Vel (deg/s)
+
+
+                                                                               Yaw Rate (deg/sec)
+ RKGP with noise       5.6           2.5          7.37       2.95                                   20
+ RKGP no noise         5.1           2.5          3.81       1.83
+ Ground Truth          5.8           .82          8.18       2.73
+                                                                                                    10
+                           TABLE III
+             O PEN LOOP TURN ERROR ON REAL BLIMP
+                                                                                                    0
+             Mean Yaw    Mean Yaw      σ Yaw       σ Yaw
+ Simulator     (deg)     Vel (deg/s)    (deg)     Vel (deg/s)                                        −90     −45               0       45
+ RKGP           7.21        2.78         5.31        1.54                                                          Yaw (deg)
+ RK             31.1        13.2         5.58        1.44               Fig. 5. Real runs with a policy learned using RKGP shows much higher
+                                                                        accuracy than the policy with RK alone The goal is at (0,0).
+results in underestimating the spread of the endpoints.                 used to determine which type of control is needed to min-
+C. Reinforcement Learning for Blimp Control                             imize the uncertainty in the predictive model. Furthermore,
+                                                                        we will incorporate the GP model into a Kalman filter to
+  Using the reinforcement learning techniques described in
+                                                                        track the blimp in a large-scale indoor environment.
+Section V, policies are learned for a 90 ◦ left turn, using
+both RK and RKGP for simulation. Each learned policy                                                       ACKNOWLEDGMENT
+generates a sequence of motor commands that is transmitted                 This work was supported by the NSF under grant numbers
+to the blimp and executed. This is done in an open loop                 IIS-0093406 and BE-0313250, and by DARPA’s ASSIST and
+manner with no tracking information being sent back to                  CALO Programs (contract numbers: NBCH-C-05-0137, SRI
+the controller. The deviation from zero degree absolute yaw             subcontract 27-000968).
+and zero degree/sec yaw velocity is recorded after the last
+command is sent. From Table III, the policy learned using                                                    R EFERENCES
+RKGP is shown to be superior to the policy learned with                  [1] Y. Bestaoui and S. Hima. Some insight in path planning of small
+RK alone. Several sample trajectories on the real blimp are                  autonomous blimps. Archives of Control Sciences, Polish Academy of
+                                                                             Sciences, 11(3):21–49, 2001.
+shown in Fig. 5.                                                         [2] T. Fukao, K. Fujitani, and T. Kanade. Image-based tracking control of
+                                                                             a blimp. Proc. of IEEE Conference on Decision and Control, 2003.
+                     VII. C ONCLUSION                                    [3] SBV Gomes and JG Ramos Jr. Airship dynamic modeling for
+   We showed how to model the dynamics of an autonomous                      autonomous operation. Proc. of the IEEE International Conference
+                                                                             on Robotics & Automation (ICRA), 4, 1998.
+blimp using Gaussian process regression. GPs have several                [4] D. Grimes, R. Chalodhorn, and R. Rao. Dynamic imitation in a
+properties that make them ideally suited to this problem.                    humanoid robot through nonparametric probabilistic inference. In
+They are non-parametric, which lets them model a wide                        Proceedings of Robotics: Science and Systems, 2006.
+                                                                         [5] E. Hygounenc, I.K. Jung, P. Souères, and S. Lacroix. The Autonomous
+range of dynamical systems. Furthermore, they can automati-                  Blimp Project of LAAS-CNRS: Achievements in Flight Control and
+cally learn the smoothness and noise levels of the underlying                Terrain Mapping. The International Journal of Robotics Research,
+process, and they provide a notion of prediction uncertainty.                23(4-5):473–511, 2004.
+                                                                         [6] J. Kocijan and R. Murray-Smith. Switching and Learning in Feedback
+   We performed various experiments controlling and pre-                     Systems, chapter Nonlinear Predictive Control with a Gaussian Process
+dicting the motion of a real blimp in a motion capture lab.                  Model. Lecture Notes in Computer Science. Springer Verlag, 2005.
+These experiments show that our GP model has significantly               [7] N.D. Lawrence. http://www.dcs.shef.ac.uk/˜neil/fgplvm/.
+                                                                         [8] RCGuys Radio Control Models. http://www.rcguys.com.
+better predictive capabilities than standard non-linear models.          [9] R. M. Neal. Baysesian Learning for Neural Networks. Lecture Notes
+The experiments also showed that sampling noisy trajectories                 in Statistics 118, New York, 1996.
+from the GP model results in highly realistic simulations.              [10] A. Y. Ng and M. Jordan. PEGASUS:A policy search method for large
+                                                                             MDPs and POMDPs. In Proc. of the Conference on Uncertainty in
+Finally, we demonstrated that blimp control policies can be                  Artificial Intelligence (UAI), pages 406–415, 2000.
+learned using reinforcement learning along with simulations             [11] A.Y. Ng, H.J. Kim, M.I. Jordan, and S. Sastry. Autonomous helicopter
+provided by the GP model.                                                    flight via reinforcement learning. Advances in Neural Information
+                                                                             Processing Systems (NIPS), 16, 2004.
+   The performance of the GP prediction can be further                  [12] C.E. Rasmussen and C. Williams. Gaussian Processes for Machine
+improved by combining the GP with a non-linear model.                        Learning. MIT Press, Cambirdge, Massachusetts, 2006.
+In this combination, the GP learns to model those parts                 [13] B.L. Stevens and F.L Lewis. Aircraft Control and Simulation. John
+                                                                             Wiley & Sons, Inc, New York, NY, 1992.
+of the process dynamics that are not captured by the non-               [14] S. van der Zwaan, A. Bernardino, and J. Santos-Victor. Vision based
+linear model. The resulting technique combines the benefits                  station keeping and docking for an aerial blimp. Proc. of the IEEE/RSJ
+of both approaches: It incorporates prior knowledge about                    International Conference on Intelligent Robots and Systems, 2000.
+                                                                        [15] G.F. Wyeth and I. Barron. An Autonomous Blimp. Proc. IEEE Int
+the dynamic process via the non-linear model and applies                     Conf. on Field and Service Robotics, pages 464–470, 1997.
+an extremely powerful regression model to learn improved                [16] H. Zhang and JP Ostrowski. Visual servoing with dynamics: control
+predictions and noise models.                                                of an unmanned blimp. Proc. of the IEEE International Conference
+                                                                             on Robotics & Automation (ICRA), 1, 1999.
+   In future work, we will investigate GPs in the context of
+active experimentation, where the uncertainty of the GP is

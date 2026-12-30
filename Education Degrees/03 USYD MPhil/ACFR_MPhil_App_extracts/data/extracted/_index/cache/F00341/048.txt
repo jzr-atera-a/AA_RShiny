@@ -1,0 +1,809 @@
+[Page 941]
+912                                                                                         Chapter 25.         Robotics
+
+
+                                          (a)                                                  (b)
+                       Figure 25.9 One-dimensional illustration of a linearized motion model: (a) The function
+                       f , and the projection of a mean p, and a covariance interval (based on ICt) into time t 1.+
+                       (b) The linearized version is the tangent of f at p,. The projection of the mean p, is correct.
+                       However, the projected covariance gt+ldiffers from
+
+
+                             robot
+
+
+                                                                                  landmark
+                  -
+                       Figure 25.10 Example of localization using the extended Kalman filter. The robot moves
+                       on a straight line. As it progresses, its uncertainty increases gradually, as illustrated by the
+                       error ellipses. When it observes a landmark with known position, the uncertainty is reduced.
+
+
+                  updating a filter is usually not Gaussian. Thus, localization algorithms using the Kalman filter
+LINEARIZATION     linearize the motion and sensor models. Linearization is a local approximation of a nonlinear
+                  function by a linear function. Figure 25.9 illustrates the concept of linearization for a (one-
+                  dimensional) robot motion model. On the left, it depicts a nonlinear motion model f (xt,a t )
+                  (the control at is omitted in this graph since it plays no role in the linearization). On the right,
+                  this function is approximated by a linear function f"(xt,at). This linear function is tangent to
+                  f at the point p,, the mean of our state estimate at time t. Such a linearization is called (first
+TAYLOREXPANSION   degree) Taylor expansion. A Kalman Filter that linearizes f and h via Taylor expansion
+                  is called extended Kalman filter (or EKF). Figure 25.10 shows a sequence of estimates
+                  of a robot running an extended Kalman filter localization algorithm. As the robot moves,
+                  the uncertainty in its location estimate increases, as shown by the error ellipses. Its error
+                  decreases as it senses the range and bearing to a landmark with known location. The error
+                  finally increases again as the robot loses sight of the landmark. EKF algorithms work well if
+                  landmarks are easily identified. Otherwise, the posterior distribution may be multimodal, as
+                  in Figure 25.8(b). The problem of needing to know the identity of landmarks is an instance
+                  of the data association problem discussed at the end of Chapter 15.
+
+[Page 942]
+Section 25.3.        Robotic Perception                                                                       913
+
+                  Mapping
+                  So far, we discussed the problem of localizing a single object. In robotics, one often seeks to
+                  localize many objects. The classical example of such a problem is that of robotic mapping.
+                  Imagine a robot that is not given a map of its environment. Rather, it has to construct such a
+                  map by itself. Clearly, humankind has developed amazing skills in mapping places as big as
+                  our entire planet. So a natural problem in robotics is to devise algorithms that enable robots
+                  to do the same.
+                        In the literature, the robot mapping problem is often referred to as simultaneous local-
+SIMULTANEOUS
+LOCALIZATIONAND
+MAPPING
+                  ization and mapping, abbreviated as S L A M . Not only must the robot construct a map, it
+                  must do so without knowing where it is. SLAM is one of the core problems in robotics. We
+                  will consider the version in which the environment is fixed. This is quite difficult enough; it
+                  gets much worse when the environment is allowed to change while the robot moves around.
+                        From a statistical perspective, mapping is a Bayesian inference problem, just like lo-
+                  calization. If we denote the map by M and the robot pose at time t by Xt as before, we can
+                  rewrite Equation (25.1) to include the entire map in the posterior:
+                        P(Xt+l, M 1 Zl:t+l,a1:t)
+                          = ~ P ( z t +1 &+I,
+                                          ~     M)   / P(Xt+l 1 x t , P ( x t , M 1 z ~ t ,
+                                                                     at)                 a ~ : t - I )dxt .
+
+                  This equation actually conveys some good news: the conditional distributions needed for
+                  incorporating actions and measurements are essentially the same as in the robot localization
+                  problem. The main caveat is that the new state space-the space of all robot poses and all
+                  maps-has many more dimensions. Just imagine you want to represent an entire building
+                  in a photo-realistic way. This will probably require hundreds of millions of numbers. Each
+                  number will be a random variable and contributes to the enormously high dimension of the
+                  state space. What makes this problem even harder is that fact that the robot may not even
+                  know in advance how large its environment is. Thus, the dimensionality of M lhas to be
+                  adjusted dynamically during mapping.
+                         Probably the most widely used method for the SLAM problem is the EKE It is usually
+                  combined with a landmark sensing model and requires that the landmarks are all distinguish-
+                  able. In the previous section, the posterior estimate was represented by a Gaussian with mean
+                  p, and covariance X t . In the EKF approach to the SLAM problem, the posterior is again
+                  Gaussian, but now the mean pt is a much larger .vector. It comprises not only the robot pose
+                  but also the location of all features (or landmarks) in the map. If there are n such features,
+                                                         +
+                  this vector will be of dimension 2 n 3 (it takes two values to specify a landmark location
+                  and three to specify the robot pose). Consequently, the matrix X t is of dimension (2n+ 3 )
+                          +
+                  by ( 2 n 3 ) . It possesses the following structure:
+
+
+                  Here Xxx is the robot pose covariance, which we already encountered in the context of lo-
+                  calization. C x M is a matrix of size 3 by 2n that expresses the correlation between features
+                  in the map and robot coordinates. Finally, X M M is a matrix of size 2n by 2 n that specifies
+
+[Page 943]
+914                                                                              Chapter     25.      Robotics
+
+
+           - - - - - + - -@ - 8
+            -        -      -                                    ------+---     @--&--Q--
+                .                                                      .         I
+
+
+                                (a>                                                  (b)
+
+
+                                                                            h
+
+
+                                                                       t3
+
+
+                            (c>                                                      (4
+          Figure 25.11 EKF applied to the robot mapping problem. The robot's path is a dotted line,
+          and its estimations of its own position are shaded ellipses. Eight distinguishable landmarks of
+          unknown location are shown as small dots, and their location estimations are shown as white
+          ellipses. In (a)-(c) the robot's positional uncertainty is increasing, as is its uncertainty about
+          the landmarks it encounters. stages during which the robot encounters new landmarks, which
+          are mapped with increasing uncertainty. In (d) the robot senses the first landmark again, and
+          the uncertainty of all landmarks decreases, thanks to the fact that the estimates are correlated.
+
+
+      the covariance of features in the map, including all pairwise correlations. The memory re-
+      quirements for EKFs are therefore quadratic in n, the number of features in the map, and the
+      updating time is also quadratic in n.
+            Before delving into mathematical detail, let us study the EKF solution graphically. Fig-
+
+[Page 944]
+Section 25.3.      Robotic Perception                                                                          915
+
+                ure 25.11 shows a robot in an environment with eight landmarks, arranged in two rows of
+                four landmarks each. Initially, the robot has no idea where the landmarks are located. We
+                will suppose that each landmark is a different color, and the robot can reliably det~ectwhich
+                is which. The robot starts at a well-defined location towards the left, but it gradually loses
+                certainty as to where it is. This is indicated by the error ellipses in Figure 25.1 l(a), whose
+                width increases as the robot moves forward. As the robot moves, it senses the range and
+                bearing to nearby landmarks, and these observations lead to estimates of the location of these
+                landmarks. Naturally, the uncertainty in these landmark estimation is closely tied ]to the un-
+                certainty in the robot's localization. Figures 25.1 1(b) and (c) illustrate the robot's belief as it
+                moves further and further through its environment.
+                        An important detail of all these estimates-which is not at all obvious from cur graph-
+                ical depiction-is the fact that we are maintaining a single Gaussian over all estimates. The
+                 error ellipses in Figure 25.11 are merely projections of this Gaussian into the subspaces of
+                 robot and landmark coordinates. This multivariate Gaussian posterior maintains correlations
+                 between all estimates. This observation becomes important for understanding what happens
+                 in Figure 25.1 l(d). Here the robot observes a previously mapped landmark. As a result, its
+                 own uncertainty shrinks tremendously. So does the uncertainty of all other landms~rks.This
+                 is a consequence of the fact that the robot estimate and the landmark estimates are highly cor-
+                 related in the posterior Gaussian. Finding out knowledge about one variable (here the robot
+                 pose) automatically reduces the uncertainty in all others.
+                        The EKF algorithm for mapping resembles the EKF localization algorithm in the previ-
+                 ous section. The key difference here arises from the added landmark variables in the posterior.
+                 The motion model for landmarks is trivial: they don't move. The function f , therefore, is the
+                 identity function for those variables. The measurement function is essentially the same as
+                 before. The only difference is that the Jacobian Ht in the EKF update equation is taken not
+                 only with respect to the robot pose, but also with respect to the landmark location1 that was
+                 observed at time t. The resulting EKF equations are even1 more horrifying than the ones stated
+                 before, for which reason we will simply omit them here.
+                        However, there is another difficulty that we have silently ignored so far: the fact that
+                 the size of the map M is not known in advance. Hence, the number of elements in the final
+                 estimate pt and Ct is unknown as well. It has to be determined dynamically as the robot
+                 discovers new landmarks. The solution to this problem is quite straightforward: as the robot
+                 discovers a new landmark, it simply adds a new element to the posterior. By initializing the
+                 variance of this new element to a very large value, the resulting posterior is the same as if the
+                 robot had known of the existence of the landmark in advance.
+
+                Other types of perception
+                Not all of robot perception is about localization and mapping. Robots also perceive the tem-
+                perature, odors, acoustic signals, and so on. Many of these quantities can be estimated prob-
+                abilistically, just as in localization and mapping. All that is required for such estimators
+                are conditional probability distributions that characterize the evolution of state variables over
+                time, and other distributions that describe the relation of measurements to state variables.
+
+[Page 945]
+916                                                                                     Chapter    25.      Robotics
+
+                         However, not all working perception systems in robotics rely on probabilistic represen-
+                   tations. In fact, while the internal state in all our examples had a clear physical interpretation,
+                   this does not necessarily have to be the case. For example, picture a legged robot that at-
+                  tempts to lift a leg over an obstacle. Suppose this robot uses a rule by which it initially moves
+                  the leg at a low height, but then lifts it higher and higher if the previous height resulted in a
+                  collision with this obstacle. Would we say that the commanded leg height is a representation
+                  of some physical quantity in the world? Maybe, in that it relates to the height and steepness
+                  of an obstacle. However, we can also think of the leg height as an auxiliary variable of the
+                  robot controller, devoid of direct physical meaning. Such representations are not uncommon
+                  in robotics, and for certain problems they work well.
+                         The trend in robotics is clearly towards representations with well-defined semantics.
+                  Probabilistic techniques outperform other approaches in many hard perceptual problems such
+                  as localization and mapping. However, statistical techniques are sometimes too cumbersome,
+                  and simpler solutions may be just as effective in practice. To help decide which approach to
+                  take, experience working with real physical robots is the best teacher.
+
+
+ OTION
+PO'NTTO-POINT
+M
+                  In robotics, decisions ultimately involve motion of effectors. The point-to-point motion
+                  problem is to deliver the robot or its end-effector to a designated target location. A greater
+COMPLIANTMOTION   challenge is the compliant motion problem, in which a robot moves while being in physical
+                  contact with an obstacle. An example of compliant motion is a robot manipulator that screws
+                  in a light bulb, or a robot that pushes a box across a table top.
+                         We begin by finding a suitable representation in which motion planning problems can
+                  be described and solved. It turns out that the configuration space-the space of robot states
+                  defined by location, orientation, and joint angles-is a better place to work than the original
+PATHPLANNING      3D space. The path planning problem is to find a path from one configuration to another
+                  in configuration space. We have already encountered various versions of the path planning
+                  problem throughout this book; in robotics, the primary characteristic of path planning is that
+                  it involves continuous spaces. The literature on robot path planning distinguishes a range
+                  of different techniques specifically aimed at finding paths in high-dimensional continuous
+                  spaces. The major families of approaches are known as cell decomposition and skeletoniza-
+                  tion. Each reduces the continuous path-planning problem to a discrete graph search problem
+                  by identifying some canonical states and paths within the free space. Throughout this section,
+                  we assume that motion is deterministic and that localization of the robot is exact. Subsequent
+                  sections will relax these assumptions.
+
+                  Configuration space
+                  The first step towards a solution to the robot motion problem is to devise an appropriate
+                  problem representation. We will start with a simple representation for a simple problem.
+                  Consider the robot arm shown in Figure 25.12(a). It has two joints that move independently.
+
+[Page 946]
+Section 25.4.      Planning to Move                                                                           917
+
+                Moving the joints alters the (x,y) coordinates of the elbow and the gripper. (The ann cannot
+                move in the x direction.) This suggests that the robot's configuration can be described by a
+                four-dimensional coordinate: (x,,ye)for the location of the elbow relative to the environment
+                and (x,,y,) for the location of the gripper. Clearly, these four coordinates characterize the
+WORKSPACE       full state of the robot. They constitute what is known as workspace representation, since the
+                coordinates of the robot are specified in the same coordinate system as the objects it seeks to
+                manipulate (or to avoid). Workspace representations are well-suited for collision checking,
+                especially if the robot and all objects are represented by simple polygonal models.
+                       The problem with the workspace representation is that not all workspace coordinates
+                are actually attainable, even in the absence of obstacles. This is because of the linkage con-
+LINKAGE         straints on the space of attainable workspace coordinates. For example, the elbow position
+                (x,, ye)and the gripper position (x,,y,) are always a fixed distance apart, because they are
+                 joined by a rigid forearm. A robot motion planner defined over workspace coordinates faces
+                the challenge of generating paths that adhere to these constraints. This is particularly tricky
+                 because the state space is continuous and the constraints are nonlinear.
+CONFIGURATION
+SPACE                  It turns out to be easier to plan with a configuration space representation. Instead of
+                representing the state of the robot by the Cartesian coordinates of its elements, we represent
+                 the state by a configuration of the robot's joints. Our example robot possesses two joints.
+                 Hence, we can represent its state with the two angles cp, and cpe for the shoulder joint and
+                 elbow joint, respectively. In the absence of any obstacles, a robot could freely take on any
+                 value in configuration space. In particular, when planning a path one could simply connect
+                 the present and the target configuration by a straight line. In following this path, the robot
+                 would then change its joints at a constant velocity, until a target location is reached.
+                       Unfortunately, configuration spaces have their own problems. The task of a robot is
+                 usually expressed in workspace coordinates, not in configuration space coordinates. For ex-
+                 ample, we might want a robot to move its end-effector to a certain coordinate in workspace,
+                 possibly with a specification of its orientation as well. This raises the question as to how
+                 to map such workspace coordinates into configuration space. In general the inverse of this
+                 problem, transforming configuration space coordinates into workspace coordinates, is sim-
+                 ple: it involves a series of quite obvious coordinate transformations. These transformations
+                 are linear for prismatic joints and trigonometric for revolute joints. This chain of coordi-
+                 nate transformation is known as kinematics, a term we already encountered when dliscussion
+                 mobile robots.
+                       The inverse problem of calculating the configuration of a robot whose effector location
+INVERSE
+KINEMATICS       is specified in workspace coordinates is known as inverse kinematics. Calculating the inverse
+                 kinematics is generally hard, especially for robots with many DOFs. In particular, the solution
+                 is seldom unique. For our example robot arm,there are 1.wo distinct configurations for which
+                 the gripper takes on the same workspace coordinates as in the figure.
+                        In general, this two-link robot arm has between zero and two inverse kinematic solutions
+                 for any set of workspace coordinates. Most industrial robots have infinitely many solutions.
+                 To see how this is possible, simply imagine we added a third revolute joint to our example
+                 robot, one whose rotational axis is parallel to the {onesof the existing joint. In such a case, we
+                 can keep the location (but not the orientation!) of the gripper fixed and still freely rotate its
+
+[Page 947]
+918                                                                                    Chapter     25.      Robotics
+
+
+                                       (a)                                               (b)
+                     Figure 25.12 (a) Workspace representation of a robot arm with 2 DOFs. The workspace
+                     is a box with a flat obstacle hanging from the ceiling. (b) Configuration space of the same
+                     robot. Only white regions in the space are configurations that are free of collisions. The dot
+                     in this diagram corresponds to the configuration of the robot shown on the left.
+
+
+                internal joints, for most configurations of the robot. With a few more joints (how many?) we
+                can achieve the same effect while keeping the orientation constant as well. We have already
+                seen an example of this in the "experiment" of placing your hand on the desk and moving
+                your elbow. The kinematic constraint of your hand position is insufficient to determine the
+                configuration of your elbow. In other words, the inverse kinematics of your shoulder-arm
+                assembly possesses an infinite number of solutions.
+                      The second problem with configuration space representations arises from the obsta-
+                cles that may exist in the robot's workspace. Our example in Figure 25.12(a) shows several
+                such obstacles, including a free hanging obstacle that protrudes into the center of the robot's
+                workspace. In workspace, such obstacles take on simple geometric forms-especially in
+                most robotics textbooks, which tend to focus on polygonal obstacles. But how do they look
+                in configuration space?
+                      Figure 25.12(b) shows the configuration space for our example robot, under the specific
+                obstacle configuration shown in Figure 25.12(a). The configuration space can be decomposed
+                into two subspaces: the space of all configurations that a robot may attain, commonly called
+FREE SPACE      free space, and the space of unattainable configurations, called occupied space. The white
+OCCUPIEDSPACE   area in Figure 25.12(b) corresponds to the free space. All other regions correspond to occu-
+                pied space. The different shading of the occupied space corresponds to the different objects
+                in the robot's workspace; the black region surrounding the entire free space corresponds to
+                configurations in which the robot collides with itself. It is easy to see that extreme values of
+                the shoulder or elbow angles cause such a violation. The two oval-shaped regions on both
+
+[Page 948]
+Section 25.4.      Planning to Move                                                                           919
+
+
+                     Figure 25.13
+                                                                                                       1
+                                     Three robot configurations, shown in workspace and configuration space
+
+
+                 sides of the robot correspond to the table on which the robot is mounted. Similarly, the third
+                 oval region corresponds to the left wall. Finally, the matst interesting object in configuration
+                 space is the simple vertical obstacle impeding the robot's workspace. This object has a funny
+                 shape: it is highly nonlinear and at places even concave. With a little bit of imagination the
+                 reader will recognize the shape of the gripper at the upper left end. We encourage the reader
+                 to pause for a moment and study this important diagram. The shape of this obstacle is not at
+                 all obvious! The dot inside Figure 25.12(b) marks the configuration of the robot, as shown in
+                 Figure 25.12(a). Figure 25.13 depicts three additional configurations, both in workspace and
+                 in configuration space. In configuration "conf-1," the gripper encloses the vertical obstacle.
+                       In general, even if the robot's workspace is represented by flat polygons, the shape of
+                 the free space can be very complicated. In practice, therefore, one usually probes a configu-
+                 ration space instead of constructing it explicitly. A planner may generate a configuration and
+                 then test to see if it is in free space by applying the robot kinematics and then checking for
+                 collisions in workspace coordinates.
+
+                 Cell decomposition methods
+ CELL
+ DECOMPOSITION   Our first approach to path planning uses cell decomposition-that is, it decomposes the
+                 free space into a finite number of contiguous regions, called cells. These regions have the
+                 important property that the path planning problem within a single region can be solved by
+                 simple means (e.g., moving along a straight line). The path planning problem then becomes a
+                 discrete graph search problem, very much like the search problems introduced in Chapter 3.
+                       The simplest cell decomposition consists of a regularly spaced grid. Figure 25.14(a)
+                 shows a square grid decomposition of the space and a solution path that is optimal for this
+
+[Page 949]
+920                                                                         Chapter 25.         Robotics
+
+
+                             (a>                                               (b)
+           Figure 25.14 (a) Value function and path found for a discrete grid cell approximation of
+           the configuration space. (b) The same path visualized in workspace coordinates. Notice how
+           the robot bends its elbow to avoid a collision with the vertical obstacle.
+
+
+       grid size. We have also used grayscale shading to indicate the value of each free-space grid
+       cell-i.e., the cost of the shortest path from that cell to the goal. (These values can be com-
+       puted by a deterministic form of the V ALUE-I TERATION algorithm given in Figure 17.4.)
+      Figure 25.14(b) shows the corresponding work space trajectory for the arm.
+              Such a decomposition has the advantage that it is extremely simple to implement, but it
+      also suffers from two limitations. First, it is only workable for low-dimensional configuration
+      spaces, as the number of grid cells increases exponentially with d, the number of dimensions.
+      Second, there is the problem of what to do with cells that are "mixed-that is, neither entirely
+      within free space nor entirely within occupied space. A solution path that includes such a cell
+      may not be a real solution, because there may be no way to cross the cell in the desired
+      direction in a straight line. This would make the path planner unsound. On the other hand, if
+      we insist that only completely free cells may be used, the planner will be incomplete, because
+      it might be the case that the only paths to the goal may go through mixed cells-especially if
+      the cell size is comparable to that of the passageways and clearances in the space.
+              There are two ways to fix the cell decomposition method to avoid these problems. The
+      first is to allow further subdivision of the mixed cells-perhaps using cells of half the original
+      size. This can be continued recursively until a path is found that lies entirely within free cells.
+      (Of course, the method only works if there is a way to decide if a given cell is a mixed cell,
+      which is easy only if the configuration space boundaries have relatively simple mathematical
+      descriptions.) This method is complete provided there is a bound on the smallest passageway
+      through which a solution must pass. Although it focuses most of the computational effort on
+      the tricky areas within the configuration space, it still fails to scale well to high-dimensional
+
+[Page 950]
+Section 25.4.       Planning to Move                                                                          921
+
+
+                                        (a>                                               (b)
+                      Figure 25.15 (a) A repelling potential field pushes the robot away from obstacles. (b)
+                      Path found by simultaneously minimizing path length arid the potential.
+
+
+                  problems because each recursive splitting of a cell creates 2d smaller cells. A second way
+EXACT CELL
+DECoMPoslTloN     to obtain a complete algorithm is to insist on an exact cell decomposition of the free space.
+                  This method must allow cells to be irregularly shaped where they meet the boundaries of free
+                  space, but the shapes must still be "simple" in the sense that it should be easy to compute a
+                  traversal of any free cell. This technique requires some quite advanced geometric ideas, so
+                  we shall not pursue it further here.
+                        Examining the solution path shown in Figure 25.14(a), we can see additional difficulties
+                  that will have to be resolved. First, notice that the path contains arbitrarily sharp comers; a
+                  robot moving at any finite speed could not execute such a path. Second, notice that the path
+                  goes very close to the obstacle. Anyone who has driven a car knows that a parking lot stall
+                  with one millimeter of clearance on either side is not really a parking space at all; for the same
+                  reason, we would prefer solution paths that are robust with respect to small motion errors.
+                        We would like to maximize the clearance from obstacles while minimizing the path
+ POTENTIALFIELD   length. This can be achieved by introducing a potential field. A potential field is a function
+                  defined over state space, whose value grows with the distance to the closest obstacle. Fig-
+                  ure 25.15(a) shows such a potential field-the darker a configuration state, the closer it is to
+                  an obstacle. When used in path planning, this potential field becomes an additional cost term
+                  in the optimization. This induces an interesting trade-off. On the one hand, the robot seeks to
+                  minimize path length to the goal. On the other, it tries to stay away from obstacles by virtue
+                  of minimizing the potential function. With the appropriate weight between both objectives, a
+                  resulting path may look like the one shown in Figure 25.15(b). This figure also displays the
+                  value function derived from the combined cost function, again calculated by value iteration.
+                  Clearly, the resulting path is longer, but it is also safer.
+[Visual content - page 950: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 951]
+922                                                                                  Chapter 25.        Robotics
+
+                  Skeletonization methods
+SKELETONIZATION    The second major family of path-planning algorithms is based on the idea of skeletonization.
+                   These algorithms reduce the robot's free space to a one-dimensional representation, for which
+                   the planning problem is easier. This lower-dimensional representation is called a skeleton of
+                   the configuration space.
+VORONOIG R A PH          Figure 25.16 shows an example skeletonization: it is a Voronoi graph of the free
+                  space-the set of all points that are equidistant to two or more obstacles. To do path plan-
+                  ning with a Voronoi graph, the robot first changes its present configuration to a point on the
+                  Voronoi graph. It is easy to show that this can always be achieved by a straight-line motion
+                  in configuration space. Second, the robot follows the Voronoi graph until it reaches the point
+                  nearest to the target configuration. Finally, the robot leaves the Voronoi graph and moves to
+                  the target. Again, this final step involves straight-line motion in configuration space.
+                         In this way, the original path-planning problem is reduced to finding a path on the
+                  Voronoi diagram, which is generally one-dimensional (except in certain non-generic cases)
+                  and has finitely many points where three or more one-dimensional curves intersect. Thus,
+                  finding the shortest path along the Voronoi graph is a discrete graph search problem of the
+                  kind discussed in Chapters 3 and 4. Following the Voronoi graph may not give us the shortest
+                  path, but the resulting paths tend to maximize clearance. Disadvantages of Voronoi graph
+                  techniques are that they are difficult to apply to higher dimensional configuration spaces, and
+                  that they tend to induce unnecessarily large detours when the configuration space is wide
+                  open. Furthermore, computing the Voronoi diagram can be difficult, specifically in configu-
+                  ration space, where the shape of obstacles can be complex.
+
+
+                                       (a>                                             (b)
+                      Figure 25.16 (a) The Voronoi diagram is the set of points equidistant to two or more
+                      obstacles in configuration space. (b) A probabilistic roadmap, composed of 400 randomly
+                      chosen points in free space.
+
+[Page 952]
+Section 25.5.          Planning uncertain movements                                                                  923
+
+PROBABILISTIC
+ROADMAP
+                           An alternative to the Voronoi diagrams is the probabilistic roadmap, a skeletoniza-
+                    tion approach that offers more possible routes, and thus deals better with wide open spaces.
+                    Figure 25.16(b) shows an example of a probabilistic roadmap. The graph is created by ran-
+                    domly generating a large number of configurations, and discarding those that do not fall into
+                    free space. Then, we join any two nodes by an arc if it is "easy" to reach one node from the
+                    other-for example, by a straight line in free space. The riesult of all this is a randomized graph
+                    in the robot's free space. If we add the robot's start and target configurations to this graph,
+                    path planning amounts to a discrete graph search. Theoretically, this approach is incomplete,
+                    because a bad choice of random points may leave us without any paths from start to target.
+                    It is possible to bound the probability of failure in terms of the number of points generated
+                    and certain geometric properties of the configuration space. It is also possibly to direct the
+                     generation of sample points towards the areas where a partial search suggests that a good
+                    path may be found, working bidirectionally from both the start and the goal positions. With
+                     these improvements, probabilistic roadmap planning tends to scale better to high-dimensional
+                     configuration spaces than most alternative path planning techniques.
+
+
+25.5 P L ANNI NG UNCERTAIN MOVEMENTS
+
+                    None of the robot motion planning algorithms discussed thus far addresses a key characteris-
+                    tic of robotics problems: uncertain^. In robotics, uncertainty arises from partial observability
+                    of the environment and from the stochastic (or unmodeled) effects of the robot's actions. Er-
+                    rors can also arise from the use of approximation algorithms such as particle filtering, which
+                    does not provide the robot with an exact belief state even if the stochastic nature of the envi-
+                    ronment is modeled perfectly.
+                           Most of today's robots use deterministic algorithms for decision malung, such as the
+                    various path planning algorithms discussed thus far. To do so, it is common practice to ex-
+ MOSTLIKELY STATE   tract the most likely state from the state distribution produced by the localization algorithm.
+                    The advantage of this approach is purely computational. Planning paths through configu-
+                    ration space is already a challenging problem; it would be worse if we had to work with
+                    a full probability distribution over states. Ignoring uncertainty in this way works when the
+                    uncertainty is small.
+                           Unfortunately, ignoring the uncertainty does not always work. In some problems the
+                    robot's uncertainty is simply too large. For example, how can we use a deterministic path
+                    planner to control a mobile robot that has no clue where it is? In general, if the robot's true
+                    state is not the one identified by the maximum likelihood rule, the resulting control will be
+                    suboptimal. Depending on the magnitude of the error this can lead to all sorts of unwanted
+                    effects, such as collisions with obstacles.
+                           The field of robotics has adopted a range of techniques for accommodating uncertainty.
+                    Some are derived from the algorithms given in Chapter 17 for decision making under uncer-
+                    tainty. If the robot only faces uncertainty in its state transition, but its state is fully observable,
+                    the problem is best modeled as a Markov Decision process, or MDP. The solution of an MDP
+
+[Page 953]
+924                                                                              Chapter    25.     Robotics
+
+               is an optimal policy, which tells the robot what to do in every possible state. In this way,
+               it can handle all sorts of motion errors, whereas a single-path solution from a deterministic
+               planner would be much less robust. In robotics, policies are usually called navigation func-
+NAVIGATION
+FUNCTIONS      tions. The value function shown in Figure 25.14(a) can be converted into such a navigation
+              function simply by following the gradient.
+                     Just as in Chapter 17, partial observability makes the problem much harder. The result-
+              ing robot control problem is a partially observable MDP, or POMDP. In such situations,
+              the robot usually maintains an internal belief state, like the ones discussed in Section 25.3.
+              The solution to a POMDP is a policy defined over the robot's belief state. Put differently,
+              the input to the policy is an entire probability distribution. This enables the robot to base its
+              decision not only on what it knows, but also on what it does not know. For example, if it
+              is uncertain about a critical state variable, it can rationally invoke an information gathering
+INFORMATION
+              action. This is impossible in the MDP framework, since MDPs assume full observability.
+              Unfortunately, techniques that solve POMDPs exactly are inapplicable to robotics-there are
+              no known techniques for continuous spaces. Discretization usually produces POMDPs that
+              are far too large for known techniques to handle. All we can do at present is to try to keep the
+COASTAL       pose uncertainty to a minimum; for example, the coastal navigation heuristic requires the
+NAVIGATION
+              robot to stay near known landmarks to decrease its pose uncertainty. This, in turn, gradually
+              decreases the uncertainty in the mapping of new landmarks that are nearby, which then allows
+              the robot to explore more territory.
+
+              Robust methods
+ROBUST        Uncertainty can also be handled using so-called robust methods rather than probabilistic
+              methods. A robust method is one that assumes a bounded amount of uncertainty in each
+              aspect of a problem, but does not assign probabilities to values within the allowed interval.
+              A robust solution is one that works no matter what actual values occur, provided they are
+              within the assumed interval. An extreme form of robust method is the conformant planning
+              approach given in Chapter 12-it produces plans that work with no state information at all.
+FINE-MOTION
+PLANNING             Here, we look at a robust method that is used for fine-motion planning (or FMP) in
+              robotic assembly tasks. Fine motion planning involves moving a robot arm in very close
+              proximity to a static environment object. The main difficulty with fine-motion planning is
+              that the required motions and the relevant features of the environment are very small. At such
+              small scales, the robot is unable to measure or control its position accurately and may also be
+              uncertain of the shape of the environment itself; we will assume that these uncertainties are
+              all bounded. The solutions to FMP problems will typically be conditional plans or policies
+              that make use of sensor feedback during execution and are guaranteed to work in all situations
+              consistent with the assumed uncertainty bounds.
+                     A fine-motion plan consists of a series of guarded motions. Each guarded motion con-
+              sists of (1) a motion command and (2) a termination condition, which is a predicate on the
+              robot's sensor values, and returns true to indicate the end of the guarded move. The mo-
+              tion commands are typically compliant motions that allow the robot to slide if the motion
+              command would cause collision with an obstacle. As an example, Figure 25.17 shows a
+
+[Page 954]
+Section 25.5.     Planning uncertain movements                                                                  925
+
+
+                    Figure 25.17 A two-dimensional environment, velocity uncertainty cone, and envelope of
+                    possible robot motions. The intended velocity is v, but with uncertainty the actual velocity
+                    could be anywhere in C,, resulting in a final configuration somewhere in the motion envelope,
+                    which means we wouldn't know if we hit the hole or not.
+
+
+                two-dimensional configuration space with a narrow vertical hole. It could be the configura-
+                tion space for insertion of a rectangular peg into a hole that is slightly larger. Th~emotion
+                commands are constant velocities. The termination conditions are contact with a surface. To
+                model uncertainty in control, we assume that instead of moving in the commanded direction,
+                the robot's actual motion lies in the cone C, about it. The figure shows what would happen if
+                we commanded a velocity straight down from the start region s. Because of the uncertainty
+                in velocity, the robot could move anywhere in the conical envelope, possibly going into the
+                hole, but more likely landing to one side of it. Because the robot would not then know which
+                side of the hole it was on, it would not know which way to move.
+                      A more sensible strategy is shown in Figures 25.18 and 25.19. In Figure 25.18, the
+                robot deliberately moves to one side of the hole. The motion command is shown in the figure,
+                and the termination test is contact with any surface. In Figure 25.19, a motion command is
+                given that causes the robot to slide along the surface and into the hole. This assumes we
+                use a compliant motion command. Because all possible velocities in the motion envelope
+                are to the right, the robot will slide to the right whenever it is in contact with a horizontal
+                surface. It will slide down the right-hand vertical edge of the hole when it touches it, because
+                all possible velocities are down relative to a vertical surface. It will keep moving until it
+                reaches the bottom of the hole, because that is its termination condition. In spite of the
+                control uncertainty, all possible trajectories of the robot terminate in contact with the bottom
+                of the hole-that is, unless surface irregularities cause the robot to stick in one place.
+                       As one might imagine, the problem of constructing fine-motion plans is not trivial; in
+                fact, it is a good deal harder than planning with exact motions. One can either choose a
+                fixed number of discrete values for each motion or use the environment geometry to choose
+                directions that give qualitatively different behavior. A fine-motion planner takes as input the
+                configuration-space description, the angle of the velocity uncertainty cone, and a specification
+                of what sensing is possible for termination (surface contact in this case). It should produce a
+                multistep conditional plan or policy that is guaranteed to succeed, if such a plan exists.
+                      Our example assumes that the planner has an exact model of the environment, but it is
+                 possible to allow for bounded error in this model as follows. If the error can be described in
+
+[Page 955]
+926                                                                         Chapter 25.         Robotics
+
+
+           Figure 25.18 The first motion command and the resulting envelope of possible robot mo-
+           tions. No matter what the error, we know the final configuration will be to the left of the
+           hole.
+
+
+      (    Figure 25.19 The second motion command and the envelope of possible motions. Even
+           with error, we will eventually get into the hole.
+
+
+      terms of parameters, those parameters can be added as degrees of freedom to the configuration
+      space. In the last example, if the depth and width of the hole were uncertain, we could add
+      them as two degrees of freedom to the configuration space. It is impossible to move the
+      robot in these directions in the configuration space or to sense its position directly. But
+      both those restrictions can be incorporated when describing this problem as an FMP problem
+      by appropriately specifying control and sensor uncertainties. This gives a complex, four-
+      dimensional planning problem, but exactly the same planning techniques can be applied.
+      Notice that unlike the decision-theoretic methods in Chapter 17, this kind of robust approach
+      results in plans designed for the worst-case outcome, rather than maximizing the expected
+      quality of the plan. Worst-case plans are only optimal in the decision-theoretic sense if failure
+      during execution is much worse than any of the other costs involved in execution.
+
+
+      So far, we have talked about how to plan motions, but not about how to move. Our plans-
+      particularly those produced by deterministic path planners-assume that the robot can simply
+      follow any path that the algorithm produces. In the real world, of course, this is not the case.
+
+[Page 956]
+Section 25.6.       Moving                                                                                         927
+
+
+                                (a)                                  (b)                             (c)
+                      Figure 25.20 Robot arm control using (a) proportional control with gain factor 1.0, (b)
+                      proportional control with gain factor 0.1, and (c) PD control with gain factors 0.3 for the
+                      proportional and 0.8 for the differential component. In all cases the robot arm tries to follow
+                      the path shown in gray.
+                                                                                                              1
+                  Robots have inertia and cannot execute arbitrary paths except at arbitrarily slow speeds. In
+                  most cases, the robot gets to exert forces rather than specify positions. This section discusses
+                  methods for calculating these forces.
+
+                  Dynamics and control
+                  Section 25.2 introduced the notion of dynamic state, which extends the kinematic state of a
+                  robot by modeling a robot's velocities. For example, in addition to the angle of a robot joint,
+                  the dynamic state also captures the rate of change of the angle. The transition model for a
+                  dynamic state representation includes the effect sf forces on this rate of change. Such models
+DIFFERENTIAL
+EQUATIONS         are typically expressed via differential equations, which are equations that relate a quantity
+                  (e.g., a kinematic state) to the change of the quantity over time (e.g., velocity). In principle,
+                  we could have chosen to plan robot motion using dynamic models, instead of our kinematic
+                  models. Such a methodology would lead to superior robot performance, if we could generate
+                  the plans. However, the dynamic state is more complex than the kinematic space, and the
+                  curse of dimensionality would render motion planning problems intractable for all but the
+                  most simple robots. For this reason, practical robot system often rely on simpler kinematic
+                  path planners.
+                         A common technique to compensate for the limitations of kinematic plans is to use a
+ CONTROLLER       separate mechanism, a controller, for keeping the robot on track. Controllers are techniques
+                  for generating robot controls in real time using feedback from the environment, so as to
+                  achieve a control objective. If the objective is to keep the robot on a preplanned path, it is
+ REFERENCE
+ CONTROLLER       often referred to as a reference controller and the path is called a reference path. Controllers
+ REFERENCE PATH   that optimize a global cost function are known as optimal controllers. Optimal policies for
+ OPTIMAL
+                  MDPs are, in effect, optimal controllers.
+                         On the surface, the problem of keeping a robot on a pre-specified path appears to be
+                  relatively straightforward. In practice, however, even this seemingly simple problem has its
+
+[Page 957]
+928                                                                                    Chapter 25.         Robotics
+
+                   pitfalls. Figure 25.20(a) illustrates what can go wrong. Shown there is the path of a robot that
+                  attempts to follow a kinematic path. Whenever a deviation occurs-whether due to noise or
+                  to constraints on the forces the robot can apply-the robot provides an opposing force whose
+                  magnitude is proportional to this deviation. Intuitively, this might appear plausible, since
+                  deviations should be compensated by a counter-force to keep the robot on track. However,
+                  as Figure 25.20(a) illustrates, our controller causes the robot to vibrate rather violently. The
+                  vibration is the result of a natural inertia of the robot arm: once driven back to its reference
+                  position the robot then overshoots, which induces a symmetric error with opposite sign. As
+                  Figure 25.20(a) illustrates, such overshooting may continue along an entire trajectory, and the
+                  resulting robot motion is far from desirable. Clearly, there is a need for better control.
+                         To arrive at a better controller, let us formally describe the type of controller that pro-
+                  duced the overshooting. Controllers that provide force in negative proportion to the observed
+PCONTROLLER       error are known as P controllers. The letter P stands for proportional, indicating that the
+                  actual control is proportional to the error of the robot manipulator. More formally, let y ( t ) be
+                  the reference path, parameterized by time index t. The control at generated by a P controller
+                  has the following form:
+
+
+GAIN PARAMETER    Here xt is the state of the robot at time t. K p is a so-called gain parameter of the controller
+                  that regulates how strongly the controller corrects for deviations between the actual state xt
+                  and the desired one y ( t ) . In our example, K p = 1. At first glance, one might think that
+                  choosing a smaller value for K p remedies the problem. Unfortunately, this is not the case.
+                  Figure 25.20(b) shows a trajectory for K p = .I, still exhibiting oscillatory behavior. Lower
+                  values of the gain parameter may simply slow down the oscillation, but do not solve the
+                  problem. In fact, in the absence of friction, the P controller is essentially a spring law; so it
+                  will oscillate indefinitely around a fixed target location.
+                         Traditionally, problems of this type fall into the realm of control theory, a field of
+                  increasing importance to researchers in AI. Decades of research in this field have led to a large
+                  number of controllers that are superior to the simple control law given above. In particular, a
+STABLE            reference controller is said to be stable if small perturbations lead to a bounded error between
+STRICTLY STABLE   the robot and the reference signal. It is said to be strictly stable if it is able to return to its
+                  reference path upon such perturbations. Clearly, our P controller appears to be stable but not
+                  strictly stable, since it fails to return to its reference trajectory.
+                         The simplest controller that achieves strict stability in our domain is known as a PD
+PDCONTROLLER      controller. The letter 'P' stands again for proportional, and 'D' stands for derivative. PD
+                  controllers are described by the following equation:
+
+
+                  As this equation suggests, PD controllers extend P controllers by a differential component,
+                  which adds to the value of at a term that is proportional to the first derivative of the error
+                  y ( t ) - xt over time. What is the effect of such a term? In general, a derivative term dampens
+                  the system that is being controlled. To see, consider a situation where the error ( y ( t )- x t )
+                  is changing rapidly over time, as is the case for our P controller above. The derivative of this
+
+[Page 958]
+Section 25.6.      Moving                                                                                        929
+
+                error will then counteract the proportional term, which \will reduce the overall response to the
+                perturbation. However, if same error persists and does not change, the derivative will vanish
+                and the proportional term dominates the choice of control.
+                       Figure 25.20(c) shows the result of applying this PD controller to our robot arm, using
+                as gain parameters K p = .3 and KD = .8.Clearly, the resulting path is much smoother, and
+                does not exhibit any obvious oscillations. As this example suggests, a differential term can
+                make a controller stable that otherwise is not.
+                       In practice, PD controllers also possess failure modes. In particular, PD controllers may
+                fail to regulate an error down to zero, even in the absence of external perturbatior~s.This is
+                not obvious from our robot example, but sometimes an over-proportional feedback is required
+                to drive an error down to zero. The solution to this problem lies in adding a third term to the
+                control law, based on the integrated error over time:
+
+
+                Here KI is yet another gain parameter. The term J ( y ( t ) - x t ) d t calculates the integral of the
+                error over time. The effect of this term is that long-lasting deviations between the reference
+                signal and the actual state are corrected. If, for example, x-b is smaller than y ( t ) for a long
+                period of time, this integral will grow until the resulting control at forces this error to shrink.
+                Integral terms, then, ensure that a controller does not exhibit systematic error, at the expenses
+                of increased danger of oscillatory behavior. A controller with all three terms is called a PID
+PIDCONTROLLER   controller. PID controllers are widely used in industry, for a variety of control problems.
+
+                Potential field control
+                We introduced potential fields as an additional cost f~~nction   in robot motion planning, but
+                they can also be used for generating robot motion directly, dispensing with the path planning
+                phase altogether. To achieve this, we have to define an attractive force that pulls the robot
+                towards its goal configuration and a repellent potential field that pushes the robot away from
+                obstacles. Such a potential field is shown in Figure 25.21. Its single global minimum is
+                the target configuration, and the value is the sum of the distance to this target configuration
+                and the proximity to obstacles. No planning was involved in generating the potential field
+                shown in the figure. Because of this, potential fields are well-suited to real-time control. Fig-
+                ure 25.21 shows two trajectories of a robot that performs hill climbing in the potential field,
+                under two different initial configurations. In many applications, the potential field can be cal-
+                culated efficiently for any given configuration. Moreover, optimizing the potential amounts
+                to calculating the gradient of the potential for the present robot configuration. These calcula-
+                tions are usually extremely efficient, especially when compared to path planning algorithms,
+                all of which are exponential in the dimensionality of the configuration space (the DOFs).
+                       The fact that the potential field approach manages to find a path to the goal in such
+                an efficient manner, even over long distances in configuration space, raises the question as to
+                whether there is a need for planning in robotics at all. Are potential field techniques sufficient,
+                or were we just lucky in our example? The answer is that we were indeed lucky. Potential
+                fields have many local minima that can trap the robot. In this example, the robot approaches
+
+[Page 959]
+930                                                                                       Chapter 25.         Robotics
+
+
+                        Figure 25.21      Potential field control. The robot ascends a potential field composed of
+                        repelling forces asserted from the obstacles, and an attracting force that corresponds to the
+                        target configuration. (a) Successful path. (b) Local optimum.
+
+
+                   the obstacle by simply rotating its shoulder joint, until it gets stuck on the wrong side of the
+                   obstacle. The potential field is not rich enough to make the robot bend its elbow so that the
+                   arm fits under the obstacle. In other words, potential field techniques are great for local robot
+                   control but they still require global planning. Another important drawback with potential
+                   fields is that the forces they generate depend only on the obstacle and robot positions, not on
+                   the robot's velocity. Thus, potential field control is really a kinematic method and may fail if
+                   the robot is moving quickly.
+
+                   Reactive control
+                   So far we have consider control decisions that require some model of the environment for
+                   constructing either a reference path or a potential field. There are some difficulties with this
+                   approach. First, models that are sufficiently accurate are often difficult to obtain, especially in
+                   complex or remote environments, such as the surface of Mars. Second, even in cases where
+                   we can devise a model with sufficient accuracy, computational difficulties and localization
+                   error might render these techniques impractical. In some cases, a reflex agent design-so-
+REACTIVE CONTROL   called reactive control-is more appropriate.
+HEXAPOD                  One such example is the six-legged robot, or hexapod shown in Figure 25.22(a), with
+                   the task of walking through rough terrain. The robot's sensors are grossly inadequate to obtain
+                   models of the terrain at sufficient accuracy for any of the path planning techniques described
+                   in the previous section to work. Moreover, even if we added sufficiently accurate sensors,
+                   the twelve degrees of freedom (two for each leg) would render the resulting path planning
+                   problem computationally intractable.
+[Visual content - page 959: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 960]
+Section 25.6.     Moving                                                                                        931
+
+                                                                            retract, lift higher
+
+
+                                                                                                     set down
+
+
+                                      (a>                                                    (b)
+                    Figure 25.22     (a) A hexapod robot (b) An augmented finite state machine (AFSM) for the
+                    control of a single leg. Notice that this AFSM reacts to sensor feedback: if a leg is stuck
+                    during the forward swinging phase, it will be lifted increasingly higher.
+
+
+                       It is possible, nonetheless, to specify a controller directly without an explicit environ-
+                mental model. (We have already seen this with the PD controller, which was able to keep a
+                complex robot arm on target without an explicit model of the robot dynamics; it did, how-
+                ever, require a reference path generated from a kinematic model.) For the example of our
+                legged robot, specifying a control law turns out to be surprisingly simple at the right level of
+                abstraction. A viable control law might make each leg move in cycles, so that for some of the
+                time it touches the ground, and for the remaining time it moves in the air. All six legs should
+                be coordinated so that three of them (on opposite ends) are always on the ground to provide
+                physical support. Such a control pattern is easily programmed and works great on flat terrain.
+                On rugged terrain, obstacles may prevent legs from swinging forward. This problem can be
+                overcome by a remarkably simple control rule: when a leg's forward motion is blocked, sim-
+                ply retract it, lift it higher; and try again. The resulting controller is shown in Figure 25.22(b)
+                as a finite state machine; it constitutes a reflex agent with state, where the internal state is
+                represented by the index of the current machine state (sl through s4).
+                        Variants of this simple feedback-driven controller has been found to generate a remark-
+                ably robust walking pattern, capable of maneuvering the robot over rugged terrain. Clearly,
+                such a controller is model-free, and it does not deliberate or use search for generating con-
+                trols. When executing such a controller, environment feedback plays a crucial role in the
+                behavior generated by the robot. The software alone does not specify what will actually hap-
+                pen when the robot is placed in an environment. Behavior that emerges through the interplay
+                of a (simple) controller and a (complex) environment is often referred to as emergent be-
+ EMERGENT
+ BEHAVIOR       havior. Strictly speaking, all robots discussed in this chapter exhibit emergent behavior, due
+                to the fact that no model is perfect. Historically, however, the term has been reserved for
+                control techniques that do not utilize explicit environmental models. Emergent behavior is
+                also characteristic of a great number of biological organisms.
+                        Technically, reactive controllers are just one implerncntation of a policy for an MDP
+                 (or, if they have internal state, for a POMDP). In Chapter 17, we encountered several tech-

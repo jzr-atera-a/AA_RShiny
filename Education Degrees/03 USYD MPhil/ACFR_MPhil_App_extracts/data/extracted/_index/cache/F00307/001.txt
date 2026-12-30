@@ -1,0 +1,548 @@
+[Document properties] Title: Mining GPS Data for Extracting Significant Places | Author: Gabriel Agamennoni, Juan Nieto, Eduardo Nebot | Subject: 2009 IEEE International Conference on Robotics and Automation, May 12 - 17, 2009, Kobe, Japan | Keywords: Collision Avoidance; Mining Robotics; Field Robots
+
+[Page 1]
+2009 IEEE International Conference on Robotics and Automation
+Kobe International Conference Center
+Kobe, Japan, May 12-17, 2009
+
+
+                     Mining GPS Data for Extracting Significant Places
+                                     Gabriel Agamennoni, Juan Nieto and Eduardo Nebot*
+
+
+   Abstract— This paper addresses the problem of safety in                 fixed set of rules that can guarantee safe operation for every
+mining applications. It presents new metrics that can be used              possible situation in all areas of the mine, without incurring
+to determine dangerous situations during mine operation in                 an excessive penalty in productivity. It is then up to the
+real time. It also presents a fast and robust algorithm for
+extracting significant places from information logged by a state-          driver to modify the original rules based on his or her own
+of-the-art collision avoidance system. Determining significant             perception of the world at that time. And because operator
+places provides valuable context information in a variety                  perception and decision-making abilities vary significantly
+of applications such as map building, vehicle tracking and                 according to countless factors, there are many situations that
+user assistance. In our case, we are interested in obtaining               result in severe accidents as shown in Fig. 1.
+context information as a preliminary step towards improving
+mining safety. The algorithm presented here is validated with
+experimental data obtained from a fleet of haulage vehicles
+operating in various open pit mines.
+                     I. INTRODUCTION
+   Every year, damage caused by mining haulage vehicles
+amounts to hundreds of accidents worldwide [1], resulting
+in a significant number of deaths and injuries as well as
+substantial costs through replacement, repair and downtime.
+The most widely accepted approach to reducing the number
+of accidents is by training vehicle operators to follow a
+certain set of rules, such as maintaining a nominal distance
+to another resource. This approach, however, has several
+shortcomings. First of all, the rules cannot account for every
+possible situation and in many cases are not applicable in cer-
+tain areas. A minimum distance rule that can be appropriate
+for haul roads is most likely to be be violated in a number
+of locations such as loading, parking and crushing areas.
+                                                                                  Fig. 1.   A few accidents related to mining haulage vehicles.
+Open pit mines are highly unstructured and complex envi-
+ronments that can exhibit wide variations due to changing
+weather conditions and working regimes. Furthermore, the
+mine is always under expansion and situations that require
+different rules will appear frequently. In second place, either
+deliberately or not, operators do not always follow the rules.
+The performance of a human driver depends on his or her
+level of fatigue, concentration, skills, experience and training,
+and driving ability is often impaired by environmental factors
+such as heavy fog, dust and rain. Third, due to the size of
+haulage vehicles, drivers often have very limited visibility.
+Even when using rear-view mirrors, the geometry of a truck
+and the location of the driver’s cabin create large blind spots
+around the truck, which pose a great risk to light vehicles
+                                                                             Fig. 2.   Resources interaction are logged and downloaded to a server.
+and personnel. Last of all, from the point of view of safety,
+a mine can be divided in several different areas according                    Mining-related accidents can be divided into several cat-
+to the dynamics of the interactions between its resources.                 egories [1]. One major type of accidents relates to vehicles
+For instance, in a parking lot or an excavation site trucks                veering towards the edge of the road or across the centerline.
+tend to drive slowly and very close to each other, whereas                 In [2] a truck alignment and monitoring system was intro-
+along the haul roads vehicle speed and separation distance is              duced to address these issues and is already functioning in
+typically much larger. Therefore, it is very hard to compose a             several Australian open-cut mines. In this case the system
+  *Australian Center for Field Robotics, University of Sydney, Australia   aids the operator by alerting him or her when the vehicle
+{agamennoni, j.nieto, nebot} @acfr.udyd.edu.au                             comes too close to the edge or to the center of the road.
+
+978-1-4244-2789-5/09/$25.00 ©2009 IEEE                                 855
+[Visual content - page 1: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 2]
+Another major category of accidents comprises vehicle-            Dense fog over a narrow winding ledge would certainly
+to-vehicle collisions, involving both haul trucks and light       require far more conservative values than a straight, wide
+vehicles. In this regard, a collision-avoidance system (CAS)      flat road on a clear sunny day.
+[3] was designed to detect potential danger and provide              This situational awareness aspect of mine safety can be
+timely warning to the operator. Work is also under way to         handled by extracting context information in the form of
+implement different schemes to interface with the operator        activities and places. Recent work on data mining [4] has
+[10]. In this article, an audiovisual interface is proposed       made substantial progress in this direction. In a series of
+to provide operators with timely feedback in the form of          related articles, the authors describe an experiment in which
+contextual information, warning messages and driving assis-       they attached a wearable GPS unit to a person and processed
+tance. The CAS system integrates GPS sensors and range            the collected data to infer his or her activities, along with
+detection into a wireless multi-hop network, allowing the         what they called the set of significant places. In their case,
+transfer of data amongst vehicles and the downloading of          significant places were defined as geographic areas that were
+logged data to a base station for post-analysis (Fig. 2).         meaningful to the user, such as home, workplace and friend’s
+The system is currently installed in various mines and the        house. Activities were also inferred from the data and were
+information logged consists of not only position but also         labeled at home, working or traveling. In our case, and
+resource interaction data. This information, when processed,      for our particular application, the significant activities and
+can be used to continuously estimate difficult areas in the       places in an opencast mine environment would be those
+mine and create or adapt driving rules accordingly. This          for which vehicle interactions are qualitatively different. A
+approach has an enormous potential for solving the safety         few examples can be seen in Fig. 3, where distinction has
+problem in mining operation and, to the best of the author’s      been made between low-speed and high-speed interactions.
+knowledge, it is the first to address the problem in such         In general, activities and places are not in a one-to-one
+manner. The present paper constitutes the first step in this      correspondence since a quarry may have more than one
+direction.                                                        excavation front, the same way a person may have more
+                                                                  than one workplace.
+                       II. CONTEXT
+   The CAS system mentioned in I has made available to
+us enormous amounts of data from several working mines.
+But this raw data by itself is of very limited use. In order to
+provide effective feedback to the operator, this data must be
+processed to extract meaningful high-level information such
+as a measure of danger level or an indicator of the presence
+of potential threats. This information could then be used for
+risk assessment and online monitoring, as well as supervising
+and providing driving assistance to truck operators. The
+challenge, however, is how to define useful measures of
+threat and what information to pass onto the operators. In
+order to account for all forms of danger previously outlined,
+and to overcome the limitations of the simple rule-based
+safety approach, we must be able to distinguish between
+different contexts.
+   As an illustrative example, suppose we wish to address
+mine safety by providing online feedback to the operators.
+Our primary concern is vehicle-related accidents, specifically           Fig. 3.   Activities and places in the mine environment.
+those involving truck-to-truck collisions. As a countermea-
+sure, we decide to impose a speed limit for trucks and to            Once this context information is extracted, it can be used
+issue a warning signal each time two trucks come closer           in several different ways. To begin with, driving rules could
+than a certain range. For a haulage road, where the average       be adapted according to the vehicle’s context in order to min-
+truck velocity is in the order of 50 kph, a 60 kph limit with     imize the number of false positive alarms. This way, warning
+a 40 m threshold may seem suitable. However, just as the          messages would no longer irritate the driver but actually
+rule-based approach, such simple criteria cannot cover all        provide valuable feedback. Also, having a contextual model
+situations. When trucks are queuing at the excavation site for    of the mine and its haul roads could enable us to detect a
+loading, they tend to crowd up around the loader. Because         wide variety of hazardous situations in advance. These would
+of the cluttered environment, a 60 kph limit would now turn       include trucks swerving off the edge of the road, approaching
+out to be too large and the 40 m clearance warnings would         a curve or an intersection at high speed or backing up too
+no longer be helpful but rather annoy drivers, overburdening      fast while dumping over a steep slope. But context can also
+them with useless information. Moreover, these values may         prove useful beyond safety applications. Context extraction
+only be acceptable for ideal atmospheric and road conditions.     yields a rich interpretation of every vehicle’s situation and
+
+                                                              856
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+hence can provide much insight about the state of the mine’s        consistently. In comparison with previous approaches, our
+resources. For example, once the truck data is segmented into       method eliminates the clustering stage, reduces the total
+a series of activities and places it could be used to learn the     number of critical parameters and allows parameter selection
+truck’s routines. These can be captured with a dictionary           to be done in a straightforward and intuitive manner. Our
+or a mathematical model and would allow for long-term               algorithm also yields good results and exhibits a great deal
+prediction of the vehicle’s movements.                              of robustness to missing data and parameter variations. In
+                                                                    IV we explain the derivation of the model in detail and its
+                   III. RELATED WORK                                implementation for our practical setting, and in V we present
+   We have seen that the ability to distinguish between             experimental results for a data set from a quarry.
+different significant places is the first step towards a compre-
+                                                                                         IV. ALGORITHM
+hensive approach to address mining safety. In this paper we
+will make use of the GPS data logs exclusively. Extracting          A. Significant places
+significant locations from GPS traces has received much                To the best of our knowledge, all previous methods for
+attention in the last few years [5], [6], [7], [8], [9], although   significant location extraction were oriented towards personal
+most of these approaches were aimed at applications such as         user applications. These methods yield a set of regions, rep-
+personal hand-held computers and assistance for cognitively-        resented as geometric shapes such as ellipsoids or polygons,
+impaired individuals. In most of these approaches, the algo-        that contain locations that are meaningful to the user (e.g.
+rithm learnt the places by looking at the person’s position         home, workplace). For our present application to the mining
+and monitoring the time he or she spends at a certain place.        environment, the situation is somewhat different. In some
+Although some of these algorithms are quite involved, their         aspects it is simpler because our agents, the haulage vehicles,
+basic underlying principle is the same. Roughly, it consists        typically have much fewer significant places than an average
+of identifying positions where the person stays for a certain       person. Also, they do not switch mode of transportation like
+minimum amount of time tmin (e. g., 10 minutes or longer),          a human, which can travel on foot, car or bus, would do. On
+and then clustering them to merge spatially similar points.         the other hand, the problem can be more complicated. First
+This simple method, which has a few drawbacks, is the most          of all, unlike a city road network, open pit mines are highly
+widely used one and has several variations. For instance, in        unstructured and changing environments. Haulage roads and
+[6] the authors determine the time threshold in an automated        excavation sites can differ greatly from one another in terms
+fashion by examining the number of places as a function of          of shape and size, and their geometric features often shift
+tmin , while others consider several time scales [8] and even       over time. Second, despite the reduced number of places,
+use varying position scales to construct a place hierarchy [9].     mining vehicles do not necessarily follow a predictable
+   In this paper we present a new algorithm for determining         routine. Haul trips are sometimes entirely determined by
+significant places. Even though it is intended for an entirely      the client’s requests, especially in small-scale quarries that
+different application, the proposed algorithm improves previ-       face intermittent or highly variable levels of demand. Finally,
+ous approaches in one important aspect. The main difference         we will be processing data from several agents at at time.
+is that it uses time information in a more subtle way. While        This introduces the additional difficulty of fusing information
+previous work on the subject focuses on length of stay, this        from different GPS sources simultaneously, whose quality
+algorithm also takes into account instant speed to decide           depends on the number of visible satellites, their geometric
+whether a particular location is significant or not. This           configuration and propagation phenomena such as multipath
+eliminates the need for choosing the tmin parameter and             and fading effects.
+adds substantial robustness to the overall procedure. The              As was already stated in II, significant places divide the
+basic idea is that a given location will be significant if it       mine into areas in which agents interact in qualitatively
+is visited frequently enough. By visit we mean that the haul        different ways. These areas can be further grouped into two
+truck (from here on, the agent) slows down and remains close        major distinct classes according to whether the interactions
+for a sufficiently long period of time, whereas by frequent         occur at high or at low speeds (see Fig. 3), which is a rel-
+we mean that the agent repeatedly visits the place in several       evant criterion for our current application. High-speed areas
+occasions. The notions of slow, close and several are all           would comprise mainly haulage roads, where typical inter-
+design parameters and will be fine-tuned for the specific           agent separation is large, whereas low-speed areas would
+application. However, we will show that the choice of these         include all other locations, since agents tend to bunch up
+parameters is far less critical than selecting a time threshold.    regardless of whether they are queuing, dumping or parked.
+   The procedure presented here consists of building a simple       To distinguish between high-speed and low-speed regions is
+probabilistic model from the data that reflects the “signifi-       the focus of this section. Here, the problem is formulated
+cance” of each location as a function of position and speed.        in terms of a binary classification problem by defining an
+This way, the problem of extracting places reduces to evalu-        appropriate probability model for the data. This probabilistic
+ating the model and finding contours of constant probability.       formulation yields a clear interpretation of the results and the
+The statistical framework not only provides sound theo-             associated uncertainties, and provides a general and unified
+retical support, but can also naturally handle uncertainties        approach towards the problem, since different solutions can
+and allows information from different sources to be fused           be obtained by instantiating different models.
+
+                                                                857
+
+[Page 4]
+B. Model                                                                      equal to zero in these areas. In this paper we will use β to
+   In this subsection we assume a probability model for the                   avoid extrapolating too far beyond the data (see IV-C).
+data is given, and derive the equations for classifying points                   One of the main differences between this approach and
+according to a likelihood function, which is also given. Let                  previous ones is that in (1), α is a continuous function
+p(x, v) denote the joint probability of observing an agent at                 of x defined in an Euclidean space. This means that the
+position x with instant velocity v = ẋ, where x ∈ RD and D                   set of significant places is not restricted to a subset of the
+is the dimension of the agent position data. Let t be binary                  data but can be any region of R2 or R3 , thus effectively
+variable that signals the presence of a significant place, and                allowing interpolation between samples. Additionally, our
+consider the factorization p(x)p(t|x). Our goal is to classify                approach does not require clustering, which is a critical
+points in RD as belonging to the set L ⊂ RD of significant                    step in other approaches. The boundaries of the significant
+locations or not. The natural way of doing so is by assigning                 location point set L can be found as the contours of the
+x to L if and only if the posterior mean α(x) = p(t = 1|x)                    surface S = {α(x)}x∈RD at height 1/2.
+exceeds 50%1 , that is,                                                          Besides these technical distinctions, the main motivation
+                                                                              that led us to digress from previous approaches stems from
+                                               1                              practical needs. Returning to the open-pit mine setting, it
+                        x ∈ L ⇔ α(x) >           .
+                                               2                              occurs sometimes that a significant place lies very close to
+By defining a suitable likelihood function β,                                 the centerline of a heavily-transited haul road. This makes
+                                                                              local speed highly variable, since agents may sometimes
+                      β(x, v) = p(t = 1|x, v),                                stop to load whereas sometimes they may pass by without
+the value of α at any x is obtained as                                        slowing down. In these situations, the surrounding area is
+                          Z                                                   not strongly biased towards low speeds and hence can be
+                      1                                                       easily disregarded. Nevertheless, it could still be recognized
+            α(x) =            β(x, v)p(x, v) dv,                       (1)
+                    p(x) RD                                                   as being significant by allowing a multimodal conditional
+                                                                              speed density, and this can be accomplished by defining a
+where p(x) is the prior distribution over positions.
+                                                                              suitable joint density. On the other hand, it also occurs that
+   The likelihood function β yields the probability that a
+                                                                              trucks stop midway through a haul trip to make repairs. They
+certain point is significant given its position and instant
+                                                                              park on the side of the road for several minutes while waiting
+speed. That is, β maps position-velocity tuples to probabil-
+                                                                              for assistance, which could lead us to think that they are in
+ities, and hence characterizes the significant places we are
+                                                                              fact stopping at a significant place. Again, these spurious
+trying to find. Since our goal is to detect low-speed areas, the
+                                                                              events can be rejected by defining a multimodal distribution.
+likelihood function should weight lower speeds greater than
+                                                                                 Figure 4 shows two smoothed conditional speed densities
+higher speeds, that is, β should be a non-increasing function
+                                                                              that exemplify both situations. That is, the dark continuous
+of kvk2 . Also, if no prior knowledge about the map layout
+                                                                              plot is an example of a stockpiling area that sits very close to
+is provided, β should be chosen independent of the position
+                                                                              a heavily transited haul road, whereas the light dashed curve
+x. In this case, suitable choices include the circular uniform
+                                                                              corresponds to a truck parking in the middle of a haul trip for
+density,
+                          −1                                               repairing. We can see that both densities have two modes,
+                      v            smax , kvk ≤ smax                          one at low speeds (' 6 kph for dark, ' 5 kph for light)
+    β(x, v) = U             =                                (2)
+                    smax               0, kvk > smax                          and one at high speeds (' 32 kph for dark, ' 60 kph for
+                                                                              light). The relative height of the low-speed to the high-speed
+and the one-sided exponential distribution,
+                                                                              mode is an indication of whether the corresponding position
+                                     1         kvk                            is likely to be a significant location or not. The curves were
+                      β(x, v) =           e− smax ,                    (3)
+                                   smax                                       obtained from real data using the model described in IV-C.
+                                                                              According to this model, the posterior probability that the
+where smax ∈ R+ is a speed threshold that controls the
+                                                                              blue and red positions constitute a significant place is 41%
+shape of the distribution. Note that in both equations above,
+                                                                              and 12%, respectively.
+β is a function only of speed and not position. This is so
+only because we assumed no prior geographical information                     C. Kernel density estimation
+is provided. On the contrary, if we had a rough estimate                         Let Z = {(xi , vi )}1≤i≤N denote a raw GPS data set,
+of the significant place’s whereabouts, we could define β in                  composed of position-velocity tuples. For the time being we
+such a way as to assign a higher weight to these estimates.                   are only considering planar motion, and thus each position
+Alternately, it could be defined so as to rule out impossible                 datum will be composed of a latitude-longitude pair, that
+locations. Areas that are occupied by water or thick vegeta-                  is xn = (xlat    long
+                                                                                          n , xn    ). As was already mentioned in IV-A,
+tion obviously cannot constitute a significant place, and this                several agents may be contributing simultaneously to the
+can be incorporated directly into the model by setting β(x)                   sample set. Note, however, that in the definition of Z we
+   1 The 50 % decision threshold can be replaced by a constant c ∈ [1/2, 1)   are completely ignoring agent identity. Furthermore, since
+to allow for a rejection region.                                              no timestamp is included in the sample set, we are also
+   2 k · k denotes the usual Euclidean norm.                                  discarding time information. Although these simplifications
+
+                                                                          858
+
+[Page 5]
+A very small δ (or K) creates far too many small contours
+                                                                           closely packed together, resulting in a highly spiked density,
+                                                                           whereas too large a δ (or K) implies a low resolution, making
+                                                                           it impossible to distinguish between several closely spaced
+                                                                           areas.
+                                                                              Consequently, we choose kernel (also referred to as Parzen
+                                                                           window) estimation as a fairly simple means of constructing
+                                                                           a smooth density. Kernel densities are nonparametric dis-
+                                                                           criminative models that allow great flexibility in the shape of
+                                                                           the distribution while at the same time allowing for smooth
+                                                                           functions. These functions enable us to interpolate contin-
+                                                                           uously between samples, avoiding the problems associated
+                                                                           with histograms and nearest neighbor methods. Given a
+                                                                           suitable kernel function k : RD × RD → R+ such that k
+     Fig. 4.   Conditional speed density for two different situations.     integrates to unity, the joint distribution can be modeled as
+                                                                                                             N
+                                                                                                       1 X
+                                                                                          p(x, v) =          k(x − xn , v − vn ).
+reduce the GPS data set to a simple “bag of points”, we will                                           N n=1
+show in V that Z still contains useful information and allows              If k is a smooth function of its arguments, so will p, and
+acceptable results to be obtained.                                         consequently so will α.
+   We assume statistical independence between samples, that                   When selecting the kernel function we must take into
+is two different samples (xi , vi ) and (xj , vj ) are independent         account the fact that that position and velocity measurements
+for i 6= j. The reason for this assumption is solely for                   have different units. Hence, the first step is to factor k into
+the purpose of constructing kernel models, which assume                    two separate terms, one for x and the other for v, with distinct
+IID (Independent, Identically Distributed) data. Once again,               scale parameters. Since computation time is a limiting factor,
+this simplifying assumption can be dropped safely without                  and radial Gaussian kernels can be evaluated efficiently [12],
+significant loss in performance, as will be shown in V.                    both terms are chosen to be of the usual isotropic Gaussian
+Alternately, independence can be emulated by deriving Z                    form. The isotropic assumption seems reasonable since we
+from a much larger data set by subsampling, in order to                    have no prior information that would lead us to believe that
+eliminate temporal correlations.                                           correlation in position-velocity space is stronger in some
+   We now turn to the specification of the model, which is                 directions than in others. Hence, the resulting kernel is
+achieved by defining a joint probability density for the data
+and a suitable likelihood function. In IV-B we stated that                      k(x − xn , v − vn ) = N (x|xn , σ 2 I)N (v|vn , ν 2 I),              (4)
+we are looking for a model that allows for a multimodal                    where N (x|µ, Σ) denotes the multivariate Gaussian proba-
+speed density in order to avoid the wrongful rejection of low-             bility density function and I is the D × D identity matrix.
+speed regions. Because of this, and due to the complexity                  For the time being, the kernel widths σ and ν are fixed
+and variability of mine layouts and haulage roads, it is                   common parameters for all data points and are specified in
+impractical to fit a parametric model to the data. Instead, we             advance. Eventually, they could be specified individually for
+turn to the wide variety of nonparametric methods available,               each sample3 , or tuned according local smoothness criteria
+which range from histograms to nearest neighbor and kernel                 [13], [14]. In this case it would make sense to relax the
+methods                                                                    isotropic assumption, since correlation would no longer be
+   A simple approach to start with could be to take all                    global.
+position-velocity tuples and construct a multidimensional                     To complete the model specification, β is chosen pro-
+histogram with fixed bin size. The joint density at a given                portional to the uniform circular density in Equation (2).
+point would then be equal to the relative frequency of the data            Following the discussion in IV-B, we would also like to
+inside the corresponding bin. However, the resulting density               use β to exclude impossible locations. In this case, we
+would be piece-wise constant and hence discontinuous at                    want to avoid making inferences about positions which the
+the bin boundaries, which is undesirable for contour tracing.              agents have never visited, and therefore we regard impossible
+Also, working with histograms raises the problem of manu-                  locations as those that lie too far away from the data. By
+ally selecting a suitable grid step size δ. The same discon-               “far away” we mean points whose x value is outside the
+tinuity issue arises in K-nearest neighbor (KNN) methods,                  neighborhood point set
+except in this case we face the question of selecting a suitable                                                 N
+                                                                                                                 [
+number of neighbors K. Unfortunately, we do not have                                              N (x, ) =           B(xn , ),                    (5)
+enough space to provide a detailed discussion as to why these                                                    n=1
+discontinuities are unacceptable for our application. To put it               3 One possibility could be to set the kernel width of a given sample
+concisely, the grid step size (or number of neighbors) creates             proportional to its dilution of precision (DOP), thus incorporating additional
+an undesirable tradeoff between smoothness and resolution.                 information into the model.
+
+                                                                         859
+
+[Page 6]
+where B(xn , ) is an open ball with center xn and radius                      compute α over the entire plane in order to plot the surface
+. With this definition, β could be set proportional to the                    S along with an arbitrary number of contours. For this
+neighborhood indicator function η : R → {0, 1}, defined                        matter, we choose the warping approximation [16], which
+by η(x) = 1 ⇔ x ∈ N (x, ). However, recalling that we                         dramatically reduces the overall computational overhead.
+seek smooth functions of x, we use the smoothed indicator                         The approximation consists in snapping the position data
+function π(x) = η(x) ∗ N (x|0, σ 2 I)4 instead. The final                      points xn to a grid {x̂i } and quantizing the speed data points
+expression for the likelihood function is thus                                 sn = kvn k to the values ŝ1 < . . . < ŝK . Under these
+                                  
+                                      v
+                                                                              assumptions, (8) can be evaluated quickly and simultane-
+                β(x, v) = π(x)U             .           (6)                    ously for all points in the grid. The procedure uses only
+                                    smax
+                                                                               histograms (which essentially involve sorting operations) and
+   Having completed the specification of the model, we now                     linear filtering methods, both of which can be performed very
+derive a convenient mathematical expression for α. First,                      efficiently.
+notice that the velocity density is isotropic, and hence the                      For simplicity, we will use a uniform rectangular grid with
+latitude and longitude components of v are uncorrelated. This                  constant spacing δ for the position. Then, the first step is
+implies that the speed kvk is Rician-distributed and we can                    to compute the joint position-speed histogram H = {hij },
+equate                                                                         where the ij-th entry is defined as the number of position-
+                                  Z smax
+                                                                               velocity tuples such that kxn − x̂i k ≤ δ/2 and ŝj ≤ kvn k ≤
+     Z
+                N (v|vn , ν) dv =        R(s|kvn k, ν) ds                      ŝj+1 . This can be done with a binary search routine with
+      kvk≤smax                            0
+                                                                               an overall cost that is linear in the size N of the data set
+                                      , ω(kvn k),                       (7)    and logarithmic in the size of the grid. Notice that, since we
+where R is the Rice probability density function. This                         are dealing with two-dimensional position data, H is three-
+equation reveals the convenience of using a uniform circular                   dimensional. The first two dimensions are indexed by i and
+density for the likelihood function. Because β is piecewise                    correspond to the latitude-longitude tuples x̂i that compose
+constant, ω can be readily evaluated via the Rician cu-                        the position grid, while the third dimension corresponds to
+mulative distribution function, commonly available in most                     the ŝj values. We use a single position index for the purpose
+statistics software packages5 . Replacing (4) and (6) into (1)                 of avoiding cluttered notation.
+and using the identity (7) yields the final expression for the                    Having calculated H, the next step is to “marginalize” it
+posterior mean                                                                 by summing along the speed dimension,
+                              N                                                                                K
+                      π(x) X                                                                                   X
+            α(x) ∝             ω(kvn k)N (x|xn , σ 2 I),                (8)                            h̃i =         hij .
+                      p(x) n=1                                                                                 j=1
+
+where the prior is given by                                                    This yields the marginal position-only histogram H̃ = {h̃i },
+                                  N                                            which is now two-dimensional. In parallel, we also compute
+                          1 X
+                   p(x) =       N (x|xn , σ 2 I).                              a weighted version of the marginal histogram, W̃ = {w̃i },
+                          N n=1
+                                                                               as
+                                                                                                          K
+D. Approximation                                                                                         X
+                                                                                                   w̃i =      ω(ŝj )hij ,
+   Eq. (8) can be computationally intensive due to the large                                              j=1
+number of evaluations of α that must be performed. The
+computational burden can be alleviated by devising an in-                      where the weights {ω(ŝj )} are as defined in (7). Both H̃ and
+telligent evaluation scheme. For instance, instead of naively                  W̃ will be used later on in the final step of the evaluation.
+evaluating α over a uniform grid, it will suffice to calculate it                 Last of all, we take the neighborhood point set as defined
+only for those x values that lie within a certain neighborhood                 in (5) and construct the neighborhood array Ñ = {ñi }. This
+of the data. Also, not all of the points in this neighborhood                  array is composed of the indicator function η evaluated at
+will have to be considered. Instead, points could be picked                    each node in the position grid. Because we are assuming that
+at random and used as initialization values for a suitable                     position data is snapped to a uniform rectangular grid, Ñ can
+numerical continuation algorithm, which would yield the de-                    be calculated very quickly from the position-only histogram
+sired contours. Furthermore, α is proportional to the quotient                 by first segmenting H̃ at height 0.5 and then dilating the
+of two Gaussian product kernel densities and hence can be                      resulting array with a ball-shaped element of radius .
+evaluated using fast tree-based routines [15]. All this would                     The final step consists of convolving arrays H̃, W̃ and Ñ
+be appropriate if our goal were to minimize the number of α                    with a rotationally symmetric Gaussian filter F . The filter
+evaluations. However, for illustrative purposes, we choose to                  must have standard deviation equal to σ/δ and width w
+                                                                               large enough to withhold most of its probability mass (e.g.,
+  4 The ∗ operator denotes convolution.
+  5 Similarly, if β were chosen as the one-sided exponential distribution as
+                                                                               a common choice is w = d2σ/δe). Once filtered, they are
+in (3), then ω could be obtained in terms of the Rician moment generating      combined into the array A = {α̂i },
+function. However, software implementations of this function are not nearly
+                                                                                                                   ∗F
+as common.                                                                                           A ∝ Ñ ∗ F W̃
+                                                                                                                H̃∗F
+                                                                                                                      ,                    (9)
+
+                                                                           860
+
+[Page 7]
+where multiplication and division are element-wise.
+   The elements of A are the approximations we were
+looking for. Each α̂i approximates the value of the posterior
+mean at a particular node x̂i in the grid. Eq. (9) can be
+evaluated very efficiently, since linear filtering can be per-
+formed in logarithmic time by applying the discrete Fourier
+transform. Moreover, it can be shown to be equivalent to (8)
+if (xn , vn ) ∈ {x̂i } × {ŝi } ∀ n and w → ∞. Hence, (9) yield
+exact results if the data indeed lies on the grid and the filter
+is sufficiently large. But even if these conditions do not hold,
+the approximation is very accurate provided the grid spacing
+is small enough.
+                        V. RESULTS
+   Because at this stage we are not interested in the temporal
+sequence of data values, there is practically no need for
+preprocessing the data. The only consideration involved is
+the IID assumption stated earlier. As was already mentioned,                     Fig. 5.     Crusher, supply depot and parking lot.
+this assumption can be dropped safely and we will show that
+this is true through the results in this section. We consider a
+data set Z corresponding to the data collected from a mine
+in Western Australia over exactly one day of operation. Z
+consists of nearly 130 thousand samples, generated by the
+traces of five different agents working simultaneously from
+the midnight of May 20th, 2008, until 11:59 pm of the same
+day.
+   The position values in Z spread over an area of more than
+4 thousand square kilometers, and hence plotting the entire
+set is not possible due to lack of space. Instead, Figs. 5
+and 7 focus on small regions of the mine which are the most
+interesting for our current application. In these figures the
+GPS data is superimposed on an aerial photograph of the
+quarry. Each position-velocity tuple (xn , vn ) is plotted as a
+vector vn with origin xn . Tuples with speed lower than 1 kph
+(i.e., kvn k < 1) are plotted in red, while the remaining tuples
+are plotted in blue. In both figures, yellow circles were drawn
+by hand to mark a few low-speed areas, whose positions were                    Fig. 6.     Likelihood surface corresponding to Fig. 7.
+determined based on external information about the mine
+layout. In Fig. 5 the places that have been highlighted are
+an ore crusher, a supply depot and a parking lot, while in
+Fig. 7 the three circles mark a large loading area, a washing
+facility and a pickup point for collecting water. All these
+places have been marked because, unlike loading sites or
+stockpiling areas, they do not change over time. The only
+exception is the large loading site shown in the left of Fig. 7,
+which is visited frequently enough to be easily identified as a
+significant place. These marks provide information that will
+allow us to assess the results generated by the algorithm, at
+least qualitatively.
+   Before running the algorithm, its parameters were selected
+using very simple criteria. The maximum speed was chosen
+as smax = 1, although speeds as high as 5 kph produce
+almost identical results. On the other hand, the position
+scale was chosen by taking into account that position is
+assumed Gaussian-distributed and GPS readings can have an
+uncertainty of up to 20 m. Therefore, a 95% inter-quantile           Fig. 7.    Main loading site, washing facility and water pickup point.
+range criterion yields σ ' 10. Using a similar reasoning for
+
+                                                               861
+[Visual content - page 7: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 8]
+for evaluating the posterior mean. Also, it can easily be cast
+                                                                   into an incremental version by accumulating the unfiltered
+                                                                   histograms and the neighborhood array. Unfortunately, due
+                                                                   to space constraints we were unable to present a detailed
+                                                                   comparison with other existing place detection algorithms.
+                                                                   However, contrasting the results with qualitative knowledge
+                                                                   about the mine layout indicated that our method performs
+                                                                   well.
+                                                                      Our current work involves improvements of the model
+                                                                   used. Specifically, we are looking to define an alternative
+                                                                   grouping criteria in order to separate road intersections from
+                                                                   the rest of the places. Intersections are places where complex
+                                                                   and potentially hazardous agent interactions take place, and
+                                                                   because they are not necessarily low-speed areas they require
+                                                                   special attention. Also, we are investigating the possibility
+                                                                   of using local scaling for kernel density estimation. This
+         Fig. 8.   Likelihood surface corresponding to Fig. 5.     would eliminate the need for manually choosing the scale
+                                                                   parameters and could improve performance by adjusting
+                                                                   kernel width according to the local density of points.
+the speed scale, we choose ν as the value for which the
+                                                                                               R EFERENCES
+95% quantile of the Rician speed density is smax = 1. This
+is satisfied for ν ' 5. Finally, spacings for the position and      [1] R.F. Randolph and C.M.K. Boldt, Safety Analysis of Surface Haulage
+                                                                        Accidents, Proc. of 27th Annual Institute on Mining Health, Safety
+speed grids do not affect the results significantly, provided           and Research, Blacksburg, VA, 1996, pp. 29-38.
+they are chosen small enough. Therefore, they were set ten          [2] E.M. Nebot, J. Guivant and S. Worrall, Haul Truck Operator Warning
+times smaller than the corresponding position and speed                 System, Journal of Field Robotics, vol. 23, 2006, pp. 141-161.
+                                                                    [3] E.M. Nebot and S. Worrall, A Comprehensive Approach to Improving
+scales.                                                                 Vehicle Safety in Mining, 2007 CRC Mining Conference, 2007.
+   The contours of the posterior mean corresponding to              [4] L. Liao, D. Fox and H. Kautz, Extracting Places and Activities
+Figs. 5 and 7 are shown in Figs. 6 and 8, respectively. In these        from GPS Traces Using Hierarchical Conditional Random Fields,
+                                                                        International Journal of Robotics Research, vol. 26, 2007, pp. 119-
+figures, the whiteness level of each pixel is proportional to           134.
+the value of α at the corresponding position and the green          [5] L. Liao, D. Fox and H. Kautz, Location-based Activity Recognition
+lines denote the 25%, 50% and 75% probability contours.                 using Relational Markov Networks, Proc. of International Joint Con-
+                                                                        ference on Artificial Intelligence, 2005.
+The algorithm was implemented in MatLab and each run                [6] D. Ashbrook and T. Starner, Learning Significant Locations and
+took less than 5 seconds on an Intel Core Duo PC with 1                 Predicting User Movement With GPS, Proc. of 6th IEEE International
+GB of RAM.                                                              Symposium on Wearable Computing, Seattle, WA, 2002, pp. 101-108.
+                                                                    [7] D. Ashbrook and T. Starner, Using GPS to Learn Significant Locations
+   It can be seen from Figs. 6 and 8 that the algorithm has             and Predict Movement across Multiple Users, Personal and Ubiquitous
+managed to extract most of the places indicated before. The             Computing, vol. 7, 2003, pp. 275-286.
+crusher found by the algorithm matches quite closely the            [8] R. Hariharan and K. Toyama, Project Lachesis: Parsing and Modeling
+                                                                        Location Histories, Proc. of 3rd International Conference on Geo-
+region circled in Fig. 5, and the same happens with the supply          graphic Information Science, 2004, pp. 106-124.
+depot, the large loading site and the water pickup point. The       [9] J.H. Kang, W. Welbourne, B. Stewart and G. Borriello, Extracting
+parking lot, on the other hand, has not been recognized as a            Places from Traces of Locations, Proc. of 2nd ACM International
+                                                                        Workshop on Wireless Mobile Applications and Services on WLAN
+single region but as two small areas. This is because there             Hotspots, Philadelphia, PA, 2004, pp. 110-118.
+are no traces in the data set that link both areas. The washing    [10] D. Orchansky, S. Worrall and E. Nebot, An Effective Way of Dis-
+facility also appears to have been wrongfully detected. The             playing Situation Awareness Information in Mining Vehicles, 2008
+                                                                        Australian Mining Technology Conference, 2008.
+green contours on the left of Fig. 8 do not lie within the         [11] S. Worrall and E. Nebot, Automated Process for Generating Digitised
+yellow circle. But this is because the gravel was not being             Maps through GPS Data Compression, 2007 Australasian Conference
+dumped inside the facility itself. Instead, it was accumulated          on Robotics and Automation, Brisbane, Australia.
+                                                                   [12] C. Yang, R. Duraiswami and L. Davis, Efficient Kernel Machines using
+in a nearby stockpile, which the algorithm did recognize as             the Improved Fast Gauss Transform, Advances in Neural Information
+a significant place.                                                    Processing Systems, vol. 16, 2004.
+                                                                   [13] A. Gangopadhyay and K. Cheung, Bayesian Approach to the Choice
+      VI. CONCLUSIONS AND FUTURE WORK                                   of Smoothing Parameter in Kernel Density Estimation, Journal of
+                                                                        Nonparametric Statistics, vol. 14, 2002, pp.655-664.
+   In this paper we presented an algorithm for finding the sig-    [14] D. Scott and S. Sain, Multi-dimensional Density Estimation, Hand-
+nificant places in a mining environment in an unsupervised              book of Statistics 24: Data Mining and Data Visualization, New York:
+                                                                        Elsevier Publishing, 2005.
+manner. We worked with two types of places, namely low-            [15] A. Gray and A. Moore, Very fast multivariate kernel density estimation
+speed and high-speed areas, and showed how to characterize              via computational geometry, Proceedings of the 2003 ASA Joint
+them in mathematical terms via a probability distribution.              Statistical Meeting, 2003.
+                                                                   [16] W. Hrdle and D. Scott, Smoothing in by weighted averaging using
+The algorithm requires absolutely no preprocessing of the               rounded points, Computational Statistics, vol. 7, 1992, pp. 97-128.
+data and is very fast because of the warping approximation
+
+                                                                 862
+[Visual content - page 8: dense graphics or full-page image. See the original file for the visual itself.]

@@ -1,0 +1,332 @@
+[Page 1]
+Learning Articulated Motion Structures with
+                      Bayesian Networks
+                                  Fabio T. Ramos, Hugh F. Durrant-Whyte, Ben Upcroft
+                                ARC Centre of Excellence in Autonomous Systems (CAS),
+                                           Australian Centre for Field Robotics,
+                                 The University of Sydney, NSW 2006, Sydney, Australia.
+                                       {f.ramos, hugh, b.upcroft}@acfr.usyd.edu.au
+
+
+   Abstract— This paper presents a general methodology for            more amenable to real-time implementation. However, they
+learning articulated motions that, despite having non-linear          have additional problems in associating features from different
+correlations, are cyclical and have a defined pattern of behaviour.   image frames. The most similar approach to our is the one
+Using conventional algorithms to extract features from images,
+a Bayesian classifier is applied to cluster and classify features     of Song et al [7]. In this work, a probabilistic framework is
+of the moving object. Clusters are then associated in different       used to identify joints in the human body. Triangulated graphs
+frames and structure learning algorithms for Bayesian networks        are used to represent the structure of the body which can
+are used to recover the structure of the motion. This framework       be learnt with an Expectation Maximisation (EM) algorithm.
+is applied to the human gait analysis and tracking but appli-         Labelling and classification of features is achieved through
+cations include any coordinated movement such as multi-robots
+behaviour analysis.                                                   maximising the likelihood of the data given the decomposition
+                                                                      represented by the triangulated graphs. In our approach, rather
+                      I. I NTRODUCTION                                than labelling each feature using an existent structural model,
+   A key challenge in robotics is learning a representation of        we first cluster features using the EM algorithm and then
+an unstructured world given a set of sequential measurements.         learn the structural model by finding correlations between
+The environment can be dynamic, with multiple moving                  clusters. Features are extracted from a stream of frames with
+objects and subject to changes in illumination. As the robot          the Kanade-Lucas-Tomasi (KLT) algorithm [8] and contain
+moves, an object is seen from different perspectives and parts        positions and velocities. Then, EM is used to cluster these
+may be occluded by other objects. In addition, sensor measure-        features under the assumption that positions and velocities are
+ments may be erroneous, so requiring a representation able to         independent given the class. In other words, a Naive Bayes
+handle uncertainty. A possible approach to these problems is          classifier [9], represented as a Bayesian network, is learnt with
+to employ a state estimator such as a Kalman filter (KF) or           the class variable being hidden. Once parameters are learnt,
+Extended Kalman Filter (EKF). These estimators describe the           the classifier can be applied in features of different frames,
+process of state transition and observation, and generate an          making the association task straightforward.
+estimate that minimises estimated mean square error. However,            With features labelled in all frames, it is then possible to
+most applications of KFs consider only point targets or objects       learn dependencies among clusters, so building a Bayesian
+represented by a group of points with the same dynamic                network model of the motion. In complex structures, depen-
+model. In this paper, we are interested in tracking the motion        dencies can be non-linear, i.e. variables may be function of
+of complex structures, with correlations between parts of the         a non-linear combination of its descendants. Unfortunately,
+same structure which may, nevertheless, execute separate but          learning a Bayesian network with continuous nodes and non-
+correlated motion. The techniques developed are applicable            linear relations between variables, even assuming these to be
+to problems such as tracking human motion or coordinated              Gaussian distributed, is a cumbersome task where Monte Carlo
+motions of sets of robots.                                            algorithms must generally be applied [10]. An alternative to
+   The human tracking problem and gait analysis have been             tackle this problem is presented here by representing non-
+widely studied in the past twenty years. Gait is an important         linear dependencies as a set of net structures, with linear
+feature of humans and can be used to identify individuals [1],        Gaussians distributions. For each frame, a network structure
+[2], the sex of the person [3], or even to recognise groups of        is learnt along with its correlations with the previous frame.
+friends [4]. The computer vision community has addressed this         As motions are usually periodic, the learning process can
+problem by computing trajectories of body joints and creating         stop when the structures have the same dependencies as those
+temporal models of them [5], [6], [7]. It can be formulated in a      previously learnt.
+probabilistic manner with two different approaches, one based            This paper is organised as follows: in Section II we present
+on point features and another based on intensity. Feature-based       formal definitions and a brief review of Bayesian networks.
+approaches have the advantage of being able to employ many            Section III shows how to cluster features in an unsupervised
+different algorithms for feature extraction and are generally         fashion using the EM algorithm. Section IV presents the
+
+[Page 2]
+structure and parameters learning algorithms along with some             of the joint probability over variables Xz , where Xz =
+experimental results. We conclude in Section V and present               X \ (Xq ∪ Xe ):
+some ideas for future work.                                                                      Z Y
+                                                                                  P (Xq |Xe ) ∝       P (Xi |Pa(Xi )) dXz .    (4)
+                       II. P RELIMINARIES                                                              i
+
+   This section briefly reviews Bayesian networks and intro-                Algorithms for inference in these models are discussed in
+duces necessary notation. Capital letters (X, Y, Z) are used to          [11], [12], [13]. These algorithms describe Gaussian distribu-
+denote names of random variables, lowercase letters (x, y, z)            tions using canonical characteristics and perform message-
+to denote specific values taken by those variables, boldface             propagation in a juction tree [14] to calculate marginal dis-
+capital letters (X, Y, Z) to denote sets of random variables             tributions. A limitation exists when there are deterministic
+and boldface lowercase variables (x, y, z) to denote values              relations between variables since the covariance matrix Σ is
+taken by those sets. A joint probability over a set X =                  not invertible, and the canonical form needs to invert the
+{X1 , X2 , ..., Xn } is denote by P (X).                                 covariance matrix to calculate one of its terms. To overcome
+   A Bayesian network is defined as a tuple B = hG, Θi where             this problem, it is possible to use conditional forms [15] which
+G is a directed acyclic graph whose vertices represent random            are also more numerically stable than canonical forms when
+variables and Θ are the parameters that define the distributions.        the net has both discrete and continuous variables. A deeper
+The main assumption encoded by a BN is that each variable                discussion of inference with linear Gaussian distributions is
+Xi is conditionally independent of its non-parents given its             beyond the scope of this paper.
+parents. The joint probability is defined by:                               In a frequentist approach, the parameters of linear Gaussian
+                                                                         models can be learnt using maximum-likelihood techniques.
+                                                                         See [16], [17] for details.
+                             Y
+                  P (X) =         P (Xi |Pa(Xi )),                (1)
+                              i                                                III. U NSUPERVISED F EATURE C LASSIFICATION
+where Pa(Xi ) represent the parents of the variable Xi .                    We start our discussion about learning motion structures by
+   In this paper, Bayesian networks are used for two different           analysing the problem of feature association. Given a set of
+tasks: 1) unsupervised classification of features and 2) learning        features extracted by an optical-flow based algorithm (KLT),
+and representation of the structure of the motion. Except for            the first step towards structure reconstruction is to associate
+the class variable of the classifier, all other variables are            features from different frames. In a complex environment with
+assumed to have a normal (Gaussian) distribution with param-            changes in luminosity, occlusions, rotations and translations
+eters µ and σ 2 , with the distribution denoted by N X; µ, σ 2 .         of objects, features can appear and disappear from frame to
+Then, assuming linear relation between Gaussians and an                  frame. If there is no predefined dynamic model describing
+order X1 , . . . , Xn of variables, it is possible to define linear      the behaviour of such features, the problem of predicting
+conditional Gaussian distributions as:                                   the position of a particular occluded feature becomes very
+                                 
+                                               i−1
+                                                                        complex. In the same way, association of those features fails
+                                               X                         due to lack of observability. In this work, instead of trying
+  P (Xi |X1 , . . . , Xi−1 ) = N Xi ; βi,0 +      βi,j Xj , σi2  ,
+                                                j=1
+                                                                         to track individual features fixed in an object, features are
+                                                              (2)        clustered using probabilistic methods and only the created
+where βi,0 and βi,j describe the linear combination of the               clusters are tracked. We advocate that this method is more
+variable Xi given its parents X1 , . . . , Xi−1 . When βi,j 6= 0,        robust in dealing with occlusions and inaccurate information
+there is an edge from Xj to Xi forming a graph. This defi-               from the feature extraction algorithm than methods that try
+nition thus brings linear Gaussian distributions into Bayesian           associate features individually.
+networks. If βi,j = 0 for every i and j, the variable Xi is                 To classify and cluster features we use the well-known
+a root node with a univariate Gaussian distribution. The joint           Naive Bayes classifier. The Naive Bayes classifier [9] assumes
+probability distribution with all variables being Gaussian is            that the attributes are conditionally independent given the
+then N (X; µ, Σ), defined as:                                            class. This assumption is quite reasonable in our problem
+                                                                       whose attributes are positions and velocities for the features
+                  1                 1           T −1                     extracted. Note that at this point, there is no association
+ P (X) =        n/2
+                            exp   −   (x   − µ)   Σ  (x −  µ)   ,
+           (2π)     |Σ|
+                        1/2         2                                    between features in consecutive frames so that velocities and
+                                                              (3)        positions are independent. In the Naive Bayes model, the
+where µ is a vector of size n and Σ is a symmetric positive-             probability of a specific label c, given the observed attributes,
+definite matrix of size n × n.                                           is given by:
+   Making inferences in a Bayesian network is the task of
+                                                                          P (c|x, y, ẋ, ẏ) = P (x|c) P (y|c) P (ẋ|c) P (ẏ|c) P (c) . (5)
+computing posterior probabilities given some observed values.
+That is, given a set of query variables Xq and a set of                    A feature will belong to the label that maximises its
+evidence Xe = xe , we compute P (Xq |Xe = xe ) which, with               posterior probability. Figure 1 shows the Bayesian network
+continuous distributions, is proportional to the marginalisation         representing the Naive Bayes classifier used to cluster features.
+
+[Page 3]
+C
+
+
+                                                       .
+                    X                                  Y
+                                            .
+                               Y            X
+
+
+          Fig. 1.   The Naive Bayes classifier to cluster features.
+
+
+                                                                              Fig. 2. An example of a sequence of frames from a person walking from
+   An alternative way to classify features is through a dynamic               the right to the left side of the scene.
+Naive Bayes classifier. In this case it is assumed that the
+class describes a stochastic process {C (t) , t ∈ T } where t
+is a time slice - or a frame - in the stream. If assumed                      camera of 320 x 240 pixel resolution. As the person walks,
+that this process is stationary, the dynamic classifier can be                the x position of the detected features changes accompanying
+represented as a dynamic Bayesian network with transitions                    the body motion. In order to make the Gaussian assumption
+given by P (C (t) |C (t − 1)).                                                reasonable, the translation is removed by subtracting the mean
+   In the unsupervised approach, a Naive Bayes classifier                     of the x positions of all features detected in a particular frame
+can be learnt using maximum-likelihood techniques such as                     from the x position of each feature in that frame. For each
+the EM algorithm [18], [19]. The main idea of the EM                          feature i detected in the frame t its corrected xi (t) position is
+algorithm is to apply the Jensen’s inequality [20] to simplify                given by:
+the computation of the log-likelihood. At each interaction, the
+EM computes the expected value of the hidden variables given                                          xi (t) = xi (t) − µx (t),
+the current data and parameters (E-Step). Then, it finds new                  where µx (t) is the mean of the x position of all features
+values for the parameters that maximise the likelihood (M-                    detected in frame t.
+Step). The only parameter that has to be defined a priori is                     The data set for the Naive Bayes classifier is thus a set D =
+the number of categories that the class variable can have. This               {d1,1 , d1,2 , . . . , d1,N1 , . . . , dT,1 , dT,2 , . . . , dT,NT }, where T
+value is equal or larger than the number of clusters identified               is the number of frames in the stream and Ni is the number of
+with EM - it is larger if EM finds no feature for a particular                features detected in the frame i with each sample di,j ∈ R4
+cluster. 10 categories are used in our experiments.                           and di,j = {x, y, ẋ, ẏ}T .
+   EM is known to suffer from the overfitting problem 1 and                      With all parameters determined, features are clustered by
+convergence is guaranteed only to a local maximum. We                         making inferences on the Bayes net of Figure 1. Resulting
+overcome this problem by initialising it properly. As positions               clustered features are classified with a unique label. Figure 3
+and velocities in the image have a known order of magnitude                   shows the result of this process on the sequence of Figure 2.
+— positions vary only from 1 to 320 and 1 to 240 for x                        Note that features with velocities close to nil are represented
+and y and velocities from -20 pixels per frame to 20 pixels                   with light gray unfilled squares. They move to the foot in
+per frame — a random initialisation followed by a couple of                   contact with the ground since velocities in this region are zero.
+iterations of K-nearest neighbours (KNN) [21] are enough to                   Another interesting cluster is the one represented by dark gray
+guarantee acceptable convergence properties for EM. In the                    unfilled squares. Features of this cluster are associated with the
+tests performed the overfitting problem never occurred and in                 movement of the head and remain accompanying it during the
+the vast majority of cases, clusters were correctly identified.               whole sequence.
+   Using EM, the classifier can be trained with the features                     By making inferences with evidence from features detected
+extracted by the KLT algorithm whose attributes are positions                 across frames, it is possible to associate clusters in the whole
+and velocities for all features detected, regardless of which                 stream. The samples in the data set are then modified to
+frame they come from. To do so, it is necessary to remove                     incorporate one more dimension representing their labels.
+possible translations from the position variables. For example,                                                                             T
+                                                                              Thus, di,j ∈ R5 and di,j = {x, y, ẋ, ẏ, c} where c is the
+suppose that the motion recorded in a video is of a person                    label or cluster that the feature belongs.
+walking from the left to the right side of the screen, with the
+camera remaining fixed during the whole video acquisition.                               IV. L EARNING THE M OTION S TRUCTURE
+Figure 2 shows five frames of this example grabbed with a                        With a group of samples for each cluster, in each frame
+                                                                              (time slice) the motion structure can be learnt using structure
+   1 The overfitting problem occurs when one of the classes gets associated   learning algorithms for Bayesian networks. However, complex
+with few data samples. This makes the covariance matrix of that particular    motions may have non-linear dependencies, and a linear Gaus-
+class to decrease its magnitude and the likelihood to increase in the same
+proportion up to a point where numerical problems stop the algorithm the      sian network may not be directly applicable. Our strategy to
+proceed.                                                                      tackle this problem is to approximate non-linear relations to
+
+[Page 4]
+Fig. 3.   Features clustered using the learnt Naive Bayes. Features represented with the same symbol belong to the same cluster.
+
+
+linear relations, learning a different structure for each time                    complexity of the model:
+slice, until structures start repeating. Our assumption is that,                                     X                 np
+even in complex motions like a human body walking, there                                 BIC (G) =      log P Dn |θ̂, G −   log N,               (6)
+                                                                                                     n
+                                                                                                                          2
+exists a pattern that is repeated over some (unknown) time
+interval. The idea is to try to learn this pattern and then                       where np is the total number of parameters of the Bayes net
+construct a Bayesian network to describe it. As conditional                       and N is the number of samples. A greedy search is used
+probabilities and dependencies change with time, a dynamic                        to find the graph that maximises the scoring function. The
+Bayesian network, as it is normally defined, would not be                         search starts with a fully connected graph and operations of
+appropriate to represent the model. Nonetheless, it is possible                   adding, removing and reverting edges are performed until a
+to consider the whole motion pattern learnt with a Bayesian                       local maximum is obtained.
+network as the structure repeated in a dynamic Bayesian                              Having learnt the structure for frame t, the same procedure
+network (DBN). Thus, with a slight change in the definition                       is repeated for frame t + 1, and another structure is learnt.
+of DBNs, the problem can be described in the form of DBN                          With two consecutive structures, correlations between clusters
+structure learning.                                                               in different frames are discovered. This can be done using the
+   Given the data set with labelled samples, the algorithm                        same greedy search heuristic, under the constraint that clusters
+works as follows. Suppose that in the frame t there are n                         in frame t + 1 cannot be parents of clusters in frame t. This
+clusters, Ct1 , . . . Ctn , identified with at least m features per               ensures a Markov assumption where variables are independent
+cluster, using the procedure described in Section III. In the next                of the past given the present. Figure 4 shows an example
+frame t+1, the same n clusters are identified, Ct+1   1            n
+                                                        , . . . , Ct+1 ,          of a learnt structure for two consecutive frames. Note that
+                                   2
+with m samples per cluster . The first step of the algorithm                      in contrast to a Dynamic Bayesian Network where the net
+is to learn the structure represented by the clusters in the                      has the same structure for every time step t with t 6= t0 , the
+first frame. Structure learning in a Bayes net involves a                         network structure of Figure 4 differs in the two consecutive
+search over the set of all possible directed acyclic graphs,                      frames. The algorithm continues learning structures and inter-
+scored by a determined scoring function. As the number of                         frame dependencies until the new learnt structures start being
+possible graphs grows super-exponentially with the number of                      similar to those previously learnt, indicating that the cycle
+variables, a heuristic strategy must be used. In this work, the                   has finished. Similar in this case is understood in terms of
+scoring function used is the well known Bayesian Information                      relative entropy or Kullback-Leibler (KL) divergence [20].
+Criterion (BIC) [22] which is equivalent to the Minimum                           Thus, the learning process stops when a defined threshold of
+Description Length (MDL) approach [23]. Essentially the BIC                       KL divergence is achieved. A sketch of the algorithm is shown
+has one term that is exactly the log-likelihood, measuring how                    in Algorithm 1.
+well the model predicts the data, and one term to penalise the                       Results from the complete algorithm are presented in Figure
+                                                                                  5 for the first five frames of a motion pattern. The motion pat-
+                                                                                  tern has 19 inter-connected structures representing the whole
+   2 In the case that more than m features were identified, some of them can be
+                                                                                  cycle of a typical human gait. Edges represented with solid
+excluded by selecting the m features that have higher probability of belonging    lines indicate conditional dependencies between clusters in the
+to that particular cluster.                                                       same frame, while edges represented with dash lines show the
+[Visual content - page 4: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+Algorithm 1 A pseudo-code for Motion Structure Algorithm.                         the behaviour of a group of robots whose actions have some
+Inputs: A set of labelled features D;                                             coordination. The learning algorithm can be implemented
+         KL threshold, k.                                                         online and can incorporate techniques to select samples -
+Output: Learnt BN encoding the motion pattern, B.                                 similar to that presented in Section III.
+While stop > k do                                                                    One of the drawbacks of the proposed algorithm is that it
+   Bt ←greedy search(D, t)                                                        is necessary to store the whole BN encoding the pattern. If
+   Bt+1 ←greedy search(D, t + 1)                                                  the cycle of the motion is long, then the network will grow,
+   Btt+1 ←greedy search(D, t,t + 1) //inter dep.                                  possibly becoming intractable for exact inference algorithms.
+   B ← B + Bt , Bt+1 , Btt+1                                                      Alternatives to tackle this problem are non-linear regression
+   t←t+1                                                                          methods that, by learning non-linear correlations, can incor-
+   stop ← KL(Bt ; Bt0 )                                                           porate sequences of motions in one structure.
+End
+                                                                                                         ACKNOWLEDGEMENTS
+
+                       Ct
+                           1                       1
+                                                 C t+1
+                                                                                    This work is supported by the ARC Centre of Excellence
+                                                                                  programme, funded by the Australian Research Council (ARC)
+                                                                                  and the New South Wales State Government.
+                           2                       2                                                            R EFERENCES
+                       C                         C t+1
+                           t
+                                                                                   [1] J. J. Little and J. E. Boyd, “Recognizing people by their gait: the shape
+                                                                                       of motion,” in Videre, vol. 1(2), 1998.
+                                                                                   [2] G. V. Veres, L. Gordon, J. N. Carter, and M. S. Nixon, “A multi-view
+                           3                       3                                   method for gait recognition using static body parameters,” in The 3rd
+                       C                         C t+1                                 International Conference on Audio and Video Based Biometric Person
+                           t
+                                                                                       Authentication, 2001.
+                                                                                   [3] L. Kozlowski and J. Cutting, “Recognizing the sex of a walker from a
+                                                                                       dynamic point-light display,” in Perception and Psychophysics, vol. 21,
+                           4                       4                                   1977, pp. 575–580.
+                       Ct                        C t+1                             [4] J. Cutting and L. Kozlowski, “Recognizing friends bu their walk: Gait
+                                                                                       perception without familiarity cues,” in Bulletin of the Psychonomic
+                                                                                       Society, vol. 9, 1977, pp. 353–356.
+                                                                                   [5] G. V. Veres, L. Gordon, J. N. Carter, and M. S. Nixon, “What image
+                           5                       5                                   information is important in silhouette-based gait recognition,” in Proc.
+                       Ct                        C t+1                                 of Conf. on Computer Vision and Pattern Recognition, vol. 2, 2004, pp.
+                                                                                       776–782.
+                                                                                   [6] R. Tanawongsuwan and A. Bobick, “Gait recognition from time-
+                                                                                       normalized joint-angle trajectories in the walking plane,” in Proc. of
+Fig. 4. Structure learnt from samples of 10 clusters into 2 consecutive frames.        Conf. on Computer Vision and Pattern Recognition, 2001.
+                                                                                   [7] Y. Song, L. Goncalves, and P. Perona, “Unsupervised learning of
+                                                                                       human motion,” IEEE Transactions on Pattern Analysis and Machine
+inter-frame correlation. From this figure it is possible to note                       Intelligence, vol. 25, no. 7, pp. 814–827, July 2003.
+                                                                                   [8] C. Tomasi and T. Kanade, “Detection and tracking of point features,”
+that clusters associated with the trunk, such as C4, C5 and                            School of Computer Science, Carnegie Mellon University, Pittsburgh,
+C6, are normally the parents of other clusters in inter-frame                          PA 15213, Tech. Rep. CMU-CS-91-132, 1991.
+correlations. They represent the centre of the body where the                      [9] N. Friedman, D. Geiger, and M. Goldszmidt, “Bayesian network
+                                                                                       classifiers,” Machine Learning, vol. 29, no. 2-3, pp. 131–163, 1997.
+movement of other parts are based on and therefore, tend to                            [Online]. Available: citeseer.ist.psu.edu/friedman97bayesian.html
+have more correlations. Besides, the trunk has a movement                         [10] A. Doucet, N. de Freitas, and N. Gordon, Sequential Monte Carlo
+closer to linear than other parts such as the limbs. Thus,                             Methods in Practice. New York: Springer-Verlag, 2001.
+                                                                                  [11] S. L. Lauritzen, “Propagation of probabilities, means, and variances
+it is expected that they have similar inter-frame correlations                         in mixed graphical association models,” Journal of the American
+between themselves.                                                                    Statistical Association, vol. 87, no. 420, pp. 1098–1108, 1992. [Online].
+                                                                                       Available: citeseer.ist.psu.edu/lauritzen92propagation.html
+             V. C ONCLUSIONS AND F UTURE W ORK                                    [12] K. P. Murphy, “Inference and learning in hybrid Bayesian networks,”
+                                                                                       Computer Science Division, University of California, Berkeley, CA
+  The algorithm described in this paper provides a general                             94720, Tech. Rep. UCB/CSD-98-990, 1998.
+methodology to learn complex motion structures that have                          [13] U. N. Lerner, “Hybrid Bayesian networks for reasoning about complex
+specific patterns. With a set of features extracted from a                             systems,” Ph.D. dissertation, Department of Computer Science, Stanford
+                                                                                       University, October 2002.
+video, clusters are identified and tracked. These represent                       [14] C. Huang and A. Darwiche, “Inference in belief networks: A procedural
+characteristics of the object being tracked whose dependencies                         guide,” International Journal of Approximate Reasoning, vol. 15(3), pp.
+can be analysed and learnt. Once a sequence of structures and                          225–263, 1996.
+                                                                                  [15] S. L. Lauritzen and F. Jensen, “Stable local computation with conditional
+their correlations are obtained, the built network can be used                         Gaussian distributions,” Department of Mathematical Sciences, Aalborg
+to predict positions and velocities or the general behaviour                           University, Aalborg, Denmark, Tech. Rep. R-99-2014, September 1999.
+of the model. Experiments were undertaken using a video                           [16] K. P. Murphy, “Dynamic Bayesian networks: Representation, inference
+                                                                                       and learning,” Ph.D. dissertation, Computer Science Division, University
+of a walking human, however the techniques presented here                              of California, Berkeley, 2002.
+can be used for more general proposes such as recovering                          [17] S. L. Lauritzen, Graphical Models. Oxford: Clarendon Press, 1996.
+
+[Page 6]
+Fig. 5. This picture shows the first five frames of a typical human gait and the learnt structures. The positions of the nodes - representing clusters - were
+calculated by taking the average of the labelled feature positions. Edges in the same frame are represented with solid lines while inter-frame correlations are
+represented with dash lines.
+
+
+[18] A. P. Dempster and D. B. Rubin, “Maximum likelihood from incomplete
+     data via the EM algorithm,” Journal of the Royal Statistical Society.
+     Series B (Methodological), vol. 39, no. 1, pp. 1–38, 1977.
+[19] R. M. Neal and G. E. Hinton, “A new view of the EM algorithm that
+     justifies incremental and other variants,” Submitted to Biometrika, 1993.
+[20] T. M. Cover and J. A. Thomas, Elements of Information Theory. New
+     York: John Wiley & Sons, Inc, 1991.
+[21] D. J. MacKay, Information Theory, Learning and Inference. Cambridge
+     University Press, 2003.
+[22] D. Heckerman, “A tutorial on learning with Bayesian networks,” Ad-
+     vanced Technology Division, Microsoft Corporation, Redmond, WA
+     98052, Tech. Rep. MSR-TR-95-06, 1996.
+[23] J. Suzuki, “Learning Bayesian belief networks based on the
+     MDL principle: An efficient algorithm using the branch and
+     bound technique,” IEICE Transactions on Information and Systems,
+     vol. E81-D, no. 12, December 1998. [Online]. Available:
+     citeseer.ist.psu.edu/article/suzuki96learning.html
+[Visual content - page 6: dense graphics or full-page image. See the original file for the visual itself.]

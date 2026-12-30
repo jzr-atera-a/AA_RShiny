@@ -1,0 +1,972 @@
+[Document properties] Title: Title | Author: Author | Subject: Subject
+
+[Bookmarks / table of contents]
+
+- Looking for Great Ideas: Analyzing the Innovation Jam
+
+  - Introduction
+
+  - Related Work
+
+  - Innovation Jam Background
+
+    - The Innovation Jam Process
+
+    - Overview of the Jam Characteristics
+
+    - Sources of Data
+
+  - Social Network and Dynamics in the Jam Interactions
+
+  - Unsupervised Content Analysis
+
+    - Data Preprocessing
+
+    - Clustering Algorithm
+
+    - Clustering Results
+
+    - Topic Tracking
+
+  - Finding Great Ideas: Supervised Analysis
+
+  - Conclusion
+
+[Page 1]
+Wojciech Gryc, Mary Helander, Rick Lawrence, Yan Liu,
+    Claudia Perlich, Chandan Reddy, and Saharon Rosset
+
+                 IBM T.J. Watson Research Center
+                          P.O. Box 218
+                   Yorktown Heights, NY 10598
+
+
+bstract. In 2006, IBM hosted the Innovation Jam with the objective
+identifying innovative and promising “Big Ideas” through a moderated
+-line discussion among IBM worldwide employees and external contrib-
+ors. We describe the data available and investigate several analytical
+proaches to address the challenge of understanding “how innovation
+ppens”. Speciﬁcally, we examine whether it is possible to identify char-
+teristics of such discussions that are more likely to lead to innovative
+ as as identiﬁed by the Jam organizers. We demonstrate the social net-
+ rk structure of data and its time dependence, and discuss the results
+ both supervised and unsupervised learning applied to this data.
+
+
+roduction
+
+twork analysis is the mapping and measuring of relationships and ﬂows
+people, groups, organizations or other information/knowledge process-
+ es. There has been tremendous work on the social network study over
+  century [14,2,11]. Nowadays commoditization and globalization are
+t themes having a major impact on business execution. As a result,
+mpanies are focusing extensively on innovation as a signiﬁcant driver
+ w ideas necessary to remain competitive in this evolving business cli-
+ course, the broader issue is how does a company foster innovation, and
+ly how do we identify, extend, and capitalize on the new ideas that are
+
+the wide use of worldwide web, people are provided a much more conve-
+ quick means for communication so that much larger and richer “virtual”
+ works are formed, such as “MySpace”, “Facebook” and “LinkedIn”. One
+he common virtual world is the forum, where people can discuss topics of
+online at any time and any place. Such virtual worlds increasingly arise
+hin corporate environments [12].
+
+ ork is base on an earlier work: Looking for Great Ideas - Analyzing the
+tion Jam in WebKDD/SNA-KDD ’07: Proceedings of the 9th WebKDD and
+A-KDD 2007 workshop on Web mining and social network analysis ACM,
+                                                                 c
+ ttp://doi.acm.org/10.1145/1348549.1348557
+
+t al. (Eds.): WebKDD/SNA-KDD 2007, LNCS 5439, pp. 21–39, 2009.
+-Verlag Berlin Heidelberg 2009
+
+[Page 2]
+ion collected in such forums requires a number of advanced data pro-
+teps including extraction of dominant, recurring themes and ultimately
+rization of the degree of innovation represented by the various discussion
+ reated in the forum. Topic identiﬁcation [7] poses a signiﬁcant challenge
+nstructured forum like a blog, but it is perhaps less of an issue in the
+a due to the apriori topic suggestions. As described in Section 3, the Jam
+  of two successive phases, followed by a selection of highly promising
+ ed on these discussions. This multi-stage format provides a rich set of
+investigation of how ideas evolve via moderated discussion. Of particu-
+ st is whether we can detect characteristics of those discussion threads
+ be linked to an idea ultimately being selected as a promising initiative.
+ xtent that selected ideas reﬂect some indication of “innovation,” we
+ e basis for examining which aspects of a discussion thread may lead to
+ n. This paper summarizes our eﬀorts to characterize successful threads
+ of features drawn from both the thread content as well as information
+organizational divergsity of the participants in such threads.
+aper is organized as follows. In Section 2, we discuss some metrics that
+n used to characterize the structure of social networks formed via other
+ discussion groups. Section 3 describes the speciﬁcs of the IBM Innova-
+  and the collected data. Section 4 summarizes some key aspects of the
+s of the Jam interactions. Finally, Sections 5 and 6 describe respectively
+ pervised and supervised learning approaches we have applied to this
+
+
+ ated Work
+ vation Jam is a unique implementation of threaded discussions, whereby
+nts create topics and explicitly reply to each other using a “reply to”
+As such, discussions are hierarchical, with a clear ﬂow of messages from
+ l parent post to subsequent ideas and thoughts. Unlike more unstruc-
+cussions, the person’s response is then only associated with the message
+  chose to reply to. Through studies focusing on usenet groups and on-
+ms, a great deal is known about the types of social structures that may
+within such communities. Indeed, it has been observed that depending
+ sion topics, group membership and other features of a usenet group or
+ ﬀering social structures may develop.
+stance, Turner et al. [15] show that newsgroups vary a great deal based
+mount of time individuals spend on a single visit, and the longevity
+duals’ involvement in the groups themselves. The authors speciﬁcally
+wn the social roles of participants into types like the “questioner”, “an-
+son”, “spammer”, and “conversationalist”, among others. Depending
+articipants, such groups can then develop diﬀerent forms of participa-
+ norms. For example, a questioner may post once in a group and never
+
+[Page 3]
+the social network analysis of Innovation Jam participants is beyond
+e of the paper, it is important to note that the social structure of the
+ an eﬀect on its outcomes. Newsgroups or forums can develop their own
+social structures. Groups can also be seen as those that develop unique
+  or social traits [6]. For example, groups may begin to use new words or
+s, lending support to the idea that predicting convergence in discussions
+ torms is possible.
+scribed in the following section, the Innovation Jam format has been
+ensively within IBM. The concept has also been extended to external
+ke Habitat Jam, at the World Urban Forum (www.wuf3-fum3.ca) in
+ e brainstorming format within a limited time frame is recognized as a
+ proach to dispersed and large-scale collaboration. Thus, it is useful to
+ he discussions, and explore how people reached the resultant “big deas”
+m.
+
+
+ ovation Jam Background
+  IBM introduced the Jam concept through a social computing experi-
+engage large portions of its global workforce in a web-based, moderated
+  ming exercise over three days [8]. What became known as the “World
+ s eventually followed by six additional internal, corporate-wide Jams,
+ employees into discussions about everything from management to com-
+ ues. In early 2006, IBM announced that it would again use the Jam
+ for an eighth time - this time, for facilitating innovation among the
+and also including participants from external organizations and IBM
+   family members.
+   the design of the Jam’s large scale collaborative brainstorming method-
+ s the identiﬁcation of seed areas. Before the event launch, teams were
+o brainstorm general areas and to discuss the design and implementation
+Four general areas, called “Forums,” were identiﬁed:
+
+ng Places - Transforming travel, transportation, recreation and
+ tainment
+ nce & Commerce - The changing nature of global business and
+merce
+ ing Healthy - The science and business of well-being
+etter Planet - Balancing economic and environmental priorities
+
+ hat determined the selection of seed areas included the opinions of IBM
+  leaders, the technical relevance to IBM’s business strategies, as well as
+all relevance to general societal and global economic challenges.
+
+[Page 4]
+Question 1   ...    Question n
+
+
+                                                 Thread
+
+
+                                                 Posting
+                                                 - Author
+                                                 - ID
+                                                 - Parent ID
+                                                 - Content
+                                                 - Time
+
+
+ elationship between postings, threads, questions and forums in both Jam
+
+
+he Innovation Jam Process
+ novation Jam was designed to take part over two phases. Phase 1 took
+ y 24-27, 2006 and primarily focused on idea creation and development.
+ revious IBM Jams where preparation was not necessary, the Jam re-
+ miliarization with emerging technologies which were described in online
+   made available to participants prior to the event.
+dual contributions to the Jam came in the form of “postings,” or mes-
+ reply to other contributors and to questions posed under a moderated
+ a. As shown in Figure 1, groups of such postings are deﬁned as “threads”.
+ e weeks following Phase 1 of the Innovation Jam, a multi-discipline, in-
+  al cross-IBM team analyzed more than 37,000 Phase 1 posts to identify
+  promising suggestions, resulting in 31 identiﬁed topics or “big ideas” as
+ Table 4. Taking the raw ideas from Phase 1 and transforming them into
+ ucts, solutions and partnerships to beneﬁt business and society was the
+ Innovation Jam Phase 2, September 12-14, 2006, which involved more
+  essions where participants reﬁned ideas.
+  t of the discussion in Jam Phase 2, internal teams drawing on a broad
+ subject-matter expertise continued to discuss and shape the key emerg-
+ , evaluating them in terms of their technological innovation as well as
+  ential impact on society and business. Based on these discussions, a
+ of ten leading ideas or “finalists” were identiﬁed to receive funding for
+ment over the next two years. The ten ﬁnalists were:
+ Internet: Establish the 3-D Internet as a seamless, standards-based,
+ prise-ready environment for global commerce and business.
+Green innovations: Enter new markets by applying IBM expertise to
+ging environmental challenges and opportunities.
+nchless Banking: Proﬁtably provide basic ﬁnancial services to popu-
+ns that don’t currently have access to banking.
+
+[Page 5]
+tronic Health Record System: Create a standards-based infrastruc-
+ to support automatic updating of - and pervasive access to healthcare
+ ds.
+ rt Healthcare Payment System: Transform payment and manage-
+   systems in healthcare system
+grated Mass Transit Information System: Pursue new methods
+ se congestion and facilitate better ﬂow of people, vehicles and goods
+ n major metropolitan areas.
+  ligent Utility Network: Increase the reliability and manageability of
+world’s power grids.
+ -Time Translation Services: Enable innovative business designs for
+al integration by removing barriers to eﬀective communication, collabo-
+n and expansion of commerce.
+plified Business Engines: Deliver the “Tunes” of business applications.
+
+cognizing that signiﬁcant human processing took place in the course
+ting Jam data, our goal is to see if we can identify factors that would
+n predictive of the Jam ﬁnalists, perhaps suggesting ways to help make
+ for future Jams less manually intensive.
+
+
+verview of the Jam Characteristics
+
+ oned above, the Innovation Jam was conducted in two phases that were
+d by a period of less than 2 montha. Table 1 summarizes some of the
+tistics of these two phases. In both phases, all the threads belonged to
+ e following four forums: (1) Going Places, (2) Staying Healthy, (3) A
+lanet and (4) Finance and Commerce
+   2 gives the percentage of messages in each of the above mentioned
+ uring Phase 1 and Phase 2. We can see that topics related to “Going
+received relatively more attention during Phase 2. Percentage of con-
+  who responded more than 1-20 times during both phases is shown in
+onsidering the fact that the numbers of contributors are 13366 in Phase
+
+
+e 1. Summary statistics for the two phases conducted in Innovation Jam
+
+      Summary Statistics                 Phase 1 Phase 2
+      No. of Messages                     37037   8661
+      No. of Contributors                 13366   3640
+      No. of Threads                      8674     254
+      No. of Threads with no response     5689      0
+      No. of Threads with ≤10 responses   2673      60
+      No. of Threads with ≥100 responses    56      12
+
+[Page 6]
+35                                                         32
+                       30
+
+
+       Percentage
+                       25               22                   23                                     23    22       Phase 1
+                                                                  20
+                       20                      18                                                                  Phase 2
+                       15
+                       10
+                            5
+                            0
+                                      A Better Planet   Finance & Commerce       Going Places   Staying Healthy
+
+
+ig. 2. Percentage of messages in each forum for Phase 1 and Phase 2
+
+
+                                                            Percentage of Contributors
+
+                                 50
+                                 45
+                                 40
+                                 35
+                    Percentage
+
+
+                                 30
+                                 25                                                                               Phase 1
+                                 20                                                                               Phase 2
+                                 15
+                                 10
+                                  5
+                                  0
+                                         1       2      3     4        5     6         7    8   9        10
+                                                             Number of Responses
+
+
+ercentage of contributors who responded more than 1-20 times during Phase
+ase 2
+
+
+ 40 in Phase 2, it is interesting to note that these percentages are very
+or both phases. For example, percentage of contributors who responded
+3 times is 18% for Phase 1 and 16% for Phase 2.
+
+urces of Data
+ase of the IBM Innovation Jam, we have access to unique and highly-
+ources of high quality data to be used in addressing our learning chal-
+e now brieﬂy review the data sources and types we have available. In the
+ng sections we will describe the data itself and our analytical approaches.
+a prevalent hypothesis is that a major advantage of the Jam is that it
+ gether people from diﬀerent parts of IBM, and diﬀerent geographical
+ , who would otherwise be unlikely to interact — and that such interac-
+ ween diverse groups are likely to lead to new insights and innovations
+ ata is of particular interest in our analysis. These data sources are:
+text of the threads itself. From analyzing the text we can ﬁnd sim-
+y between threads, understand how tight the discussion in each thread
+identify the keywords diﬀerentiating between threads.
+
+[Page 7]
+is the typical discussion in the thread, etc. Since we have unique identi-
+for all contributors, we can also analyze the connection between threads
+ugh common contributors, the variety of contributors in each thread (e.g,
+ages per poster).
+  organizational relationships between the contributors. Since
+ ast majority of contributors were IBM employees, we can make use of
+ nline directory of worldwide IBM employees (known as Blue Pages), to
+ure the organizational and hierarchical relationships between the con-
+ tors in each thread, in each Big Idea, etc.
+
+
+cial Network and Dynamics in the Jam Interactions
+
+ ke a closer look at the social aspect of the Jam domain and in particular
+network of interactions between contributors evolves over time. Figure 4
+e number of postings per hour over the 3 days of the Phase 1. The plot
+ter an initial spike within the ﬁrst two hours clear seasonality of a 24
+ thm. The hourly count of contributions remains fairly stable over the
+ riod. In the sequel we will consider the social network of contributors
+ ery node is a contributor and a directed link from person A to person
+ent if A directly responded to B. We can extract this relationship from
+ ng identiﬁers and the provided identiﬁer of the parent posting. Here,
+havior is modeled as a network in an approach similar to [1].
+esulting social Jam network is shown for a number of points in time (2
+hours, 4 hours and 10 hours after start of Jam) in Figure 5. The graph
+
+                                                  Jam Phase Posts per Hour
+                         1800
+
+
+                         1600
+
+
+                         1400
+
+
+                         1200
+       Number of Posts
+
+
+                         1000
+
+
+                         800
+
+
+                         600
+
+
+                         400
+
+
+                         200
+
+
+                           0
+                                0   10   20      30          40           50      60   70   80
+                                              Hours since Jam Start at 10AM EST
+
+
+    Fig. 4. Number of postings over time during Jam Phase 1
+
+[Page 8]
+Pajek                              Pajek
+
+
+                               Pajek                              Pajek
+
+
+volvement of the social Jam network for 2, 3, 4 and 10 hours after the Phase
+
+
+are generated using Pajek [3]. The initial network has after 2 hours
+umber of independent components that most likely reﬂect the thread
+   of the Jam. However, already after 3 hours the Jam population is
+erconnected and only a few very small independent components remain.
+nd continues until after 10 hours the network structure compacts into a
+   with a number of small peripheral components. Given the linear trend
+opulation and the rather constant rate of postings, the overall density
+  of present links over number of possible links) of the social network is
+  ially decreasing.
+   6 shows a histogram of the organizational distances between IBM con-
+   who posted replies to other IBM contributors. (Posts connecting IBM
+tors and external people were not considered.) Here, organizational dis-
+tween two contributors is determined by traversing the reporting struc-
+ l a common person is found, and counting the number of nodes (people)
+ red in the complete traversal. This distance was incremented by 2 to
+eographies when reporting trees were not connected. The average dis-
+11.6, and the wide distribution of distances, suggests that the Innovation
+  successful as a forum for creating interactions between people who oth-
+ ight have been unlikely to interact.
+bserved network structure suggests that the individual Jam contributors
+ocused on a single thread but rather seem to ‘browse’ between threads
+
+[Page 9]
+10%
+
+                            8%
+
+
+               Percentage
+                            6%
+
+                            4%
+
+                            2%
+
+                            0%
+                                  1    2    3   4    5    6   7    8    9 10 11 12 13 14 15 16 17 18 19 20 21 22 23
+                                                                                Distance
+
+
+rganizational distances between IBM contributors who posted replies to other
+ributors
+
+                                                                                                                                          Joining New Threads
+togram of Propensity to Join New Thread
+
+                                                                                                                 1.0
+                                                                                                                       ++
+                                                                                                                       + ++
+                                                                                                                       +++
+                                                                                                                       +++
+                                                                                                                       ++++
+                                                                                                                         +
+                                                                                                                        ++
+                                                                                                                        + +++++++++++ ++                   +
+                                                                                                                                     ++        +
+                                                                                                                                +++++
+                                                                             Probability of Joining New Thread
+
+                                                                                                                                                            +
+                                                                                                                            ++++++++++++ +++++
+                                                                                                                           + + +      +
+                                                                                                                          + ++++++++
+                                                                                                                 0.8
+
+                                                                                                                         + +++++ +++++++        + +
+                                                                                                                            ++ +++
+                                                                                                                         +++++++++++++               +++ +
+                                                                                                                          ++++++++++++++++
+                                                                                                                 0.6
+
+
+                                                                                                                                                +
+                                                                                                                              ++++++++ + ++++                     +
+                                                                                                                       +++
+                                                                                                                         ++++++++++    +++ +
+                                                                                                                                         +++ + +
+                                                                                                                              +++++ +++                 ++ +
+                                                                                                                          ++++++++++++
+                                                                                                                 0.4
+
+
+                                                                                                                                            +      ++
+                                                                                                                                +  + +++ + ++     +     +     +                      + +
+                                                                                                                         +++++++++ ++ ++ +
+                                                                                                                            ++ +           ++                 +       +
+                                                                                                                         + ++++++++ ++++ ++                     +
+                                                                                                                 0.2
+
+
+                                                                                                                          + +++++ + + +                + +
+                                                                                                                           ++ +++ ++               +
+                                                                                                                             + +            +        + + +
+                                                                                                                                   + ++                                    +
+                                                                                                                 0.0
+
+
+                                                                                                                       +++++ ++
+                                                                                                                       ++
+                                                                                                                       +
+                                                                                                                       ++
+
+     0.2            0.4               0.6           0.8           1.0                                                  0         20           40          60          80       100    120
+
+ Contributor Probability of Joining New Thread                                                                                      Number of Postings per Contributor
+
+
+ stogram and scatterplot of the propensity of contributors to post to a thread
+ not posted to before rather than positing to a thread they did contribute to
+ t
+
+
+cs. If individual contributors were contributing to a single thread we
+ pect the network to show a number of loosely connected islands (cor-
+ng to threads) with high interconnectivity. As a ﬁrst consideration we
+ the average probability of a repeating contributor to post to a new
+where new is deﬁned as a thread to which he has never posted. We de-
+ probability for a given contributes as the number of contributed posts
+ e (the ﬁrst posting is by deﬁnition to a thread that the contributer has
+ed in before) divided by the number of diﬀerent threads in which he
+
+ndeed, this probability is surprisingly high at 62%. The histogram in
+ shows that a large number of Jam contributors ventured into multiple
+The large spike around probability 1 is caused by contributors with only
+ s in two diﬀerent threads. However, the scatter plot reveals that there is
+ unctional dependence between the number of postings of a contributor
+probability of contributing to multiple threads.
+
+[Page 10]
+to success of such an endeavor, in particular, what are the character-
+ discussion threads that lead to innovative and promising ideas? The
+ﬀerences between the Jam data and a typical forum are: a) the topics
+  concentrated and controlled; b) the contributors are mostly from one
+tion, and therefore share similar concepts on basic values and what are
+at” ideas; c) the discussion time spans a shorter time.
+ every learning problem, there are two general approaches that can be
+ address this challenge:
+ supervised learning approach. If we could go back and label dis-
+on threads as successful or unsuccessful, we could then investigate and
+acterize the features diﬀerentiating between the two classes, and hypoth-
+ that these are the features that lead to success. As we discuss below,
+ave utilized the selection of big ideas from the Jam as ﬁnalists for fund-
+or labeling, and attempted to correlate the various features with this
+tion, with limited success so far.
+ unsupervised learning approach. The idea here is to concentrate
+ ﬀort on characterizing and categorizing the discussion threads in terms
+ eir typical proﬁles, or groups of distinct typical proﬁles. While this
+ysis may not lead directly to conclusions on which proﬁles represent
+ ssful Jam threads, it can be an important step towards hypothesis gen-
+on about success. Furthermore, it can be used as an input to discussions
+ experts and to design of experiments to test the success of the diﬀerent
+ d types in generating innovation. We describe the promising results of
+pervised learning on Jam text features below.
+ cuss the unsupervised approach in this section, and defer the discussion
+ ised techniques to Section 6.
+
+ata Preprocessing
+ ze the content of the jam posting, we preprocess the text data and
+ hem into vectors using bag-of-words representation. More speciﬁcally,
+ ll the postings within one thread together and treat them as one big
+t. To keep the data clean, we remove all the threads with less than two
+  which results in 1095 threads in Phase 1 and 244 threads in Phase
+ we remove stop words, do stemming, and apply the frequency-based
+election, i.e. removing the most frequent words and those appearing less
+imes in the whole collection. These processes results in a vocabulary
+  Then we convert the thread-level documents into the feature vectors
+  “ltc” TF-IDF term weighting [4].
+
+[Page 11]
+p by Phase 2, which can be seen as a potential indicator of “ﬁnalists”
+for funding. Therefore when we cluster the threads from Phase 1 and
+  an optimal case is that we can ﬁnd three types of clusters: (1) the
+that mostly consist of threads in Phase 1 (2) those mostly composed
+ds in Phase 2; and (3) the clusters with the threads in both phases,
+ lp us examine if they are the potential ﬁnalists for funding. Several
+g algorithms have been investigated, including K-means, hierarchical
+g, bisecting K-means and so on [10]. The results from diﬀerent clustering
+ms are similar and therefore we only discuss the ones using the complete-
+ gglomerate clustering algorithm. For implementation,we use the open
+ ftware CLUTO1 .
+
+ustering Results
+ssed above, we use the document clustering algorithms to analyze the
+ n Phase 1 and Phase 2. In the experiment, we preset the number of
+to 100. Several interesting observations can be made by examining the
+g results: (1) Phase 1 to Phase 2: since we are interested in ﬁnding out
+apping topics between the threads in Phase 1 and those in Phase 2, we
+ histogram on the number of threads from Phase 2 in each cluster in
+  From the results, we can see that the majority of the clusters (around
+ y contain the threads in Phase 1, which indicate that the topics in
+ are only a subset of those in Phase 1 and there are no new topics
+  2. This agrees well with the process of the Jam, i.e. a subset of the
+scussed in Phase 1 are selected and used as discussion seed in Phase 2.
+e 2 to Finalist ideas: we further examine the topic overlapped between
+ads in Phase 2 and those selected as successful ﬁnalist ideas by going
+ the clusters with the most threads from Phase 2. From Table 2, we
+an impressively direct mapping from the top-ranked clusters (by the
+of threads from Phase 2) to the ﬁnalist. For example, the cluster with
+st number of threads from Phase 2 is shown in the ﬁrst line. It seems to
+ate on the topics about “patients”, “doctors” and “healthcare”, which
+ell the main theme in one of the ﬁnalist ideas, i.e. “Electronic Health
+ ystem”. Another example is the cluster devoted to the idea of “Digital
+ descriptive words are “dvd”, “music”, “photo” and so on, which clearly
+he theme about providing a secure and user-friendly way to seamlessly
+photos, videos, music and so on.
+
+ pic Tracking
+ ction, we explore the evolution of discussion concentration over time. In
+ r, we are interested in answering the questions: What are the possible
+ glaros.dtc.umn.edu/gkhome/views/cluto
+
+[Page 12]
+60
+
+          50
+
+          40
+
+          30
+
+          20
+
+          10
+
+           0
+            0     5     10       15     20       25        30    35
+                      Number of Phase−2 Threads in the Cluster
+
+
+ g. 8. Histogram of the number of Phase 2 threads in the 100 clusters
+
+
+ristics of a focused discussion, and are there any patterns as to when and
+focused discussion can happen? The three largest threads were selected
+ sis, with the ﬁrst discussing “Sustainable energy systems”, the other on
+entertainment” and the third on “Global travel” with 622, 405 and 776
+pectively.
+termine whether a series of posts have a focused discussion or not, we
+ the content similarity as well as the number of unique contributors. We
+ss the texts in each post using the bag-of-words representation described
+ nd then calculate the averaged cosine similarity between 10 adjacent
+a time-based consecutive order. In addition, we calculate the statistics
+mber of unique contributors in a way that penalizes discussions involving
+ contributors (to avoid random chatting between two persons). Figure 9
+ e discussion concentration with content similarity and the number of
+ontributors. There seems to be a general trend common in all the three
+ that is, at the beginning of the Jam there are many posts on multiple
+hen these topics evolve as time goes, and ﬁnally one or more of them
+ focused discussion. Usually these eﬀective discussions appear at around
+ hours after the Jam starts.
+ ther examine the eﬀectiveness of our concentration measurement, we
+  example of 5 posts with the highest averaged cosine-similarity score
+most unique contributors in the “digital entertainment” thread. These
+ ur at around 27 hours after the jam starts as identiﬁed in Figure 9).
+Going to the movies is a social experience. It is about enjoying the whole
+rience: large screen, popcorn, people ...”
+   you want to experience that you might want to go to disneyland to
+ eel ‘honey I shrunk the audience”’
+  possible future development in entertainment will be the digital eye
+ es with embedded intelligence in form of digital eye-glasses. The advan-
+  for users would be: the screen size and the ‘feeling’ to be inside the
+ n ...”
+
+[Page 13]
+the cluster from Phase 1 and from Phase 2 respectively.
+
+         Finalist Ideas for Funding       P1 P2 Descriptive Stemmed Words
+         Electronic Health Record System  49 35 patient, doctor, healthcar, diagnosi, hospit, medic, prescript, medicin,
+                                                treatment, drug, pharmaci, nurs, physician, clinic, blood, prescrib, phr,
+                                                diagnost, diseas, health
+         Digital Me                       26 23 scrapbook, music, dvd, song, karaok, checker, entertain, movi, album,
+                                                content, artist, photo, video, media, tivo, piraci, theater, audio, cinema
+         Simpliﬁed Business Engines       26 23 smb, isv, back-oﬃc, eclips, sap, mashup, business-in-a-box, invoic, erp,
+                                                mgt, oracl, app, salesforc, saa, host, procur, payrol, mash, crm
+         Integrated Mass Transit Informa- 59 20 bus, congest, passeng, traﬃc, railwai, commut, rout, lane, destin, transit,
+         tion System                            journei, rail, road, vehicl, rider, highwai, gp, driver, transport
+         Big Green innovations            27 13 desalin, water, rainwat, river, lawn, irrig, rain, ﬁltrat, puriﬁ, potabl, os-
+                                                mosi, contamin, purif, drink, nanotub, salt, pipe, rainfal, agricultur
+         3-D Internet                     22 12 password, biometr, debit, authent, ﬁngerprint, wallet, ﬁnger, pin, card,
+                                                transact, atm, merchant, reader, cellular, googlepag, wysiwsm, byte,
+                                                userid, encrypt
+         Intelligent Utility Network      23 9 iun, applianc, peak, thermostat, quickbook, grid, outag, iug, shut, holist,
+                                                hvac, meter, heater, household, heat, resours, kwh, watt, electr, fridg
+         Branchless Banking               11 9 branchless, banker, ipo, bank, cr, branch, deposit, clinet, cv, atm,
+                                                loan, lender, moeni, withdraw, teller, mobileatm, transact, wei, currenc,
+                                                grameen
+         Real-Time Translation Services   33 5 mastor, speech-to-speech, speech, languag, english, nativ, babelﬁsh,
+                                                translat, troop, multi-lingu, doctor-pati, cn, lanaguag, inno, speak, arab,
+                                                chines, barrier, multilingu
+
+[Page 14]
+0.06
+
+
+                      Averged Cosine Similarity
+                                                  0.05
+
+
+                                                  0.04
+
+
+                                                  0.03
+
+
+                                                  0.02
+
+
+                                                  0.01
+                                                      0   10   20   30       40        50   60   70   80
+                                                                         Time (Hour)
+
+
+                                                  0.07
+
+
+                                                  0.06
+                    Averaged Cosine Simlarity
+
+
+                                                  0.05
+
+
+                                                  0.04
+
+
+                                                  0.03
+
+
+                                                  0.02
+
+
+                                                  0.01
+                                                      0   10   20   30       40        50   60   70   80
+                                                                         Time (Hour)
+
+
+                                                0.09
+
+
+                                                0.08
+
+
+                                                0.07
+           Averaged Cosine Similarity
+
+
+                                                0.06
+
+
+                                                0.05
+
+
+                                                0.04
+
+
+                                                0.03
+
+
+                                                0.02
+
+
+                                                0.01
+
+
+                                                    0
+                                                     0    10   20   30       40        50   60   70   80
+                                                                         Time (Hour)
+
+
+ ot of averaged similarity between 10 posts in most common threads; the size
+cle indicate the inverse of number of unique contributors (the bigger the size,
+ the number of unique contributors). The green line is the cosine similarity
+a random pair of posts within the thread (the score is usually between 0.02
+. Topic discussed include, Top: Sustainable energy systems, Middle: Digital
+ment, Bottom: Global travel.
+
+[Page 15]
+ould be nice if multiple movies could play on the same screen and the
+ence would wear special glasses so they could see only the movie they
+d for. This would reduce the need for multiple theater auditoriums in a
+e location.”
+ee that the discussion is signiﬁcantly focused on multiple ways of im-
+he theater experience.
+
+
+ding Great Ideas: Supervised Analysis
+eatures are extracted from the Jam data. More emphasis is given to
+e 2 interactions because of the fact that the finalists were selected from
+of the Innovation Jam. A total of eighteen features (three diﬀerent
+s) were obtained:
+ological Features: Features T1-T8 described in Table 3 correspond to
+ ogical features. These features will give some basic intuition about the
+ e 2 of the Innovation Jam. It contains information regarding the topol-
+ f the messaging including number of messages, number of contributors,
+ber of questions in a given idea, number of responses for each question
+so on. Column T8 corresponds to the interconnection of contributors
+een these ideas. It gives the number of times that the contributors of a
+  idea participated in other ideas. The contributors are weighted based
+ eir contribution in the given idea.
+textual Features: Features C1-C5 described in Table 3 correspond to
+ xtual features. These features are computed based on the bag-of-words
+ sentation of all the messages belonging to a single thread. The pairwise
+ e similarity measure is computed between all possible pairs of threads
+ more than one message in a particular big idea. Some basic statistics
+ he mean, standard deviation, maximum and minimum of these scores
+onsidered as features.
+anizational Features: Features O1-O5 described in Table 3 correspond
+ ganizational features. Basically, organizational distance between two
+ ibutors can be computed by traversing a ‘management tree’ where each
+  corresponds to a person and its parent node corresponds to the per-
+ o whom he reports to. The distance between two contributors can be
+ ned by climbing up each of the trees until a common person is found5 .
+etimes, two contributors might not have any common personnel in the
+ing the questions with less than 10 responses.
+s containing more than one message.
+y those contributors whose organizational information was available.
+ contributors, it was diﬃcult to obtain the organizational hierarchy informa-
+hese cases were eliminated during the computation.
+
+[Page 16]
+Table 3. Description of 18 diﬀerent features used in the analysis of Innovation Jam
+
+Index Description of the Feature                                               t-test K-S test M-W test
+  T1 Total Number of messages for a particular big idea.                        0.58    0.99     0.67
+  T2 Total Number of messages which didn’t receive any further response.        0.61    0.97     0.60
+  T3 Total Number of contributors.                                               0.92   0.94      0.95
+  T4 Forum Number.                                                               0.86     1       0.90
+  T5 Total Number of questions asked in that particular idea.                   0.70    0.91     0.71
+  T6 Mean of the number of messages for all questions 2 .                        0.96   0.69      0.82
+  T7 Standard deviation of the number of messages for all questions 2 .          0.53   0.90      0.66
+  T8 Weighted number of overlapping contributors involved in other big ideas. 0.91      0.88        1
+                                                                        3
+  C1 Mean of the pairwise cosine similarity scores between the threads .         0.31   0.70      0.34
+  C2 Standard deviation of the pairwise scores between the threads 3 .           0.40   0.29      0.28
+  C3 Total number of pairwise scores between all threads.                       0.52    0.85     0.46
+  C4 Maximum pairwise score between the threads.                                0.38    0.91     0.90
+  C5 Minimum pairwise score between the threads.                                0.94    0.84     0.79
+  O1 Average pairwise distance between the contributors within a big idea 4 .    0.62   0.66      0.54
+  O2 Standard deviation of the pairwise distances between the contributors 4 . 0.91     0.94      0.97
+  O3 Total number of pairwise distances between all the contributors involved. 0.93     0.90     0.98
+  O4 Maximum pairwise distance between the contributors.                        0.64    0.85     0.59
+  O5 Minimum pairwise distance between the contributors.                        0.046   0.29     0.046
+
+[Page 17]
+Big Idea                                     Funded
+     Rail Travel for the 21st Century                0
+     Managed Personal Content Storage                1
+     Advanced Safecars                               0
+     Health Record Banks                             1
+     The Truly Mobile Oﬃce                           0
+     Remote Healthlink                               0
+     Real-Time Emergency Translation                 1
+     Practical Solar Power Systems                   0
+     Big Green Services                              1
+     Cellular Wallets                                0
+     Biometric Intelligent Passport                  0
+     Small Business Building Blocks                  0
+     Advance Traﬃc Insight                           0
+     3-D Internet                                    1
+     Branchless Banking for the Masses               1
+     e-Ceipts                                        0
+     Digital Entertainment Supply Chains             0
+     Smart Hospitals                                 0
+     Business-in-a-box                               1
+     Retail Healthcare Solutions                     0
+     Digital Memory Saver                            0
+     Intelligent Utility Grids                       1
+     Cool Blue Data Centers                          0
+     Water Filtration Using Carbon Nanotubes         0
+     Predictive Water Management                     0
+     Sustainable Healthcare in Emerging Economies    0
+     Bite-Sized Services For Globalizing SMBs        0
+     Integrated Mass Transit Information Service     1
+     Smart-eyes, Smart-insights                      0
+     Smart Healthcare Payment Systems                1
+     Advanced Energy Modelling and Discovery         0
+
+
+ting structure. In those cases, both the lengths of the reporting struc-
+for the two contributors are added and the total is incremented by 2
+idering the fact that people in the topmost position in the ladder are
+how connected by another imaginary layer). Again, some basic statistics
+omputed as described above.
+
+alues of these eighteen features are computed for all the 31 big ideas
+). We also associate a label ﬁeld with each big idea, indicating whether
+  was chosen as a “ﬁnalist” for funding. Hence, we can treat this as a
+ d learning problem and we can use the labeling to identify the most
+ive features.
+
+[Page 18]
+arametric t-test, and two non-parametric tests (Kolmogorov-Smirnov
+ n-Whitney, [5]) to test the hypothesis of a diﬀerence in the distribu-
+eature|selected) and P(feature|not selected) for each of the 18 features.
+lts (Table 3) demonstrate that there is no evidence that any of the fea-
+ries signiﬁcant information about the selection process. The last feature,
+m pairwise distance between the contributors, results in a p-value that is
+han 0.05 for a couple of tests, but given the amount of multiple compar-
+are doing, this can by no means be taken as evidence of real association.
+ can conclude that our 18 features fail to capture the “essence” of the
+t pertains to the ﬁnalist funding decisions. Discovering and formalizing
+nce remains a topic for future work.
+
+
+ nclusion
+  d objective in this initial work is to apply machine-learning-based tech-
+o data obtained from moderated, online forums like Innovation Jam,
+   purpose of identifying aspects of these discussions that lead to inno-
+ eas. This is a particularly challenging task, and we have applied both
+  d and unsupervised approaches to the Jam data, which includes label-
+  e most innovative ideas based on human-expert insight. Examination
+  e of features drawn from analysis of the topology of the discussion, the
+  f the discussion, and the organizational diversity of the participants did
+   strong statistical evidence concerning how innovative ideas evolve.
+ugh this supervised study was not as successful as hoped, this work
+  n that the Jam data does exhibit some ordering both in terms of the
+  ucture and discussions themselves. It has been observed that within
+me frames (i.e. within minutes), discussions between individuals can be
+ , and that over time, (i.e. hours and days) general discussions tend to
+more focused and speciﬁc.
+nnovation Jam was a unique implementation of a threaded discussion
+ s corporate focus, short time frame, and use of moderators. It is encour-
+ see that even in such a short period, collaboration can be observed and
+an begin working together to generate novel ideas. Much work is left in
+ g our use of the diﬀerent data types in both supervised and unsuper-
+ rning, and in identifying the key characteristics — or combination of
+ristics — that lead to success.
+
+
+ wledgments
+d like to thank Cathy Lasser, Samer Takriti, Jade Nguyen Strattner
+ral discussions and insights about the IBM Innovation; Noel Burke,
+
+[Page 19]
+n Thomas and Kate Ehrlich for insights regarding social networks, and
+hnical systems.
+
+
+nces
+wal, R., Rajagopalan, S., Srikant, R., Xu, Y.: Mining newsgroups using net-
+   arising from social behavior. In: Proceedings of the 12th International Con-
+  e on World Wide Web, pp. 529–535 (2003)
+ t, R., Barabási, A.-L.: Statistical mechanics of complex networks. Reviews of
+ rn Physics 74(1), 47–97 (2002)
+gelj, V., Mrvar, A.: Pajek - program for large network analysis. Connec-
+ 2(21), 47–57 (1998)
+ ey, C., Salton, G., Allan, J.: The eﬀect of adding relevance information in
+ vance feedback environment. In: Proceedings of the Seventeenth Annual In-
+tional ACM-SIGIR Conference on Research and Development in Information
+eval. Springer, Heidelberg (1994)
+ver, W.J.: Practical nonparametric statistics. John Wiley and Sons, New York
+ )
+  r, S.A., Donath, J.: Social roles in electronic communities. Internet Re-
+h 5, 19–22 (2004)
+  , D., Guha, R., de Liben-Nowell, D., Tomkins, A.: Information diﬀusion
+ gh blogspace. In: Proceedings of the 13th International Conference on World
+  Web(WWW), pp. 491–501 (2004)
+ rson, C., Newswanger, J., Erickson, T., Wolf, T., Kellogg, W.A., Laﬀ, M.,
+ n, P.: World jam: Supporting talk among 50,000+. In: Proceedings of the Eu-
+ n Conference on Computer-Supported Cooperative Work (ECSCW) (2001)
+  el, J.: Big blue brainstorm. Business Week 32 (August 2006)
+ A.K., Dubes, R.C.: Algorithms for clustering data. Prentice-Hall, Inc., Upper
+ e River (1988)
+berg, J.: The Small-World Phenomenon: An Algorithmic Perspective. In: Pro-
+ngs of the 32nd ACM Symposium on Theory of Computing (2000)
+ i, P., Finin, T., Lyons, K., Yeshaa, Y., Yesha, Y., Perelgut, S., Hawkins, J.: On
+  ructure, properties and utility of internal corporate blogs. In: International
+ rence on Weblogs and Social Media (2007)
+ r, C.: Discovering innovation. In: IEEE International Conference on e-
+ ess Engineering (ICEBE) (2006)
+ rs, J., Milgram: An experimental study of the small world problem. Sociom-
+32(4), 425–443 (1969)
+er, T.C., Smith, M.A., Fisher, D., Welser, H.T.: Picturing Usenet: Mapping
+puter-Mediated Collective Action. Journal of Computer-Mediated Communi-
+n 10(4) (2005)

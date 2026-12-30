@@ -1,0 +1,819 @@
+[Page 21]
+Figure 7: Dataset representative of a GPS based survey of a large Kimberlite (diamond) mine. The data set
+comprised of just over 4600 points spanning about 2.2 x 2.3 sq km. The difference in elevation between the
+base and the top was about 250 m. The data set is very sparse with the average spread being about 33 m
+in x and y directions.
+
+
+Figure 8: Laser scanner data set taken at West Angelas mine in Western Australia using a RIEGL LMSZ420.
+The data set consists of about 534460 data points and spans about 1.865 x 0.511 sq km.
+
+
+                                                   21
+
+[Page 22]
+evaluate the non-stationary NN kernel against the stationary SQEXP kernel for this application. The second
+
+part will detail results from extensive cross-validation experiments done using all three datasets that aim to
+
+statistically evaluate the performance of the stationary and non-stationary GP and also compare them with
+
+several well known methods of interpolating data, even using alternative representations. This part aims at
+
+understanding how they compare against each other on the test datasets and which would be more effective
+
+in what circumstances. The last part will detail experiments that help understand finer aspects of the GP
+
+modeling process and explain some of the design decisions in this work - these include the choice of using
+
+two optimization techniques or 100 nearest neighbors for instance.
+
+   In all experiments, the mean squared error (MSE) criterion was used as the performance metric (together
+
+with visual inspection) to interpret the results. Each dataset was split into three parts - training, evaluation
+
+and testing. The former-most one was used for learning the GP and the latter was used only for computing
+
+the mean squared error (MSE); the former two parts together were used to estimate the elevations for the
+
+test data. The mean squared error was computed as the mean of the squared differences between the GP
+
+elevation prediction at the test points and the ground truth specified by the test data subset.
+
+
+6.2    Stationary vs Non-stationary GP terrain modeling
+
+In the first set of experiments, the approach as described in Section 3 was implemented and tested with
+
+the aforementioned datasets. The objective was to understand the if GP’s could be successfully used for a
+
+terrain modeling task, the benefits of using them and if the non-stationary (neural network) or stationary
+
+(squared exponential) kernel was more suited for terrain modeling.
+
+
+Table 2: Kernel performance - Tom Price dataset (1806944 data points over 135 x 72 sq m, 3000 training
+data, 10000 test points for MSE)
+                               Kernel             Mean Squared Error (MSE) (sq m)
+                  Squared Exponential (SQEXP)                  0.0136
+                        Neural Network (NN)                    0.0137
+
+
+   Table 3: Kernel performance - Kimberlite Mine dataset (4612 points spread over 2.17 x 2.28 sq km)
+                         Kernel                Number of     Mean Squared Error (MSE)
+                                             training data              (sq m)
+             Squared Exponential (SQEXP)          1000        13.014 (over 3612 points)
+                  Neural Network (NN)             1000         8.870 (over 3612 points)
+             Squared Exponential (SQEXP)          4512          4.238 (over 100 points)
+                  Neural Network (NN)             4512          3.810 (over 100 points)
+
+
+                                                      22
+
+[Page 23]
+Table 4: Kernel performance - West Angelas dataset (534460 data points over 1.865 x 0.511 sq km, 3000
+training data, 106292 test points for MSE)
+                               Kernel            Mean Squared Error (MSE) (sq m)
+                   Squared Exponential (SQEXP)                 0.590
+                       Neural Network (NN)                     0.019
+
+
+   The results of GP modeling of the three data sets using are summarized in Tables 2, 3 and 4. The tests
+
+compared the stationary SQEXP kernel and the non-stationary NN kernel at Gaussian process modeling
+
+of large scale mine terrain data. Overall, the NN kernel outperformed the SQEXP and proved to be more
+
+suited to the terrain modeling task. In the case of the Tom Price dataset, as the dataset is relatively flat,
+
+both kernels performed relatively well. The Kimberlite Mine dataset being sparse, was better modeled by
+
+the NN kernel. The West Angelas dataset was more challenging in that it had large voids, large elevation
+
+and sparse data. The NN kernel clearly outperformed the SQEXP kernel. Further, not only was its MSE
+
+lower than that of the SQEXP but the MSE values were comparable to the known sensor noise of the RIEGL
+
+scanner. The final output for the Tom Price data set is depicted in Figures 9 and 10; the corresponding
+
+confidence estimate is depicted in Figure 11. The output surface and confidence estimates for the Kimberlite
+
+Mine data set are respectively depicted in Figures 12 and 13 respectively. Figures 14 and 15 show the output
+
+points and associated confidence for the West Angelas dataset.
+
+
+Figure 9: Outcome of applying a single neural network based GP to the Tom Price data set. The gray
+(darker) points constitute the given data set. The red points are the output points - the elevation data as
+estimated by the GP over a test grid of points, spanning the dataset. The figure demonstrates the ability
+of the GP to (1) reliably estimate the elevation data in known areas and (2) provide a good interpolated
+estimate in areas with occlusions.
+
+
+   The experiments successfully demonstrated Gaussian process modeling of large scale terrain. Further,
+
+the SQEXP and NN kernel were compared. The NN kernel proved to be much better suited to modeling
+
+
+                                                     23
+
+[Page 24]
+Figure 10: The surface map generated using the output elevation map obtained by applying a single neural
+network GP to the Tom Price data set. Refer Figure 9.
+
+
+complex terrain as compared to the SQEXP kernel. The kernels performed very similarly on relatively flat
+
+data. Thus, the approach can
+
+  1. Model large scale sensory data acquired at different degrees of sparseness.
+
+  2. Provide an unbiased estimator for the data at any desired resolution.
+
+  3. Handle sensor incompleteness by providing an unbiased estimates of data that are unavailable (due
+
+     to occlusions for instance). Note that no assumptions on the structure of the data are made, a best
+
+     prediction is made using only the data at hand.
+
+  4. Handle sensor uncertainty by modeling the uncertainty in data in a statistically sound manner.
+
+  5. Handle spatial correlation between data.
+
+The result is a compact, non-parametric, multi-resolution, probabilistic representation of the large scale
+
+terrain that appropriately handles spatially correlated data as well as sensor incompleteness and uncertainty.
+
+
+                                                     24
+[Visual content - page 24: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 25]
+(a) Top-down view of Tom Price dataset
+
+
+                (b) Uncertainty (standard deviation in m) estimates of output elevation map (Figure 9)
+
+
+Figure 11: 11(b) depicts the final uncertainty estimates of the output elevation map (see Figure 9) of the
+Tom Price dataset as obtained using the proposed GP approach. The uncertainty map corresponds to a
+top-down view of the dataset (Figure 6) as depicted in 11(a). Each point represents the uncertainty in the
+estimated elevation of the corresponding point in the elevation map. The uncertainty is clearly higher in
+those areas where there was no training data - typically in the outer fringe areas and in gaps. (min standard
+deviation = 0.05 m, max standard deviation = 11.98 m)
+                                                     25
+[Visual content - page 25: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 26]
+Figure 12: Final output surface of the Kimberlite Mine data set obtained using a single neural network kernel
+based GP. The surface map is obtained from the elevation map, in turn obtained by predicting the elevation
+for each point across a test grid of points spanning the dataset. The figure demonstrates the ability of the
+GP to (1) reliably estimate the elevation data in known areas (2) produce models that take into account the
+local structure so as to preserve the characteristics of the terrain being modeled (3) be able to model sparse
+and feature rich datasets.
+
+
+                                                     26
+[Visual content - page 26: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 27]
+(a) Top-down view of Kimberlite Mine
+                                         dataset
+
+
+                (b) Uncertainty (standard deviation in m) estimates of output elevation map (Figure 12)
+
+
+Figure 13: 13(b) depicts the final uncertainty estimates of the output elevation map (see Figure 12) of the
+Kimberlite Mine dataset as obtained using the proposed GP approach. The uncertainty map corresponds
+to a top-down view of the dataset (Figure 7) as depicted in 13(a). Each point represents the uncertainty in
+the estimated elevation of the corresponding point in the elevation map. The uncertainty is clearly higher in
+those areas where there was no training data - typically in the outer fringe areas and in gaps. (min standard
+deviation = 0.336 m, max standard deviation = 32.65 m)
+
+                                                          27
+[Visual content - page 27: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 28]
+Figure 14: Outcome of applying a single neural network based GP to the West Angelas data set. This
+elevation map is obtained by predicting the elevation for each point across a test grid of points spanning
+the dataset. The figure clearly demonstrates the ability of the GP to (1) reliably estimate the elevation
+data in known areas (2) produce models that take into account the local structure so as to preserve the
+characteristics of the terrain being modeled (3) be able to model sparse and feature rich datasets.
+
+
+                                                   28
+
+[Page 29]
+(a) Top-down view of West Angelas    (b) Uncertainty (standard deviation in m) of output elevation map (Figure 14)
+mine dataset
+
+
+Figure 15: 15(b) depicts the final uncertainty estimates of the output elevation map (see Figure 14) of the
+West Angelas mine dataset as obtained using the proposed GP approach. The uncertainty map corresponds
+to a top-down view of the dataset (Figure 8) as depicted in 15(a). Each point represents the uncertainty in
+the estimated elevation of the corresponding point in the elevation map. The uncertainty is clearly higher in
+those areas where there was no training data - typically in the outer fringe areas and in gaps. (min standard
+deviation = 0.01 m, max standard deviation = 39.25 m)
+
+
+                                                      29
+[Visual content - page 29: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 30]
+6.3    Statistical performance evaluation, comparison and analysis
+
+The next set of experiments that were conducted were aimed at
+
+  1. Evaluating the GP modeling technique in a way that provides for statistically representative results.
+
+  2. Providing benchmarks to compare the proposed GP approach with grid/elevation maps using several
+
+      standard interpolation techniques as well as TIN’s using triangle based interpolation techniques.
+
+  3. Understanding the strengths and applicability of different techniques.
+
+   The method adopted to achieve these objectives was to perform cross validation experiments on each of
+
+the three datasets and interpret the results obtained. The GP modeling using the SQEXP and NN kernels
+
+are compared with each other as well as with parametric, non-parametric and triangle based interpolation
+
+techniques. A complete list and description of the techniques used in this experiment is included below.
+
+
+  1. GP modeling using SQEXP and NN kernels. Details on the approach and the kernels can be found in
+
+      Sections 3 and 4.
+
+  2. Parametric interpolation methods - These methods attempt to fit the given data to a polynomial surface
+
+      of the chosen degree. The polynomial coefficients, once found, can be used to interpolate or extrapolate
+
+      as required. The parametric interpolation techniques used here include linear (plane fitting), quadratic
+
+      and cubic.
+
+      (a) Linear (plane fitting) - A polynomial of degree 1 (plane in 2D) is fit to the given data. The
+
+           objective is to find the coefficients {ai }2i=0 for the equation
+
+
+                                                     z = a0 + a1 x + a2 y ,
+
+
+           that best describes the given data by minimizing the residual error.
+
+      (b) Quadratic fitting: A polynomial of degree 2 is fit to the given data. The objective is to find the
+
+           coefficients {ai }5i=0 for the equation
+
+
+                                     z = a0 + a1 x + a2 y + a3 x2 + a4 xy + a5 y 2 ,
+
+
+           that best describes the given data by minimizing the residual error.
+
+       (c) Cubic fitting - A polynomial of degree 3 is fit to the given data. The objective is to find the
+
+
+                                                         30
+
+[Page 31]
+coefficients {ai }9i=0 for the equation
+
+
+              z = a0 + a1 x + a2 y + a3 x2 + a4 xy + a5 y 2 + a6 x3 + a7 x2 y + a8 xy 2 + a9 y 3 ,
+
+
+       that best describes the given data by minimizing the residual error.
+
+3. Non-parametric interpolation methods - These techniques attempt to fit a smooth curve through the
+
+  given data and do not attempt to characterize all of it using a parametric form, as was the case
+
+  with the parametric methods. They include piecewise linear or cubic interpolation, biharmonic spline
+
+  interpolation as well as techniques such as nearest neighbor interpolation and mean-of-neighborhood
+
+  interpolation.
+
+   (a) Piecewise linear interpolation - In this method, the data is gridded (associated with a suitable
+
+       mesh structure) and for any point of interest, the 4 points of its corresponding grid cell are
+
+       determined. A bilinear interpolation (Kidner et al., 1999) of these 4 points yields the estimate at
+
+       the point of interest. This interpolation basically uses the form:
+
+
+                                          z = a0 + a1 x + a2 y + a3 xy ,
+
+
+       where the coefficients are expressed in terms of the coordinates of the grid cell. It is thus truly
+
+       linear only if its behavior is considered keeping one variable/dimension fixed and observing the
+
+       other. It is also called linear spline interpolation wherein n + 1 points are connected by n splines
+
+       such that (a) the resultant spline would constitute a polygon if the begin and end points were
+
+       identical and (b) the splines would be continuous at each data point.
+
+   (b) Piecewise cubic interpolation - This method extends the piecewise linear method to cubic inter-
+
+       polation. It is also called cubic spline interpolation wherein n + 1 points are connected by n
+
+       splines such that (a) the splines are continuous at each data point and (b) the spline functions are
+
+       twice continuous differentiable, meaning that both the first and second derivatives of the spline
+
+       functions are continuous at the given data points. The spline function also minimizes the total
+
+       curvature and thus produces the smoothest curve possible. It is akin to constraining an elastic
+
+       strip to fit the given n + 1 points.
+
+   (c) Biharmonic spline interpolation - The biharmonic spline interpolation is based on (Sandwell,
+
+       1987). It places Green functions at each data point and finds coefficients for a linear combination
+
+       of these functions to determine the surface. The coefficients are found by solving a linear system
+
+
+                                                  31
+
+[Page 32]
+of equations. Both the slope and the values of the given data are used to determine the surface.
+
+           The method is known to be relatively inefficient, possibly unstable but flexible (in the sense of the
+
+           number of model parameters) in relation to the cubic spline method. In one or two dimensions,
+
+           this is known to be equivalent to the cubic spline interpolation as it also minimizes the total
+
+           curvature.
+
+      (d) Nearest-neighbor interpolation - This method uses the elevation estimate of the nearest train-
+
+           ing/evaluation data as the estimate of the point of interest.
+
+      (e) Mean-of-neighborhood interpolation - This method uses the average elevation of the set of train-
+
+           ing/evaluation data as the estimate of the point of interest.
+
+  4. Triangle based interpolation - All techniques mentioned thus far are applied on the exact same neigh-
+
+     borhood of training and evaluation data that is used for GP regression for any desired point. In essence,
+
+     thus far, the comparison can be likened to one of comparing GP’s with standard elevation maps us-
+
+     ing any of the aforementioned techniques, applied over exactly the same neighborhoods. Two other
+
+     interpolation techniques are also considered for comparison - triangle based linear and cubic interpola-
+
+     tion (Watson, 1992). These methods work on datasets that have been triangulated and involve fitting
+
+     planar or polynomial (cubic) patches to each triangle. They are meant to compare the proposed GP
+
+     approach with a TIN representation of the dataset, using the triangle based interpolation techniques.
+
+      (a) Triangle based linear interpolation - In this method, a Delaunay triangulation is performed on
+
+           the data provided and then the coordinates of the triangle corresponding to the point of interest
+
+           (in Barycentric coordinates (Watson, 1992)) are subject to linear interpolation to estimate the
+
+           desired elevation.
+
+      (b) Triangle based cubic interpolation - In this method, a Delaunay triangulation is performed on the
+
+           data provided and then the coordinates of the triangle corresponding to the point of interest (in
+
+           Barycentric coordinates (Watson, 1992)) are subject to cubic interpolation to estimate the desired
+
+           elevation.
+
+
+   Taking inspiration from (Kohavi, 1995), a 10-fold cross validation was conducted using each dataset.
+
+Two kinds of cross validation techniques were considered - using uniform sampling to define the folds and
+
+using patch sampling to define the folds. In the uniform sampling method, each fold had approximately
+
+the same number of points and points were selected through a uniform sampling process - thus, the cross
+
+validation was also stratified in this sense. This was performed for all three datasets. Further to this, the
+
+patch sampling based cross validation was conducted for the two laser scanner datasets. In this case, the data
+
+
+                                                      32
+
+[Page 33]
+was gridded into 5 m (for Tom Price dataset) or 10 m (for West Angelas dataset) patches. Subsequently a 10
+
+fold cross validation was performed by randomly selecting different sets of patches for testing and training in
+
+each cycle. The uniform sampling method was meant to evaluate the method as such. The patch sampling
+
+method was done with a view of testing the different techniques for their robustness to handling occlusions
+
+or voids in data. Figures 16 and 17 depict the two kinds of cross validation performed.
+
+
+Figure 16: Cross validation using uniform sampling. The figure shows a top - down / X (horizontal axis) - Y
+(vertical axis) view of the West Angelas dataset (Figure 8). Points are uniformly sampled from the dataset
+to produce 10 equally sized folds and cross validation is performed by testing each fold while learning from
+the remaining folds. The figure depicts the dataset (blue points) and test points from three of the folds (red,
+green and yellow points).
+
+
+   The results of the cross validation with uniform sampling experiments are summarized in Tables 5, 6
+
+and 7. The tabulated results depict the mean and standard-deviation in MSE values obtained across the 10
+
+folds of testing performed. The results of the cross validation with patch sampling experiments performed
+
+on the Tom Price and West Angelas datasets are summarized in Tables 8 and 9 respectively. In each of these
+
+tests, the GP representation with its kriging interpolation technique, stationary or non-stationary kernel
+
+and local approximation strategy is compared with elevation maps using various parametric, non-parametric
+
+interpolation techniques as well as the exact same local approximation method as the GP and also with
+
+TIN’s using triangle based interpolation techniques. The former two approaches thus operate on exactly
+
+the same neighborhood of training/evaluation data during the estimation/interpolation process. In order
+
+to compare the proposed GP modeling approach with a TIN representation, the local approximation is not
+
+applied on the latter class of interpolation techniques.
+
+
+                                                      33
+
+[Page 34]
+(a) Patch sampling of West Angelas dataset
+
+
+                                    (b) Patch sampling of Tom Price dataset
+
+
+Figure 17: Cross Validation using patch sampling. The figures show a top - down / X (horizontal axis) -
+Y (vertical axis) view of the West Angelas (Figure 8) and Tom Price (Figure 6) datasets respectively. The
+datasets are gridded into 5m (for Tom Price) and 10m (for West Angelas) patches. 10 fold cross validation
+is done by randomly selecting patches for training and testing in each cycle. The figures depict the datasets
+(blue points) and test patches for three cycles of testing (red, green and yellow patches) in the two laser
+scanner datasets.
+
+
+                                                      34
+[Visual content - page 34: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 35]
+Table 5: Tom Price dataset 10-fold cross validation with uniform sampling. Comparison of Interpolation
+techniques
+                                       1000 test data per fold       10000 test data per fold
+          Interpolation Method     Mean MSE Std. Dev. MSE Mean MSE Std. Dev. MSE
+                                      (sq m)          (sq m)        (sq m)          (sq m)
+           GP Neural Network          0.0107          0.0012        0.0114          0.0004
+        GP Squared Exponential        0.0107          0.0013        0.0113          0.0004
+         Nonparametric Linear         0.0123          0.0047        0.0107          0.0013
+          Nonparametric Cubic         0.0137          0.0053        0.0120          0.0017
+       Nonparametric Biharmonic       0.0157          0.0065        0.0143          0.0019
+              Nonparametric           0.0143          0.0010        0.0146          0.0007
+         Mean-of-neighborhood
+              Nonparametric           0.0167          0.0066        0.0149          0.0017
+            Nearest-neighbor
+            Parametric Linear         0.0107          0.0013        0.0114          0.0005
+          Parametric Quadratic        0.0110          0.0018        0.0104          0.0005
+            Parametric Cubic          0.0103          0.0018        0.0103          0.0005
+           Triangulation Linear       0.0123          0.0046        0.0107          0.0013
+           Triangulation Cubic        0.0138          0.0053        0.0120          0.0017
+
+
+Table 6: Kimberlite Mine dataset 10-fold cross validation with uniform sampling. Comparison of Interpola-
+tion techniques
+                  Interpolation Method        Mean MSE (sq m) Std. Dev. MSE (sq m)
+                   GP Neural Network                3.9290                0.3764
+                 GP Squared Exponential             5.3278                0.3129
+                  Nonparametric Linear              5.0788                0.6422
+                  Nonparametric Cubic               5.1125                0.6464
+                Nonparametric Biharmonic            5.5265                0.5801
+                      Nonparametric                132.5097               2.9112
+                  Mean-of-neighborhood
+                      Nonparametric                 20.4962               2.5858
+                    Nearest-neighbor
+                    Parametric Linear               43.1529               2.2123
+                  Parametric Quadratic              13.6047               0.9047
+                    Parametric Cubic                10.2484               0.7282
+                   Triangulation Linear             5.0540                0.6370
+                   Triangulation Cubic              5.1091                0.6374
+
+
+                                                   35
+
+[Page 36]
+Table 7: West Angelas dataset 10-fold cross validation with uniform sampling. Comparison of Interpolation
+techniques
+                                        1000 test data per fold         10000 test data per fold
+          Interpolation Method      Mean MSE Std. Dev. MSE Mean MSE Std. Dev. MSE
+                                       (sq m)           (sq m)         (sq m)          (sq m)
+           GP Neural Network           0.0166           0.0071         0.0219          0.0064
+        GP Squared Exponential         0.4438           1.0289         0.7485          0.7980
+         Nonparametric Linear          0.0159           0.0075         0.0155          0.0021
+          Nonparametric Cubic          0.0182           0.0079         0.0161          0.0021
+       Nonparametric Biharmonic        0.0584           0.0328         0.1085          0.1933
+              Nonparametric            0.9897           0.4411         0.9158          0.0766
+         Mean-of-neighborhood
+              Nonparametric            0.1576           0.0271         0.1233          0.0048
+            Nearest-neighbor
+            Parametric Linear          0.1019           0.0951         0.0927          0.0173
+          Parametric Quadratic         0.0458           0.0130         0.0390          0.0059
+            Parametric Cubic           0.0341           0.0109         0.0288          0.0038
+           Triangulation Linear        0.0162           0.0074         0.0157          0.0022
+           Triangulation Cubic         0.0185           0.0078         0.0166          0.0023
+
+
+Table 8: Tom Price dataset 10-fold cross validation with patch sampling. Comparison of Interpolation
+techniques
+                                      1000 test data per fold       10000 test data per fold
+          Interpolation Method    Mean MSE Std. Dev. MSE Mean MSE Std. Dev. MSE
+                                     (sq m)          (sq m)        (sq m)          (sq m)
+           GP Neural Network         0.0104          0.0029        0.0100          0.0021
+        GP Squared Exponential       0.0103          0.0029        0.0099          0.0021
+         Nonparametric Linear        0.0104          0.0047        0.0098          0.0040
+          Nonparametric Cubic        0.0114          0.0054        0.0108          0.0045
+       Nonparametric Biharmonic      0.0114          0.0046        0.0124          0.0047
+              Nonparametric          0.0143          0.0036        0.0142          0.0026
+         Mean-of-neighborhood
+              Nonparametric          0.0139          0.0074        0.0132          0.0048
+            Nearest-neighbor
+            Parametric Linear        0.0103          0.0029        0.0100          0.0021
+          Parametric Quadratic       0.0099          0.0029        0.0091          0.0022
+            Parametric Cubic         0.0097          0.0027        0.0605          0.1072
+           Triangulation Linear      0.0104          0.0047        0.0098          0.0039
+           Triangulation Cubic       0.0114          0.0054        0.0108          0.0045
+
+
+                                                   36
+
+[Page 37]
+Table 9: West Angelas dataset 10-fold cross validation with patch sampling. Comparison of Interpolation
+techniques
+                                       1000 test data per fold        10000 test data per fold
+          Interpolation Method      Mean MSE Std. Dev. MSE Mean MSE Std. Dev. MSE
+                                      (sq m)           (sq m)        (sq m)          (sq m)
+           GP Neural Network          0.0286           0.0285        0.0291          0.0188
+        GP Squared Exponential        0.7224           1.1482        1.4258          2.0810
+         Nonparametric Linear         0.0210           0.0168        0.0236          0.0161
+          Nonparametric Cubic         0.0229           0.0175        0.0243          0.0165
+       Nonparametric Biharmonic       0.0555           0.0476        0.0963          0.0795
+              Nonparametric           1.6339           0.8907        1.7463          1.2831
+         Mean-of-neighborhood
+              Nonparametric           0.1867           0.0905        0.2248          0.1557
+            Nearest-neighbor
+            Parametric Linear         0.1400           0.0840        0.1553          0.1084
+          Parametric Quadratic        0.0612           0.0350        0.0658          0.0454
+            Parametric Cubic          0.0380           0.0196        0.0752          0.0880
+           Triangulation Linear       0.0212           0.0169        0.0235          0.0160
+           Triangulation Cubic        0.0232           0.0175        0.0245          0.0164
+
+
+   From the experimental results presented, many inferences on the applicability and usage of different
+
+techniques could be drawn. The results obtained validate the findings from the previous set of experiments.
+
+They show that the NN kernel is much more effective at modeling terrain data than the SQEXP kernel.
+
+This is particularly true in relatively sparse and/or complex datasets such as the Kimberlite Mine or West
+
+Angelas datasets as shown in Tables 6, 7 and 9.
+
+   For relatively flat terrain such as the Tom Price scan data, the techniques compared performed more
+
+or less similarly. This is shown in Tables 5 and 8. From the GP modeling perspective, the choice of non-
+
+stationary or stationary kernel was less relevant in such a scenario. The high density of data in the scan was
+
+likely another contributive factor.
+
+   For sparse datasets such as the Kimberlite Mine dataset, GP-NN easily outperformed all the other
+
+interpolation methods. This is shown in Table 6. This is quite simply because most other techniques
+
+imposed apriori models on the data whereas the GP-NN was actually able to model and adapt to the data
+
+at hand much more effectively. Further, GP-SQEXP is not as effective as the GP-NN in handling sparse or
+
+complex data.
+
+   In the case of the West Angelas dataset, the data was complex in that it had a poorly defined structure
+
+and large areas of the data were sparsely populated. This was due to large occlusions as the scan was a
+
+bottom-up scan from one end of the mine pit. However, the dataset spanned over a large area and local
+
+neighborhoods (small sections of data) were relatively flat. Thus, while the GP-NN clearly outperformed
+
+the GP-SQEXP, it performed comparably with the piecewise linear/cubic and triangle based linear/cubic
+
+
+                                                     37
+
+[Page 38]
+methods and much better than the other techniques attempted. This is shown in the Tables 7 and 9. Thus,
+
+even in this case, the GP-NN proved to be a very competitive modeling option. GP-SQEXP was not able
+
+to handle sparse data or the complex structure (with an elevation difference of 190 m) effectively and hence
+
+performed poorly in relation to the aforementioned methods.
+
+   As evidenced by Tables 6, 7 and 9, the non-parametric and triangle based linear/cubic interpolation
+
+techniques performed much better than the parametric interpolation techniques, which fared poorly overall.
+
+This is expected and intuitive as the parametric models impose apriori models over the whole neighborhood
+
+of data whereas the non-parametric and triangle based techniques basically split the data into simplexes
+
+(triangular or rectangular patches) and then operate only only one such simplex for a point of interest.
+
+Thus their focus is more towards smooth local data fitting. The parametric techniques only performed well
+
+in the Tom Price dataset tests (Tables 5 and 8) due to the flat nature of the dataset. Among the non-
+
+parametric techniques, the linear and cubic also performed better than the others. The nearest-neighbor
+
+and mean-of-neighborhood methods were too simplistic to be able to handle any complex or sparse data.
+
+   The results prove that the GP-NN is a very versatile and competitive modeling option for a range of
+
+datasets, varying in complexity and sparseness. For dense datasets or relatively flat terrain (even locally
+
+flat terrain), the GP-NN will perform as well as the standard grid based methods employing any of the
+
+interpolation techniques compared or a TIN based representation employing triangle based linear or cubic
+
+interpolation. For sparse datasets or very bumpy terrain, the GP-NN will significantly outperform every
+
+other technique that has been tested in this experiment. When considering the other advantages of the GP
+
+approach such as Bayesian model fitting, ability to handle uncertainty and spatial correlation in a statistically
+
+sound manner and multi-resolution representation of data, the GP approach to terrain representation seems
+
+to have a clear advantage over standard grid based or TIN based approaches.
+
+   Finally, note that in essence, these experiments compared the GP - Kriging interpolation technique with
+
+various other standard interpolation methods. The GP modeling approach can use any of the standard in-
+
+terpolation techniques through the use of suitably chosen/designed kernels. For instance, a GP-linear kernel
+
+performs the same interpolation as a linear interpolator, however, the GP also provides the corresponding
+
+uncertainty estimates among other things. The GP is more than just an interpolation technique. It is a
+
+Bayesian framework that brings together interpolation, linear least squares estimation, uncertainty represen-
+
+tation, non-parametric continuous domain model fitting and the Occam’s Razor principle (thus preventing
+
+the over-fitting of data). Individually, these are well known techniques; the GP provides a flexible (in the
+
+sense of using different kernels) technique to do all of them together.
+
+   Thus, this set of experiments statistically evaluated the proposed GP modeling approach, compared
+
+stationary and non-stationary GP’s for terrain modeling, compared the GP modeling / Kriging interpolation
+
+
+                                                       38
+
+[Page 39]
+approach to elevation maps using many standard interpolation techniques as well as TIN representations
+
+using triangle based interpolation techniques.
+
+
+6.4    Further analysis
+
+The final set of experiments performed aimed at gaining a better understanding of some aspects of the
+
+modeling process, the factors influencing it and some of the design decisions made in this work. These
+
+experiments were mostly conducted on the Kimberlite Mine data set owing to its characteristic features
+
+(gradients, roadways, faces etc.). Only small numbers of training data have been used in these experiments
+
+in order to facilitate rapid computation. The mean squared error values will thus obviously not be near the
+
+best case scenario, however the focus of these experiments was not on improving accuracy but rather on
+
+observing trends and understanding dependencies.
+
+   Among the experiments performed, three different optimization strategies were attempted - stochastic
+
+(simulated annealing), gradient based (Quasi-Newton optimization with BFGS Hessian update (Nocedal and
+
+Wright, 2006)) and the combination (first a simulated annealing, followed by the Quasi-Newton optimization
+
+with the output of the previous stage being the input to this one). The results obtained are shown in Table
+
+10. The objective of this experiment was to start from a random set of hyper-parameters and observe which
+
+method converges to a better solution. Expectedly, it was found that the combined strategy performed
+
+best. The gradient based optimization requires a good starting point or the optimizer may get stuck in local
+
+minima. The stochastic optimization (simulated annealing) provides a better chance to recover from local
+
+minima as it allows for “jumps” in the parameter space during optimization. Thus, the combination first
+
+localizes a good parameter neighborhood and then zeros-down on the best parameters for the given scenario.
+
+Table 10: Optimization Strategy - GP-NN applied on Kimberlite Mine data set (Number of Training Data
+= 1000, optimization is started from a random start point)
+                           Optimization Method             Mean Squared Error (sq m)
+                    Stochastic (Simulated Annealing)                  94.30
+              Gradient based (Quasi-Newton Optimization)             150.48
+                                 Combined                              4.61
+
+
+   Three different sampling strategies have been attempted in this work - uniform sampling, random sam-
+
+pling, heuristic sampling (implemented here as a preferential sampling around elevation gradients). All
+
+experiments in this paper have been performed using a uniform sampling strategy as it performed the best.
+
+The three sampling strategies were specifically tested on the Kimberlite Mine data set owing to its significant
+
+elevation gradient. The results obtained are shown in Table 11. Heuristic sampling did poorly in comparison
+
+to the other sampling methods because of the fact that the particular gradient based sampling approach
+
+
+                                                      39
+
+[Page 40]
+applied here resulted in the use of mostly gradient information and little or no face information. Increasing
+
+the number of training data increases the number of face related data points and reduces the amount of
+
+error. At the limit (number of training data = number of data), all three approaches would produce the
+
+same result.
+
+                Table 11: Sampling Strategy - GP-NN applied on Kimberlite Mine data set
+                  Method Number(Train Data) = 1000 Number(Train Data) = 1500
+                             Mean Squared Error (sq m)    Mean Squared Error (sq m)
+                 Uniform                 8.87                       5.87
+                 Random                 10.17                       7.89
+                 Heuristic              32.55                      11.48
+
+
+        Table 12: GP-NN applied on Kimberlite Mine data set (3000 training data, 1000 test data)
+                                 Number of Neighbors MSE (sq m)
+                                         10               4.5038
+                                         50               4.2214
+                                        100               4.1959
+                                        150               4.1859
+                                        200               4.1811
+                                        250               4.1743
+                                        300               4.1705
+                                        350               4.1684
+                                        400               4.1664
+                                        450               4.1652
+                                        500               4.1642
+                                        550               4.1626
+
+
+   The number of nearest neighbors used for the local approximation step in the inference process is another
+
+important factor influencing the GP modeling process. Too many nearest neighbors results in excessive
+
+“smoothing” of the data whereas too few of them would result in a relatively “spiky” output. Further, the
+
+greater the number of neighbors considered, the more the time it takes to estimate/interpolate the elevation
+
+(an increase in computational complexity). The “correct” number of nearest neighbors was determined
+
+by computing the MSE for different neighborhood sizes and interpreting the results. This experiment was
+
+conducted on both the Kimberlite Mine and the West Angelas datasets. The results of this experiment
+
+are shown in Tables 12 and 13 respectively. With an aim of (a) choosing a reasonable sized neighborhood,
+
+(b) obtaining reasonably good MSE performance and time complexity and (c) if possible, using a single
+
+parameter across all experiments and datasets, a neighborhood size of 100 was used in this work.
+
+   The size of the training data is obviously an important factor influencing the modeling process. However,
+
+this depends a lot on the data set under consideration. For the Tom Price laser scanner data, a mere 3000
+
+
+                                                     40

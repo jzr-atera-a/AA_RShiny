@@ -1,0 +1,1280 @@
+[Page 101]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                  83
+
+
+rate of this decay of the power spectrum gives important information about
+the smoothness of the associated stochastic process. For example it can deter-
+mine the mean-square differentiability of the process (see section 4.3 for further
+details).
+   If the covariance function is isotropic (so that it is a function of r, where
+r = |τ |) then it can be shown that S(s) is a function of s , |s| only [Adler,
+1981, Theorem 2.5.2]. In this case the integrals in eq. (4.6) can be simplified
+by changing to spherical polar coordinates and integrating out the angular
+variables (see e.g. Bracewell, 1986, ch. 12) to obtain
+                                  Z ∞
+                            2π
+                 k(r) = D/2−1          S(s)JD/2−1 (2πrs)sD/2 ds,            (4.7)
+                         r         0
+                                  Z ∞
+                            2π
+                 S(s) = D/2−1          k(r)JD/2−1 (2πrs)rD/2 dr,            (4.8)
+                         s         0
+
+where JD/2−1 is a Bessel function of order D/2−1. Note that the dependence on
+the dimensionality D in equation 4.7 means that the same isotropic functional
+form of the spectral density can give rise to different isotropic covariance func-
+tions in different dimensions. Similarly, if we start with a particular isotropic
+covariance function k(r) the form of spectral density will in general depend on
+D (see, e.g. the Matérn class spectral density given in eq. (4.15)) and in fact
+k(r) may not beR valid for all D. A necessary condition for the spectral density
+to exist is that rD−1 |k(r)| dr < ∞; see Stein [1999, sec. 2.10] for more details.
+    We now give some examples of commonly-used isotropic covariance func-
+tions. The covariance functions are given in a normalized form where k(0) = 1;
+we can multiply k by a (positive) constant σf2 to get any desired process vari-
+ance.
+
+
+Squared Exponential Covariance Function
+
+The squared exponential (SE) covariance function has already been introduced         squared exponential
+in chapter 2, eq. (2.16) and has the form
+                                          r2 
+                            kSE (r) = exp − 2 ,                              (4.9)
+                                           2`
+with parameter ` defining the characteristic length-scale. Using eq. (4.3) we              characteristic
+see that the mean number of level-zero upcrossings for a SE process in 1-                    length-scale
+d is (2π`)−1 , which confirms the rôle of ` as a length-scale. This covari-
+ance function is infinitely differentiable, which means that the GP with this
+covariance function has mean square derivatives of all orders, and is thus
+very smooth. The spectral density of the SE covariance function is S(s) =
+(2π`2 )D/2 exp(−2π 2 `2 s2 ). Stein [1999] argues that such strong smoothness
+assumptions are unrealistic for modelling many physical processes, and rec-
+ommends the Matérn class (see below). However, the squared exponential is
+probably the most widely-used kernel within the kernel machines field.
+[Visual content - page 101: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 102]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+84                                                                             Covariance Functions
+
+
+infinitely divisible      The SE kernel is infinitely divisible in that (k(r))t is a valid kernel for all
+                       t > 0; the effect of raising k to the power of t is simply to rescale `.
+                           We now digress briefly, to show that the squared exponential covariance
+                       function can also be obtained by expanding the input x into a feature space
+infinite network       defined by Gaussian-shaped basis functions centered densely in x-space. For
+construction for SE    simplicity of exposition we consider scalar inputs with basis functions
+covariance function
+                                                                   (x − c)2 
+                                                  φc (x) = exp −              ,                   (4.10)
+                                                                      2`2
+                       where c denotes the centre of the basis function. From sections 2.1 and 2.2 we
+                       recall that with a Gaussian prior on the weights w ∼ N (0, σp2 I), this gives rise
+                       to a GP with covariance function
+                                                                N
+                                                                X
+                                                              2
+                                               k(xp , xq ) = σp   φc (xp )φc (xq ).               (4.11)
+                                                               c=1
+
+                       Now, allowing an infinite number of basis functions centered everywhere on an
+                       interval (and scaling down the variance of the prior on the weights with the
+                       number of basis functions) we obtain the limit
+                                           N
+                                      σp2 X
+                                                                    Z cmax
+                                                                  2
+                                  lim         φc (xp )φc (xq ) = σp        φc (xp )φc (xq )dc. (4.12)
+                                 N →∞ N                              cmin
+                                          c=1
+
+                       Plugging in the Gaussian-shaped basis functions eq. (4.10) and letting the in-
+                       tegration limits go to infinity we obtain
+                                                 Z ∞
+                                                            (xp − c)2        (xq − c)2 
+                               k(xp , xq ) = σp2     exp −              exp −             dc
+                                                  −∞           2`2                2`2
+                                                                                                   (4.13)
+                                             √             (xp − xq )2 
+                                           = π`σp2 exp −      √          ,
+                                                            2( 2`)2
+                                                                                                      √
+                       which we recognize as a squared exponential covariance function with a 2
+                       times longer length-scale. The derivation is adapted from MacKay [1998]. It
+                       is straightforward to generalize this construction to multivariate x. See also
+                       eq. (4.30) for a similar construction where the centres of the basis functions are
+                       sampled from a Gaussian distribution; the constructions are equivalent when
+                       the variance of this Gaussian tends to infinity.
+
+                       The Matérn Class of Covariance Functions
+
+Matérn class          The Matérn class of covariance functions is given by
+                                                              √             √
+                                                        21−ν  2νr ν  2νr 
+                                         kMatern (r) =                  Kν      ,                 (4.14)
+                                                        Γ(ν)     `            `
+                       with positive parameters ν and `, where Kν is a modified Bessel function
+                       [Abramowitz and Stegun, 1965, sec. 9.6]. This covariance function has a spectral
+                       density
+                                       2D π D/2 Γ(ν + D/2)(2ν)ν  2ν       2 2
+                                                                               −(ν+D/2)
+                               S(s) =                                 + 4π  s                    (4.15)
+                                                 Γ(ν)`2ν          `2
+[Visual content - page 102: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 103]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                  85
+
+
+                      1                        ν=1/2
+                                               ν=2                         2
+                     0.8                       ν→∞
+  covariance, k(r)
+
+
+                                                           output, f(x)
+                     0.6
+                                                                           0
+                     0.4
+
+                     0.2                                                  −2
+
+                      0
+                       0    1             2            3                  −5      0       5
+                           input distance, r                                   input, x
+                              (a)                                              (b)
+Figure 4.1: Panel (a): covariance functions, and (b): random functions drawn from
+Gaussian processes with Matérn covariance functions, eq. (4.14), for different values of
+ν, with ` = 1. The sample functions on the right were obtained using a discretization
+of the x-axis of 2000 equally-spaced points.
+
+
+in D dimensions. Note that the scaling is chosen so that for ν → ∞ we obtain
+                                2  2
+the SE covariance function e−r /2` , see eq. (A.25). Stein [1999] named this the
+Matérn class after the work of Matérn [1960]. For the Matérn class the process
+f (x) is k-times MS differentiable if and only if ν > k. The Matérn covariance
+functions become especially simple when ν is half-integer: ν = p + 1/2, where
+p is a non-negative integer. In this case the covariance function is a product
+of an exponential and a polynomial of order p, the general expression can be
+derived from [Abramowitz and Stegun, 1965, eq. 10.2.15], giving
+                         √2νr  Γ(p + 1) X    p             √
+                                                   (p + i)!  8νr p−i
+    kν=p+1/2 (r) = exp −                                                . (4.16)
+                              `     Γ(2p + 1) i=0 i!(p − i)!   `
+
+It is possible that the most interesting cases for machine learning are ν = 3/2
+and ν = 5/2, for which
+                                     √         √3r 
+                                      3r
+                 kν=3/2 (r) = 1 +          exp −        ,
+                                     √ `            `
+                                      5r 5r2         √5r              (4.17)
+                 kν=5/2 (r) = 1 +         + 2 exp −            ,
+                                       `    3`             `
+since for ν = 1/2 the process becomes very rough (see below), and for ν ≥ 7/2,
+in the absence of explicit prior knowledge about the existence of higher order
+derivatives, it is probably very hard from finite noisy training examples to
+distinguish between values of ν ≥ 7/2 (or even to distinguish between finite
+values of ν and ν → ∞, the smooth squared exponential, in this case). For
+example a value of ν = 5/2 was used in [Cornford et al., 2002].
+
+
+Ornstein-Uhlenbeck Process and Exponential Covariance Function
+
+The special case obtained by setting ν = 1/2 in the Matérn class gives the                   exponential
+exponential covariance function k(r) = exp(−r/`). The corresponding process
+
+[Page 104]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+86                                                                                                   Covariance Functions
+
+
+                                       1                       γ=1
+                                                                                            3
+                                                               γ=1.5
+                                                               γ=2                          2
+                                      0.8
+                                                                                            1
+
+
+                                                                            output, f(x)
+                         covariance   0.6
+                                                                                            0
+                                      0.4                                                  −1
+
+                                      0.2                                                  −2
+
+                                       0                                                   −3
+                                        0   1              2           3                    −5             0           5
+                                             input distance                                             input, x
+                                              (a)                                                      (b)
+                       Figure 4.2: Panel (a) covariance functions, and (b) random functions drawn from
+                       Gaussian processes with the γ-exponential covariance function eq. (4.18), for different
+                       values of γ, with ` = 1. The sample functions are only differentiable when γ = 2 (the
+                       SE case). The sample functions on the right were obtained using a discretization of
+                       the x-axis of 2000 equally-spaced points.
+
+
+                       is MS continuous but not MS differentiable. In D = 1 this is the covariance
+Ornstein-Uhlenbeck     function of the Ornstein-Uhlenbeck (OU) process. The OU process [Uhlenbeck
+process                and Ornstein, 1930] was introduced as a mathematical model of the velocity
+                       of a particle undergoing Brownian motion. More generally in D = 1 setting
+                       ν + 1/2 = p for integer p gives rise to a particular form of a continuous-time
+                       AR(p) Gaussian process; for further details see section B.2.1. The form of the
+                       Matérn covariance function and samples drawn from it for ν = 1/2, ν = 2 and
+                       ν → ∞ are illustrated in Figure 4.1.
+
+
+                       The γ-exponential Covariance Function
+
+γ-exponential          The γ-exponential family of covariance functions, which includes both the ex-
+                       ponential and squared exponential, is given by
+
+                                         k(r) = exp − (r/`)γ for 0 < γ ≤ 2.
+                                                                
+                                                                                              (4.18)
+
+                       Although this function has a similar number of parameters to the Matérn class,
+                       it is (as Stein [1999] notes) in a sense less flexible. This is because the corre-
+                       sponding process is not MS differentiable except when γ = 2 (when it is in-
+                       finitely MS differentiable). The covariance function and random samples from
+                       the process are shown in Figure 4.2. A proof of the positive definiteness of this
+                       covariance function can be found in Schoenberg [1938].
+
+
+                       Rational Quadratic Covariance Function
+
+rational quadratic     The rational quadratic (RQ) covariance function
+                                                                                           r2 −α
+                                                          kRQ (r) =        1+                                       (4.19)
+                                                                                           2α`2
+
+[Page 105]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                          87
+
+
+                1                       α=1/2
+                                                                    3
+                                        α=2
+                                        α→∞                         2
+               0.8
+                                                                    1
+
+
+                                                    output, f(x)
+  covariance
+
+
+               0.6
+                                                                    0
+               0.4                                                 −1
+
+               0.2                                                 −2
+
+                0                                                  −3
+                 0   1              2           3                   −5      0        5
+                      input distance                                     input, x
+                       (a)                                               (b)
+Figure 4.3: Panel (a) covariance functions, and (b) random functions drawn from
+Gaussian processes with rational quadratic covariance functions, eq. (4.20), for differ-
+ent values of α with ` = 1. The sample functions on the right were obtained using a
+discretization of the x-axis of 2000 equally-spaced points.
+
+
+with α, ` > 0 can be seen as a scale mixture (an infinite sum) of squared                          scale mixture
+exponential (SE) covariance functions with different characteristic length-scales
+(sums of covariance functions are also a valid covariance, see section 4.2.4).
+Parameterizing now in terms of inverse squared length scales, τ = `−2 , and
+putting a gamma distribution on p(τ |α, β) ∝ τ α−1 exp(−ατ /β),5 we can add
+up the contributions through the following integral
+              Z
+   kRQ (r) = p(τ |α, β)kSE (r|τ ) dτ
+                                       τ r2                              (4.20)
+                                                              r2 −α
+              Z           ατ                         
+                 α−1
+           ∝ τ       exp −        exp −         dτ ∝ 1 +               ,
+                              β            2                2α`2
+where we have set β −1 = `2 . The rational quadratic is also discussed by Matérn
+[1960, p. 17] using a slightly different parameterization; in our notation the limit
+of the RQ covariance for α → ∞ (see eq. (A.25)) is the SE covariance function
+with characteristic length-scale `, eq. (4.9). Figure 4.3 illustrates the behaviour
+for different values of α; note that the process is infinitely MS differentiable for
+every α in contrast to the Matérn covariance function in Figure 4.1.
+    The previous example is a special case of kernels which can be written as
+superpositions  of SE kernels with a distribution p(`) of length-scales `, k(r) =
+  exp(−r2 /2`2 )p(`) d`. This is in fact the most general representation for an
+R
+
+isotropic kernel which defines a valid covariance function in any dimension D,
+see [Stein, 1999, sec. 2.10].
+
+
+Piecewise Polynomial Covariance Functions with Compact Support
+
+A family of piecewise polynomial functions with compact support provide an-                 piecewise polynomial
+other interesting class of covariance functions. Compact support means that                  covariance functions
+   5 Note that there are several common ways to parameterize the Gamma distribution—our
+                                                                                           with compact support
+choice is convenient here: α is the “shape” and β is the mean.
+
+[Page 106]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+88                                                                                                                  Covariance Functions
+
+
+                                              1                                D=1, q=1
+                                                                               D=3, q=1
+                                                                               D=1, q=2
+                                                                                                          2
+                                             0.8
+
+                          covariance, k(r)
+
+
+                                                                                          output, f(x)
+                                             0.6
+                                                                                                          0
+                                             0.4
+
+                                             0.2                                                         −2
+
+                                              0
+                                               0   0.2     0.4     0.6     0.8       1                    −2       −1      0       1      2
+                                                         input distance, r                                              input, x
+                                                           (a)                                                          (b)
+                        Figure 4.4: Panel (a): covariance functions, and (b): random functions drawn from
+                        Gaussian processes with piecewise polynomial covariance functions with compact sup-
+                        port from eq. (4.21), with specified parameters.
+
+
+                        the covariance between points become exactly zero when their distance exceeds
+                        a certain threshold. This means that the covariance matrix will become sparse
+                        by construction, leading to the possibility of computational advantages.6 The
+positive definiteness   challenge in designing these functions is how to guarantee positive definite-
+                        ness. Multiple algorithms for deriving such covariance functions are discussed
+                        by Wendland [2005, ch. 9]. These functions are usually not positive definite
+restricted dimension    for all input dimensions, but their validity is restricted up to some maximum
+                        dimension D. Below we give examples of covariance functions kppD,q (r) which
+                        are positive definite in RD
+
+                                 kppD,0 (r) = (1 − r)j+ ,            where j = b D2 c + q + 1,
+                                                     j+1              
+                                 kppD,1 (r) = (1 − r)+ (j + 1)r + 1 ,
+                                 kppD,2 (r) = (1 − r)j+2 (j 2 + 4j + 3)r2 + (3j + 6)r + 3 /3,
+                                                                                          
+                                                     +                                                                                 (4.21)
+                                 kppD,3 (r) =            (1 − r)j+3
+                                                                +
+                                                                           3         2
+                                                                        (j + 9j + 23j + 15)r +                 3
+
+                                                                        (6j 2 + 36j + 45)r2 + (15j + 45)r + 15 /15.
+                                                                                                              
+
+                        The properties of three of these covariance functions are illustrated in Fig-
+                        ure 4.4. These covariance functions are 2q-times continuously differentiable,
+                        and thus the corresponding processes are q-times mean-square differentiable,
+                        see section 4.1.1. It is interesting to ask to what extent one could use the
+                        compactly-supported covariance functions described above in place of the other
+                        covariance functions mentioned in this section, while obtaining inferences that
+                        are similar. One advantage of the compact support is that it gives rise to spar-
+                        sity of the Gram matrix which could be exploited, for example, when using
+                        iterative solutions to GPR problem, see section 8.3.6.
+                            6 If the product of the inverse covariance matrix with a vector (needed e.g. for prediction)
+
+                        is computed using a conjugate gradient algorithm, then products of the covariance matrix
+                        with vectors are the basic computational unit, and these can obviously be carried out much
+                        faster if the matrix is sparse.
+
+[Page 107]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                        89
+
+
+Further Properties of Stationary Covariance Functions
+
+The covariance functions given above decay monotonically with r and are always
+positive. However, this is not a necessary condition for a covariance function.
+For example Yaglom [1987] shows that k(r) = c(αr)−ν Jν (αr) is a valid covari-
+ance function for ν ≥ (D − 2)/2 and α > 0; this function has the form of a
+damped oscillation.
+    Anisotropic versions of these isotropic covariance functions can be created                     anisotropy
+by setting r2 (x, x0 ) = (x − x0 )> M (x − x0 ) for some positive semidefinite M .
+If M is diagonal this implements the use of different length-scales on different
+dimensions—for further discussion of automatic relevance determination see
+section 5.1. General M ’s have been considered by Matérn [1960, p. 19], Poggio
+and Girosi [1990] and also in Vivarelli and Williams [1999]; in the latter work a
+low-rank M was used to implement a linear dimensionality reduction step from
+the input space to lower-dimensional feature space. More generally, one could
+assume the form
+                                  M = ΛΛ> + Ψ                               (4.22)
+where Λ is a D × k matrix whose columns define k directions of high relevance,
+and Ψ is a diagonal matrix (with positive entries), capturing the (usual) axis-
+aligned relevances, see also Figure 5.1 on page 107. Thus M has a factor analysis      factor analysis distance
+form. For appropriate choices of k this may represent a good trade-off between
+flexibility and required number of parameters.
+    Stationary kernels can also be defined on a periodic domain, and can be
+readily constructed fromPstationary kernels on R. Given a stationary kernel
+k(x), the kernel kT (x) = m∈Z k(x + ml) is periodic with period l, as shown in                   periodization
+section B.2.2 and Schölkopf and Smola [2002, eq. 4.42].
+
+
+4.2.2     Dot Product Covariance Functions
+As we have already mentioned above the kernel k(x, x0 ) = σ02 + x · x0 can
+be obtained from linear regression. If σ02 = 0 we call this the homogeneous
+linear kernel, otherwise it is inhomogeneous. Of course this can be generalized
+to k(x, x0 ) = σ02 + x> Σp x0 by using a general covariance matrix Σp on the
+components of x, as described in eq. (2.4).7 It is also the case that k(x, x0 ) =
+(σ02 + x> Σp x0 )p is a valid covariance function for positive integer p, because of
+the general result that a positive-integer power of a given covariance function is
+also a valid covariance function, as described in section 4.2.4. However, it is also
+interesting to show an explicit feature space construction for the polynomial
+covariance function. We consider the homogeneous polynomial case as the
+inhomogeneous case can simply be obtained by considering x to be extended
+  7 Indeed the bias term could also be included in the general expression.
+
+[Page 108]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+90                                                                                                   Covariance Functions
+
+
+                       by concatenating a constant. We write
+                                                              D
+                                                             X               p        D
+                                                                                       X                       D
+                                                                                                                X          
+                          k(x, x0 ) = (x · x0 )p =                   xd x0d        =             xd1 x0d1 · · ·    xdp x0dp
+                                                               d=1                       d1 =1                 dp =1
+                                       D
+                                       X             D
+                                                     X
+                                   =           ···           (xd1 · · · xdp )(x0d1 · · · x0dp ) , φ(x) · φ(x0 ).         (4.23)
+                                       d1 =1         dp =1
+
+                       Notice that this sum apparently contains Dp terms but in fact it is less than this
+                       as the order of the indices in the monomial xd1 · · · xdp is unimportant, e.g. for
+                       p = 2, x1 x2 and x2 x1 are the same monomial. We can remove the redundancy
+                       by defining a vector m whose entry md specifies the number      PD of times index
+                       d appears in the monomial, under the constraint that             i=1 mi = p. Thus
+                       φm (x), the feature corresponding to vector m is proportional to the monomial
+                                                                          p!
+                       xm        mD
+                        1 . . . xD . The degeneracy of φm (x) is m1 !...mD ! (where as usual we define
+                          1
+
+
+                       0! = 1), giving the feature map
+                                                       r
+                                                                p!
+                                             φm (x) =                    xm1 · · · xm
+                                                                                    D .
+                                                                                     D
+                                                                                                    (4.24)
+                                                          m1 ! · · · mD ! 1
+                                                                                          √
+                       For example, for p = 2 in D = 2, we have φ(x) = (x21 , x22 , 2x1 x2 )> . Dot-
+                       product kernels are sometimes used in a normalized form given by eq. (4.35).
+                          For regression problems the polynomial kernel is a rather strange choice as
+                       the prior variance grows rapidly with |x| for |x| > 1. However, such kernels
+                       have proved effective in high-dimensional classification problems (e.g. take x
+                       to be a vectorized binary image) where the input data are binary or greyscale
+                       normalized to [−1, 1] on each dimension [Schölkopf and Smola, 2002, sec. 7.8].
+
+
+                       4.2.3     Other Non-stationary Covariance Functions
+                       Above we have seen examples of non-stationary dot product kernels. However,
+                       there are also other interesting kernels which are not of this form. In this section
+                       we first describe the covariance function belonging to a particular type of neural
+                       network; this construction is due to Neal [1996].
+                           Consider a network which takes an input x, has one hidden layer with NH
+                       units and then linearly combines the outputs of the hidden units with a bias b
+                       to obtain f (x). The mapping can be written
+                                                                               NH
+                                                                               X
+                                                         f (x) = b +                 vj h(x; uj ),                       (4.25)
+                                                                               j=1
+
+                       where the vj s are the hidden-to-output weights and h(x; u) is the hidden unit
+                       transfer function (which we shall assume is bounded) which depends on the
+                       input-to-hidden weights u. For example, we could choose h(x; u) = tanh(x · u).
+                       This architecture is important because it has been shown by Hornik [1993] that
+                       networks with one hidden layer are universal approximators as the number of
+[Visual content - page 108: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 109]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                     91
+
+
+hidden units tends to infinity, for a wide class of transfer functions (but exclud-
+ing polynomials). Let b and the v’s have independent zero-mean distributions
+of variance σb2 and σv2 , respectively, and let the weights uj for each hidden unit
+be independently and identically distributed. Denoting all weights by w, we
+obtain (following Neal [1996])
+
+                     Ew [f (x)] = 0                                            (4.26)
+                                           X
+               Ew [f (x)f (x0 )] = σb2 +       σv2 Eu [h(x; uj )h(x0 ; uj )]   (4.27)
+                                           j
+
+                                = σb2 + NH σv2 Eu [h(x; u)h(x0 ; u)],          (4.28)
+
+where eq. (4.28) follows because all of the hidden units are identically dis-
+tributed. The final term in equation 4.28 becomes ω 2 Eu [h(x; u)h(x0 ; u)] by
+letting σv2 scale as ω 2 /NH .
+    The sum in eq. (4.27) is over NH identically and independently distributed
+random variables. As the transfer function is bounded, all moments of the
+distribution will be bounded and hence the central limit theorem can be applied,
+showing that the stochastic process will converge to a Gaussian process in the
+limit as NH → ∞.
+   By evaluating Eu [h(x; u)h(x0 ; u)] we can obtain the covariance function of
+the neural network. For example if we choose the error function h(z) = erf(z) =              neural network
+  √ Rz      2                                                   PD
+2/ π 0 e−t dt as the transfer function, let h(x; u) = erf(u0 + j=1 uj xj ) and           covariance function
+choose u ∼ N (0, Σ) then we obtain [Williams, 1998]
+
+                          2                 2x̃> Σx̃0              
+         kNN (x, x0 ) =     sin−1 p                                   ,        (4.29)
+                          π         (1 + 2x̃> Σx̃)(1 + 2x̃0> Σx̃0 )
+
+where x̃ = (1, x1 , . . . , xd )> is an augmented input vector. This is a true “neural
+network” covariance function. The “sigmoid” kernel k(x, x0 ) = tanh(a + bx · x0 )
+has sometimes been proposed, but in fact this kernel is never positive defi-
+nite and is thus not a valid covariance function, see, e.g. Schölkopf and Smola
+[2002, p. 113]. Figure 4.5 shows a plot of the neural network covariance function
+and samples from the prior. We have set Σ = diag(σ02 , σ 2 ). Samples from a GP
+with this covariance function can be viewed as superpositions of the functions
+erf(u0 +ux), where σ02 controls the variance of u0 (and thus the amount of offset
+of these functions from the origin), and σ 2 controls u and thus the scaling on
+the x-axis. In Figure 4.5(b) we observe that the sample functions with larger σ
+vary more quickly. Notice that the samples display the non-stationarity of the
+covariance function in that for large values of +x or −x they should tend to a
+constant value, consistent with the construction as a superposition of sigmoid
+functions.
+   Another interesting construction is to set h(x; u) = exp(−|x − u|2 /2σg2 ),           modulated squared
+where σg sets the scale of this Gaussian basis function. With u ∼ N (0, σu2 I)                 exponential
+[Visual content - page 109: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 110]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+92                                                                                                      Covariance Functions
+
+
+                                                                                                      σ = 10
+                                      4
+                                                                                             1        σ=3
+                                                                                                      σ=1
+                                                                  0.95
+                                           −0.5
+
+
+                                                                             output, f(x)
+                         input, x’
+                                                                    0.5                      0
+                                          0
+                                      0                                0
+                                               0.5
+
+                                                                   −0.5
+                                                                                            −1
+                                               0.95
+
+                                     −4
+
+                                          −4             0               4                       −4               0       4
+                                                      input, x                                                 input, x
+                                                (a), covariance                                  (b), sample functions
+                       Figure 4.5: Panel (a): a plot of the covariance function kNN (x, x0 ) for σ0 = 10, σ = 10.
+                       Panel (b): samples drawn from the neural network covariance function with σ0 = 2
+                       and σ as shown in the legend. The samples were obtained using a discretization of
+                       the x-axis of 500 equally-spaced points.
+
+
+                       we obtain
+                                                                     |x − u|2    |x0 − u|2   u> u 
+                                                              Z
+                                                       1
+                         kG (x, x0 ) =                          exp  −         −            −         du
+                                                  (2πσu2 )d/2           2σg2         2σg2      2σu2
+                                                   σ d       x> x      |x − x0 |2        x0> x0  (4.30)
+                                                     e
+                                                =         exp − 2 exp −                   exp  −         ,
+                                                    σu            2σm            2σs2                 2
+                                                                                                    2σm
+                       where 1/σe2 = 2/σg2 + 1/σu2 , σs2 = 2σg2 + σg4 /σu2 and σm   2
+                                                                                       = 2σu2 + σg2 . This is
+                                                                                      2
+                       in general a non-stationary covariance function, but if σu → ∞ (while scaling
+                       ω 2 appropriately) we recover the squared exponential kG (x, x0 ) ∝ exp(−|x −
+                       x0 |2 /4σg2 ). For a finite value of σu2 , kG (x, x0 ) comprises a squared exponen-
+                       tial covariance function modulated by the Gaussian decay envelope function
+                       exp(−x> x/2σm    2
+                                          ) exp(−x0> x0 /2σm
+                                                           2
+                                                             ), cf. the vertical rescaling construction de-
+                       scribed in section 4.2.4.
+                          One way to introduce non-stationarity is to introduce an arbitrary non-linear
+warping                mapping (or warping) u(x) of the input x and then use a stationary covariance
+                       function in u-space. Note that x and u need not have the same dimensionality as
+                       each other. This approach was used by Sampson and Guttorp [1992] to model
+                       patterns of solar radiation in southwestern British Columbia using Gaussian
+                       processes.
+                          Another interesting example of this warping construction is given in MacKay
+                       [1998] where the one-dimensional input variable x is mapped to the two-dimensional
+periodic random        u(x) = (cos(x), sin(x)) to give rise to a periodic random function of x. If we
+function               use the squared exponential kernel in u-space, then
+                                                               2 sin2 x−x0  
+                                                   0                       2
+                                             k(x, x ) = exp −                   ,               (4.31)
+                                                                       `2
+                                                                                                          0
+                       as (cos(x) − cos(x0 ))2 + (sin(x) − sin(x0 ))2 = 4 sin2 ( x−x
+                                                                                  2 ).
+
+[Page 111]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                                                               93
+
+
+                    1.5
+
+                                                                                   1
+ lengthscale l(x)
+
+
+                     1
+
+
+                                                                   output, f(x)
+                                                                                   0
+
+                    0.5
+
+                                                                                  −1
+
+                     0
+                      0       1        2           3           4                   0          1        2             3      4
+                                    input, x                                                        input, x
+                                   (a)                                                              (b)
+
+
+Figure 4.6: Panel (a) shows the chosen length-scale function `(x). Panel (b) shows
+three samples from the GP prior using Gibbs’ covariance function eq. (4.32). This
+figure is based on Fig. 3.9 in Gibbs [1997].
+
+
+    We have described above how to make an anisotropic covariance function                                                        varying length-scale
+by scaling different dimensions differently. However, we are not free to make
+these length-scales `d be functions of x, as this will not in general produce a
+valid covariance function. Gibbs [1997] derived the covariance function
+                                  D                                     D
+                                  Y   2`d (x)`d (x0 ) 1/2             X                       (xd − x0d )2 
+                    k(x, x0 ) =                                    exp −                                         ,       (4.32)
+                                         `2d (x) + `2d (x0 )                                 `2d (x) + `2d (x0 )
+                                  d=1                                                  d=1
+
+where each `i (x) is an arbitrary positive function of x. Note that k(x, x) = 1
+for all x. This covariance function is obtained by considering a grid of N
+Gaussian basis functions with centres cj and a corresponding length-scale on
+input dimension d which varies as a positive function `d (cj ). Taking the limit
+as N → ∞ the sum turns into an integral and after some algebra eq. (4.32) is
+obtained.
+    An example of a variable length-scale function and samples from the prior
+corresponding to eq. (4.32) are shown in Figure 4.6. Notice that as the length-
+scale gets shorter the sample functions vary more rapidly as one would expect.
+The large length-scale regions on either side of the short length-scale region can
+be quite strongly correlated. If one tries the converse experiment by creating
+a length-scale function `(x) which has a longer length-scale region between
+two shorter ones then the behaviour may not be quite what is expected; on
+initially transitioning into the long length-scale region the covariance drops off
+quite sharply due to the prefactor in eq. (4.32), before stabilizing to a slower
+variation. See Gibbs [1997, sec. 3.10.3] for further details. Exercises 4.5.4 and
+4.5.5 invite you to investigate this further.
+   Paciorek and Schervish [2004] have generalized Gibbs’ construction to obtain
+non-stationary versions of arbitrary isotropic covariance functions. Let kS be a
+
+[Page 112]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+94                                                                                       Covariance Functions
+
+
+                               covariance function      expression                                   S   ND
+                                                                                                     √
+                               constant                 σ02
+                                                        PD         2      0
+                               linear                      d=1 σd xd xd
+                               polynomial               (x · x0 + σ02 )p
+                                                                 r2                                  √   √
+                               squared exponential      exp(− 2`    2)
+                                                                     √ ν             √           √   √
+                                                             1          2ν               2ν
+                               Matérn                  2 ν−1 Γ(ν)      `   r    K ν     ` r
+                                                                r                                    √   √
+                               exponential              exp(− ` )
+                                                                                                     √   √
+                                                        exp − ( r` )γ
+                                                                         
+                               γ-exponential
+                                                                r 2 −α                               √   √
+                               rational quadratic       (1 + 2α`   2)
+
+                                                            −1 √             2x̃> Σx̃0
+                                                                                                        √
+                               neural network           sin
+                                                                     (1+2x̃> Σx̃)(1+2x̃0> Σx̃0 )
+
+
+                       Table 4.1: Summary of several commonly-used covariance functions. The covariances
+                       are written either as a function of x and x0 , or as a function of r = |x − x0 |. Two
+                       columns marked ‘S’ and ‘ND’ indicate whether the covariance functions are stationary
+                       and nondegenerate respectively. Degenerate covariance functions have finite rank, see
+                       section 4.3 for more discussion of this issue.
+
+
+                       stationary, isotropic covariance function that is valid in every Euclidean space
+                       RD for D = 1, 2, . . .. Let Σ(x) be a D × D matrix-valued function which
+                       is positive definite for all x, and let Σi , Σ(xi ). (The set of Gibbs’ `i (x)
+                       functions define a diagonal Σ(x).) Then define the quadratic form
+
+                                          Qij = (xi − xj )> ((Σi + Σj )/2)−1 (xi − xj ).                      (4.33)
+
+                       Paciorek and Schervish [2004] show that
+
+                               kNS (xi , xj ) = 2D/2 |Σi |1/4 |Σj |1/4 |Σi + Σj |−1/2 kS ( Qij ),
+                                                                                          p
+                                                                                                              (4.34)
+
+                       is a valid non-stationary covariance function.
+                           In chapter 2 we described the linear regression model in feature space f (x) =
+                       φ(x)> w. O’Hagan [1978] suggested making w a function of x to allow for
+                       different values of w to be appropriate in different regions. Thus he put a
+                       Gaussian process prior on w of the form cov(w(x), w(x0 )) = W0 kw (x, x0 ) for
+                       some positive definite matrix W0 , giving rise to a prior on f (x) with covariance
+                       kf (x, x0 ) = φ(x)> W0 φ(x0 )kw (x, x0 ).
+                          Finally we note that the Wiener process with covariance function k(x, x0 ) =
+Wiener process         min(x, x0 ) is a fundamental non-stationary process. See section B.2.1 and texts
+                       such as Grimmett and Stirzaker [1992, ch. 13] for further details.
+
+
+                       4.2.4     Making New Kernels from Old
+                       In the previous sections we have developed many covariance functions some of
+                       which are summarized in Table 4.1. In this section we show how to combine or
+                       modify existing covariance functions to make new ones.
+
+[Page 113]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                            95
+
+
+    The sum of two kernels is a kernel. Proof: consider the random process                                     sum
+f (x) = f1 (x) + f2 (x), where f1 (x) and f2 (x) are independent. Then k(x, x0 ) =
+k1 (x, x0 ) + k2 (x, x0 ). This construction can be used e.g. to add together kernels
+with different characteristic length-scales.
+    The product of two kernels is a kernel. Proof: consider the random process
+f (x) = f1 (x)f2 (x), where f1 (x) and f2 (x) are independent. Then k(x, x0 ) =                            product
+k1 (x, x0 )k2 (x, x0 ).8 A simple extension of this argument means that k p (x, x0 ) is
+a valid covariance function for p ∈ N.
+    Let a(x) be a given deterministic function and consider g(x) = a(x)f (x)
+where f (x) is a random process. Then cov(g(x), g(x0 )) = a(x)k(x, x0 )a(x0 ).                    vertical rescaling
+Such a construction can be used to normalize kernels by choosing a(x) =
+k −1/2 (x, x) (assuming k(x, x) > 0 ∀x), so that
+
+                                               k(x, x0 )
+                           k̃(x, x0 ) = p          p            .                      (4.35)
+                                            k(x, x) k(x0 , x0 )
+
+This ensures that k̃(x, x) = 1 for all x.
+    We can also obtain a new process by convolution (or        R blurring). Consider
+an arbitrary fixed kernel Rh(x, z) and the map g(x) = h(x, z)f (z) dz. Then                            convolution
+clearly cov(g(x), g(x0 )) = h(x, z)k(z, z0 )h(x0 , z0 ) dz dz0 .
+   If k(x1 , x01 ) and k(x2 , x02 ) are covariance functions over different spaces X1
+and X2 , then the direct sum k(x, x0 ) = k1 (x1 , x01 ) + k2 (x2 , x02 ) and the tensor                 direct sum
+product k(x, x0 ) = k1 (x1 , x01 )k2 (x2 , x02 ) are also covariance functions (defined             tensor product
+on the product space X1 × X2 ), by virtue of the sum and product constructions.
+    The direct sum construction can be further generalized. Consider a func-
+tion f (x), where x is D-dimensional. AnPadditive model [Hastie and Tib-
+                                                       D
+shirani, 1990] has the form f (x) = c + i=1 fi (xi ), i.e. a linear combina-                        additive model
+tion of functions of one variable. If the individual fi ’s are taken to be in-
+dependent stochastic processes, then the covariance function of f will have the
+form of a direct  PD sum. If we    P now admit interactions of two variables, so that
+f (x) = c + i=1 fi (xi ) + ij,j<i fij (xi , xj ) and the various fi ’s and fij ’s are
+independent stochastic PD        processes,PthenPthe covariance function will have the
+                                            D      i−1
+form k(x, x0 ) = i=1 ki (xi , x0i ) + i=2 j=1 kij (xi , xj ; x0i , x0j ). Indeed this pro-
+cess can be extended further to provide a functional ANOVA9 decomposition,
+ranging from a simple additive model up to full interaction of all D input vari-                 functional ANOVA
+ables. (The sum can also be truncated at some stage.) Wahba [1990, ch. 10]
+and Stitson et al. [1999] suggest using tensor products for kernels with inter-
+actions so that in the example above kij (xi , xj ; x0i , x0j ) would have the form
+ki (xi ; x0i )kj (xj ; x0j ). Note that if D is large then the large number of pairwise
+(or higher-order) terms may be problematic; Plate [1999] has investigated using
+a combination of additive GP models plus a general covariance function that
+permits full interactions.
+   8 If f and f are Gaussian processes then the product f will not in general be a Gaussian
+         1     2
+process, but there exists a GP with this covariance function.
+   9 ANOVA stands for analysis of variance, a statistical technique that analyzes the interac-
+
+tions between various attributes.
+
+[Page 114]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+96                                                                                      Covariance Functions
+
+
+                       4.3       Eigenfunction Analysis of Kernels
+                       We first define eigenvalues and eigenfunctions and discuss Mercer’s theorem
+                       which allows us to express the kernel (under certain conditions) in terms of these
+                       quantities. Section 4.3.1 gives the analytical solution of the eigenproblem for the
+                       SE kernel under a Gaussian measure. Section 4.3.2 discusses how to compute
+                       approximate eigenfunctions numerically for cases where the exact solution is
+                       not known.
+                           It turns out that Gaussian process regression can be viewed as Bayesian
+                       linear regression with a possibly infinite number of basis functions, as discussed
+                       in chapter 2. One possible basis set is the eigenfunctions of the covariance
+                       function. A function φ(·) that obeys the integral equation
+                                                Z
+                                                  k(x, x0 )φ(x) dµ(x) = λφ(x0 ),                    (4.36)
+
+eigenvalue,            is called an eigenfunction of kernel k with eigenvalue λ with respect to measure10
+eigenfunction          µ. The two measures of particular interest to us will be (i) Lebesgue measure
+                       over a compact subset C of RD , or (ii) when there is a density p(x) so that
+                       dµ(x) can be written p(x)dx.
+                           In general there are an infinite number of eigenfunctions, which we label
+                       φ1 (x), φ2 (x), . . . We assume the ordering is chosen such that λ1 ≥ λ2 ≥ . . ..
+                       The eigenfunctions Rare orthogonal with respect to µ and can be chosen to be
+                       normalized so that φi (x)φj (x) dµ(x) = δij where δij is the Kronecker delta.
+Mercer’s theorem           Mercer’s theorem (see, e.g. König, 1986) allows us to express the kernel k
+                       in terms of the eigenvalues and eigenfunctions.
+
+                       Theorem 4.2 (Mercer’s theorem). Let (X , µ) be a finite measure space and
+                       k ∈ L∞ (X 2 , µ2 ) be a kernel such that Tk : L2 (X , µ) → L2 (X , µ) is positive
+                       definite (see eq. (4.2)). Let φi ∈ L2 (X , µ) be the normalized eigenfunctions of
+                       Tk associated with the eigenvalues λi > 0. Then:
+
+                          1. the eigenvalues {λi }∞
+                                                  i=1 are absolutely summable
+
+                          2.
+                                                                    ∞
+                                                                    X
+                                                      k(x, x0 ) =         λi φi (x)φ∗i (x0 ),          (4.37)
+                                                                    i=1
+
+                               holds µ2 almost everywhere, where the series converges absolutely and
+                               uniformly µ2 almost everywhere.                                     
+
+                       This decomposition is just the infinite-dimensional analogue of the diagonaliza-
+                       tion of a Hermitian matrix. Note that the sum may terminate at some value
+                       N ∈ N (i.e. the eigenvalues beyond N are zero), or the sum may be infinite.
+                       We have the following definition [Press et al., 1992, p. 794]
+                         10 For further explanation of measure see Appendix A.7.
+
+[Page 115]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.3 Eigenfunction Analysis of Kernels                                                                97
+
+
+Definition 4.1 A degenerate kernel has only a finite number of non-zero eigen-
+values.                                                                     
+
+A degenerate kernel is also said to have finite rank. If a kernel is not degenerate          degenerate,
+it is said to be nondegenerate. As an example a N -dimensional linear regression           nondegenerate
+model in feature space (see eq. (2.10)) gives rise to a degenerate kernel with at                 kernel
+most N non-zero eigenvalues. (Of course if the measure only puts weight on a
+finite number of points n in x-space then the eigendecomposition is simply that
+of a n × n matrix, even if the kernel is nondegenerate.)
+    The statement of Mercer’s theorem above referred to a finite measure µ.
+If we replace this with Lebesgue measure and consider a stationary covariance
+function, then directly from Bochner’s theorem eq. (4.5) we obtain
+                                                            0 ∗
+                 Z                         Z                
+                                0
+   k(x − x0 ) =       e2πis·(x−x ) dµ(s) =   e2πis·x e2πis·x    dµ(s). (4.38)
+                   RD                         RD
+
+The complex exponentials e2πis·x are the eigenfunctions of a stationary kernel
+w.r.t. Lebesgue measure. Note the similarity to eq. (4.37) except that the
+summation has been replaced by an integral.
+    The rate of decay of the eigenvalues gives important information about the
+smoothness of the kernel. For example Ritter et al. [1995] showed that in 1-d
+with µ uniform on [0, 1], processes which are r-times mean-square differentiable
+have λi ∝ i−(2r+2) asymptotically. This makes sense as “rougher” processes
+have more power at high frequencies, and so their eigenvalue spectrum decays
+more slowly. The same phenomenon can be read off from the power spectrum
+of the Matérn class as given in eq. (4.15).
+     Hawkins [1989] gives the exact eigenvalue spectrum for the OU process on
+[0, 1]. Widom [1963; 1964] gives an asymptotic analysis of the eigenvalues of
+stationary kernels taking into account the effect of the density dµ(x) = p(x)dx;
+Bach and Jordan [2002, Table 3] use these results to show the effect of varying
+p(x) for the SE kernel. An exact eigenanalysis of the SE kernel under the
+Gaussian density is given in the next section.
+
+
+4.3.1     An Analytic Example                                                          ∗
+For the case that p(x) is a Gaussian and for the squared-exponential kernel
+k(x, x0 ) = exp(−(x−x0 )2 /2`2 ), there are analytic results for the eigenvalues and
+eigenfunctions, as given by Zhu et al. [1998, sec. 4]. Putting p(x) = N (x|0, σ 2 )
+we find that the eigenvalues λk and eigenfunctions φk (for convenience let k =
+0, 1, . . . ) are given by
+                                  r
+                                    2a k
+                             λk =      B ,                                    (4.39)
+                                     A
+                                                        √
+                         φk (x) = exp − (c − a)x2 Hk 2cx ,
+                                                             
+                                                                              (4.40)
+
+[Page 116]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+98                                                                                   Covariance Functions
+
+
+                                     0.4
+
+
+                                     0.2
+
+
+                                       0
+
+
+                                   −0.2
+                                     −2                             0                           2
+
+                       Figure 4.7: The first 3 eigenfunctions of the squared exponential kernel w.r.t. a
+                       Gaussian density. The value of k = 0, 1, 2 is equal to the number of zero-crossings
+                       of the function. The dashed line is proportional to the density p(x).
+
+                                                           k
+                                                      d
+                       where Hk (x) = (−1)k exp(x2 ) dx          2
+                                                        k exp(−x ) is the kth order Hermite polynomial
+
+                       (see Gradshteyn and Ryzhik [1980, sec. 8.95]), a−1 = 4σ 2 , b−1 = 2`2 and
+                                         p
+                                     c = a2 + 2ab,          A = a + b + c,     B = b/A.          (4.41)
+
+                       Hints on the proof of this result are given in exercise 4.5.9. A plot of the first
+                       three eigenfunctions for a = 1 and b = 3 is shown in Figure 4.7.
+                            The result for the eigenvalues and eigenfunctions is readily generalized to
+                       the multivariate case when the kernel and Gaussian density are products of
+                       the univariate expressions, as the eigenfunctions and eigenvalues will simply
+                       be products too. For the case that a and b are equal       on all D dimensions,
+                                                             2a D/2 k     k+D−1
+                       the   degeneracy
+                       Pk j+D−1         of the eigenvalue ( A )   B   is  D−1     which is O(k D−1 ). As
+                                            k+D                   k+D
+                                                                     
+                          j=0 D−1      = D we see that the D ’th eigenvalue has a value given by
+                       ( 2a
+                         A  )D/2 k
+                                B  , and this can be used to determine the rate of decay of the spectrum.
+
+
+                       4.3.2    Numerical Approximation of Eigenfunctions
+                       The standard numerical method for approximating the eigenfunctions and eigen-
+                       values of eq. (4.36) is to use a numerical routine to approximate the integral
+                       (see, e.g. Baker [1977, ch. 3]). For example letting dµ(x) = p(x)dx in eq. (4.36)
+                       one could use the approximation
+                                             Z                                 n
+                                                                            1X
+                             λi φi (x0 ) =       k(x, x0 )p(x)φi (x) dx '      k(xl , x0 )φi (xl ),   (4.42)
+                                                                            n
+                                                                              l=1
+
+[Page 117]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.4 Kernels for Non-vectorial Inputs                                                                      99
+
+
+where the xl ’s are sampled from p(x). Plugging in x0 = xl for l = 1, . . . , n into
+eq. (4.42) we obtain the matrix eigenproblem
+
+                                    Kui = λmat
+                                           i   ui ,                                 (4.43)
+
+where K is the n × n Gram matrix with entries Kij = k(xi , xj ), λmat     i    is the ith
+matrix eigenvalue and ui is the corresponding
+                                    √               eigenvector
+                                                           √       (normalized    so that
+u>  u
+  i i   =  1). We  have φ  (x
+                          i j ) ∼     n(u  )
+                                         i j   where  the     n factor  arises from   the
+differing normalizations of the eigenvector and eigenfunction. Thus n1 λmat        i    is
+an obvious estimator for λi for i = 1, . . . , n. For fixed n one would expect that
+the larger eigenvalues would be better estimated than the smaller ones. The
+theory of the numerical solution of eigenvalue problems shows that for a fixed i,
+1 mat
+n λi    will converge to λi in the limit that n → ∞ [Baker, 1977, Theorem 3.4].
+It is also possible to study the convergence further; for example it is quite
+easy using the properties of principal componentsP         analysis (PCA)  Plin feature
+                                                        1   l     mat
+spacePto show that for     any  l,  1 ≤  l   ≤  n, E  [
+                                                     n n        λ
+                                                            i=1 i     ] ≥     i=1 λi and
+         n             PN
+En [ n1 i=l+1 λmat
+               i   ] ≤         λ
+                         i=l+1 i  , where  E n  denotes   expectation   with  respect to
+samples of size n drawn from p(x). For further details see Shawe-Taylor and
+Williams [2003].
+   The Nyström method for approximating the ith eigenfunction (see Baker                     Nyström method
+[1977] and Press et al. [1992, section 18.1]) is given by
+                                        √
+                                          n
+                            φi (x0 ) ' mat k(x0 )> ui ,             (4.44)
+                                       λi
+
+where k(x0 )> = (k(x1 , x0 ), . . . , k(xn , x0 )), which is obtained from eq. (4.42) by
+dividing
+√         both sides by λi . Equation 4.44 extends the approximation φi (xj ) '
+  n(ui )j from the sample points x1 , . . . , xn to all x.
+    There is an interesting relationship between the kernel PCA method of
+Schölkopf et al. [1998] and the eigenfunction expansion discussed above. The                     kernel PCA
+eigenfunction expansion has (at least potentially) an infinite number of non-
+zero eigenvalues. In contrast, the kernel PCA algorithm operates on the n × n
+matrix K and yields n eigenvalues and eigenvectors. Eq. (4.42) clarifies the
+relationship between the two. However, note that eq. (4.44) is identical (up to
+scaling factors) to Schölkopf et al. [1998, eq. 4.1] which describes the projection
+of a new point x0 onto the ith eigenvector in the kernel PCA feature space.
+
+
+4.4      Kernels for Non-vectorial Inputs
+So far in this chapter we have assumed that the input x is a vector, measuring
+the values of a number of attributes (or features). However, for some learning
+problems the inputs are not vectors, but structured objects such as strings,
+trees or general graphs. For example, we may have a biological problem where
+we want to classify proteins (represented as strings of amino acid symbols).11
+ 11 Proteins are initially made up of 20 different amino acids, of which a few may later be
+
+modified bringing the total number up to 26 or 30.
+
+[Page 118]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+100                                                                             Covariance Functions
+
+
+                       Or our input may be parse-trees derived from a linguistic analysis. Or we may
+                       wish to represent chemical compounds as labelled graphs, with vertices denoting
+                       atoms and edges denoting bonds.
+                           To follow the discriminative approach we need to extract some features from
+                       the input objects and build a predictor using these features. (For a classification
+                       problem, the alternative generative approach would construct class-conditional
+                       models over the objects themselves.) Below we describe two approaches to
+                       this feature extraction problem and the efficient computation of kernels from
+                       them: in section 4.4.1 we cover string kernels, and in section 4.4.2 we describe
+                       Fisher kernels. There exist other proposals for constructing kernels for strings,
+                       for example Watkins [2000] describes the use of pair hidden Markov models
+                       (HMMs that generate output symbols for two strings conditional on the hidden
+                       state) for this purpose.
+
+
+                       4.4.1    String Kernels
+                       We start by defining some notation for strings. Let A be a finite alphabet of
+                       characters. The concatenation of strings x and y is written xy and |x| denotes
+                       the length of string x. The string s is a substring of x if we can write x = usv
+                       for some (possibly empty) u, s and v.
+                          Let φs (x) denote the number of times that substring s appears in string x.
+                       Then we define the kernel between two strings x and x0 as
+                                                          X
+                                              k(x, x0 ) =     ws φs (x)φs (x0 ),               (4.45)
+                                                            s∈A∗
+
+                       where ws is a non-negative weight for substring s. For example, we could set
+                       ws = λ|s| , where 0 < λ < 1, so that shorter substrings get more weight than
+                       longer ones.
+                          A number of interesting special cases are contained in the definition 4.45:
+
+bag-of-characters         • Setting ws = 0 for |s| > 1 gives the bag-of-characters kernel. This takes
+                            the feature vector for a string x to be the number of times that each
+                            character in A appears in x.
+
+bag-of-words              • In text analysis we may wish to consider the frequencies of word occur-
+                            rence. If we require s to be bordered by whitespace then a “bag-of-words”
+                            representation is obtained. Although this is a very simple model of text
+                            (which ignores word order) it can be surprisingly effective for document
+                            classification and retrieval tasks, see e.g. Hand et al. [2001, sec. 14.3].
+                            The weights can be set differently for different words, e.g. using the “term
+                            frequency inverse document frequency” (TF-IDF) weighting scheme de-
+                            veloped in the information retrieval area [Salton and Buckley, 1988].
+
+                          • If we only consider substrings of length k, then we obtain the k-spectrum
+k-spectrum kernel           kernel [Leslie et al., 2003].
+
+[Page 119]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.4 Kernels for Non-vectorial Inputs                                                              101
+
+
+    Importantly, there are efficient methods using suffix trees that can compute
+a string kernel k(x, x0 ) in time linear in |x| + |x0 | (with some restrictions on the
+weights {ws }) [Leslie et al., 2003, Vishwanathan and Smola, 2003].
+    Work on string kernels was started by Watkins [1999] and Haussler [1999].
+There are many further developments of the methods we have described above;
+for example Lodhi et al. [2001] go beyond substrings to consider subsequences
+of x which are not necessarily contiguous, and Leslie et al. [2003] describe
+mismatch string kernels which allow substrings s and s0 of x and x0 respectively
+to match if there are at most m mismatches between them. We expect further
+developments in this area, tailoring (or engineering) the string kernels to have
+properties that make sense in a particular domain.
+    The idea of string kernels, where we consider matches of substrings, can
+easily be extended to trees, e.g. by looking at matches of subtrees [Collins and
+Duffy, 2002].
+    Leslie et al. [2003] have applied string kernels to the classification of protein
+domains into SCOP12 superfamilies. The results obtained were significantly
+better than methods based on either PSI-BLAST13 searches or a generative
+hidden Markov model classifier. Similar results were obtained by Jaakkola et al.
+[2000] using a Fisher kernel (described in the next section). Saunders et al.
+[2003] have also described the use of string kernels on the problem of classifying
+natural language newswire stories from the Reuters-2157814 database into ten
+classes.
+
+
+4.4.2     Fisher Kernels
+As explained above, our problem is that the input x is a structured object of
+arbitrary size e.g. a string, and we wish to extract features from it. The Fisher
+kernel (introduced by Jaakkola et al., 2000) does this by taking a generative
+model p(x|θ), where θ is a vector of parameters, and computing the feature
+vector φθ (x) = ∇θ log p(x|θ). φθ (x) is sometimes called the score vector .               score vector
+    Take, for example, a Markov model for strings. Let xkQbe the kth symbol
+                                                              |x|−1
+in string x. Then a Markov model gives p(x|θ) = p(x1 |π) i=1 p(xi+1 |xi , A),
+where θ = (π, A). Here (π)j gives the probability that x1 will be the jth symbol
+in the alphabet A, and A is a |A| × |A| stochastic matrix, with ajk giving the
+probability that p(xi+1 = k|xi = j). Given such a model it is straightforward
+to compute the score vector for a given x.
+    It is also possible to consider other generative models p(x|θ). For example
+we might try a kth-order Markov model where xi is predicted by the preceding
+k symbols. See Leslie et al. [2003] and Saunders et al. [2003] for an interesting
+discussion of the similarities of the features used in the k-spectrum kernel and
+the score vector derived from an order k − 1 Markov model; see also exercise
+ 12 Structural classification of proteins database, http://scop.mrc-lmb.cam.ac.uk/scop/.
+ 13 Position-Specific Iterative Basic Local Alignment Search Tool, see
+
+http://www.ncbi.nlm.nih.gov/Education/BLASTinfo/psi1.html.
+  14 http://www.daviddlewis.com/resources/testcollections/reuters21578/.
+
+[Page 120]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+102                                                                               Covariance Functions
+
+
+                       4.5.12. Another interesting choice is to use a hidden Markov model (HMM) as
+                       the generative model, as discussed by Jaakkola et al. [2000]. See also exercise
+                       4.5.11 for a linear kernel derived from an isotropic Gaussian model for x ∈ RD .
+                          We define a kernel k(x, x0 ) based on the score vectors for x and x0 . One
+                       simple choice is to set
+
+                                                 k(x, x0 ) = φ>
+                                                              θ (x)M
+                                                                     −1
+                                                                        φθ (x0 ),                      (4.46)
+
+                       where M is a strictly positive definite matrix. Alternatively we might use the
+                       squared exponential kernel k(x, x0 ) = exp(−α|φθ (x)−φθ (x0 )|2 ) for some α > 0.
+                           The structure of p(x|θ) as θ varies has been studied extensively in informa-
+                       tion geometry (see, e.g. Amari, 1985). It can be shown that the manifold of
+                       log p(x|θ) is Riemannian with a metric tensor which is the inverse of the Fisher
+Fisher information     information matrix F , where
+matrix
+                                                     F = Ex [φθ (x)φ>
+                                                                    θ (x)].                            (4.47)
+
+Fisher kernel          Setting M = F in eq. (4.46) gives the Fisher kernel . If F is difficult to compute
+                       then one might resort to setting M = I. The advantage of using the Fisher
+                       information matrix is that it makes arc length on the manifold invariant to
+                       reparameterizations of θ.
+                           The Fisher kernel uses a class-independent model p(x|θ). Tsuda et al.
+TOP kernel             [2002] have developed the tangent of posterior odds (TOP) kernel based on
+                       ∇θ (log p(y = +1|x, θ)−log p(y = −1|x, θ)), which makes use of class-conditional
+                       distributions for the C+ and C− classes.
+
+
+                       4.5      Exercises
+                          1. The OU process with covariance function k(x − x0 ) = exp(−|x − x0 |/`)
+                             is the unique stationary first-order Markovian Gaussian process (see Ap-
+                             pendix B for further details). Consider training inputs x1 < x2 . . . <
+                             xn−1 < xn on R with corresponding function values f = (f (x1 ), . . . , f (xn ))> .
+                             Let xl denote the nearest training input to the left of a test point x∗ , and
+                             similarly let xu denote the nearest training input to the right of x∗ . Then
+                             the Markovian property means that p(f (x∗ )|f ) = p(f (x∗ )|f (xl ), f (xu )).
+                             Demonstrate this by choosing some x-points on the line and computing
+                             the predictive distribution p(f (x∗ )|f ) using eq. (2.19), and observing that
+                             non-zero contributions only arise from xl and xu . Note that this only
+                             occurs in the noise-free case; if one allows the training points to be cor-
+                             rupted by noise (equations 2.23 and 2.24) then all points will contribute
+                             in general.
+
+                          2. Computer exercise: write code to draw samples from the neural network
+                             covariance function, eq. (4.29) in 1-d and 2-d. Consider the cases when
+                             var(u0 ) is either 0 or non-zero. Explain the form of the plots obtained
+                             when var(u0 ) = 0.

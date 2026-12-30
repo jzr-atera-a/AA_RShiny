@@ -1,0 +1,741 @@
+[Document properties] Title: /users/joe/src/tops/dvips | Author: joe@next.castanet.com Joe Pickert
+
+[Page 1]
+LETTER                                              Communicated by Radford Neal
+
+
+Computation with Infinite Neural Networks
+
+Christopher K. I. Williams
+Neural Computing Research Group, Department of Computer Science and Applied
+Mathematics, Aston University, Birmingham B4 7ET, U.K.
+
+
+For neural networks with a wide class of weight priors, it can be shown
+that in the limit of an infinite number of hidden units, the prior over
+functions tends to a gaussian process. In this article, analytic forms are
+derived for the covariance function of the gaussian processes correspond-
+ing to networks with sigmoidal and gaussian hidden units. This allows
+predictions to be made efficiently using networks with an infinite num-
+ber of hidden units and shows, somewhat paradoxically, that it may be
+easier to carry out Bayesian prediction with infinite networks rather than
+finite ones.
+
+1 Introduction
+
+To someone training a neural network by maximizing the likelihood of a
+finite amount of data, it makes no sense to use a network with an infinite
+number of hidden units; the network will “overfit” the data and so will
+be expected to generalize poorly. However, the idea of selecting the net-
+work size depending on the amount of training data makes little sense to
+a Bayesian; a model should be chosen that reflects the understanding of
+the problem, and then application of Bayes’ theorem allows inference to be
+carried out (at least in theory) after the data are observed.
+   In the Bayesian treatment of neural networks, a question immediately
+arises as to how many hidden units are believed to be appropriate for a
+task. Neal (1996) has argued compellingly that for real-world problems,
+there is no reason to believe that neural network models should be limited
+to nets containing only a “small” number of hidden units. He has shown
+that it is sensible to consider a limit where the number of hidden units in a
+net tends to infinity and that good predictions can be obtained from such
+models using the Bayesian machinery. He has also shown that for fixed
+hyperparameters, a large class of neural network models will converge to a
+gaussian process prior over functions in the limit of an infinite number of
+hidden units.
+   Neal’s argument is an existence proof. It states that an infinite neural
+net will converge to a gaussian process but does not give the covariance
+function needed to specify the particular gaussian process. In this article
+(which is a revised and expanded version of Williams, 1997), I show that for
+
+Neural Computation 10, 1203–1216 (1998) °
+                                        c 1998 Massachusetts Institute of Technology
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+1204                                                       Christopher K. I. Williams
+
+
+certain weight priors and transfer functions in the neural network model,
+the covariance function that describes the behavior of the corresponding
+gaussian process can be calculated analytically. This allows predictions to be
+made using neural networks with an infinite number of hidden units in time
+O(n3 ), where n is the number of training examples.1 The only alternative
+currently available is to use Markov chain Monte Carlo (MCMC) methods
+(e.g., Neal, 1996) for networks with a large (but finite) number of hidden
+units. However, this is likely to be computationally expensive, and there
+are possible concerns over the time needed for the Markov chain to reach
+equilibrium. The availability of an analytic form for the covariance function
+also facilitates the comparison of the properties of neural networks with
+an infinite number of hidden units as compared to other gaussian process
+priors that may be considered.
+    The gaussian process analysis applies for fixed hyperparameters θ . If
+it were desired to make predictions based on a hyperprior P(θ ), then the
+necessary θ -space integration could be achieved by MCMC methods. (This
+is described in more detail in section 3.4.) In comparison, for networks with
+a large but finite number of hidden units, MCMC methods (e.g., Neal, 1996)
+require us to carry out integration over both the weight and hyperparameter
+spaces. Thus, the great advantage of integrating out the weights analytically
+for infinite networks is that it yields much lower-dimensional integrals to
+be computed by MCMC methods than with finite nets and should thus
+improve the computational efficiency of these techniques.
+
+    1.1 From Priors on Weights to Priors on Functions. Bayesian neural
+networks are usually specified in a hierarchical manner, so that the weights
+w are regarded as being drawn from a distribution P(w|θ ). For example, the
+weights might be drawn from a zero-mean gaussian distribution, where θ
+specifies the variance of groups of weights. A full description of the prior is
+given by specifyingRP(θ ) as well as P(w|θ ). The hyperprior can be integrated
+out to give P(w) = P(w|θ )P(θ ) dθ , but in our case it will be advantageous
+not to do this as it introduces weight correlations that prevent convergence
+to a gaussian process.
+    In the Bayesian view of neural networks, predictions for the output value
+y∗ corresponding to a new input value x∗ are made by integrating over the
+posterior in weight space. Let D = ((x1 , t1 ), (x2 , t2 ), . . . , (xn , tn )) denote
+the n training data pairs where ti denotes the target corresponding to input
+xi , t = (t1 , . . . , tn )T , and let f∗ (w) denote the value output by the network
+for input x∗ given weights w. Each ti is assumed to be a noise-corrupted
+version of an underlying yi . P(w|t, θ ) is the weight posterior given the
+
+
+   1 For large n, various approximations to the exact solution that avoid the inversion of
+
+an n × n matrix are available; see, e.g., Gibbs and MacKay (1997) and the discussion in
+section 4.
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+Computation with Infinite Neural Networks                                         1205
+
+
+training data.2 Then the predictive distribution for y∗ given the training
+data and hyperparameters θ is
+                       Z
+      P(y∗ |t, θ ) =       δ(y∗ − f∗ (w))P(w|t, θ ) dw.                           (1.1)
+
+   We will now show how this can also be viewed as making the predic-
+tion using priors over functions rather than weights. Let f (w) denote the
+vector of outputs corresponding to inputs (x1 , . . . , xn ) given weights w.
+Then, using Bayes’
+              R     theorem, we have P(w|t, θ ) = P(t|w)P(w|θ )/P(t|θ ),
+and P(t|w) = P(t|y ) δ(y − f (w)) dy . Hence equation 1.1 can be rewritten
+as
+
+                          1
+      P(y∗ |t, θ ) =                                                         (1.2)
+                       P(t|θ )
+                         Z Z
+                       ×       P(t|y ) δ(y∗ − f∗ (w))δ(y − f (w)) P(w|θ ) dw dy .
+
+However, the priorR over (y∗ , y1 , . . . , yn ) is given by P(y∗ , y |θ ) =
+P(y∗ |y , θ )P(y |θ ) = δ(y∗ − f∗ (w)) δ(y − f (w))P(w|θ ) dw and thus the
+predictive distribution can be written as
+                           Z
+                     1
+      P(y∗ |t, θ ) =         P(t|y )P(y∗ |y , θ )P(y |θ ) dy
+                   P(t|θ )
+                   Z
+                  = P(y∗ |y , θ )P(y |t, θ ) dy .                                 (1.3)
+
+Hence, in a Bayesian view, it is the prior over function values P(y∗ , y |θ )
+that is important; specifying this prior by using weight distributions is one
+valid way to achieve this goal. In general, we can use the weight space or
+function space view, whichever is more convenient, and for infinite neural
+networks the function space view is more useful.
+
+2 Gaussian Processes
+
+A stochastic process is a collection of random variables {Y(x)|x ∈ X} in-
+dexed by a set X. In our case X will be Rd , where d is the number of
+inputs. The stochastic process is specified by giving the probability dis-
+tribution for every finite subset of variables Y(x1 ), . . . , Y(xk ) in a consis-
+tent manner. A gaussian process is a stochastic process that can be fully
+specified by its mean function µ(x) = E[Y(x)] and its covariance function
+C(x, x0 ) = E[(Y(x) − µ(x))(Y(x0 ) − µ(x0 ))]; any finite set of Y variables
+
+   2 For notational convenience, we suppress the x-dependence of the posterior.
+
+[Page 4]
+1206                                                          Christopher K. I. Williams
+
+
+will have a joint multivariate gaussian distribution. For a multidimensional
+input space, a gaussian process may also be called a gaussian random field.
+   Below we consider gaussian processes that have µ(x) ≡ 0, as is the case
+for the neural network priors discussed in section 3. A nonzero µ(x) can be
+incorporated into the framework at the expense of a little extra complexity.
+   A widely used class of covariance functions is the stationary covariance
+functions, whereby C(x, x0 ) = C(x − x0 ). These are related to the spectral
+density (or power spectrum) of the process by the Wiener-Khinchine theo-
+rem and are particularly amenable to Fourier analysis as the eigenfunctions
+of a stationary covariance kernel are exp ik.x. Many commonly used co-
+variance functions are also isotropic, so that C(h) = C(h) where h = x − x0
+and h = |h|. For example, C(h) = exp(−(h/σ )ν ) is a valid covariance func-
+tion for all input dimensionalities d ≥ 1 and for 0 < ν ≤ 2 (Yaglom, 1987,
+p. 137). Note that in this case, σ sets the correlation length scale of the ran-
+dom field, although other covariance functions (e.g., those corresponding
+to power-law spectral densities) may have no preferred length scale.
+   A simple example of a nonstationary covariance function is obtained
+by letting Y(x) = wT φ(x) for some set of basis functions {φi (x)}. Letting
+w ∼ N(0, 6), we obtain Cφ (x, x0 ) = φT (x)6 φ(x0 ).
+   Gaussian random fields can have very different properties depending
+on the choice of covariance function. For example, in one dimension, the
+Ornstein-Uhlenbeck process (with covariance function e−h ) has sample paths
+that are not mean-square differentiable, implying that the sample paths are
+very “rough.” By contrast, choosing y = wT φ(x) with φ(x) = (1, x)T leads
+to straight-line sample paths of the form y = w0 + w1 x.
+
+   2.1 Prediction with Gaussian Processes. The model for the observed
+data was generated from the prior stochastic process, and independent
+gaussian noise (of variance σν2 ) was then added. Given a prior covariance
+function CP (xi , xj ), a noise process CN (xi , xj ) = σν2 δij (i.e., independent
+noise of variance σν2 at each data point), and the training data, the predic-
+tion for the distribution of y∗ corresponding to a test point x∗ is obtained
+simply by applying equation 1.3. Because both the prior and noise model
+are gaussian, the integral can be calculated analytically and P(y∗ |t, θ ) is
+gaussian with mean and variance
+
+        ŷ(x∗ ) = kTP (x∗ )(KP + KN )−1 t,                                             (2.1)
+       σŷ2 (x∗ ) = CP (x∗ , x∗ ) − kTP (x∗ )(KP + KN )−1 kP (x∗ ),                    (2.2)
+
+where [KP ]ij = CP (xi , xj ), [KN ]ij = CN (xi , xj ), and kP (x∗ ) = (CP (x∗ , x1 ), . . . ,
+CP (x∗ , xn ))T .
+   It is interesting to understand the form of the predictor ŷ(x∗ ) (as given
+by equation 2.1). For any given data set (KP + KN )−1 t is a fixed vector. If
+the covariance function is isotropic, ŷ(x∗ ) is a linear combination of radial
+
+[Page 5]
+Computation with Infinite Neural Networks                                  1207
+
+
+basis functions, as observed by Poggio and Girosi (1990), as each element in
+kP (x∗ ) is a radial function. (Poggio and Girosi derived radial basis functions
+by regularization theory, which is equivalent to the gaussian process view;
+see Girosi, Jones, & Poggio, 1995, and Wahba, 1990, for more details.)
+   Equations 2.1 and 2.2 are the analog for spatial processes of Wiener-
+Kolmogorov prediction theory. They have appeared in a wide variety of
+contexts, including geostatistics, where the method is known as “kriging”
+(Journel & Huijbregts, 1978; Cressie, 1993), multidimensional spline smooth-
+ing (Wahba, 1990), and in the work of Whittle (1963).
+   It is also possible to view regression with support vector machines (Vap-
+nik, 1995) in terms of gaussian processes. The prior over functions is taken
+to be a gaussian process, but instead of using a squared error loss function
+(which corresponds to gaussian noise), a modified version of the l1 error
+metric |ti − yi | is used, called the ²-insensitive loss function. Finding the
+maximum a posteriori y-values for the training and test points can now be
+achieved using quadratic programming (see Vapnik, 1995, for details).
+
+3 Covariance Functions for Neural Networks
+
+Consider a network that takes an input x, has one hidden layer with H units,
+and then linearly combines the outputs of the hidden units with a bias b to
+obtain f (x). The mapping can be written
+
+                    X
+                    H
+      f (x) = b +         vj h(x; uj ),                                    (3.1)
+                    j=1
+
+
+where h(x; u) is the hidden unit transfer function (which we shall assume is
+bounded), which depends on the input-to-hidden weights u. This architec-
+ture is important because it has been shown by Hornik (1993) that networks
+with one hidden layer are universal approximators as the number of hidden
+units tends to infinity, for a wide class of transfer functions (but excluding
+polynomials). Let b and the v’s have independent zero-mean distributions
+of variance σb2 and σv2 , respectively, and let the weights uj for each hidden
+unit be independently and identically distributed. Denoting all weights by
+w, we obtain (following Neal, 1996),
+
+           Ew [ f (x)] = 0                                                 (3.2)
+                                    X
+                     0
+      Ew [ f (x) f (x )] = σb2 +          σv2 Eu [hj (x; u)hj (x0 ; u)]    (3.3)
+                                      j
+
+                          = σb2 + Hσv2 Eu [h(x; u)h(x0 ; u)],              (3.4)
+
+where equation 3.4 follows because all of the hidden units are identically
+distributed. The final term in equation 3.4 becomes ω2 Eu [h(x; u)h(x0 ; u)]
+by letting σv2 scale as ω2 /H.
+
+[Page 6]
+1208                                                     Christopher K. I. Williams
+
+
+    The sum in equation 3.3 is over H identically and independently dis-
+tributed random variables. As the transfer function is bounded, all moments
+of the distribution will be bounded, and the central limit theorem can be ap-
+plied. Hence, if we assume that b has a gaussian distribution, the stochastic
+process will converge to a gaussian process in the limit as H → ∞. From
+general central limit theorem results, one would expect a rate of convergence
+of H−1/2 toward a gaussian process prior.
+    By evaluating Eu [h(x)h(x0 )] for all x and x0 in the training and testing
+sets, we can obtain the covariance function needed to describe the neural
+network as a gaussian process. These expectations are, of course, integrals
+over the relevant probability distributions of the biases and input weights.
+In the following sections, two specific choices for the transfer functions are
+considered: a sigmoidal function and a gaussian. Gaussian weight priors
+are used in both cases.
+    This analysis cannot be taken a stage further to integrate out any hyper-
+parameters as well. For example, the variance σv2 of the v weights might be
+drawn from
+         R    an inverse gamma distribution. In this case, the distribution
+P(v ) = P(v |σv2 )P(σv2 ) dσv2 is no longer the product of the marginal distri-
+butions for each v weight (in fact, it will be a multivariate t-distribution).
+A similar analysis can be applied to the u weights with a hyperprior. The
+effect is to make the hidden units nonindependent, so that the central limit
+theorem can no longer be applied.
+
+   3.1 Sigmoidal Transfer Function. A sigmoidal transfer function is a
+very common choice in neural networks research; nets with this architecture
+are usually called multilayer perceptrons.
+                                                                    P
+   Below we consider the transfer function h(x; u) = erf(u0 + di=1 uj xi ),
+                  √ Rz 2
+where erf(z) = 2/ π 0 e−t dt is the error function, closely related to the cu-
+mulative distribution function for the gaussian distribution. Appropriately
+scaled, the graph of this function is very similar to the tanh function, which
+is more commonly used in the neural networks literature.
+                               def
+   In calculating V(x, x0 ) = Eu [h(x; u)h(x0 ; u)] we make the usual assump-
+tions (MacKay, 1992) that u is drawn from a zero-mean gaussian distribution
+with covariance matrix 6, that is, u ∼ N(0, 6). Let x̃ = (1, x1 , . . . , xd )T be
+an augmented input vector whose first entry corresponds to the bias. Then
+Verf (x, x0 ) can be written as
+                                       Z
+                               1
+       Verf (x, x0 ) =       d+1
+                                       erf(uT x̃) erf(uT x̃0 )
+                         (2π) 2 |6|1/2
+                               µ           ¶
+                                  1
+                         × exp − uT 6 −1 u du.                                (3.5)
+                                  2
+
+Let C be the square root of 6 −1 , so that CT = C and 6 −1 = C2 . Let u0 = Cu.
+
+[Page 7]
+Computation with Infinite Neural Networks                                         1209
+
+
+Then equation 3.5 becomes
+
+                           1
+      Verf (x, x0 ) =       d+1
+                                                                          (3.6)
+                        (2π) 2
+                          Z                                    µ        ¶
+                                                                 1
+                        × erf(u0T C−1 x̃) erf(u0T C−1 x̃0 ) exp − u0T u0 du0 ,
+                                                                 2
+
+which can be evaluated analytically (see the appendix) to give
+
+                        2                 2x̃T 6 x̃0
+      Verf (x, x0 ) =     sin−1 q                                  .              (3.7)
+                        π
+                                 (1 + 2x̃T 6 x̃)(1 + 2x̃0T 6 x̃0 )
+
+We observe that this covariance function is not stationary, which makes
+sense because the distributions for the weights are centered about zero,
+and hence translational symmetry is not present. Note that the range of
+Verf (x, x0 ) is [−1, 1], and thus negative values of the covariance function
+are allowed.3
+    To examine this covariance function in a little more detail, we now con-
+sider a diagonal weight prior 6 = diag(σ02 , σI2 , . . . , σI2 ), so that the in-
+puts i = 1, . . . , d have a different weight variance to the bias σ02 . Then
+for |x|2 and |x0 |2 À (1 + 2σ02 )/2σI2 , we find that Verf (x, x0 ) ' 1 − 2θ/π ,
+where θ is the angle between x and x0 . Again this makes sense intuitively;
+if the model is made up of a large number of sigmoidal functions in random
+directions (in x space), then we would expect points that lie diametrically
+opposite (at x and −x) to be anticorrelated, because they will lie in the +1
+and −1 regions of the sigmoid function for most directions. In the other
+extreme, σ02 À max(σI2 |x|2 , σI2 |x0 |2 , 1), the zero crossings of most of the
+sigmoids will be further away from the origin than x and x0 ; thus, x and x0
+will lie in the same tail of each sigmoid and hence Verf (x, x0 ) ' 1, meaning
+that any prediction in this region is just the average of all of the t’s.
+    It is also worth noting that for “projective” basis functions (those for
+which h(x; u) = ψ(uT x̃) for some function ψ(·)), the covariance structure
+obtained by passing the gaussian process Y(x) = uT x̃ with u ∼ N(0, 6)
+through the function ψ is the same as the covariance term Eu [h(x; u)h(x0 ; u)]
+as found in equation 3.4.
+    In this section, we have derived the covariance function for an erf network
+with an infinite number of hidden units. In the reverse direction, Girosi et al.
+(1995) and Wahba (1996) have discussed how the prior covariance function
+may be chosen so as to obtain a predictor ŷ(x), which is a linear combination
+of sigmoidal basis functions.
+
+   3 Although many commonly used covariance functions are nonnegative, there are
+
+examples such as the exponentially damped cosine C(x, x + τ ) = exp(−ατ ) cos ωτ , which
+obtain negative values; see Yaglom (1987, pp. 366–367).
+
+[Page 8]
+1210                                                         Christopher K. I. Williams
+
+
+   3.2 Gaussian Transfer Function. One other very common transfer func-
+tion used in neural networks research is the gaussian, so that h(x; u) =
+exp[−(x − u)T (x − u)/2σg2 ], where σg2 is the width parameter of the gaus-
+sian. Gaussian basis functions are often used in radial basis function (RBF)
+networks (Poggio & Girosi, 1990; Broomhead & Lowe, 1988).
+   For a gaussian prior over the distribution of u so that u ∼ N(0, σu2 I),
+                                      Z
+                          1                       (x − u)T (x − u)
+       VG (x, x0 ) =                      exp −
+                       (2πσu2 )d/2                      2σg2
+                                     (x0 − u)T (x0 − u)      uT u
+                       × exp −                 2
+                                                        exp − 2 du.               (3.8)
+                                            2σg              2σu
+
+By completing the square and integrating out u, we obtain,
+                       µ        ½
+                                ¶d        ¾
+                           σe       xT x
+       VG (x, x0 ) =         exp − 2
+                           σu       2σm
+                            ½                       ¾     ½          ¾
+                               (x − x0 )T (x − x0 )           x0T x0
+                       × exp −                        exp   −          ,          (3.9)
+                                     2σs2                      2σm2
+
+where 1/σe2 = 2/σg2 + 1/σu2 , σs2 = 2σg2 + σg4 /σu2 , and σm2 = 2σu2 + σg2 . This
+formula can be generalized by allowing covariance matrices 6b and 6u in
+place of σg2 I and σu2 I; rescaling each input variable xi independently is a
+simple example.
+    Again this is a nonstationary covariance function, although it is interest-
+ing to note that if σu2 → ∞ (while scaling ω2 appropriately), we find that
+VG (x, x0 ) ∝ exp{−(x − x0 )T (x − x0 )/4σg2 }. For a finite value of σu2 , VG (x, x0 )
+is a stationary covariance function “modulated” by the gaussian decay func-
+tion exp(−xT x/2σm2 ) exp(−x0T x0 /2σm2 ). Clearly if σm2 is much larger than the
+largest distance in x-space, then the predictions made with VG and a gaus-
+sian process with only the stationary part of VG will be very similar.
+    It is also possible to view a network with gaussian transfer functions as
+an example of a shot-noise process based on an inhomogeneous Poisson
+process. A realization of a shot-noise process is obtained by placing a kernel
+(or shape function) at each location defined by a Poisson process in Rd . It is
+also possible to allow the kernel to have some random component such as
+a magnitude. In this case, we can write,
+                X
+       Y(x) =        Vn h(x, xn ),                                               (3.10)
+                 n
+
+
+where the xn ’s are the Poisson distributed, h(·, ·) is the kernel (which will
+often be a function of x − xi ), and the Vn ’s are i.i.d. random variables. It can
+be shown that the mean and covariance functions of this shot-noise process
+
+[Page 9]
+Computation with Infinite Neural Networks                                  1211
+
+
+are given by (see Parzen, 1962, sec. 4.5 for details),
+
+                               Z
+              E[Y(x)] = E[V]          h(x, ξ )ν(ξ ) dξ                    (3.11)
+                                  Z
+      cov[Y(x)Y(x0 )] = E[V 2 ]        h(x, ξ )h(x0 , ξ )ν(ξ ) dξ ,       (3.12)
+
+
+where ν(ξ ) is the rate of the underlying Poisson process. These results are
+known as Campbell’s theorem. By choosing the kernel function to be a
+gaussian and the rate function of the form ν(x) = ν0 exp(−xT x/2σu2 ), we
+obtain a gaussian process in the limit of ν0 → ∞ with E[V 2 ] scaled such that
+ν0 E[V 2 ] remains finite. This gives a geometrical interpretation of a realiza-
+tion of the network as comprising kernels centered at random points uj in
+x-space and with each kernel scaled by a random variable corresponding
+to the hidden-to-output weight vj .
+    For the case that the Poisson process has constant rate, Matérn (1980,
+Table 1, p. 30) gives some examples of other kernel functions and their
+corresponding covariance functions.
+
+    3.3 Comparing Covariance Functions. The priors over functions spec-
+ified by sigmoidal and gaussian neural networks differ from the stationary
+covariance functions that are usually employed when using gaussian pro-
+cesses for prediction. The complex exponential exp ik.x is an eigenfunction
+of a stationary and isotropic covariance function, and hence the spectral
+density (or power spectrum) S(k) (k = |k|) nicely characterizes the cor-
+responding stochastic process. Roughly speaking, the spectral density de-
+scribes the “power” at a given spatial frequency k; for example, splines have
+S(k) ∝ k−β . Nonstationary processes cannot be analyzed in exactly this fash-
+ion because the complex exponentials are not (in general) eigenfunctions of a
+nonstationary
+    R           kernel. Instead, we must consider the eigenfunctions defined
+by C(x, x0 )φ(x0 )dx0 = λφ(x). This difference in eigenfunctions makes
+direct comparison of stationary and nonstationary covariance functions
+difficult.
+    The distinction between stationary and nonstationary covariance func-
+tions can be reduced to some extent if we consider gaussian process predic-
+tion in the presence of a nonnegative weight function w(x). In this case, it
+turns out that the covariance function that we need to consider is K(x, x0 ) =
+w1/2 (x)C(x, x0 )w1/2 (x0 ) (see Zhu, Williams, Rohwer, & Morciniec, 1997; Cas-
+tro, Lawton, & Sylvestre, 1986), where C(x, x0 ) is the original covariance
+function that applies under uniform weighting. For example, there is a close
+connection between the eigenfunctions of the covariance function VG (x, x0 )
+obtained in the gaussian transfer function case and K(x, x0 ) derived from
+a squared exponential covariance function C(x, x0 ) ∝ exp −(x − x0 )T (x −
+
+[Page 10]
+1212                                                       Christopher K. I. Williams
+
+
+x0 )/2σg2 under a gaussian weight function. The eigenvalues and functions
+for this K(x, x0 ) are given in Zhu et al. (1997).4
+
+   3.4 Integration over the Hyperparameters. In the derivations above, the
+hyperparameters θ were fixed. However, in a real data analysis problem,
+it would be unlikely that appropriate values of these parameters would
+be known. Given a prior distribution P(θ ), predictions should be made
+by integrating over the posterior distribution P(θ |t) ∝ P(θ )P(t|θ ), where
+P(t|θ ) is the likelihood of the training data t under the model; P(t|θ ) is
+easily computed for a gaussian process. The prediction y(x) for test input
+x is then given by
+                Z
+       y(x) =       ŷθ (x)P(θ |D) dθ ,                                            (3.13)
+
+where ŷθ (x) is the predicted mean (as given by equation 2.1) for a particular
+value of θ . This integration is not tractable analytically, but MCMC methods
+such as hybrid Monte Carlo can be used to approximate it. This strategy
+was used in Williams and Rasmussen (1996) and Rasmussen (1996), but for
+stationary covariance functions, not ones derived from neural networks.
+
+4 Discussion
+
+The work described shows how to calculate the covariance function for
+sigmoidal and gaussian basis function networks. It is probable that similar
+techniques will allow covariance functions to be derived analytically for
+networks with other kinds of basis functions as well; these may turn out
+to be similar in form to covariance functions already used in the gaussian
+process literature.
+   This article extends the work of Neal (1996) in examining what kinds
+of priors over functions one obtains by specifying particular weight pri-
+ors. This is important, as it is necessary to understand prior assumptions
+when carrying out Bayesian modeling. The existence of analytic expres-
+sions for the covariance functions allows predictions to be made efficiently
+from neural networks that have an infinite number of hidden units.
+   It is also interesting to consider the differences between finite and infi-
+nite neural network priors. One difference is that in functions generated
+from finite neural networks, the effects of individual basis functions can
+be seen. For example, with sigmoidal units, a steep step may be observed
+where one basis function (with large weights) comes into play. A judgment
+
+   4 For the one-dimensional problem, the eigenfunctions are an appropriately scaled
+
+gaussian multiplied by the Hermite polynomials. These are also the eigenfunctions of
+Schrodinger’s equation for the simple harmonic oscillator. For the d-dimensional case, the
+eigenfunctions are the tensor product of the one-dimensional eigenfunctions.
+
+[Page 11]
+Computation with Infinite Neural Networks                                             1213
+
+
+about whether this type of behavior is appropriate should depend on prior
+beliefs about the problem at hand. Of course, it is also possible to com-
+pare finite neural networks and gaussian process predictions empirically.
+This has been done by Rasmussen (1996), where gaussian process predic-
+tions (using MCMC for the hyperparameters) were compared to those from
+Neal’s MCMC Bayesian neural networks. Rasmussen’s results show that
+for a number of problems, the predictive performance of gaussian processes
+and Bayesian neural networks is similar. This similarity may be due to the
+fact that Rasmussen used networks with relatively large numbers of hid-
+den units, so that results similar to a gaussian process predictor are not
+unexpected.
+   Finite and infinite neural networks can also be compared on the basis of
+the computational requirements for prediction. With small data sets, as we
+argued above, it should be more effective to use gaussian processes, as this
+dramatically reduces the dimensionality of the space over which MCMC
+integrations are done. However, for large problems, the matrix inversion
+required in equation 2.1 can be expensive. Computational approximations
+can be used (e.g., Gibbs & MacKay, 1997), but it may also be interesting
+to investigate the use of finite neural networks as approximations to infi-
+nite ones. This would need to be contrasted with standard eigenfunction
+decompositions of the covariance, as described, for example, in Zhu et al.
+(1997).
+   In this article, we have studied the covariance function derived from a
+given weight prior. It is also interesting to ask how one might try to specify
+a weight prior to approximate a given covariance function. There is some
+recent work by Moody and Rögnvaldsson (1997) in this direction, where
+correlations between vj and uj in the prior are discussed.
+
+Appendix
+
+We wish to evaluate
+                                       Z                                µ      ¶
+                             1                                            1
+      Verf (z , z 0 ) =          d+1
+                                           erf(uT z̃ ) erf(uT z̃ 0 ) exp − uT u du,   (A.1)
+                          (2π) 2                                          2
+
+where z̃ is the concatenation of 1 and z .
+     The first step is to realize that the d + 1 dimensional integral in equa-
+tion A.1 can be reduced to a two-dimensional integral by rotating the basis
+so that two basis vectors (e1 and e2 ) lie in the plane defined by z̃ and z̃ 0
+and the rest are orthogonal to this plane, to give z̃ = a11 e1 + a12 e2 and
+z̃ 0 = a21 e1 + a22 e2 . Hence uT z̃ = a11 u1 + a12 u2 , and similarly for uT z̃ 0 . Thus,
+equation A.1 reduces to
+                            Z Z                            Ã            !
+                   0      1            T          T            u21 +u22
+        Verf (z , z ) =         erf(a1 u) erf(a2 u) exp −                 du1 du2 , (A.2)
+                         2π                                        2
+
+[Page 12]
+1214                                                              Christopher K. I. Williams
+
+
+where a1 = (a11 , a12 )T and a2 = (a21 , a22 )T . Consider
+                        Z
+                    1
+                             erf(λaT1 u) erf(aT2 u)e−u /2 du
+                                                      2
+        I(λ) =                                                                        (A.3)
+                   2π
+
+where u2 denotes uT u. Clearly I(1) = Verf (z , z 0 ). Differentiating with re-
+spect to λ
+
+                 dI(λ)
+        I0 (λ) =
+                  dλ   Z
+                  1 2                          1
+               =    √    aT1 u erf(aT2 u) exp − uT (I + 2λ2 a1 aT1 )u du. (A.4)
+                 2π π                          2
+
+Putting B = I + 2λ2 a1 aT1 , ũ = B1/2 u, c1 = B−1/2 a1 , and c2 = B−1/2 a2 , we
+obtain
+                        Z
+                  1
+      I0 (λ) = 3/2 1/2 cT1 ũ erf(cT2 ũ)e−ũ /2 dũ.
+                                              2
+                                                                          (A.5)
+              π |B|
+
+Writing cT1 ũ = c11 ũ1 + c12 ũ2 and integrating each of the two terms by parts
+yields
+                        Z
+        0       2cT1 c2          1
+        I (λ) = 2 1/2 exp − ũT (I + 2c2 cT2 )ũ dũ                                  (A.6)
+               π |B|             2
+               4 cT c2         1
+              = 1                                                                     (A.7)
+                  π |B|1/2 |I + 2c2 cT2 |1/2
+                   4          aT1 B−1 a2
+               =                                    .                                 (A.8)
+                   π |I + 2λ2 a1 aT1 + 2a2 aT2 |1/2
+
+   Using (I + gg T )−1 = I − gg T /(1 + g2 ) we find that
+
+                              aT1 a2
+        aT1 B−1 a2 =                    .                                             (A.9)
+                            1 + 2λ2 a21
+
+By explicit computation of the 2 × 2 determinant, it can be shown that
+
+        1 = |I + 2λ2 a1 aT1 + 2a2 aT2 |                                              (A.10)
+            = 1 + 2λ2 a21 + 2a22 + 4λ2 [a21 a22 − (aT1 a2 )2 ].                      (A.11)
+
+Thus,
+
+                   4      aT1 a2
+        I0 (λ) =                        .                                            (A.12)
+                   π (1 + 2λ2 a21 )11/2
+
+[Page 13]
+Computation with Infinite Neural Networks                                                       1215
+
+
+Using the substitution
+
+               2λaT1 a2
+       θ= q           q         ,                                                            (A.13)
+           1 + 2λ2 a21 1 + 2a22
+
+we find
+                  2   1     dθ
+       I0 (λ) =     √          .                                                             (A.14)
+                  π 1 − θ 2 dλ
+
+Thus I(λ) = 2/π sin−1 θ and
+
+                                   2            2aT1 a2
+       Verf (z , z 0 ) = I(1) =      sin−1 q        q       .                                (A.15)
+                                   π        1 + 2a2 1 + 2a2
+                                                         1           2
+
+
+Finally, using z̃ T z̃ = a21 , z̃ T z̃ 0 = aT1 a2 , z̃ 0T z̃ 0 = a22 , z̃ = C−1 x̃, and z̃ 0 = C−1 x̃0
+we obtain equation 3.7.
+
+Acknowledgments
+
+I thank David Saad and David Barber for help in obtaining the result in
+equation 3.7, and David Barber, Chris Bishop, Peter Dayan, Ian Nabney,
+Radford Neal, David Saad, and Huaiyu Zhu for comments on various drafts
+of the article. I also thank the anonymous referees for improvements to the
+article, as suggested by their comments. This work was partially supported
+by EPSRC grant GR/J75425, Novel Developments in Learning Theory for
+Neural Networks.
+
+References
+
+Broomhead, D., & Lowe, D. (1988). Multivariable functional interpolation and
+   adaptive networks. Complex Systems, 2, 321–355.
+Castro, P. E., Lawton, W. H., & Sylvestre, E. A. (1986). Principal modes of varia-
+   tion for processes with continuous sample curves. Technometrics, 28(4), 329–
+   337.
+Cressie, N. A. C. (1993). Statistics for spatial data. New York: Wiley.
+Gibbs, M., & MacKay, D. J. C. (1997). Efficient implementation of gaus-
+   sian processes. Available from http://wol.ra.phy.cam.ac.uk/mackay/
+   homepage.html.
+Girosi, F., Jones, M., & Poggio, T. (1995). Regularization theory and neural net-
+   works architectures. Neural Computation, 7(2), 219–269.
+Hornik, K. (1993). Some new results on neural network approximation. Neural
+   Networks, 6(8), 1069–1072.
+Journel, A. G., & Huijbregts, C. J. (1978). Mining geostatistics. San Diego: Aca-
+   demic Press.
+
+[Page 14]
+1216                                                    Christopher K. I. Williams
+
+
+MacKay, D. J. C. (1992). A practical Bayesian framework for backpropagation
+   networks. Neural Computation, 4(3), 448–472.
+Matérn, B. (1980). Spatial variation (2nd ed.). Berlin: Springer-Verlag.
+Moody, J. E., & Rögnvaldsson, T. S. (1997). Smoothing regularizers for projective
+   basis functions. In M. C. Mozer, M. I. Jordan, & T. Petsche (Eds.), Advances in
+   neural information processing systems, 9. Cambridge, MA: MIT Press.
+Neal, R. M. (1996). Bayesian learning for neural networks. New York: Springer-
+   Verlag.
+Parzen, E. (1962). Stochastic processes. San Francisco: Holden-Day.
+Poggio, T., & Girosi, F. (1990). Networks for approximation and learning. Pro-
+   ceedings of IEEE, 78, 1481–1497.
+Rasmussen, C. E. (1996). Evaluation of gaussian processes and other meth-
+   ods for non-linear regression. Unpublished Ph.D. dissertation, Department
+   of Computer Science, University of Toronto. Available from http://
+   www.cs.utoronto.ca/˜carl/.
+Vapnik, V. N. (1995). The nature of statistical learning theory. New York: Springer-
+   Verlag.
+Wahba, G. (1990). Spline models for observational data. Philadelphia: Society for
+   Industrial and Applied Mathematics.
+Wahba, G. (December, 1996). RBF’s, SBF’s, TreeBF’s, Smoothing Spline ANOVA:
+   Representers and pseudo-representers for a dictionary of basis functions
+   for penalized likelihood estimates. Slides presented at the NIPS work-
+   shop on Model Complexity. Available from http://www.stat.wisc.edu/
+   ˜wahba/wahba.html.
+Whittle, P. (1963). Prediction and regulation by linear least-square methods. London:
+   English Universities Press.
+Williams, C. K. I. (1997). Computing with infinite networks. In M. C. Mozer,
+   M. I. Jordan, & T. Petsche (Eds.), Advances in neural information processing
+   systems, 9. Cambridge, MA: MIT Press.
+Williams, C. K. I., & Rasmussen, C. E. (1996). Gaussian processes for regression.
+   In D. S. Touretzky, M. C. Mozer, & M. E. Hasselmo (Eds.), Advances in neural
+   information processing systems, 8 (pp. 514–520). Cambridge, MA: MIT Press.
+Yaglom, A. M. (1987). Correlation theory of stationary and related random functions.
+   Volume 1: Basic Results. Berlin: Springer-Verlag.
+Zhu, H., Williams, C. K. I., Rohwer, R. J., & Morciniec, M. (1997).
+   Gaussian regression and optimal finite dimensional linear models (Tech. Rep. No.
+   NCRG/97/011). Aston University, UK. Available from http://www.ncrg.
+   aston.ac.uk/Papers/.
+
+
+Received March 17, 1997; accepted October 15, 1997.

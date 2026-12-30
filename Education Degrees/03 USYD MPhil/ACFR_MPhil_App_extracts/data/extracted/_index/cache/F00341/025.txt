@@ -1,0 +1,898 @@
+[Page 481]
+452                                                Chapter 12.         Planning and Acting in the Real World
+
+              concurrently. For example, the Hit action could be described as follows:
+                     Action(Hzt(A,Ball),
+                                                   H~~(B,
+                        C O N C U R R E N T : ~ Ball)
+                        PR~co~~:Approaching(Ball,      [x,Y]) A At(A,[x,y ] )
+                        E F FE C T : Returned (Ball)).
+              Here, we have the prohibited-concurrency constraint that, during the execution of the Hit
+              action, there can be no other Hit action by another agent. We can also require concurrent
+              action, for example when two agents are needed to carry a cooler full of beverages to the
+              tennis court. The description for this action says that agent A cannot execute a Carry action
+              unless there is another agent B who is simultaneously executing a Carry of the same cooler:
+                     Action(Carry(A,cooler, here, there),
+                       C ONCURRENT : Carry ( B ,cooler, here, there)
+                       P R E C O N D : At ( A ,here) A At (cooler,here) A Cooler(coo1er)
+                                             ( A , A At(cooler, there) A l A t ( A ,here) A -iAt(cooler,here)).
+                       E F F E C T : A ~there)
+              With this representation, it is possible to create a planner that is very close to the POP partial-
+              order planner. There are three differences:
+                 1. In addition to the temporal ordering relation A -i B , we allow A = B and A 5 B,
+                    meaning "concurrent" and "before or concurrent," respectively.
+                 2. When a new action has required concurrent actions, we must instantiate those actions,
+                    using new or existing actions in the plan.
+                 3. Prohibited concurrent actions are an additional source of constraints. Each constraint
+                    must be resolved by constraining conflicting actions to be before or after.
+              This representation gives us the equivalent of POP for multibody domains. We could extend
+              this approach with the refinements of the last two chapters-HTNs, partial observability, con-
+              ditionals, execution monitoring, and replanning-but that is beyond the scope of this book.
+
+              Coordination mechanisms
+              The simplest method by which a group of agents can ensure agreement on a joint plan is
+CONVENTION    to adopt a convention prior to engaging in joint activity. A convention is any constraint on
+              the selection of joint plans, beyond the basic constraint that the joint plan must work if all
+              agents adopt it. For example, the convention "stick to your side of the court" would cause
+              the doubles partners to select plan 2, whereas the convention "one player always stays at the
+              net" would lead them to plan 1. Some conventions, such as driving on the proper side of the
+SOCIAL LAWS   road, are so widely adopted that they are considered social laws. Human languages can also
+              be viewed as conventions.
+                    The conventions in the preceding paragraph are domain-specific and can be imple-
+              mented by constraining the action descriptions to rule out violations of the convention. A
+              more general approach is to use domain-independent conventions. For example, if each agent
+              runs the same multibody planning algorithm with the same inputs, it can follow the conven-
+              tion of executing the first feasible joint plan found, confident that the other agents will come
+
+[Page 482]
+Section 12.7.         MultiAgent Planning                                                                      453
+
+                   to the same choice. A more robust but more expensive strategy would be to generate all joint
+                   plans and then pick the one, say, whose printed representation is alphabetically first.
+                          Conventions can also arise through evolutionary processes. For example, colonies of
+                   social insects execute very elaborate joint plans, which are facilitated by the common genetic
+                   makeup of the individuals in the colony. Conformity can also be enforced by the fact that
+                   deviation from conventions reduces evolutionary fitness, so that any feasible joint plan can
+                   become a stable equilibrium. Similar considerations apply to the development of human lan-
+                   guage, where the important thing is not which language each indavidual should speak, but the
+                   fact that all individuals speak the same language. One final example appears in the flocking
+                    behavior of birds. We can obtain a reasonable simulation if each bird agent (sometimes called
+                   a birdoid or boid) executes the following three rules with sorne method of combination:
+                       1. Separation: Steer away from neighbors when you start to get too close.
+                       2. Cohesion: Steer towards the average position of the neighbors.
+                       3. Alignment: Steer towards the average orientation (heading) of the neighbors.
+EMERGENT
+BEHAVIOR                 If all the birds execute the same policy, the floclc exhibits the emergent behavior of
+                   flying as a pseudo-rigid body with roughly constant density that does not disperse over time.
+                   As with insects, there is no need for each agent to possess the joint plan that models the
+                   actions of other agents.
+                          Typically, conventions are adopted to cover a universe of individual multiagent planning
+                   problems, rather than being developed anew for each problem. This can lead to inflexibility
+                   and breakdown, as can be seen sometimes in doubles tennis when the ball is roughly equidis-
+                   tant between the two partners. In the absence of an applicable convention, agents can use
+                   communication to achieve common knowledge of a feasible joint plan. For example, a dou-
+                   bles tennis player could shout "Mine!" or "Yours!" to indicate a preferred joint plan. We
+                   cover mechanisms for communication in more depth in Chapter 22, where we observe that
+                   communication does not necessarily involve a verbal exchange. For example, one player can
+                   communicate a preferred joint plan to the other simply by executing the first part of it. In our
+                   tennis problem, if agent A heads for the net, then agent B is obliged to go back to the base-
+                   line to hit the ball, because plan 2 is the only joint plan that begins with A's heading for the
+PLAN RECOGNITION   net. This approach to coordination, sometimes called plan recognition, works when a single
+                   action (or short sequence of actions) is enough to determine a joint plan unambiguously.
+                          The burden for ensuring that the agents arrive at a successful joint plan can be placed
+                   either on the agent designers or on the agents themselves. In the former case, before the
+                   agents begin to plan, the agent designer should prove th~atthe agents' policies and strategies
+                    will be successful. The agents themselves can be reactive if that works for the environment
+                    they exist in, and they need not have explicit models about the other agents. In the latter case,
+                   the agents are deliberative; they must prove or otherwise demionstrate that their plan will be
+                   effective, taking the other agents' reasoning into account. For example, in an environment
+                   with two logical agents A and B, they could both have the following definition:
+                           b'p, s Feasible(p, s ) *    CommonKnowledge( [ A ,B ) , Achzeves(p, s , Goal))
+                   This says that in any situation s,the plan p is a feasible joint plan in that situation if it is
+                   common knowledge among the agents that p will achieve the goal. We need further axioms
+
+[Page 483]
+454                                                   Chapter    12.      Planning and Acting in the Real World
+
+JOINT INTENTION   to establish common knowledge of a joint intention to execute a particular joint plan; only
+                  then can agents begin to act.
+
+                  Competition
+                   Not all multiagent environments involve cooperative agents. Agents with conflicting utility
+COMPETITION        functions are in competition with each other. One example of this is two-player zero-sum
+                   games, such as chess. We saw in Chapter 6 that a chess-playing agent needs to consider the
+                  opponent's possible moves for several steps into the future. That is, an agent in a competitive
+                  environment must (a) recognize that there are other agents, (b) compute some of the other
+                  agent's possible plans, (c) compute how the other agent's plans interact with its own plans,
+                  and (d) decide on the best action in view of these interactions. So competition, like coopera-
+                  tion, requires a model of the other agent's plans. On the other hand, there is no commitment
+                  to a joint plan in a competitive environment.
+                         Section 12.4 drew the analogy between games and conditional planning problems. The
+                  conditional planning algorithm in Figure 12.10 constructs plans that work under worst-case
+                  assumptions about the environment, so it can be applied in competitive situations where the
+                  agent is concerned only with success and failure. When the agent and its opponents are
+                  concerned about the cost of a plan, then minimax is appropriate. As yet, there has been little
+                  work on combining minimax with methods, such as POP and HTN planning, that go beyond
+                  the state-space search model used in Chapter 6. We will return to the question of competition
+                  in Section 17.6, which covers game theory.
+
+
+                  This chapter has addressed some of the complications of planning and acting in the real world.
+                  The main points are:
+                       Many actions consume resources, such as money, gas, or raw materials. It is convenient
+                       to treat these resources as numeric measures in a pool rather than try to reason about,
+                       say, each individual coin and bill in the world. Actions can generate and consume
+                       resources, and it is usually cheap and effective to check partial plans for satisfaction of
+                       resource constraints before attempting further refinements.
+                       Time is one of the most important resources. It can be handled by specialized schedul-
+                       ing algorithms, or scheduling can be integrated with planning.
+                       Hierarchical task network (HTN) planning allows the agent to take advice from the
+                       domain designer in the form of decoinposition rules. This makes it feasible to create
+                       the very large plans required by many real-world applications.
+                       Standard planning algorithms assume complete and correct information and determin-
+                       istic, fully observable environments. Many domains violate this assumption.
+                       Incomplete information can be dealt with by planning to use sensing actions to obtain
+                       the information needed. Conditional plans allow the agent to sense the world during
+
+[Page 484]
+Section 12.8.     Summary                                                                               455
+
+                     execution to decide what branch of the plan to follow. :[n some cases, sensorless or
+                     conformant planning can be used to construct a plan that works without the need for
+                     perception. Both sensorless and conditional plans car1 be constructed by search in the
+                     space of belief states.
+                     Incorrect information results in unsatisfied preconditions for actions and plans. Exe-
+                     cution monitoring detects violations of the preconditions for successful completion of
+                     the plan.
+                   a A replanning agent uses execution monitoring and splices in repairs as needed.
+
+                     A continuous planning agent creates new goals as it goes and reacts in real time.
+                     Multiagent planning is necessary when there a.r~eother agents in the environment with
+                     which to cooperate, compete, or coordinate. Multibody planning constructs joint plans,
+                     using an efficient decomposition of joint action descriptions, but must be augmented
+                     with some form of coordination if two cooperative agents are to agree on which joint
+                     plan to execute.
+
+
+              AND H I S T O R I C AL NOTES
+BIBLIOGRAPHICAL
+
+                                 th
+                Planning ~ ~ i continuous     time was first dealt with bly D EVISER (Vere, 1983). The issue
+                of systematic representation of time in plans was addressed by Dean et al. (1990) in the
+                FORBINsystem. NONLIN+(Tate and Whiter, 1984) and SIPE (Wilkins, 1988, 1990) could
+                reason about the allocation of limited resources to various plan steps. 0 - P L A N(Bell and
+                Tate, 1985), an HTN planner, had a uniform, general representation for constraints on time
+                and resources. In addition to the Hitachi application mentioned in the text. 0 -P L A Nhas
+                been applied to software procurement planning at Pricle Waterhouse and back-axle assembly
+                planning at Jaguar Cars. A number of hybrid planning-and-scheduling systems have been
+                deployed: ISIS(Fox et al., 1982; Fox, 1990) has been used for job shop scheduling at West-
+                inghouse, GARI(Descotte and Latombe, 1985) planned the machining and construction of
+                mechanical parts, FORBINwas used for factory control, and NONLIN+was used for naval
+                logistics planning.
+                       After an initial flurry of theoretical work in the late 1980s, temporal planning made a
+                comeback recently, when new algorithms and increased processing power made it feasible to
+                attack practical applications. The two planners S APA (Do artd K.ambhampati, 2001) and T 4
+                 (Haslum and Geffner, 2001) both used forward state-space search with sophisticated heuris-
+                tics to handle actions with durations and resources. An alternative is to use very expressive
+                action languages, but guide them by human-written domain-specific heuristics, as is done
+                by ASPEN (Fukunaga et al., 1997), HSTS (Jonsson et al., 2000), and 1xTeT (Ghallab and
+                Laruelle, 1994).
+                       There is a long history of scheduling in aerospace. T-SCHED(Drabble, 1990) was used
+                to schedule mission-command sequences for the U o s ~ r - I saltellite.
+                                                                                1       O PTIMUM -AIV (Aarup
+                et al., 1994.1 and P LAN -ERSI (Fuchs et al., 1990), both based on @PLAN, were used for
+                spacecraft assembly and observation planning, respectively, ;it the European Space Agency.
+
+[Page 485]
+456                                                Chapter 12.        Planning and Acting in the Real World
+
+               S PIKE (Johnston and Adorf, 1992) was used for observation planning at NASA for the Hub-
+               ble Space Telescope, while the Space Shuttle Ground Processing Scheduling System (Deale
+               et al., 1994) does job-shop scheduling of up to 16,000 worker-shifts. Remote Agent (Muscet-
+               tola et al., 1998) became the first autonomous planner-scheduler to control a spacecraft when
+               it flew onboard the Deep Space One probe in 1999. The literature on job-shop scheduling in
+               operations research is surveyed by Vaessens et al. (1996); theoretical results are presented by
+               Martin and Shmoys (1996).
+MACROPS               The facility in the S TRIPS program for learning macrops-"macro-operators" consist-
+               ing of a sequence of primitive steps-could be considered the first mechanism for hierarchi-
+               cal planning (Fikes et al., 1972). Hierarchy was also used in the LAWALY system (Siklossy
+               and Dreussi, 1973). The ABSTRIPSsystem (Sacerdoti, 1974) introduced the idea of an ab-
+ABSTRACTION    straction hierarchy, whereby planning at higher levels was permitted to ignore lower-level
+HIERARCHY
+               preconditions of actions in order to derive the general structure of a working plan. Austin
+               Tate's Ph.D. thesis (197%) and work by Earl Sacerdoti (1977) developed the basic ideas of
+               HTN planning in its modern form. Many practical planners, including 0-P L A Nand S IPE, are
+               HTN planners. Yang (1990) discusses properties of actions that make HTN planning efficient.
+              Erol, Hendler, and Nau (1994, 1996) present a complete hierarchical decomposition planner
+              as well as a range of complexity results for pure HTN planners. Other authors (Ambros-
+              Ingerson and Steel, 1988; Young et al., 1994; Barrett and Weld, 1994; Kambhampati et al.,
+              1998) have proposed the hybrid approach taken in this chapter, in which decompositions are
+              just another form of refinement that can be used in partial-order planning.
+                     Beginning with the work on macro-operators in S TRIPS, one of the goals of hierarchical
+              planning has been the reuse of previous planning experience in the form of generalized plans.
+              The technique of explanation-based learning, described in depth in Chapter 19, has been
+              applied in several systems as a means of generalizing previously computed plans, including
+              S OAR (Laird et al., 1986) and P RODIGY (Carbonell et al., 1989). An alternative approach is
+              to store previously computed plans in their original form and then reuse them to solve new,
+              similar problems by analogy to the original problem. This is the approach taken by the field
+CASE-BASED
+PLANNING      called case-based planning (Carbonell, 1983; Alterman, 1988; Hammond, 1989). Kamb-
+              hampati (1994) argues that case-based planning should be analyzed as a form of refinement
+              planning and provides a formal foundation for case-based partial-order planning.
+                     The unpredictability and partial observability of real environments was recognized early
+              on in robotics projects that used planning techniques, including Shakey (Fikes et al., 1972)
+              and F REDDY (Michie, 1974). The problem received more attention after the publication of
+              McDermott's (1978a) influential article, Planning and Acting.
+                     Early planners, which lacked conditionals and loops, did not explicitly recognize the
+              concept of conditional planning; but nevertheless they sometimes resorted to a coercive style
+              in response to environmental uncertainty. Sacerdoti's N OAH used coercion in its solution to
+              the "keys and boxes" problem, a planning challenge problem in which the planner knows little
+              about the initial state. Mason (1993) argued that sensing often can and should be dispensed
+              with in robotic planning, and described a sensorless plan that can move a tool into a specific
+              position on a table by a sequence of tilting actions, regardless of the initial position. We
+              describe this idea in the context of robotics. (See Figure 25.17.)
+
+[Page 486]
+Section 12.8.      Summary                                                                                    457
+
+                       Goldman and Boddy (1996) introduced the term confbrmant planning for sensorless
+                planners that handle uncertainty by coercing the world into known states, noting that sen-
+                sorless plans are often effective even if the agent has sensol-s. The first moderately efficient
+                conformant planner was Smith and Weld's (1998) Colnformant Graphplan or CGP. Ferraris
+                and Giunchiglia (2000) and Rintanen (1999) indepen~dentlydeveloped SATplan-based con-
+                formant planners. Bonet and Geffner (2000) describe a confclrmant planner based on heuristic
+                search in the space of belief states, drawing on ideas first developed in the 1960s for partially
+                observable Markov decision processes, or POMDPs (see Chapter 17). Currently, the fastest
+                belief-state conformant planners, such as HSCP (Bertoli et al., 2001a), use binary decision
+                diagrams (BDDs) (Bryant, 1992) to represent belief states arid are up to five orders of magni-
+                tude faster than CGP.
+                       W ARPLAN -C (Warren, 1976), a variant of WARPLAN,          was one of the earliest planners
+                to use conditional actions. Olawski and Gini (1990) lay out the major issues irivolved in
+                conditional planning.
+                       The conditional planning approach described in the chapter is based on the efficient
+                search algorithms for cyclic AND-OR graphs developed by Jirrtenez and Torras (2000) and
+                Hansen and Zilberstein (2001). Bertoli et al. (2001b) describe a BDD-based approach that
+                constructs conditional plans with loops. C-BURIDAN(Draper et al., 1994) handles condi-
+                tional planning for actions with probabilistic outcomes, a problem also addressed under the
+                heading of POMDPs (Chapter 17).
+                       There is a close relation between conditional planning and automated program synthe-
+                sis; a number of references appear in Chapter 9. The two fields have been pursued sepa-
+                 rately, because of the enormous difference in cost between er;ecution of machine instructions
+                and execution of actions by robot vehicles or manipulators. Linden (1991) attempts explicit
+                cross-fertilization between the two fields.
+                        In retrospect, it is now possible to see how the major classical planning algorithms led to
+                extended versions for domains involving uncertainty. Search[-based techniques led to search
+                 in belief space (Bonet and Geffner, 2000); SATPLANled to stochastic SATPLAN(Majercik
+                 and Littman, 1999) and to planning using quantified Boolean logic (Rintanen, 1999); par-
+                 tial order planning led to UWL (Etzioni et al., 1992), CNL,P (Peot and Smith, 1992), and
+                 C ASSANDRA (Pryor and Collins, 1996). G RAPHPLAN led to Sensory Graphplan or SGP
+                 (Weld et al.. 1998), but a full probabilistic G RAPHPLAN has yet to be developed.
+
+                      The earliest major treatment of execution monitoring was PLANEX(Fikes et al., 19721,
+                which worked with the S TRIPS planner to control the robot Shakey. PLANEXused triangle
+                tables-essentially an efficient storage mechanism for the plan preconditions at each point
+                in the plan-to allow recovery from partial execution failure without complete replanning.
+                Shakey's model of execution is discussed further in Chapter 25. The NASLplanner (McDer-
+                mott, 1978a) treated a planning problem simply as a specification for carrying out a complex
+                action, so that execution and planning were completeljr unified. It used theorem proving to
+                reason about these cornplex actions.
+                      SIPE(System for Interactive Planning and Executilon monitoring) (Wilkins, 19138, 1990)
+                was the first planner to deal systematically with the problem of replanning. It has been used in
+
+[Page 487]
+458                                                     Chapter 12.        Planning and Acting in the Real World
+
+                    demonstration projects in several domains, including planning operations on the flight deck
+                    of an aircraft carrier and job-shop scheduling for an Australian beer factory. Another study
+                    used S IPE to plan the construction of multistory buildings, one of the most complex domains
+                    ever tackled by a planner.
+                           I PEM (Integrated Planning, Execution, and Monitoring) (Ambros-Ingerson and Steel,
+                    1988) was the first system to integrate partial-order planning and execution to yield a con-
+                    tinuous planning agent. Our C ONTINUOUS -POP-A GENT combines ideas from I PEM, the
+                    PUCCINI planner (Golden, 1998), and the C YPRESS system (Wilkins et al., 1995).
+                          In the mid-1980s, it was believed by some that partial-order planning and related tech-
+                    niques could never run fast enough to generate effective behavior for an agent in the real world
+REACTIVEPLANNING    (Agre and Chapman, 1987). Instead, reactive planning systems were proposed; in their ba-
+                    sic form, these are reflex agents, possibly with internal state, that can be implemented with
+                    any of a variety of representations for condition-action rules. Brooks's (1986) subsumption
+                    architecture (see Chapters 7 and 25) used layered finite-state machines in legged and wheeled
+                    robots to control their locomotion and avoid obstacles. Pengi (Agre and Chapman, 1987) was
+                   able to play a (fully observable) video game using Boolean circuits combined with a "visual"
+                   representation of current goals and the agent's internal state.
+                          "Universal plans" (Schoppers, 1987) were developed as a lookup-table method for re-
+POLICIES           active planning, but turned out to be a rediscovery of the idea of policies that had long been
+                   used in Markov decision processes. A universal plan (or a policy) contains a mapping from
+                   any state to the action that should be taken in that state. Ginsberg (1989) made a spirited at-
+                   tack on universal plans, including intractability results for some formulations of the reactive
+                   planning problem. Schoppers (1989) made an equally spirited reply.
+                          As is often the case, a hybrid approach resolves the controversy. Using well-designed
+                   hierarchies, HTN planners, such as PRS (Georgeff and Lansky, 1987) and RAP (Firby,
+                    1996), as well as continuous planning agents, can achieve reactive response times and com-
+                   plex long-range planning behavior in many problem domains.
+                          Multiagent planning has leaped in popularity in recent years, although it does have a
+                   long history. Konolige (1982) provided a formalization of multiagent planning in first-order
+                   logic, while Pednault (1986) gave a STRIPS-style description. The notion of joint intention,
+                   which is essential if agents are to execute a joint plan, comes from work on communicative
+                   acts (Cohen and Levesque, 1990; Cohen et al., 1990). Our presentation of multibody partial-
+                   order planning is based on the work of Boutilier and Brafman (2001).
+                          We have barely skimmed the surface of work on negotiation in multiagent planning.
+                   Durfee and Lesser (1989) discuss how tasks can be shared out among agents by negotiation.
+                   Kraus et al. (1991) describe a system for playing Diplomacy, a board game requiring nego-
+                   tiation, coalition formation and dissolution, and dishonesty. Stone (2000) shows how agents
+                   can cooperate as teammates in the competitive, dynamic, partially observable environment of
+                   robotic soccer. (Weiss, 1999) is a book-length overview of multiagent systems.
+                          The boid model on page 453 is due to Reynolds (1987), who won an Academy Award
+                   for its application to flocks of bats and swarms of penguins in Batman Returns.
+
+[Page 488]
+Section 12.8.      Summary                                                                                459
+
+
+                12.1 Examine carefully the representation of time aind resources in Section 12.1.
+                  a. Why is it a good idea to have Duration(d) be a11effect of an action, rather than having
+                     a separate field in the action of the form DURA.TION: d? (Hint: Consider conditional
+                     effects and disjunctive effects.)
+                  b. Why is RESOURCE:^ a separate field in the action, rather than being an effect?
+CONSUMABLE
+RESOURCE        12.2 A consumable resource is a resource that is (partially) used up by an action. For
+                example, attaching engines to cars requires screws. The screws, once used, are not available
+                for other attachments.
+                  a. Explain how to modify the representation in Fi,gure 12.3 so that there are KO0 screws
+                                                                                                      +
+                     initially, engine El requires 40 screws, and engine E:2requires 50 screws. 'The and
+                     - function symbols may be used in effect literals for resources.
+                  b. Explain how the definition of conflict between causal links and actions in partial-order
+                     planning must be modified to handle consumabl~:resources.
+                  c. Some actions-for example, resupplying the factory with screws or refueling a car-
+                     can irzcrease the availability of resources. A reslource is monotonically non-increasing
+                     if no action increases it. Explain how to use this property to prune the search space.
+
+                12.3 Give decompositions for the HireBuilder and GetPernzit steps in Figure 12.7, and show
+                how the decomposed subplans connect into the overalll plan.
+                12.4 Give an example in the house-building domain of two1 abstract subplans that cannot be
+                merged into a consistent plan without sharing steps. (.Hint: Places where two physical parts
+                of the house come together are also places where two subplalns tend to interact.)
+                12.5 Some people say an advantage of HTN planning is that it can solve problems like "tike
+                a round trip from Los Angeles to New York and bac8c" that are hard to express in non-HTN
+                notations because the start and goal states would be the same (At(LA)).Can you think of a
+                way to represent and solve this problem without HTNs?
+                12.6 Show how a standard S TRIPS action description can be rewritten as an HTN decompo-
+                sition, using the notation Achieve(p) to denote the actilvity of' achieving the condition p.
+                12.7 Some of the operations in standard programming languages can be modeled as actions
+                that change the state of the world. For example, the assignment operation copies the contents
+                of a memory location, while the print operation changes the state of the output stream. A
+                program consisting of these operations can also be considered as a plan, whose goal is given
+                by the specification of the program. Therefore, planning algorithms can be used to construct
+                programs that achieve a given specification.
+                   a. Write an operator schema for the assignment operator (assigning the value of one vari-
+                      able to another). Remember that the original value will be overwritten!
+
+[Page 489]
+460                                       Chapter 12.         Planning and Acting in the Real World
+
+         b. Show how object creation can be used by a planner to produce a plan for exchanging
+            the values of two variables using a temporary variable.
+
+      12.8 Consider the following argument: In a framework that allows uncertain initial states,
+      disjunctive effects are just a notational convenience, not a source of additional representa-
+      tional power. For any action schema a with disjunctive effect P V Q, we could always replace
+      it with the conditional effects when R: P A when 1R:Q, which in turn can be reduced to
+      two regular actions. The proposition R stands for a random proposition that is unknown in
+      the initial state and for which there are no sensing actions. Is this argument correct? Consider
+      separately two cases, one in which only one instance of action schema a is in the plan, the
+      other in which more than one instance is.
+      12.9 Why can't conditional planning deal with unbounded indeterminacy?
+      12.10 In the blocks world we were forced to introduce two STRIPS actions, Move and
+      MoveToTable, in order to maintain the Clear predicate properly. Show how conditional
+      effects can be used to represent both of these cases with a single action.
+      12.11 Conditional effects were illustrated for the Suck action in the vacuum world-which
+      square becomes clean depends on which square the robot is in. Can you think of a new set of
+      propositional variables to define states of the vacuum world, such that Suck has an uncondi-
+      tional description? Write out the descriptions of Suck, Left, and Right, using your proposi-
+      tions, and demonstrate that they suffice to describe all possible states of the world.
+      12.12 Write out the full description of Suck for the double Murphy vacuum cleaner that
+      sometimes deposits dirt when it moves to a clean destination square and sometimes deposits
+      dirt if Suck is applied to a clean square.
+      12.13 Find a suitably dirty carpet, free of obstacles, and vacuum it. Draw the path taken
+      by the vacuum cleaner as accurately as you can. Explain it, with reference to the forms of
+      planning discussed in this chapter.
+      12.14 The following quotes are from the backs of shampoo bottles. Identify each as an
+      unconditional, conditional, or execution monitoring plan. (a) "Lather. Rinse. Repeat." (b)
+      "Apply shampoo to scalp and let it remain for several minutes. Rinse and repeat if necessary."
+      (c) "See a doctor if problems persist."
+      12.15 The A ND -O R -G RAPH -S EARCH algorithm in Figure 12.10 checks for repeated states
+      only on the path from the root to the current state. Suppose that, in addition, the algorithm
+      were to store every visited state and check against that list. (See G RAPH-S EARCH in Fig-
+      ure 3.19 for an example.) Determine the information that should be stored and how the
+      algorithm should use that information when a repeated state is found. (Hint: You will need to
+      distinguish at least between states for which a successful subplan was constructed previously
+      and states for which no subplan could be found.) Explain how to use labels to avoid having
+      multiple copies of subplans.
+      12.16 Explain precisely how to modify the A ND -O R -G RAPH -S EARCH algorithm to gener-
+      ate a cyclic plan if no acyclic plan exists. You will need to deal with three issues: labeling
+
+[Page 490]
+Section 12.8.      Summary                                                                               461
+
+                the plan steps so that a cyclic plan can point back tc~an earlier part of the plan, modifying
+                O R -S EARCH so that it continues to look for acyclic plans after finding a cyclic plan, and
+                augmenting the plan representation to indicate whether a plan is cyclic. Show how your al-
+                gorithm works on (a) the triple Murphy vacuum world, and (b) the alternate double Murphy
+                vacuum world. You might wish to use a computer implementation to check your results. Can
+                the plan for case (b) be written using standard loop syntax?
+                12.17 Specify in full the belief state update procedur~efor partially observable environments.
+                That is, the method for computing the new belief state representation (as a list of knowledge
+                propositions) from the current belief-state representation and an action description with con-
+                ditional effects.
+                12.18 Write action descriptions, analogous to Equation (12.2), for the Right and Suck ac-
+                tions. Also write a description for CheckLocation, analogous to Equation (12.3). Repeat
+                using the alternative set of propositions from Exercise 12.11.
+                12.19 Look at the list on page 445 of things that the replanning agent can't do. Sketch an
+                algorithm that can handle one or more of them.
+                12.20 Consider the following problem: A patient arrives at the doctor's office with symp-
+                toms that could have been caused either by dehydration or by disease D (but not both). There
+                are two possible actions: Drink, which unconditionally cures dehydration, and Medicate,
+                which cures disease D, but has an undesirable side-effect if taken when the patient is dehy-
+                drated. Write the problem description in PDDL, and dl~agranla sensorless plan that solves the
+                problem, enumerating all relevant possible worlds.
+                12.21 To the medication problem in the previous exercise, add a Test action that has the
+                conditional effect CultureGrowth when Disease is true and in any case has the perceptual
+                effect Known ( Culture Growth). Diagram a conditional plan that solves the problem and
+                minimizes the use of the Medicate action.
+
+[Page 491]
+In which we see what an agent should do when not all is crystal clear
+
+
+13.1          A CTING UNDER U NCERTAI NTY
+
+                 The logical agents described in Parts I11 and IV make the epistemological commitment that
+                 propositions are true, false, or unknown. When an agent knows enough facts about its en-
+                vironment, the logical approach enables it to derive plans that are guaranteed to work. This
+                is a good thing. Unfortunately, agents almost never have access to the whole truth about
+                their erzvironment. Agents must, therefore, act under uncertainty. For example, an agent in
+UNCERTAINTY     the wumpus world of Chapter 7 has sensors that report only local information; most of the
+                world is not immediately observable. A wumpus agent often will find itself unable to discover
+                which of two squares contains a pit. If those squares are en route to the gold, then the agent
+                might have to take a chance and enter one of the two squares.
+                      The real world is far more complex than the wumpus world. For a logical agent, it might
+                be impossible to construct a complete and correct description of how its actions will work.
+                Suppose, for example, that the agent wants to drive someone to the airport to catch a flight
+                and is considering a plan, Ago,that involves leaving home 90 minutes before the flight departs
+                and driving at a reasonable speed. Even though the airport is only about 15 miles away, the
+                agent will not be able to conclude with certainty that "Plan Ago will get us to the airport in
+                time." Instead, it reaches the weaker conclusion "Plan Ago will get us to the airport in time,
+                as long as my car doesn't break down or run out of gas, and I don't get into an accident, and
+                there are no accidents on the bridge, and the plane doesn't leave early, and . . . ." None of
+                these conditions can be deduced, so the plan's success cannot be inferred. This is an example
+                of the qualification problem mentioned in Chapter 10.
+                      If a logical agent cannot conclude that any particular course of action achieves its goal,
+                then it will be unable to act. Conditional planning can overcome uncertainty to some extent,
+                but only if the agent's sensing actions can obtain the required information and only if there
+                are not too many different contingencies. Another possible solution would be to endow the
+                agent with a simple but incorrect theory of the world that does enable it to derive a plan;
+
+[Page 492]
+Section 13.1.      Acting under Uncertainty                                                                 463
+
+                presumably, such plans will work most of the time, but problems arise when events contradict
+                the agent's theory. Moreover, handling the tradeoff between the accuracy and usefulness of
+                the agent's theory seems itself to require reasoning about uncertainty. In sum, no purely
+                logical agent will be able to conclude that plan Ago is Ithe right thing to do.
+                       Nonetheless, let us suppose that Ago is in fact the right thang to do. What do we mean
+                by saying this? As we discussed in Chapter 2, we mean that out of all the plans that could be
+                executed, Ago is expected to maximize the agent's performance measure, given the informa-
+                tion it has about the environment. The performance measure includes getting to the airport in
+                time for the flight, avoiding a long, unproductive wait at the airport, and avoiding speeding
+                tickets along the way. The information the agent has cannot guarantee any of these outcomes
+                for Ago, but it can provide some degree of belief that they will be achieved. Other plans,
+                such as Alzo, might increase the agent's belief that it will get to the airport on time, but also
+                increase the likelihood of a long wait. The right thing to do-the rational decision--therefore
+                depends on both the relative importance of various goals and the likelihood that, and degree
+                 to which, they will be achieved. The remainder of this section hones these ideas, in prepara-
+                 tion for the development of the general theories of uncertain reasoning and rational decisions
+                 that we present in this and subsequent chapters.
+
+                Handling uncertain knowledge
+                In this section, we look more closely at the nature of uncertaiin knowledge. We will use a sim-
+                ple diagnosis example to illustrate the concepts involved. Diagnosis-whether for medicine,
+                automobile repair, or whatever-is a task that almost always involves uncertainty. Let us try
+                to write rules for dental diagnosis using first-order logic, so that we can see how the logical
+                approach breaks down. Consider the following rule:
+                       V p S y m p t o m ( p , Toothache)   * Disease(p, Cavity) .
+                The problem is that this rule is wrong. Not all patients with toothaches have cavities; some
+                of them have gum disease, an abscess, or one of several other problems:
+                       V p S y m p t o m ( p , Toothache) +
+                          Disease(p, Cavity) V Disease(p, GumDisease) C' Disease(p, Abscess) . . .
+                Unfortunately, in order to make the rule true, we have to add an almost unlimited list of
+                possible causes. We c o ~ ~try   l d turning the rule into a causal rule:
+                       V y Disease(p, Cavity) + S y m p t o m ( p , toothache:^ .
+                But this rule is not right either; not all cavities cause pain The only way to fix the rule
+                is to make it logically exhaustive: to augment the left-hand side with all the qualifications
+                required for a cavity to cause a toothache. Even then, for the purposes of diagnosis, one must
+                also take into account the possibility that the patient might have a toothache and a cavity that
+                are unconnected.
+                      Trying to use first-order logic to cope with a domain like medical diagnosis thus fails
+                for three main reasons:
+LAZINESS           0 Laziness: It is too much work to list the complete set of antecedents or consequents
+                      needed to ensure an exceptionless rule and too haird to use such rules.
+
+[Page 493]
+464                                                                                  Chapter     13.     Uncertainty
+
+ THEORETICAL
+ IGNORANCE             0 Theoretical ignorance: Medical science has no complete theory for the domain.
+PRACTICAL
+IGNORANCE              0 Practical ignorance: Even if we know all the rules, we might be uncertain about a
+                          particular patient because not all the necessary tests have been or can be run.
+
+                    The connection between toothaches and cavities is just not a logical consequence in either
+                    direction. This is typical of the medical domain, as well as most other judgmental domains:
+                    law, business, design, automobile repair, gardening, dating, and so on. The agent's knowledge
+DEGREE OF BELIEF    can at best provide only a degree of belief in the relevant sentences. Our main tool for dealing
+PROBABILITY
+THEORY              with degrees of belief will be probability theory, which assigns to each sentence a numerical
+                    degree of belief between 0 and 1. (Some alternative methods for uncertain reasoning are
+                    covered in Section 14.7.)
+                           Probability provides a way of summarizing the uncertainty that comes from our lazi-
+                    ness and ignorance. We might not know for sure what afflicts a particular patient, but we
+                    believe that there is, say, an 80% chance-that is, a probability of 0.8-that the patient has
+                    a cavity if he or she has a toothache. That is, we expect that out of all the situations that are
+                    indistinguishable from the current situation as far as the agent's knowledge goes, the patient
+                    will have a cavity in 80% of them. This belief could be derived from statistical data-80%
+                    of the toothache patients seen so far have had cavities-or from some general rules, or from
+                    a combination of evidence sources. The 80% summarizes those cases in which all the factors
+                    needed for a cavity to cause a toothache are present and other cases in which the patient has
+                    both toothache and cavity but the two are unconnected. The missing 20% summarizes all the
+                   other possible causes of toothache that we are too lazy or ignorant to confirm or deny.
+                          Assigning a probability of 0 to a given sentence corresponds to an unequivocal belief
+                   that the sentence is false, while assigning a probability of 1 corresponds to an unequivocal
+                   belief that the sentence is true. Probabilities between 0 and 1 correspond to intermediate
+                   degrees of belief in the truth of the sentence. The sentence itself is in fact either true or false.
+                   It is important to note that a degree of belief is different from a degree of truth. A probability
+                   of 0.8 does not mean "80% true" but rather an 80% degree of belief-that is, a fairly strong
+                   expectation. Thus, probability theory makes the same ontological commitment as logic-
+                   namely, that facts either do or do not hold in the world. Degree of truth, as opposed to degree
+                   of belief, is the subject of fuzzy logic, which is covered in Section 14.7.
+                          In logic, a sentence such as "The patient has a cavity" is true or false depending on the
+                   interpretation and the world; it is true just when the fact it refers to is the case. In probabil-
+                   ity theory, a sentence such as "The probability that the patient has a cavity is 0.8" is about
+                   the agent's beliefs, not directly about the world. These beliefs depend on the percepts that
+EVIDENCE           the agent has received to date. These percepts constitute the evidence on which probability
+                   assertions are based. For example, suppose that the agent has drawn a card from a shuffled
+                   pack. Before looking at the card, the agent might assign a probability of 1/52 to its being the
+                   ace of spades. After looking at the card, an appropriate probability for the same proposition
+                   would be 0 or 1. Thus, an assignment of probability to a proposition is analogous to saying
+                   whether a given logical sentence (or its negation) is entailed by the knowledge base, rather
+                   than whether or not it is true. Just as entailment status can change when more sentences are
+
+[Page 494]
+Section 13.1.        Acting under Uncertainty                                                                            465
+
+                  added to the knowledge base, probabilities can change when more evidence is acquired.'
+                       All probability statements must therefore indicate the evidence with respect to which the
+                  probability is being assessed. As the agent receives new percepts, its probability assessments
+                  are updated to reflect the new evidence. Before the evidence is obtained, we talk about
+                  prior or unconditional probability; after the evidence is obtained, we talk about posterior
+                  or conditional probability. In most cases, an agent will have some evidence from its percepts
+                  and will be interested in computing the posterior probabilities of the outcomes it cares about.
+
+                  Uncertainty and rational decisions
+                  The presence of uncertainty radically changes the wzry an agent makes decisions. A logical
+                  agent typically has a goal and executes any plan that is guaranteed to achieve it. An action
+                  can be selected or rejected on the basis of whether it achieves the goal, regardless of what
+                  other actions might achieve. When uncertainty enters the picture, this is no longer the case.
+                  Consider again the Ago plan for getting to the airport. Suppose it has a 95% chance of
+                  succeeding. Does this mean it is a rational choice? Not necessarily: There might be other
+                  plans, such as Alzo, with higher probabilities of success. If it is vital not to miss the flight,
+                  then it is worth risking the longer wait at the airport. What about A1440,a plan that involves
+                  leaving home 24 hours in advance? In most circumstances, this is not a good choice, because,
+                  although it almost guarantees getting there on time, it l~nvolvesan intolerable wait.
+PREFERENCES              To make such choices, an agent must first have preferences betu een the different pos-
+                                                                                                     7
+
+
+OUTCOMES          sible outcomes of the various plans. A particular outcome is a completely specified state,
+                  including such factors as whether the agent arrives on time and the length of the wait at the
+UTILITY THEORY    airport. We will be using utility theory to represent and reason with preferences. (The term
+                  utility is used here in the sense of "the quality of being useful," not in the sense of the electric
+                  company or water works.) Utility theory says that every state has a degree of usefulness, or
+                  utility, to an agent and that the agent will prefer states .with higher utility.
+                         The utility of a state is relative to the agent whose preferences the utility function is
+                  supposed to represent. For example, the payoff functions far games in Chapter 6 are utility
+                  functions. The utility of a state in which White has won a game of chess is obviously high
+                  for the agent playing White, but low for the agent p1,aying Black. Or again, some players
+                  (including the authors) might be happy with a draw against the world champion, whereas
+                  other players (including the former world champion) might not. There is no accounting for
+                  taste or preferences: you might think that an agent who prefers jalapeiio bubble-gum ice
+                  cream to chocolate chocolate chip is odd or even misguided, but you could not say the agent
+                  is irrational. A utility function can even account for altruistic behavior, simply by including
+                  the welfare of others as one of the factors contributing to the agent's own utility.
+                         Preferences, as expressed by utilities, are combllned with probabilities in the general
+DECISION THEORY   theory of ra.tiona1decisions called decision theory:
+                         Decision theory = probability theory        + utility theory .
+                     This is quite different from a sentence's becoming true or false as the world changes. Handling a changing
+                  world via probabilities requires the same kinds of mechanisms-situations, intervals, and events-that we used
+                  in Chapter 10 for logical representations. These mechanisms are discussecl in Chapter 15.
+
+[Page 495]
+466                                                                                   Chapter     13.   Uncertainty
+
+               The fundamental idea of decision theory is that an agent is rational ifand only if it chooses
+               the action that yields the highest expected utility, averaged over all the possible outcomes of
+               the action. This is called the principle of Maximum Expected Utility (MEU). We saw this
+               principle in action in Chapter 6 when we touched briefly on optimal decisions in backgam-
+               mon. We will see that it is in fact a completely general principle.
+
+               Design for a decision-theoretic agent
+               Figure 13.1 sketches the structure of an agent that uses decision theory to select actions. The
+               agent is identical, at an abstract level, to the logical agent described in Chapter 7. The primary
+               difference is that the decision-theoretic agent's knowledge of the current state is uncertain;
+BELIEF STATE   the agent's belief state is a representation of the probabilities of all possible actual states of
+               the world. As time passes, the agent accumulates more evidence and its belief state changes.
+               Given the belief state, the agent can make probabilistic predictions of action outcomes and
+               hence select the action with highest expected utility. This chapter and the next concentrate on
+               the task of representing and computing with probabilistic information in general. Chapter 15
+               deals with methods for the specific tasks of representing and updating the belief state and
+               predicting the environment. Chapter 16 covers utility theory in more depth, and Chapter 17
+               develops algorithms for making complex decisions.
+
+
+                                                      p t ) an action
+                 function D T - A G ~ ~ ~ ( p e r c ereturns
+                   static: belief-state, probabilistic beliefs about the current state of the world
+                           action, the agent's action
+                   update belief-state based on action and percept
+                   calculate outcome probabilities for actions,
+                       given action descriptions and current belief-state
+                   select action with highest expected utility
+                       given probabilities of outcomes and utility information
+                   return action
+
+
+                   Figure 13.1 A decision-theoretic agent that selects rational actions. The steps will be
+                   fleshed out in the next five chapters.
+
+
+               Now that we have set up the general framework for a rational agent, we will need a formal
+               language for representing and reasoning with uncertain knowledge. Any notation for describ-
+               ing degrees of belief must be able to deal with two main issues: the nature of the sentences to
+               which degrees of belief are assigned and the dependence of the degree of belief on the agent's
+               experience. The version of probability theory we present uses an extension of propositional
+
+[Page 496]
+Section 13.2.        Basic Probability Notation                                                                            467
+
+                  logic for its sentences. The dependence on experience is reflected in the syntactic distinc-
+                  tion between prior probability statements, which apply before any evidence is obtained, and
+                  conditional probability statements, which include the evidence explicitly.
+
+                  Propositions
+                  Degrees of belief are always applied to propositions--assertions that such-and-such is the
+                  case. So far we have seen two formal languages-propositic)nal logic and first-order logic-
+                  for stating propositions. Probability theory typically uses a language that is slightly more
+                  expressive than propositional logic. This section describes that language. (Section 14.6 dis-
+                  cusses ways to ascribe degrees of belief to assertions in first-order logic.)
+RANDOM VARIABLE         The basic element of the language is the random1 variable, which can be thought of as
+                  referring to a "part" of the world whose "status" is initially unknown. For example, Cavzty
+                  might refer to whether my lower left wisdom tooth has a cavity. Random variables play a role
+                  similar to that of CSP variables in constraint satisfaction problems and that of proposition
+                  symbols in propositional logic. We will always capitalize i.he names of random variables.
+                  (However, we still use lowercase, single-letter names to represent an unknown random vari-
+                  able, for example: P ( a ) = 1 - P ( l a ) . )
+DOMAIN                  Each random variable has a domain of values that it can take on. For example, the
+                  domain of Cavzty might be ( t r u e ,f a l ~ e ) (We
+                                                                   . ~ will use lowercase for the names af values.)
+                  The simplest kind of proposition asserts that a random variable has a particular value drawn
+                  from its domain. For example, Cavzty = true might represent the proposition that I do in fact
+                  have a cavity in my lower left wisdom tooth.
+                         As with CSP variables, random variables are typically divided into three lunds, depend-
+                  ing on the type of the domain:
+BOOLEAN RANDOM
+VARIABLES            0 Boolean random variables, such as Cavity, hxve the domain ( t r u e , false). We will
+                       often abbreviate a proposition such as Cavity = true simply by the lowercase name
+                       cavity. Similarly, Cavity = false would be abbreviated by 1cavity.
+DISCRETE RANDOM
+VARIABLES           Q Discrete random variables, which include Boolean randorn variables as a special case,
+                       take on values from a countable domain. For example, the domain of Weather might be
+                       ( s u n n y , rainy, cloudy, snow). The values in the domain must be mutually exclusive
+                       and exhaustive. Where no confusion arises, we: will use, for example, snow as an
+                       abbreviation for Weather = snow.
+CONTINUOUS
+                     0 Continuous random variables take on values from the: real numbers. The domain can
+                       be either the entire real line or some subset such as the interval [0,1]. For example,
+                       the proposition X = 4.02 asserts that the random variable .X has the exact value 4.02.
+                       Propositions concerning continuous random variables can also be inequalities, such as
+                       X 5 4.02
+                  With some exceptions, we will be concentrating on the d'lscrete case.
+                                                                                    I
+
+
+                       Elementary propositions, such as Cavity = true and Toothache =false, can be com-
+                  bined to form complex propositions using all the standard logical connectives. For example,
+                     One might expect the domain to be written as a set: {true, false). We write it as a tuple because it will be
+                  convenient late~rto impose an ordering on the values.
+
+[Page 497]
+468                                                                                           Chapter      13.       Uncertainty
+
+                     Cavity = t r u e A Toothache =false is a proposition to which one may ascribe a degree of
+                     (dis)belief. As explained in the previous paragraph, this proposition may also be written as
+                     cavity A l t o o t h a c h e .
+
+                     Atomic events
+ATOMIC EVENT        The notion of an atomic event is useful in understanding the foundations of probability the-
+                    ory. An atomic event is a complete specification of the state of the world about which the
+                    agent is uncertain. It can be thought of as an assignment of particular values to all the vari-
+                    ables of which the world is composed. For example, if my world consists of only the Boolean
+                    variables Cavity and Toothache, then there are just four distinct atomic events; the proposi-
+                    tion Cavity =false A Toothache = true js one such event.3
+                          Atomic events have some important properties:
+                        a They are nzutually exclusive-at most one can actually be the case.         For example,
+                            cavity A toothache and cavity A -toothache cannot both be the case.
+                           The set of all possible atomic events is exhaustive-at least one must be the case. That
+                           is, the disjunction of all atomic events is logically equivalent to true.
+                           Any particular atomic event entails the truth or falsehood of every proposition, whether
+                           simple or complex. This can be seen by using the standard semantics for logical con-
+                           nectives (Chapter 7). For example, the atomic event cavity A l t o o t h a c h e entails the
+                           truth of cavity and the falsehood of cavity + toothache.
+                        a Any proposition is logically equivalent to the disjunction of all atomic events that en-
+                           tail the truth of the proposition. For example, the proposition cavity is equivalent to
+                           disjunction of the atomic events cavity A toothache and cavity A l t o o t h a c h e .
+                    Exercise 13.4 asks you to prove some of these properties.
+
+                    Prior probability
+UNCONDITIONAL       The unconditional or prior probability associated with a proposition a is the degree of belief
+PRIOR PROBABILITY   accorded to it in the absence of any other information; it is written as P ( a ) . For example, if
+                    the prior probability that I have a cavity is 0.1, then we would write
+                           P ( C a v i t y = t r u e ) = 0.1 or P ( c a v i t y ) = 0.1 .
+                    It is important to remember that P ( a ) can be used only when there is no other information.
+                    As soon as some new information is known, we must reason with the conditional probability
+                    of a given that new information. Conditional probabilities are covered in the next section.
+                           Sometimes, we will want to talk about the probabilities of all the possible values of a
+                    random variable. In that case, we will use an expression such as P( W e a t h e r ) , which denotes
+                    a vector of values for the probabilities of each individual state of the weather. Thus, instead
+                        Many standard formulations of probability theory take atomic events, also known as sample points, as prim-
+                    itive and define a random variable as a function taking an atomic event as input and returning a value from the
+                    appropriate domain. Such an approach is perhaps more general, but also less intuitive.
+
+[Page 498]
+Section 13.2.      Basic Probability Notation                                                                                   469
+
+                of writing the four equations
+                        P ( Weather = s unny) = 0.7
+                        P ( TNeather = rain) = 0.2
+                        P ( Weather = cloudy) = 0.08
+                        P( Weather = snow) = 0.02 .
+                we may simply write
+                        P( Weather) = (0.7,0.2,0.08,0.02) .
+PROBABILITY
+DISTRIBUTION    This statement defines a prior probability distribution for the random variable Weather.
+                      We will also use expressions such as P( Weather, Cavity) to denote the probabilities of
+                all combinations of the values of a set of random variable^.^ In that case, P( Weather, Cavity)
+                can be represented by a 4 x 2 table of probabilities. This is called the joint probability dis-
+DISTRIBUTION    tribution of Weather and Cavity.
+                      Sometimes it will be useful to think about the complete set of random variables used to
+                describe the world. A joint probability distribution that covers this complete set is called the
+FULL JOINT
+PROBABILITY
+DISTRIBUTION
+                full joint probability distribution. For example, if the world consists of just the variables
+                Cavity, Toothache, and Weather, then the full joint distribution is given by
+                        P(Cavity, Toothache, Weather).
+                This joint distribution can be represented as a 2 x 2 x 4 table with 16 entries. A. full joint
+                distribution specifies the probability of every atomic event and is therefore a complete speci-
+                fication of one's uncertainty about the world in question. We will see in Section 13.4 that any
+                probabilistic query can be answered from the full joint distribution.
+                      For continuous variables, it is not possible to write out the entire distribution as a table,
+                because there are infinitely many values. Instead, one usually defines the probability that a
+                random variable takes on some value x as a parameterized function of x . For example, let the
+                random variable X denote tomorrow's maximum temperature in Berkeley. Then the sentence
+                        P ( X = x ) = U [ 1 8 , 2 6(] x )
+                expresses the belief that X is distributed uniformly between 118 and 26 degrees Celsius. (Sev-
+                eral useful continuous distributions are defined in Appendix A.) Probability distributions for
+PROBABILITY
+                continuous variables are called probability density functions. Density functions differ in
+                meaning from discrete distributions. For example, using the temperature distribution given
+                earlier, we find that P ( X = 20.5) = U[18,26](20.5) ==0.125/C. This does not mean that
+                there's a 12.5% chance that the maximum temperature will be exactly 20.5 degrees tomor-
+                row; the probability that this will happen is of course zero. The technical meaning is that the
+                probability that the temperature is in a small region around 20.5 degrees is equal, in the limit,
+                to 0.125 divided by the width of the region in degrees Celsius:
+                         lim P(20.5 < X 5 20.5
+                         dx--to
+                                                           + d x ) / d x = 0.125/C' .
+                    The general notational rule is that the distribution covers all values of the variables that are capitalized. Thus,
+                 the expression P( Weather, cavity) is a four-element vector of probabilities for the conjunction of each weather
+                 type with Cavity = true.
+
+[Page 499]
+470                                                                                                  Chapter       13.        Uncertainty
+
+               Some authors use different symbols for discrete distributions and density functions; we use
+               P in both cases, since confusion seldom arises and the equations are usually identical. Note
+               that probabilities are unitless numbers, whereas density functions are measured with a unit,
+               in this case reciprocal degrees.
+
+               Conditional probability
+               Once the agent has obtained some evidence concerning the previously unknown random vari-
+               ables making up the domain, prior probabilities are no longer applicable. Instead, we use
+CONDITIONAL
+PROBABILITY    conditional or posterior probabilities. The notation used is P(alb),where a and b are any
+POSTERIOR
+PROBABILITY
+                proposition^.^ This is read as "the probability of a, given that all we know is b." For example,
+                         P(cavity1toothache) = 0.8
+               indicates that if a patient is observed to have a toothache and no other information is yet avail-
+               able, then the probability of the patient's having a cavity will be 0.8. A prior probability, such
+               as P(cavity),can be thought of as a special case of the conditional probability P(cavity( ),
+               where the probability is conditioned on no evidence.
+                     Conditional probabilities can be defined in terms of unconditional probabilities. The
+               defining equation is
+
+
+               which holds whenever P(b) > 0. This equation can also be written as
+                         P ( a A b) = P ( a (b) P(b)
+PRODUCT RULE   which is called the product rule. The product rule is perhaps easier to remember: it comes
+               from the fact that, for a and b to be true, we need b to be true, and we also need a to be true
+               given b. We can also have it the other way around:
+                         P ( a A b) = P ( b ( a ) P ( a.)
+               In some cases, it is easier to reason in terms of prior probabilities of conjunctions, but for the
+               most part, we will use conditional probabilities as our vehicle for probabilistic inference.
+                     We can also use the P notation for conditional distributions. P(X1Y) gives the values
+               of P ( X = xi lY = y j ) for each possible i , j . As an example of how this makes our notation
+               more concise, consider applying the product rule to each case where the propositions a and b
+               assert particular values of X and Y respectively. We obtain the following equations:
+                      P(X=xl A Y = Y ~        =)P ( X = X ~ ~ Y = ~ ~ ) P ( Y = ~ ~ ) .
+                      P ( X = x1 A Y = y2) = P ( X = x1(Y= ?J.L)P(Y= 92) .
+
+
+               We can combine all these into the single equation
+                        P ( X ,Y ) = P ( X I Y ) P ( Y ).
+               Remember that this denotes a set of equations relating the corresponding individual entries in
+               the tables, not a matrix multiplication of the tables.
+                 The " 1 "   operator has the lowest possible precedence, so P ( a A blc V d ) means P ( ( a A b ) /( c V d ) ) .
+
+[Page 500]
+Section 13.3.      The Axioms of Probability                                                                 471
+
+                      It is tempting, but wrong, to view conditional probabilities as if they were logical im-
+                plications with uncertainty added. For example, the sentence P(al b) = 0.8 cannot be inter-
+                preted to mean "whenever b holds, conclude that P ( a )is 0.8." Such an interpretation would
+                be wrong on two counts: first, P ( a ) always denotes the prior probability of a, not the pos-
+                terior probability given some evidence; second, the st,atementP(al b) = 0.8 is immediately
+                relevant just when b is the only available evidence. When additional information c is avail-
+                able, the degree of belief in a is P(al b A c ) , which might have little relation to P(a1b). For
+                example, c might tell us directly whether a is true or false. If we examine a patient who
+                complains of toothache, and discover a cavity, then we have additional evidence cavity, and
+                we conclude (trivially) that P(cavityltoothache A cavity) = 1.0.
+
+
+                So far, we have defined a syntax for propositions and for prior and conditional probability
+                statements about those propositions. Now we must provide some sort of semantics for prob-
+                ability statements. We begin with the basic axioms that serve to define the probability scale
+                and its endpoints:
+
+                   1. All probabilities are between 0 and 1. For any propositjion a,
+
+
+                   2. Necessarily true (i.e., valid) propositions have probability I, and necessarily false (i.e.,
+                      unsatisfiable) propositions have probability 0.
+
+
+                Next, we need an axiom that connects the probabilities of logically related propositions. The
+                simplest way to do this is to define the probability of a disjunction as follows:
+
+                   3. The probability of a disjunction is given by
+
+
+                This rule is easily remembered by noting that the cases where a holds, together with the cases
+                where b holds, certainly cover all the cases where a V b holds; but summing the two sets of
+                cases counts their intersection twice, so we need to subtract Y( a A 6).
+KOLMOGOROV'S
+AXIOMS                These three axioms are often called Kolmogorov's axioms in honor of the Russian
+                mathematician Andrei Kolmogorov, who showed how to build up the rest of probability the-
+                ory from this simple foundation. Notice that the axiorns deal only with prior probabilities
+                rather than conditional probabilities; this is because we have already defined the latter in
+                terms of the former via Equation (13.1).

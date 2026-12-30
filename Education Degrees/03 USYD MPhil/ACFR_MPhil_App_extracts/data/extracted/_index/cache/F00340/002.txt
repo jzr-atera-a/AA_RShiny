@@ -1,0 +1,1205 @@
+[Page 21]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+1.1 A Pictorial Introduction to Bayesian Modelling                                                           3
+
+
+         2                                         2
+
+         1                                         1
+ f(x)
+
+
+                                           f(x)
+         0                                         0
+
+        −1                                        −1
+
+        −2                                        −2
+
+         0            0.5              1           0            0.5              1
+                    input, x                                  input, x
+                (a), prior                             (b), posterior
+Figure 1.1: Panel (a) shows four samples drawn from the prior distribution. Panel
+(b) shows the situation after two datapoints have been observed. The mean prediction
+is shown as the solid line and four samples from the posterior are shown as dashed
+lines. In both plots the shaded region denotes twice the standard deviation at each
+input value x.
+
+
+1.1          A Pictorial Introduction to Bayesian Mod-
+             elling
+In this section we give graphical illustrations of how the second (Bayesian)
+method works on some simple regression and classification examples.
+    We first consider a simple 1-d regression problem, mapping from an input                         regression
+x to an output f (x). In Figure 1.1(a) we show a number of sample functions
+drawn at random from the prior distribution over functions specified by a par-               random functions
+ticular Gaussian process which favours smooth functions. This prior is taken
+to represent our prior beliefs over the kinds of functions we expect to observe,
+before seeing any data. In the absence of knowledge to the contrary we have
+assumed that the average value over the sample functions at each x is zero.                     mean function
+Although the specific random functions drawn in Figure 1.1(a) do not have a
+mean of zero, the mean of f (x) values for any fixed x would become zero, in-
+dependent of x as we kept on drawing more functions. At any value of x we
+can also characterize the variability of the sample functions by computing the              pointwise variance
+variance at that point. The shaded region denotes twice the pointwise standard
+deviation; in this case we used a Gaussian process which specifies that the prior
+variance does not depend on x.
+     Suppose that we are then given a dataset D = {(x1 , y1 ), (x2 , y2 )} consist-       functions that agree
+ing of two observations, and we wish now to only consider functions that pass               with observations
+though these two data points exactly. (It is also possible to give higher pref-
+erence to functions that merely pass “close” to the datapoints.) This situation
+is illustrated in Figure 1.1(b). The dashed lines show sample functions which
+are consistent with D, and the solid line depicts the mean value of such func-
+tions. Notice how the uncertainty is reduced close to the observations. The
+combination of the prior and the data leads to the posterior distribution over         posterior over functions
+functions.
+[Visual content - page 21: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 22]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4                                                                                         Introduction
+
+
+                            If more datapoints were added one would see the mean function adjust itself
+                       to pass through these points, and that the posterior uncertainty would reduce
+                       close to the observations. Notice, that since the Gaussian process is not a
+non-parametric         parametric model, we do not have to worry about whether it is possible for the
+                       model to fit the data (as would be the case if e.g. you tried a linear model on
+                       strongly non-linear data). Even when a lot of observations have been added,
+                       there may still be some flexibility left in the functions. One way to imagine the
+                       reduction of flexibility in the distribution of functions as the data arrives is to
+                       draw many random functions from the prior, and reject the ones which do not
+inference              agree with the observations. While this is a perfectly valid way to do inference,
+                       it is impractical for most purposes—the exact analytical computations required
+                       to quantify these properties will be detailed in the next chapter.
+prior specification       The specification of the prior is important, because it fixes the properties of
+                       the functions considered for inference. Above we briefly touched on the mean
+                       and pointwise variance of the functions. However, other characteristics can also
+                       be specified and manipulated. Note that the functions in Figure 1.1(a) are
+                       smooth and stationary (informally, stationarity means that the functions look
+                       similar at all x locations). These are properties which are induced by the co-
+covariance function    variance function of the Gaussian process; many other covariance functions are
+                       possible. Suppose, that for a particular application, we think that the functions
+                       in Figure 1.1(a) vary too rapidly (i.e. that their characteristic length-scale is
+                       too short). Slower variation is achieved by simply adjusting parameters of the
+                       covariance function. The problem of learning in Gaussian processes is exactly
+                       the problem of finding suitable properties for the covariance function. Note,
+modelling and          that this gives us a model of the data, and characteristics (such a smoothness,
+interpreting           characteristic length-scale, etc.) which we can interpret.
+classification             We now turn to the classification case, and consider the binary (or two-
+                       class) classification problem. An example of this is classifying objects detected
+                       in astronomical sky surveys into stars or galaxies. Our data has the label +1 for
+                       stars and −1 for galaxies, and our task will be to predict π(x), the probability
+                       that an example with input vector x is a star, using as inputs some features
+                       that describe each object. Obviously π(x) should lie in the interval [0, 1]. A
+                       Gaussian process prior over functions does not restrict the output to lie in this
+                       interval, as can be seen from Figure 1.1(a). The approach that we shall adopt
+squashing function     is to squash the prior function f pointwise through a response function which
+                       restricts the output to lie in [0, 1]. A common choice for this function is the
+                       logistic function λ(z) = (1 + exp(−z))−1 , illustrated in Figure 1.2(b). Thus the
+                       prior over f induces a prior over probabilistic classifications π.
+                           This set up is illustrated in Figure 1.2 for a 2-d input space. In panel
+                       (a) we see a sample drawn from the prior over functions f which is squashed
+                       through the logistic function (panel (b)). A dataset is shown in panel (c), where
+                       the white and black circles denote classes +1 and −1 respectively. As in the
+                       regression case the effect of the data is to downweight in the posterior those
+                       functions that are incompatible with the data. A contour plot of the posterior
+                       mean for π(x) is shown in panel (d). In this example we have chosen a short
+                       characteristic length-scale for the process so that it can vary fairly rapidly; in
+[Visual content - page 22: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 23]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+1.2 Roadmap                                                                                              5
+
+                                                                        logistic function
+                                                            1
+
+
+                                                            0
+                                                            −5                  0                    5
+
+                                  (a)                                         (b)
+
+                                                                                              0.25
+      °                           °
+                                        •           •   •        0.75   0.5
+                  °
+                                            •       °                         0.25          0.5
+              °               •
+                                                        •
+                                            •
+                      °
+          °                   °
+                                                •
+                                                                 0.5
+              •           °
+                                  •
+      °
+
+                                  (c)                                         (d)
+Figure 1.2: Panel (a) shows a sample from prior distribution on f in a 2-d input
+space. Panel (b) is a plot of the logistic function λ(z). Panel (c) shows the location
+of the data points, where the open circles denote the class label +1, and closed circles
+denote the class label −1. Panel (d) shows a contour plot of the mean predictive
+probability as a function of x; the decision boundaries between the two classes are
+shown by the thicker lines.
+
+
+this case notice that all of the training points are correctly classified, including
+the two “outliers” in the NE and SW corners. By choosing a different length-
+scale we can change this behaviour, as illustrated in section 3.7.1.
+
+
+1.2           Roadmap
+The book has a natural split into two parts, with the chapters up to and includ-
+ing chapter 5 covering core material, and the remaining chapters covering the
+connections to other methods, fast approximations, and more specialized prop-
+erties. Some sections are marked by an asterisk. These sections may be omitted
+on a first reading, and are not pre-requisites for later (un-starred) material.
+
+[Page 24]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+6                                                                                         Introduction
+
+
+regression                 Chapter 2 contains the definition of Gaussian processes, in particular for the
+                       use in regression. It also discusses the computations needed to make predic-
+                       tions for regression. Under the assumption of Gaussian observation noise the
+                       computations needed to make predictions are tractable and are dominated by
+                       the inversion of a n × n matrix. In a short experimental section, the Gaussian
+                       process model is applied to a robotics task.
+classification             Chapter 3 considers the classification problem for both binary and multi-
+                       class cases. The use of a non-linear response function means that exact compu-
+                       tation of the predictions is no longer possible analytically. We discuss a number
+                       of approximation schemes, include detailed algorithms for their implementation
+                       and discuss some experimental comparisons.
+covariance functions       As discussed above, the key factor that controls the properties of a Gaussian
+                       process is the covariance function. Much of the work on machine learning so far,
+                       has used a very limited set of covariance functions, possibly limiting the power
+                       of the resulting models. In chapter 4 we discuss a number of valid covariance
+                       functions and their properties and provide some guidelines on how to combine
+                       covariance functions into new ones, tailored to specific needs.
+learning                   Many covariance functions have adjustable parameters, such as the char-
+                       acteristic length-scale and variance illustrated in Figure 1.1. Chapter 5 de-
+                       scribes how such parameters can be inferred or learned from the data, based on
+                       either Bayesian methods (using the marginal likelihood) or methods of cross-
+                       validation. Explicit algorithms are provided for some schemes, and some simple
+                       practical examples are demonstrated.
+connections                Gaussian process predictors are an example of a class of methods known as
+                       kernel machines; they are distinguished by the probabilistic viewpoint taken.
+                       In chapter 6 we discuss other kernel machines such as support vector machines
+                       (SVMs), splines, least-squares classifiers and relevance vector machines (RVMs),
+                       and their relationships to Gaussian process prediction.
+theory                    In chapter 7 we discuss a number of more theoretical issues relating to
+                       Gaussian process methods including asymptotic analysis, average-case learning
+                       curves and the PAC-Bayesian framework.
+fast approximations       One issue with Gaussian process prediction methods is that their basic com-
+                       plexity is O(n3 ), due to the inversion of a n×n matrix. For large datasets this is
+                       prohibitive (in both time and space) and so a number of approximation methods
+                       have been developed, as described in chapter 8.
+                           The main focus of the book is on the core supervised learning problems of
+                       regression and classification. In chapter 9 we discuss some rather less standard
+                       settings that GPs have been used in, and complete the main part of the book
+                       with some conclusions.
+                           Appendix A gives some mathematical background, while Appendix B deals
+                       specifically with Gaussian Markov processes. Appendix C gives details of how
+                       to access the data and programs that were used to make the some of the figures
+                       and run the experiments described in the book.
+[Visual content - page 24: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 25]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Chapter 2
+
+Regression
+
+Supervised learning can be divided into regression and classification problems.
+Whereas the outputs for classification are discrete class labels, regression is
+concerned with the prediction of continuous quantities. For example, in a fi-
+nancial application, one may attempt to predict the price of a commodity as
+a function of interest rates, currency exchange rates, availability and demand.
+In this chapter we describe Gaussian process methods for regression problems;
+classification problems are discussed in chapter 3.
+    There are several ways to interpret Gaussian process (GP) regression models.
+One can think of a Gaussian process as defining a distribution over functions,
+and inference taking place directly in the space of functions, the function-space   two equivalent views
+view. Although this view is appealing it may initially be difficult to grasp,
+so we start our exposition in section 2.1 with the equivalent weight-space view
+which may be more familiar and accessible to many, and continue in section
+2.2 with the function-space view. Gaussian processes often have characteristics
+that can be changed by setting certain parameters and in section 2.3 we discuss
+how the properties change as these parameters are varied. The predictions
+from a GP model take the form of a full predictive distribution; in section 2.4
+we discuss how to combine a loss function with the predictive distributions
+using decision theory to make point predictions in an optimal way. A practical
+comparative example involving the learning of the inverse dynamics of a robot
+arm is presented in section 2.5. We give some theoretical analysis of Gaussian
+process regression in section 2.6, and discuss how to incorporate explicit basis
+functions into the models in section 2.7. As much of the material in this chapter
+can be considered fairly standard, we postpone most references to the historical
+overview in section 2.8.
+
+
+2.1     Weight-space View
+The simple linear regression model where the output is a linear combination of
+the inputs has been studied and used extensively. Its main virtues are simplic-
+
+[Page 26]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8                                                                                                        Regression
+
+
+                       ity of implementation and interpretability. Its main drawback is that it only
+                       allows a limited flexibility; if the relationship between input and output can-
+                       not reasonably be approximated by a linear function, the model will give poor
+                       predictions.
+                           In this section we first discuss the Bayesian treatment of the linear model.
+                       We then make a simple enhancement to this class of models by projecting the
+                       inputs into a high-dimensional feature space and applying the linear model
+                       there. We show that in some feature spaces one can apply the “kernel trick” to
+                       carry out computations implicitly in the high dimensional space; this last step
+                       leads to computational savings when the dimensionality of the feature space is
+                       large compared to the number of data points.
+training set               We have a training set D of n observations, D = {(xi , yi ) | i = 1, . . . , n},
+                       where x denotes an input vector (covariates) of dimension D and y denotes
+                       a scalar output or target (dependent variable); the column vector inputs for
+design matrix          all n cases are aggregated in the D × n design matrix 1 X, and the targets
+                       are collected in the vector y, so we can write D = (X, y). In the regression
+                       setting the targets are real values. We are interested in making inferences about
+                       the relationship between inputs and targets, i.e. the conditional distribution of
+                       the targets given the inputs (but we are not interested in modelling the input
+                       distribution itself).
+
+
+                       2.1.1      The Standard Linear Model
+                       We will review the Bayesian analysis of the standard linear regression model
+                       with Gaussian noise
+
+                                                 f (x) = x> w,              y = f (x) + ε,                         (2.1)
+
+                       where x is the input vector, w is a vector of weights (parameters) of the linear
+bias, offset           model, f is the function value and y is the observed target value. Often a bias
+                       weight or offset is included, but as this can be implemented by augmenting the
+                       input vector x with an additional element whose value is always one, we do not
+                       explicitly include it in our notation. We have assumed that the observed values
+                       y differ from the function values f (x) by additive noise, and we will further
+                       assume that this noise follows an independent, identically distributed Gaussian
+                       distribution with zero mean and variance σn2
+
+                                                              ε ∼ N (0, σn2 ).                                     (2.2)
+
+likelihood             This noise assumption together with the model directly gives rise to the likeli-
+                       hood, the probability density of the observations given the parameters, which is
+                          1 In statistics texts the design matrix is usually taken to be the transpose of our definition,
+
+                       but our choice is deliberate and has the advantage that a data point is a standard (column)
+                       vector.
+[Visual content - page 26: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 27]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.1 Weight-space View                                                                                              9
+
+
+factored over cases in the training set (because of the independence assumption)
+to give
+                   n                     n
+                   Y                     1
+                                         Y           (yi − x>i w)
+                                                                 2
+  p(y|X, w) =          p(yi |xi , w) =        √
+                                             exp −
+                  i=1              i=1
+                                        2πσn              2σn2
+                                                                      (2.3)
+                      1              1       >   2
+                                                              >    2
+                =             exp − 2 |y − X w| = N (X w, σn I),
+                  (2πσn2 )n/2       2σn
+where |z| denotes the Euclidean length of vector z. In the Bayesian formalism
+we need to specify a prior over the parameters, expressing our beliefs about the                                prior
+parameters before we look at the observations. We put a zero mean Gaussian
+prior with covariance matrix Σp on the weights
+                                     w ∼ N (0, Σp ).                                     (2.4)
+The rôle and properties of this prior will be discussed in section 2.2; for now
+we will continue the derivation with the prior as specified.
+   Inference in the Bayesian linear model is based on the posterior distribution                            posterior
+over the weights, computed by Bayes’ rule, (see eq. (A.3))2
+                   likelihood × prior                              p(y|X, w)p(w)
+   posterior =                         ,          p(w|y, X) =                    ,       (2.5)
+                   marginal likelihood                                 p(y|X)
+where the normalizing constant, also known as the marginal likelihood (see page                   marginal likelihood
+19), is independent of the weights and given by
+                                   Z
+                       p(y|X) =      p(y|X, w)p(w) dw.                     (2.6)
+
+The posterior in eq. (2.5) combines the likelihood and the prior, and captures
+everything we know about the parameters. Writing only the terms from the
+likelihood and prior which depend on the weights, and “completing the square”
+we obtain
+                            1                                  1
+    p(w|X, y) ∝ exp − 2 (y − X > w)> (y − X > w) exp − w> Σ−1
+                                                                        
+                                                                     p w
+                          2σn                                  2
+                          1            1
+               ∝ exp − (w − w̄)> 2 XX > + Σ−1
+                                                              
+                                                   p   (w − w̄) ,        (2.7)
+                          2           σn
+where w̄ = σn−2 (σn−2 XX > + Σ−1 p )
+                                    −1
+                                       Xy, and we recognize the form of the
+posterior distribution as Gaussian with mean w̄ and covariance matrix A−1
+                                                   1 −1
+                       p(w|X, y) ∼ N (w̄ =            A Xy, A−1 ),                       (2.8)
+                                                  σn2
+where A = σn−2 XX > + Σ−1 p . Notice that for this model (and indeed for any
+Gaussian posterior) the mean of the posterior distribution p(w|y, X) is also
+its mode, which is also called the maximum a posteriori (MAP) estimate of                             MAP estimate
+   2 Often Bayes’ rule is stated as p(a|b) = p(b|a)p(a)/p(b); here we use it in a form where we
+
+additionally condition everywhere on the inputs X (but neglect this extra conditioning for
+the prior which is independent of the inputs).
+[Visual content - page 27: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 28]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+10                                                                                                               Regression
+
+
+                                      2
+                                                                                     5
+
+                                      1
+                         slope, w2
+
+
+                                                                        output, y
+                                      0                                              0
+
+
+                                     −1
+
+                                                                                    −5
+                                     −2
+                                      −2   −1         0         1   2                     −5             0              5
+                                                intercept, w1                                         input, x
+                                                (a)                                                 (b)
+                                      2                                              2
+
+
+                                      1                                              1
+                         slope, w2
+
+
+                                                                        slope, w2
+
+                                      0                                              0
+
+
+                                     −1                                             −1
+
+
+                                     −2                                             −2
+                                      −2   −1         0         1   2                −2        −1         0         1       2
+                                                intercept, w1                                       intercept, w1
+
+                                                 (c)                                                (d)
+                       Figure 2.1: Example of Bayesian linear model f (x) = w1 + w2 x with intercept
+                       w1 and slope parameter w2 . Panel (a) shows the contours of the prior distribution
+                       p(w) ∼ N (0, I), eq. (2.4). Panel (b) shows three training points marked by crosses.
+                       Panel (c) shows contours of the likelihood p(y|X, w) eq. (2.3), assuming a noise level of
+                       σn = 1; note that the slope is much more “well determined” than the intercept. Panel
+                       (d) shows the posterior, p(w|X, y) eq. (2.7); comparing the maximum of the posterior
+                       to the likelihood, we see that the intercept has been shrunk towards zero whereas the
+                       more ’well determined’ slope is almost unchanged. All contour plots give the 1 and
+                       2 standard deviation equi-probability contours. Superimposed on the data in panel
+                       (b) are the predictive mean plus/minus two standard deviations of the (noise-free)
+                       predictive distribution p(f∗ |x∗ , X, y), eq. (2.9).
+
+
+                       w. In a non-Bayesian setting the negative log prior is sometimes thought of
+                       as a penalty term, and the MAP point is known as the penalized maximum
+                       likelihood estimate of the weights, and this may cause some confusion between
+                       the two approaches. Note, however, that in the Bayesian setting the MAP
+                       estimate plays no special rôle.3 The penalized maximum likelihood procedure
+                          3 In this case, due to symmetries in the model and posterior, it happens that the mean
+
+                       of the predictive distribution is the same as the prediction at the mean of the posterior.
+                       However, this is not the case in general.
+
+[Page 29]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.1 Weight-space View                                                                                                11
+
+
+is known in this case as ridge regression [Hoerl and Kennard, 1970] because of                          ridge regression
+the effect of the quadratic penalty term 12 w> Σ−1
+                                                p w from the log prior.
+    To make predictions for a test case we average over all possible parameter                   predictive distribution
+values, weighted by their posterior probability. This is in contrast to non-
+Bayesian schemes, where a single parameter is typically chosen by some crite-
+rion. Thus the predictive distribution for f∗ , f (x∗ ) at x∗ is given by averaging
+the output of all possible linear models w.r.t. the Gaussian posterior
+                                   Z
+               p(f∗ |x∗ , X, y) =    p(f∗ |x∗ , w)p(w|X, y) dw
+                                                                               (2.9)
+                                       1
+                                = N 2 x>        −1       > −1
+                                                                   
+                                            A      Xy, x   A   x ∗   .
+                                      σn ∗               ∗
+
+
+The predictive distribution is again Gaussian, with a mean given by the poste-
+rior mean of the weights from eq. (2.8) multiplied by the test input, as one would
+expect from symmetry considerations. The predictive variance is a quadratic
+form of the test input with the posterior covariance matrix, showing that the
+predictive uncertainties grow with the magnitude of the test input, as one would
+expect for a linear model.
+    An example of Bayesian linear regression is given in Figure 2.1. Here we
+have chosen a 1-d input space so that the weight-space is two-dimensional and
+can be easily visualized. Contours of the Gaussian prior are shown in panel (a).
+The data are depicted as crosses in panel (b). This gives rise to the likelihood
+shown in panel (c) and the posterior distribution in panel (d). The predictive
+distribution and its error bars are also marked in panel (b).
+
+
+2.1.2      Projections of Inputs into Feature Space
+In the previous section we reviewed the Bayesian linear model which suffers
+from limited expressiveness. A very simple idea to overcome this problem is to
+first project the inputs into some high dimensional space using a set of basis                            feature space
+functions and then apply the linear model in this space instead of directly on
+the inputs themselves. For example, a scalar input x could be projected into
+the space of powers of x: φ(x) = (1, x, x2 , x3 , . . .)> to implement polynomial                 polynomial regression
+regression. As long as the projections are fixed functions (i.e. independent of
+the parameters w) the model is still linear in the parameters, and therefore                    linear in the parameters
+analytically tractable.4 This idea is also used in classification, where a dataset
+which is not linearly separable in the original data space may become linearly
+separable in a high dimensional feature space, see section 3.3. Application of
+this idea begs the question of how to choose the basis functions? As we shall
+demonstrate (in chapter 5), the Gaussian process formalism allows us to answer
+this question. For now, we assume that the basis functions are given.
+   Specifically, we introduce the function φ(x) which maps a D-dimensional
+input vector x into an N dimensional feature space. Further let the matrix
+    4 Models with adaptive basis functions, such as e.g. multilayer perceptrons, may at first
+
+seem like a useful extension, but they are much harder to treat, except in the limit of an
+infinite number of hidden units, see section 4.2.3.
+[Visual content - page 29: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 30]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+12                                                                                                Regression
+
+
+                          Φ(X) be the aggregation of columns φ(x) for all cases in the training set. Now
+                          the model is
+                                                       f (x) = φ(x)> w,                            (2.10)
+                          where the vector of parameters now has length N . The analysis for this model
+                          is analogous to the standard linear model, except that everywhere Φ(X) is
+explicit feature space    substituted for X. Thus the predictive distribution becomes
+formulation
+                                                        1
+                                                           φ(x∗ )> A−1 Φy, φ(x∗ )> A−1 φ(x∗ )
+                                                                                             
+                                   f∗ |x∗ , X, y ∼ N                                                     (2.11)
+                                                       σn2
+
+                          with Φ = Φ(X) and A = σn−2 ΦΦ> + Σ−1      p . To make predictions using this
+                          equation we need to invert the A matrix of size N × N which may not be
+                          convenient if N , the dimension of the feature space, is large. However, we can
+alternative formulation   rewrite the equation in the following way
+
+                                f∗ |x∗ , X, y ∼ N φ>           2 −1
+                                                   ∗ Σp Φ(K + σn I) y,
+                                                                                                         (2.12)
+                                                    φ>          >           2 −1 >
+                                                                                         
+                                                     ∗ Σp φ∗ − φ∗ Σp Φ(K + σn I) Φ Σp φ ∗ ,
+
+                          where we have used the shorthand φ(x∗ ) = φ∗ and defined K = Φ> Σp Φ.
+                          To show this for the mean, first note that using the definitions of A and K
+                          we have σn−2 Φ(K + σn2 I) = σn−2 Φ(Φ> Σp Φ + σn2 I) = AΣp Φ. Now multiplying
+                          through by A−1 from left and (K + σn2 I)−1 from the right gives σn−2 A−1 Φ =
+                          Σp Φ(K + σn2 I)−1 , showing the equivalence of the mean expressions in eq. (2.11)
+                          and eq. (2.12). For the variance we use the matrix inversion lemma, eq. (A.9),
+                          setting Z −1 = Σp , W −1 = σn2 I and V = U = Φ therein. In eq. (2.12) we
+computational load        need to invert matrices of size n × n which is more convenient when n < N .
+                          Geometrically, note that n datapoints can span at most n dimensions in the
+                          feature space.
+                              Notice that in eq. (2.12) the feature space always enters in the form of
+                          Φ> Σp Φ, φ>             >
+                                      ∗ Σp Φ, or φ∗ Σp φ∗ ; thus the entries of these matrices are invariably of
+                                          >
+                          the form φ(x) Σp φ(x0 ) where x and x0 are in either the training or the test sets.
+                          Let us define k(x, x0 ) = φ(x)> Σp φ(x0 ). For reasons that will become clear later
+kernel                    we call k(·, ·) a covariance function or kernel . Notice that φ(x)> Σp φ(x0 ) is an
+                                                                                                             1/2
+                          inner product (with respect to Σp ). As Σp is positive definite we can define Σp
+                                      1/2 2
+                          so that (Σp ) = Σp ; for example if the SVD (singular value decomposition)
+                                                                                             1/2
+                          of Σp = U DU > , where D is diagonal, then one form for Σp is U D1/2 U > .
+                                                     1/2
+                          Then defining ψ(x) = Σp φ(x) we obtain a simple dot product representation
+                          k(x, x0 ) = ψ(x) · ψ(x0 ).
+                              If an algorithm is defined solely in terms of inner products in input space
+                          then it can be lifted into feature space by replacing occurrences of those inner
+kernel trick              products by k(x, x0 ); this is sometimes called the kernel trick. This technique is
+                          particularly valuable in situations where it is more convenient to compute the
+                          kernel than the feature vectors themselves. As we will see in the coming sections,
+                          this often leads to considering the kernel as the object of primary interest, and
+                          its corresponding feature space as having secondary practical importance.
+[Visual content - page 30: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 31]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.2 Function-space View                                                                                          13
+
+
+2.2       Function-space View
+An alternative and equivalent way of reaching identical results to the previous
+section is possible by considering inference directly in function space. We use
+a Gaussian process (GP) to describe a distribution over functions. Formally:
+
+Definition 2.1 A Gaussian process is a collection of random variables, any                         Gaussian process
+finite number of which have a joint Gaussian distribution.              
+
+   A Gaussian process is completely specified by its mean function and co-                           covariance and
+variance function. We define mean function m(x) and the covariance function                          mean function
+k(x, x0 ) of a real process f (x) as
+
+                      m(x) = E[f (x)],
+                                                                                        (2.13)
+                    k(x, x0 ) = E[(f (x) − m(x))(f (x0 ) − m(x0 ))],
+
+and will write the Gaussian process as
+
+                              f (x) ∼ GP m(x), k(x, x0 ) .
+                                                        
+                                                                                        (2.14)
+
+Usually, for notational simplicity we will take the mean function to be zero,
+although this need not be done, see section 2.7.
+    In our case the random variables represent the value of the function f (x)
+at location x. Often, Gaussian processes are defined over time, i.e. where the
+index set of the random variables is time. This is not (normally) the case in                           index set ≡
+our use of GPs; here the index set X is the set of possible inputs, which could                       input domain
+be more general, e.g. RD . For notational convenience we use the (arbitrary)
+enumeration of the cases in the training set to identify the random variables
+such that fi , f (xi ) is the random variable corresponding to the case (xi , yi )
+as would be expected.
+    A Gaussian process is defined as a collection of random variables. Thus, the
+definition automatically implies a consistency requirement, which is also some-
+times known as the marginalization property. This property simply means                             marginalization
+that if the GP e.g. specifies (y1 , y2 ) ∼ N (µ, Σ), then it must also specify                            property
+y1 ∼ N (µ1 , Σ11 ) where Σ11 is the relevant submatrix of Σ, see eq. (A.6).
+In other words, examination of a larger set of variables does not change the
+distribution of the smaller set. Notice that the consistency requirement is au-
+tomatically fulfilled if the covariance function specifies entries of the covariance
+matrix.5 The definition does not exclude Gaussian processes with finite index                        finite index set
+sets (which would be simply Gaussian distributions), but these are not partic-
+ularly interesting for our purposes.
+   5 Note, however, that if you instead specified e.g. a function for the entries of the inverse
+
+covariance matrix, then the marginalization property would no longer be fulfilled, and one
+could not think of this as a consistent collection of random variables—this would not qualify
+as a Gaussian process.
+[Visual content - page 31: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 32]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+14                                                                                                        Regression
+
+
+Bayesian linear model       A simple example of a Gaussian process can be obtained from our Bayesian
+is a Gaussian process   linear regression model f (x) = φ(x)> w with prior w ∼ N (0, Σp ). We have for
+                        the mean and covariance
+                                        E[f (x)] = φ(x)> E[w] = 0,
+                                                                                                                  (2.15)
+                                  E[f (x)f (x0 )] = φ(x)> E[ww> ]φ(x0 ) = φ(x)> Σp φ(x0 ).
+                        Thus f (x) and f (x0 ) are jointly Gaussian with zero mean and covariance given
+                        by φ(x)> Σp φ(x0 ). Indeed, the function values f (x1 ), . . . , f (xn ) corresponding
+                        to any number of input points n are jointly Gaussian, although if N < n then
+                        this Gaussian is singular (as the joint covariance matrix will be of rank N ).
+                            In this chapter our running example of a covariance function will be the
+                        squared exponential 6 (SE) covariance function; other covariance functions are
+                        discussed in chapter 4. The covariance function specifies the covariance between
+                        pairs of random variables
+                                 cov f (xp ), f (xq ) = k(xp , xq ) = exp − 12 |xp − xq |2 .
+                                                                                         
+                                                                                                   (2.16)
+                        Note, that the covariance between the outputs is written as a function of the
+                        inputs. For this particular covariance function, we see that the covariance is
+                        almost unity between variables whose corresponding inputs are very close, and
+                        decreases as their distance in the input space increases.
+                            It can be shown (see section 4.3.1) that the squared exponential covariance
+                        function corresponds to a Bayesian linear regression model with an infinite
+basis functions         number of basis functions. Indeed for every positive definite covariance function
+                        k(·, ·), there exists a (possibly infinite) expansion in terms of basis functions
+                        (see Mercer’s theorem in section 4.3). We can also obtain the SE covariance
+                        function from the linear combination of an infinite number of Gaussian-shaped
+                        basis functions, see eq. (4.13) and eq. (4.30).
+                            The specification of the covariance function implies a distribution over func-
+                        tions. To see this, we can draw samples from the distribution of functions evalu-
+                        ated at any number of points; in detail, we choose a number of input points,7 X∗
+                        and write out the corresponding covariance matrix using eq. (2.16) elementwise.
+                        Then we generate a random Gaussian vector with this covariance matrix
+                                                                            
+                                                     f∗ ∼ N 0, K(X∗ , X∗ ) ,                        (2.17)
+                        and plot the generated values as a function of the inputs. Figure 2.2(a) shows
+                        three such samples. The generation of multivariate Gaussian samples is de-
+                        scribed in section A.2.
+                            In the example in Figure 2.2 the input values were equidistant, but this
+smoothness              need not be the case. Notice that “informally” the functions look smooth.
+                        In fact the squared exponential covariance function is infinitely differentiable,
+                        leading to the process being infinitely mean-square differentiable (see section
+characteristic          4.1). We also see that the functions seem to have a characteristic length-scale,
+length-scale               6 Sometimes this covariance function is called the Radial Basis Function (RBF) or Gaussian;
+
+                        here we prefer squared exponential.
+                           7 Technically, these input points play the rôle of test inputs and therefore carry a subscript
+
+                        asterisk; this will become clearer later when both training and test points are involved.
+[Visual content - page 32: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 33]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.2 Function-space View                                                                                    15
+
+
+                  2                                           2
+
+                  1                                           1
+
+
+                                              output, f(x)
+  output, f(x)
+
+
+                  0                                           0
+
+                 −1                                          −1
+
+                 −2                                          −2
+
+                 −5          0          5                    −5            0         5
+                          input, x                                      input, x
+                      (a), prior                                  (b), posterior
+Figure 2.2: Panel (a) shows three functions drawn at random from a GP prior;
+the dots indicate values of y actually generated; the two other functions have (less
+correctly) been drawn as lines by joining a large number of evaluated points. Panel (b)
+shows three random functions drawn from the posterior, i.e. the prior conditioned on
+the five noise free observations indicated. In both plots the shaded area represents the
+pointwise mean plus and minus two times the standard deviation for each input value
+(corresponding to the 95% confidence region), for the prior and posterior respectively.
+
+
+which informally can be thought of as roughly the distance you have to move in
+input space before the function value can change significantly, see section 4.2.1.
+For eq. (2.16) the characteristic length-scale is around one unit. By replacing
+|xp −xq | by |xp −xq |/` in eq. (2.16) for some positive constant ` we could change
+the characteristic length-scale of the process. Also, the overall variance of the                  magnitude
+random function can be controlled by a positive pre-factor before the exp in
+eq. (2.16). We will discuss more about how such factors affect the predictions
+in section 2.3, and say more about how to set such scale parameters in chapter
+5.
+
+
+Prediction with Noise-free Observations
+
+We are usually not primarily interested in drawing random functions from the
+prior, but want to incorporate the knowledge that the training data provides
+about the function. Initially, we will consider the simple special case where the
+observations are noise free, that is we know {(xi , fi )|i = 1, . . . , n}. The joint              joint prior
+distribution of the training outputs, f , and the test outputs f∗ according to the
+prior is                                                  
+                   f                 K(X, X) K(X, X∗ )
+                        ∼ N 0,                                      .          (2.18)
+                   f∗                K(X∗ , X) K(X∗ , X∗ )
+If there are n training points and n∗ test points then K(X, X∗ ) denotes the
+n × n∗ matrix of the covariances evaluated at all pairs of training and test
+points, and similarly for the other entries K(X, X), K(X∗ , X∗ ) and K(X∗ , X).
+To get the posterior distribution over functions we need to restrict this joint
+prior distribution to contain only those functions which agree with the observed
+data points. Graphically in Figure 2.2 you may think of generating functions
+from the prior, and rejecting the ones that disagree with the observations, al-            graphical rejection
+[Visual content - page 33: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 34]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+16                                                                                                       Regression
+
+
+                          though this strategy would not be computationally very efficient. Fortunately,
+                          in probabilistic terms this operation is extremely simple, corresponding to con-
+                          ditioning the joint Gaussian prior distribution on the observations (see section
+noise-free predictive     A.2 for further details) to give
+distribution
+                              f∗ |X∗ , X, f ∼ N K(X∗ , X)K(X, X)−1 f ,
+                                                                                                                 (2.19)
+                                                    K(X∗ , X∗ ) − K(X∗ , X)K(X, X)−1 K(X, X∗ ) .
+                                                                                              
+
+                          Function values f∗ (corresponding to test inputs X∗ ) can be sampled from the
+                          joint posterior distribution by evaluating the mean and covariance matrix from
+                          eq. (2.19) and generating samples according to the method described in section
+                          A.2.
+                              Figure 2.2(b) shows the results of these computations given the five data-
+                          points marked with + symbols. Notice that it is trivial to extend these compu-
+                          tations to multidimensional inputs – one simply needs to change the evaluation
+                          of the covariance function in accordance with eq. (2.16), although the resulting
+                          functions may be harder to display graphically.
+
+                          Prediction using Noisy Observations
+
+                          It is typical for more realistic modelling situations that we do not have access
+                          to function values themselves, but only noisy versions thereof y = f (x) + ε.8
+                          Assuming additive independent identically distributed Gaussian noise ε with
+                          variance σn2 , the prior on the noisy observations becomes
+                               cov(yp , yq ) = k(xp , xq ) + σn2 δpq or cov(y) = K(X, X) + σn2 I,                (2.20)
+                          where δpq is a Kronecker delta which is one iff p = q and zero otherwise. It
+                          follows from the independence9 assumption about the noise, that a diagonal
+                          matrix10 is added, in comparison to the noise free case, eq. (2.16). Introducing
+                          the noise term in eq. (2.18) we can write the joint distribution of the observed
+                          target values and the function values at the test locations under the prior as
+                                                           K(X, X) + σn2 I K(X, X∗ )
+                                                                                      
+                                         y
+                                               ∼ N 0,                                        .       (2.21)
+                                         f∗                  K(X∗ , X)        K(X∗ , X∗ )
+predictive distribution   Deriving the conditional distribution corresponding to eq. (2.19) we arrive at
+                          the key predictive equations for Gaussian process regression
+                                                           
+                            f∗ |X, y, X∗ ∼ N f̄∗ , cov(f∗ ) , where                               (2.22)
+                                      f̄∗ , E[f∗ |X, y, X∗ ] = K(X∗ , X)[K(X, X) + σn2 I]−1 y,                   (2.23)
+                                                                                     −1
+                                  cov(f∗ ) = K(X∗ , X∗ ) − K(X∗ , X)[K(X, X) + σn2 I     K(X, X∗ ).              (2.24)
+                             8 There are some situations where it is reasonable to assume that the observations are
+
+                          noise-free, for example for computer simulations, see e.g. Sacks et al. [1989].
+                             9 More complicated noise models with non-trivial covariance structure can also be handled,
+
+                          see section 9.2.
+                            10 Notice that the Kronecker delta is on the index of the cases, not the value of the input;
+
+                          for the signal part of the covariance function the input value is the index set to the random
+                          variables describing the function, for the noise part it is the identity of the point.
+[Visual content - page 34: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 35]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.2 Function-space View                                                                                        17
+
+                                
+   Observations         y1      y∗                                  yc
+                                
+                        6  6     6                                   6
+                                                           
+   Gaussian field      f1       f∗                                  fc
+                                                           
+                        6  6  6  6                                6  6  6
+
+   Inputs               x1      x2              x∗                  xc
+
+Figure 2.3: Graphical model (chain graph) for a GP for regression. Squares rep-
+resent observed variables and circles represent unknowns. The thick horizontal bar
+represents a set of fully connected nodes. Note that an observation yi is conditionally
+independent of all other nodes given the corresponding latent variable, fi . Because of
+the marginalization property of GPs addition of further inputs, x, latent variables, f ,
+and unobserved targets, y∗ , does not change the distribution of any other variables.
+
+
+Notice that we now have exact correspondence with the weight space view in
+eq. (2.12) when identifying K(C, D) = Φ(C)> Σp Φ(D), where C, D stand for ei-
+ther X or X∗ . For any set of basis functions, we can compute the corresponding             correspondence with
+covariance function as k(xp , xq ) = φ(xp )> Σp φ(xq ); conversely, for every (posi-          weight-space view
+tive definite) covariance function k, there exists a (possibly infinite) expansion
+in terms of basis functions, see section 4.3.
+    The expressions involving K(X, X), K(X, X∗ ) and K(X∗ , X∗ ) etc. can look                 compact notation
+rather unwieldy, so we now introduce a compact form of the notation setting
+K = K(X, X) and K∗ = K(X, X∗ ). In the case that there is only one test
+point x∗ we write k(x∗ ) = k∗ to denote the vector of covariances between the
+test point and the n training points. Using this compact notation and for a
+single test point x∗ , equations 2.23 and 2.24 reduce to
+
+                        f¯∗ = k>       2 −1
+                               ∗ (K + σn I) y,                                   (2.25)
+                     V[f∗ ] =   k(x∗ , x∗ ) − k>       2 −1
+                                               ∗ (K + σn I) k∗ .                 (2.26)
+
+Let us examine the predictive distribution as given by equations 2.25 and 2.26.            predictive distribution
+Note first that the mean prediction eq. (2.25) is a linear combination of obser-
+vations y; this is sometimes referred to as a linear predictor . Another way to                   linear predictor
+look at this equation is to see it as a linear combination of n kernel functions,
+each one centered on a training point, by writing
+                                          n
+                                          X
+                              f¯(x∗ ) =         αi k(xi , x∗ )                   (2.27)
+                                          i=1
+
+where α = (K + σn2 I)−1 y. The fact that the mean prediction for f (x∗ ) can be
+written as eq. (2.27) despite the fact that the GP can be represented in terms
+of a (possibly infinite) number of basis functions is one manifestation of the
+representer theorem; see section 6.2 for more on this point. We can understand               representer theorem
+this result intuitively because although the GP defines a joint Gaussian dis-
+tribution over all of the y variables, one for each point in the index set X , for
+[Visual content - page 35: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 36]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+18                                                                                                                                    Regression
+
+
+                                                                                                                  x’=−2
+
+
+                                                                    post. covariance, cov(f(x),f(x’))
+                                         2                                                              0.6       x’=1
+                                                                                                                  x’=3
+
+                                         1                                                              0.4
+                         output, f(x)
+                                         0                                                              0.2
+
+                                        −1
+                                                                                                          0
+
+                                        −2
+                                                                                                        −0.2
+                                        −5            0        5                                          −5                  0              5
+                                                   input, x                                                                input, x
+                                             (a), posterior                                                    (b), posterior covariance
+                       Figure 2.4: Panel (a) is identical to Figure 2.2(b) showing three random functions
+                       drawn from the posterior. Panel (b) shows the posterior co-variance between f (x) and
+                       f (x0 ) for the same data for three different values of x0 . Note, that the covariance at
+                       close points is high, falling to zero at the training points (where there is no variance,
+                       since it is a noise-free process), then becomes negative, etc. This happens because if
+                       the smooth function happens to be less than the mean on one side of the data point,
+                       it tends to exceed the mean on the other side, causing a reversal of the sign of the
+                       covariance at the data points. Note for contrast that the prior covariance is simply
+                       of Gaussian shape and never negative.
+
+
+                       making predictions at x∗ we only care about the (n+1)-dimensional distribution
+                       defined by the n training points and the test point. As a Gaussian distribu-
+                       tion is marginalized by just taking the relevant block of the joint covariance
+                       matrix (see section A.2) it is clear that conditioning this (n + 1)-dimensional
+                       distribution on the observations gives us the desired result. A graphical model
+                       representation of a GP is given in Figure 2.3.
+                            Note also that the variance in eq. (2.24) does not depend on the observed
+                       targets, but only on the inputs; this is a property of the Gaussian distribution.
+                       The variance is the difference between two terms: the first term K(X∗ , X∗ ) is
+                       simply the prior covariance; from that is subtracted a (positive) term, repre-
+                       senting the information the observations gives us about the function. We can
+noisy predictions      very simply compute the predictive distribution of test targets y∗ by adding
+                       σn2 I to the variance in the expression for cov(f∗ ).
+joint predictions          The predictive distribution for the GP model gives more than just pointwise
+                       errorbars of the simplified eq. (2.26). Although not stated explicitly, eq. (2.24)
+                       holds unchanged when X∗ denotes multiple test inputs; in this case the co-
+                       variance of the test targets are computed (whose diagonal elements are the
+                       pointwise variances). In fact, eq. (2.23) is the mean function and eq. (2.24) the
+posterior process      covariance function of the (Gaussian) posterior process; recall the definition
+                       of Gaussian process from page 13. The posterior covariance in illustrated in
+                       Figure 2.4(b).
+                          It will be useful (particularly for chapter 5) to introduce the marginal likeli-
+marginal likelihood    hood (or evidence) p(y|X) at this point. The marginal likelihood is the integral
+[Visual content - page 36: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 37]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.3 Varying the Hyperparameters                                                                19
+
+
+    input: X (inputs), y (targets), k (covariance function), σn2 (noise level),
+                                                                  x∗ (test input)
+                            2
+ 2: L := cholesky(K + σn      I)
+    α := L> \(L\y)                                  o
+     ¯      >                                         predictive mean eq. (2.25)
+ 4: f∗ := k∗ α
+    v := L\k∗                                    o
+                                                   predictive variance eq. (2.26)
+ 6: V[f∗ ] := k(x∗ , x∗ ) − v> v
+                      1 >                  n
+                                 P
+    log p(y|X) := − 2 y α − i log Lii − 2 log 2π                       eq. (2.30)
+ 8: return: f¯∗ (mean), V[f∗ ] (variance), log p(y|X) (log marginal likelihood)
+
+Algorithm 2.1: Predictions and log marginal likelihood for Gaussian process regres-
+sion. The implementation addresses the matrix inversion required by eq. (2.25) and
+(2.26) using Cholesky factorization, see section A.4. For multiple test cases lines
+4-6 are repeated. The log determinant required in eq. (2.30) is computed from the
+Cholesky factor (for large n it may not be possible to represent the determinant itself).
+The computational complexity is n3 /6 for the Cholesky decomposition in line 2, and
+n2 /2 for solving triangular systems in line 3 and (for each test case) in line 5.
+
+
+of the likelihood times the prior
+                                      Z
+                         p(y|X) =         p(y|f , X)p(f |X) df .                  (2.28)
+
+The term marginal likelihood refers to the marginalization over the function
+values f . Under the Gaussian process model the prior is Gaussian, f |X ∼
+N (0, K), or
+                 log p(f |X) = − 12 f > K −1 f − 12 log |K| − n2 log 2π,          (2.29)
+and the likelihood is a factorized Gaussian y|f ∼ N (f , σn2 I) so we can make use
+of equations A.7 and A.8 to perform the integration yielding the log marginal
+likelihood
+    log p(y|X) = − 21 y> (K + σn2 I)−1 y − 12 log |K + σn2 I| − n2 log 2π.        (2.30)
+This result can also be obtained directly by observing that y ∼ N (0, K + σn2 I).
+    A practical implementation of Gaussian process regression (GPR) is shown
+in Algorithm 2.1. The algorithm uses Cholesky decomposition, instead of di-
+rectly inverting the matrix, since it is faster and numerically more stable, see
+section A.4. The algorithm returns the predictive mean and variance for noise
+free test data—to compute the predictive distribution for noisy test data y∗ ,
+simply add the noise variance σn2 to the predictive variance of f∗ .
+
+
+2.3      Varying the Hyperparameters
+Typically the covariance functions that we use will have some free parameters.
+For example, the squared-exponential covariance function in one dimension has
+the following form
+                                          1
+                ky (xp , xq ) = σf2 exp − 2 (xp − xq )2 + σn2 δpq .
+                                                       
+                                                                        (2.31)
+                                         2`
+[Visual content - page 37: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 38]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+20                                                                                                                               Regression
+
+                                                                    3
+
+                                                                    2
+
+                                                                    1
+
+
+                                                       output, y
+                                                                    0
+
+                                                                   −1
+
+                                                                   −2
+
+                                                                   −3
+
+                                                                        −5              0                     5
+                                                                                     input, x
+                                                                                 (a), ` = 1
+                                      3                                                              3
+
+                                      2                                                              2
+
+                                      1                                                              1
+                         output, y
+
+
+                                                                                        output, y
+                                      0                                                              0
+
+                                     −1                                                             −1
+
+                                     −2                                                             −2
+
+                                     −3                                                             −3
+
+                                          −5           0                     5                           −5              0           5
+                                                    input, x                                                          input, x
+                                               (b), ` = 0.3                                                       (c), ` = 3
+                       Figure 2.5: (a) Data is generated from a GP with hyperparameters (`, σf , σn ) =
+                       (1, 1, 0.1), as shown by the + symbols. Using Gaussian process prediction with these
+                       hyperparameters we obtain a 95% confidence region for the underlying function f
+                       (shown in grey). Panels (b) and (c) again show the 95% confidence region, but this
+                       time for hyperparameter values (0.3, 1.08, 0.00005) and (3.0, 1.16, 0.89) respectively.
+
+
+                       The covariance is denoted ky as it is for the noisy targets y rather than for the
+                       underlying function f . Observe that the length-scale `, the signal variance σf2
+hyperparameters        and the noise variance σn2 can be varied. In general we call the free parameters
+                       hyperparameters.11
+                           In chapter 5 we will consider various methods for determining the hyperpa-
+                       rameters from training data. However, in this section our aim is more simply to
+                       explore the effects of varying the hyperparameters on GP prediction. Consider
+                       the data shown by + signs in Figure 2.5(a). This was generated from a GP
+                       with the SE kernel with (`, σf , σn ) = (1, 1, 0.1). The figure also shows the 2
+                       standard-deviation error bars for the predictions obtained using these values of
+                       the hyperparameters, as per eq. (2.24). Notice how the error bars get larger
+                       for input values that are distant from any training points. Indeed if the x-axis
+                         11 We refer to the parameters of the covariance function as hyperparameters to emphasize
+
+                       that they are parameters of a non-parametric model; in accordance with the weight-space
+                       view, section 2.1, the parameters (weights) of the underlying parametric model have been
+                       integrated out.
+[Visual content - page 38: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 39]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.4 Decision Theory for Regression                                                                         21
+
+
+were extended one would see the error bars reflect the prior standard deviation
+of the process σf away from the data.
+    If we set the length-scale shorter so that ` = 0.3 and kept the other pa-
+rameters the same, then generating from this process we would expect to see
+plots like those in Figure 2.5(a) except that the x-axis should be rescaled by a
+factor of 0.3; equivalently if the same x-axis was kept as in Figure 2.5(a) then
+a sample function would look much more wiggly.
+    If we make predictions with a process with ` = 0.3 on the data generated            too short length-scale
+from the ` = 1 process then we obtain the result in Figure 2.5(b). The remaining
+two parameters were set by optimizing the marginal likelihood, as explained in
+chapter 5. In this case the noise parameter is reduced to σn = 0.00005 as the
+greater flexibility of the “signal” means that the noise level can be reduced.
+This can be observed at the two datapoints near x = 2.5 in the plots. In Figure
+2.5(a) (` = 1) these are essentially explained as a similar function value with
+differing noise. However, in Figure 2.5(b) (` = 0.3) the noise level is very low,
+so these two points have to be explained by a sharp variation in the value of
+the underlying function f . Notice also that the short length-scale means that
+the error bars in Figure 2.5(b) grow rapidly away from the datapoints.
+    In contrast, we can set the length-scale longer, for example to ` = 3, as shown     too long length-scale
+in Figure 2.5(c). Again the remaining two parameters were set by optimizing the
+marginal likelihood. In this case the noise level has been increased to σn = 0.89
+and we see that the data is now explained by a slowly varying function with a
+lot of noise.
+    Of course we can take the position of a quickly-varying signal with low noise,
+or a slowly-varying signal with high noise to extremes; the former would give rise
+to a white-noise process model for the signal, while the latter would give rise to a
+constant signal with added white noise. Under both these models the datapoints
+produced should look like white noise. However, studying Figure 2.5(a) we see
+that white noise is not a convincing model of the data, as the sequence of y’s does
+not alternate sufficiently quickly but has correlations due to the variability of
+the underlying function. Of course this is relatively easy to see in one dimension,        model comparison
+but methods such as the marginal likelihood discussed in chapter 5 generalize
+to higher dimensions and allow us to score the various models. In this case the
+marginal likelihood gives a clear preference for (`, σf , σn ) = (1, 1, 0.1) over the
+other two alternatives.
+
+
+2.4      Decision Theory for Regression
+In the previous sections we have shown how to compute predictive distributions
+for the outputs y∗ corresponding to the novel test input x∗ . The predictive dis-
+tribution is Gaussian with mean and variance given by eq. (2.25) and eq. (2.26).
+In practical applications, however, we are often forced to make a decision about
+how to act, i.e. we need a point-like prediction which is optimal in some sense.          optimal predictions
+To this end we need a loss function, L(ytrue , yguess ), which specifies the loss (or           loss function
+[Visual content - page 39: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 40]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+22                                                                                                   Regression
+
+
+                        penalty) incurred by guessing the value yguess when the true value is ytrue . For
+                        example, the loss function could equal the absolute deviation between the guess
+                        and the truth.
+                            Notice that we computed the predictive distribution without reference to
+non-Bayesian paradigm   the loss function. In non-Bayesian paradigms, the model is typically trained
+Bayesian paradigm       by minimizing the empirical risk (or loss). In contrast, in the Bayesian setting
+                        there is a clear separation between the likelihood function (used for training, in
+                        addition to the prior) and the loss function. The likelihood function describes
+                        how the noisy measurements are assumed to deviate from the underlying noise-
+                        free function. The loss function, on the other hand, captures the consequences
+                        of making a specific choice, given an actual true state. The likelihood and loss
+                        function need not have anything in common.12
+                           Our goal is to make the point prediction yguess which incurs the smallest loss,
+                        but how can we achieve that when we don’t know ytrue ? Instead, we minimize
+expected loss, risk     the expected loss or risk, by averaging w.r.t. our model’s opinion as to what the
+                        truth might be
+                                                            Z
+                                        R̃L (yguess |x∗ ) =   L(y∗ , yguess )p(y∗ |x∗ , D) dy∗ .   (2.32)
+
+                        Thus our best guess, in the sense that it minimizes the expected loss, is
+
+                                                yoptimal |x∗ = argmin R̃L (yguess |x∗ ).                     (2.33)
+                                                                   yguess
+
+
+absolute error loss     In general the value of yguess that minimizes the risk for the loss function |yguess −
+squared error loss      y∗ | is the median of p(y∗ |x∗ , D), while for the squared loss (yguess − y∗ )2 it is
+                        the mean of this distribution. When the predictive distribution is Gaussian
+                        the mean and the median coincide, and indeed for any symmetric loss function
+                        and symmetric predictive distribution we always get yguess as the mean of the
+                        predictive distribution. However, in many practical problems the loss functions
+                        can be asymmetric, e.g. in safety critical applications, and point predictions
+                        may be computed directly from eq. (2.32) and eq. (2.33). A comprehensive
+                        treatment of decision theory can be found in Berger [1985].
+
+
+                        2.5      An Example Application
+                        In this section we use Gaussian process regression to learn the inverse dynamics
+robot arm               of a seven degrees-of-freedom SARCOS anthropomorphic robot arm. The task
+                        is to map from a 21-dimensional input space (7 joint positions, 7 joint velocities,
+                        7 joint accelerations) to the corresponding 7 joint torques. This task has pre-
+                        viously been used to study regression algorithms by Vijayakumar and Schaal
+                        [2000], Vijayakumar et al. [2002] and Vijayakumar et al. [2005].13 Following
+                          12 Beware of fallacious arguments like: a Gaussian likelihood implies a squared error loss
+
+                        function.
+                          13 We thank Sethu Vijayakumar for providing us with the data.
+[Visual content - page 40: coloured chart, diagram or picture. See the original file for the visual itself.]

@@ -1,0 +1,823 @@
+[Page 1]
+Visual Odometry Learning for Unmanned Aerial Vehicles
+                                           Vitor Guizilini and Fabio Ramos
+                       Australian Centre for Field Robotics, School of Information Technologies
+                                            University of Sydney, Australia
+                                        {v.guizilini;f.ramos}@acfr.usyd.edu.au
+
+   Abstract— This paper addresses the problem of using visual        to establish correspondences between features in overlapping
+information to estimate vehicle motion (a.k.a. visual odometry)      areas. If the environment is assumed static, any optical flow
+from a machine learning perspective. The vast majority of cur-       detected on the images will be caused by the camera’s
+rent visual odometry algorithms are heavily based on geometry,
+using a calibrated camera model to recover relative translation      own motion that can be used to infer relative rotation and
+(up to scale) and rotation by tracking image features over           translation between frames. Most visual odometry algorithms
+time. Our method eliminates the need for a parametric model          address this problem geometrically [2], using a calibrated
+by jointly learning how image structure and vehicle dynamics         camera model to minimize the reprojection of 3D points
+affect camera motion. This is achieved with a Gaussian Process       triangulated from matched features.
+extension, called Coupled GP, which is trained in a supervised
+manner to infer the underlying function mapping optical flow            We propose an alternative approach, where a Gaussian
+to relative translation and rotation. Matched image features
+parameters are used as inputs and linear and angular velocities      Process [3] is used as a regression tool to learn the underlying
+are the outputs in our non-linear multi-task regression problem.     function that maps optical flow information directly into
+We show here that it is possible, using a single uncalibrated        camera motion. Training data is obtained from an inde-
+camera and establishing a first-order temporal dependency            pendent sensor, and a likelihood function is optimized to
+between frames, to jointly estimate not only a full 6 DoF motion     fit this data, where a covariance function quantifies the
+(along with a full covariance matrix) but also relative scale, a
+non-trivial problem in monocular configurations. Experiments         relationship between inputs. Once the training is completed,
+were performed with imagery collected with an unmanned               the resulting model can be used to estimate translation and
+aerial vehicle (UAV) flying over a deserted area at speeds of 100-   rotation between frames from visual information alone.
+120 km/h and altitudes of 80-100 m, a scenario that constitutes
+a challenge for traditional visual odometry estimators.                 The benefits of this approach are threefold: First of all, it
+                                                                     eliminates the need for a geometrical model, or even cali-
+                    I. INTRODUCTION
+                                                                     bration parameters since vehicle motion is inferred directly
+   Accurate localization is a fundamental capability in au-          from image features. Secondly, it naturally provides a full
+tonomous navigation, where a vehicle needs to be constantly          covariance matrix for all outputs, thus allowing posterior
+aware of its own pose to perform tasks such as mapping               data fusion with other sensors. Lastly, the resulting model
+and path planning. There are basically two types of sen-             is capable of estimating the relative scale by exploring and
+sors providing localization estimates: internal and external.        learning dependencies in the image structure, a non-trivial
+Internal sensors include encoders and IMUs, which work               task in monocular configurations. This approach is tested in a
+isolated from the outside world and can perform well in              challenging dataset where imagery is obtained from an aerial
+small-scale experiments, but tend to drift over time due to          platform flying at speeds of 100-120 km/h and altitudes of
+error accumulation. External sensors include GPS, range-             80-100 m. The trajectory extends for around 20 km and is
+finders and cameras, which interact in one way or another            characterised by small and inconsistent overlapping regions
+with the environment around the vehicle and can provide              between two consecutive images, lenses with very narrow
+both incremental and absolute localization estimates.                field of view and significant changes in illumination.
+   Of all external sensors, cameras are cheap, compact, low
+power, and have several other advantages that can lead                  The remainder of this paper is organized as follows:
+to more robust and reliable results. Visual information is           Section II provides a brief overview of visual odometry
+insensitive to terrain irregularities, is not restricted to any      algorithms and multi-task learning methods. In section III we
+particular locomotion method, and when used for motion               describe the mechanism used for optical flow extraction and
+estimation can provide predictions comparable in accuracy to         parametrization. Section IV recapitulates the principles and
+most commercial IMUs [1]. Also, recent increases in com-             fundamental equations behind Gaussian Processes, moves on
+putational power allow real-time visual motion estimation            to Coupled GPs and then introduces the temporal dependency
+on standard processors, which can be further integrated with         used to increase the amount of information available for
+other sensors for improved predictions.                              training and inference. In Section V we present and discuss
+   The process of estimating vehicle pose by analyzing its           results obtained using the proposed methodology, providing
+associated camera images is known as visual odometry, and            comparisons with a standard structure-from-motion algo-
+is fundamentally composed of two stages. Initially, informa-         rithm. Finally, Section VI concludes the paper and discusses
+tion from consecutive frames is extracted and correlated, as         future research directions.
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+II. RELATED WORK                                       III. OPTICAL FLOW PARAMETRIZATION
+                                                                     The images used in this paper were obtained from a
+   Visual information has become a viable and competitive
+                                                                  camera installed in an aircraft pointing downwards. In this
+approach for pose estimation. It has been implemented
+                                                                  configuration, the high altitude poses a challenge in both
+successfully in applications such as unmanned aerial vehi-
+                                                                  feature extraction and matching due to loss in detail and
+cles [4], underwater robots [5], space exploration [6] and
+                                                                  sensitivity to angular motion that translates into inconsistent
+indoor/outdoor ground terrains [7], [1], [8]. Several mod-
+                                                                  (and often small) overlapping areas between frames (see
+ifications to the original scheme [9] have been proposed
+                                                                  Fig. 1(a)). These overlapping areas are defined here as the
+in an attempt to improve both quality and applicability of
+                                                                  smallest rectangle that includes all successfully matched
+solutions: the use of omnidirectional cameras [10], [11],
+                                                                  features from one frame in relation to another.
+robust feature extraction and matching [12], [13], data fusion
+with other sensors [14], [7] and extension to a Simultaneous
+Localization and Mapping (SLAM) framework [15], [16],
+[17].
+   Visual odometry algorithms can be broadly divided into
+two categories: stereo and monocular configurations. Stereo
+configurations [1] use a multi-camera array (or a moving
+camera) to capture several images simultaneously, from dif-
+ferent vantage points. If the baseline is known, it is possible
+to project detected features into the 3D space, and by tracking
+them over time, to estimate vehicle motion. Monocular
+configurations use a single camera, which is essentially
+a bearing-only sensor. If a sequence of images taken at
+different locations is provided, the baseline (here equivalent
+to camera translation and rotation) can be estimated, a
+scenario commonly known as structure-from-motion [18].
+One well-known limitation of monocular vision odometry is
+the inability to recover absolute scale, a problem addressed
+in [19] for the special case of nonholonomic constraints.
+   Although intuitive, the machine learning framework has
+been scarcely used in visual odometry [20], [21]. Self-
+calibration methods [22] are widespread, however they still
+assume a known fixed camera model, and there is no
+guarantee that these parameters will not change over time          (a) Example of images used for training and evaluation. Red dots indi-
+                                                                   cate matched SIFT features, and yellow lines represent the boundaries
+due to vibration, mechanical stress or changes in temperature.     of overlapping area between frames.
+Machine learning algorithms, on the other hand, are capable                         w1
+of inferring both camera model and calibration parameters,
+                                                                         I1
+and any posterior changes on the underlying function will                       (x, y)c1
+reflect on the uncertainty estimates. A Gaussian Process            h1
+                                                                                                       d                 w2
+(GP) [3] is a non-parametric regression and classification                                 θ
+tool which has been used with great success in various areas          s = dsin(θ)
+                                                                                                                                  I2
+of mobile robotics such as mapping [23], terrain modeling                                                                              h2
+                                                                                               c = dcos(θ)             (x, y)c2
+[24] and dynamic system learning [25].
+   The standard GP derivation assumes a single output vari-
+able, using independent models to deal with multiple outputs       (b) Optical flow parameters extracted from two subsequent frames I1
+                                                                   and I2 .
+when necessary. This is however not the case in visual
+odometry, which is essentially a multi-task problem where                           Fig. 1.    Optical flow parametrization.
+each output is heavily correlated due to vehicle motion
+constraints. Alternative derivations [26] compute a single           The SIFT (Scale Invariant Feature Transform) descriptor
+covariance matrix containing observations from all tasks, but     [28] has been shown to provide robust results under these
+each inference is still conducted independently. In [27] the      conditions, and so was chosen here as the feature selection
+authors propose a method where the full covariance matrix         method. Other algorithms such as SURF (Speeded Up Ro-
+is estimated. This method is extended here to address the full    bust Features) [29] could also be readily applied for speed
+problem of 3D visual odometry with 6 degrees of freedom,          purposes or to increase the amount of information obtained
+and the introduction of a first-order temporal dependency         from each frame. A simple filter was implemented to remove
+between frames creates a robust and generic framework that        outliers. Matched features with a shift distance and angle
+can address more challenging scenarios.                           significantly different from their neighbours are discarded.
+[Visual content - page 2: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 3]
+Assuming that the aircraft will maintain a considerable                     to its non-stationary properties and ability to model sharp
+altitude and move roughly horizontally, it is reasonable to                    transitions and non-linearities:
+consider the ground plane as homogeneous. The optical
+                                                                                                                                    
+                                                                                                                     T e0
+                                                                                                                  2e
+                                                                                                                   x  Σ x
+flow information can then be encoded by a single pair of                         k(x, x0 ) = σf2 arcsinq                            . (5)
+parameters, the average shift distance d and angle θ of all                                                      T              T
+                                                                                                         (1 + 2ex Σe         e0
+                                                                                                                    x)(1 + 2x Σx )e0
+matched features (or their projections c and s on the x-y
+image axis). Also, the position (x, y)ci and sizes (h, w)i of the                 In Eq. 5, σf is a signal variance used to scale the
+overlapping areas are directly related to camera movement,                     correlation between points and e x = {1, x} is an augmented
+and so contain information that could be useful in the                         vector. This derivation comes from a neural network with
+inference process. These eight parameters are illustrated in                   a single hidden layer, a bias term and a number of units
+Fig. 1(b), and together compose the vector                                     tending towards infinite [31]. The hidden weights are as-
+                                                                               sumed to have a zero mean and a covariance Σ, composed
+          x = {d, θ, s, c, xc1 , y1c , xc2 , y2c , h1 , w1 , h2 , w2 }   (1)   of length-scales coefficients. The variance signal σf and the
+                                                                               length-scales in Σ are the hyperparameters of the covariance
+that will be used as input for the Gaussian Process framework
+                                                                               function, and will be optimized during the training process.
+described in the following section.
+                                                                               B. Coupled GPs
+                  IV. MOTION ESTIMATION
+                                                                                  In the 3D space, six parameters are necessary to uniquely
+   From the machine learning perspective, the estimation                       describe a vehicle’s pose: three for position (x, y, z) and
+of vehicle motion from sensor information can be seen as                       three for orientation (γ, β, α) in row, pitch and yaw an-
+a supervised regression problem: the mapping of an input                       gles. Similarly, in holonomic navigation six parameters are
+x to outputs f (x) +  using the training data Λ, where                        necessary to describe vehicle motion: three for translation
+ = N (0, Ψ) represents a Gaussian noise with covariance                       (ẋ, ẏ, ż) and three for rotation (γ̇, β̇, α̇); these are the outputs,
+Ψ. Assuming independent noise, Σ is a diagonal matrix. For                     or tasks, of the visual odometry algorithm. Since they are
+visual odometry, xn ∈ <D contains optical flow information                     derived from the same input data (the optical flow parameters
+extracted from two subsequent frames and yn ∈ < is a                           discussed previously), it is natural to assume that there
+particular corresponding camera motion, obtained for train-                    are dependencies between tasks, which if modeled properly
+ing purposes from an independent sensor. A positive-definite                   could lead to improved results.
+kernel (from here on known as the covariance function)                            For this reason we use an extension to the GP framework,
+k(x, x0 ) is used to characterize the relationship between                     called Coupled GP (CGP) [27], where all tasks are estimated
+each two points in the input space, and its coefficients (the                  simultaneously and a full covariance matrix representing the
+hyperparameters) are optimized as to minimize a certain cost                   uncertainty of the tasks and correlations between them is
+function.                                                                      obtained. First of all, the training dataset is extended to
+                                                                               incorporate all six tasks, assuming the form Λ = {Λi }6i=1
+A. Gaussian Processes Overview
+                                                                               where Λi = {xn , y(n,i) }N      n=1 and N is the total number
+  A Gaussian Process is a non-parametric Bayesian infer-                       of data points. The multi-task covariance matrix is defined
+ence method that maintains a probabilistic distribution over                   as K = Kf ⊗ Kx + Σn , where ⊗ denotes the Kronecker
+an infinite number of functions. From a training dataset Λ =                   product, Kf is a 6 × 6 positive-definite matrix that models
+{x, y}Nn=1 it learns a model that represents the underlying                    the amplitude of correlations between each task (a multi-
+phenomenon. This model is entirely defined by a mean m(x)                      task analogue to σf2 in Eq. 5) and Σn is a diagonal matrix
+and covariance k(x, x0 ) functions:                                            with noise values. Kx is a 6 × 6 block-matrix where K ij
+                                                                               is the standard covariance matrix between tasks i and j. A
+                    f (x) ∼ GP(m(x), k(x, x0 )).                         (2)   cross-covariance function (Eq. 6) is used when i 6= j, derived
+                                                                               from the definition of a neural network function in which two
+   Assuming a constant zero mean function, inference for a
+                                                                               smoothing kernels are convolved [32] to obtain a positive-
+single test point x∗ given Λ involves the computation of the
+                                                                               definite matrix that correlates multiple outputs:
+mean f (x∗ ) = f ∗ and variance V(f∗ ), calculated as
+                                                                                                                                            
+              f ∗ = k(x∗ , X)T [K(X, X) + σn2 I]−1 y                     (3)                                          2e
+                                                                                                                         T
+                                                                                                                       x Σe
+                                                                                                                          x
+                                                                                                                               0
+                                                                                                 arcsin q                                   
+                                                                                                                     T             T
+and                                                                                                         (1 + 2e x Σex)(1 + 2xe0 Σxe0 )
+                                                                                kij (x, x0 ) =                         q                         , (6)
+      V(f∗ ) =k(x∗ , x∗ )−                                                                                (|Σi ||Σj |)4 |Σi + Σj |
+                − k(x∗ , X)[K(X, X) + σn2 I]−1 k(x∗ , X),                (4)
+                                                                               where Σ = Σi (Σi + Σj )−1 Σj . The predictive mean vector
+where σn2 quantifies the noise expected in the observation y                   f∗ and covariance V(f∗ ) for a single test point x∗ is now
+and K is the covariance matrix, with elements Kij calculated                   calculated as
+based on a covariance function k(x, x0 ). The neural network
+covariance function, as described in [30], is used here due                                               f∗ = KsT K −1 y                          (7)
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+V(f∗ ) = Kii (x∗ , x∗ ) − KsT K −1 Ks ,                   (8)   Algorithm 1 Temporal Dependency Training
+                                                                              Input: Training Datasets Λ1 and Λ2
+where
+                                                                                       Initial Hyperparameters θ
+            f                           f
+               k1,1 (x∗ , x1,1 ) . . . k6,1 k6,1 (x∗ , x6,1 )
+                                                             
+          k1,1                                                                Output: Optimized Hyperparameters θ
+                    ..            ..            ..                           1: likelihood new ← ∞
+                     .             .             .           
+        
+         k f k (x∗ , x ) . . . k f k (x∗ , x ) 
+                                                                              2: repeat
+         1,1 1,1           1,N         6,1  6,1        6,N                   3:    likelihood old = likelihood new
+                      .            .             .           
+   Ks = 
+                      ..           ..            ..          
+                                                                       (9)    4:    for xi in Λ1 do
+         f                             f
+         k1,6 k1,6 (x∗ , x6,1 ) . . . k6,6 k6,6 (x∗ , x6,1 ) 
+                                                                              5:       Zi1 ← (xi , y1i−1 )
+        
+                     ..             ..            ..
+                                                              
+                                                                              6:    end for
+                      .              .             .                         7:    % Expectation step
+            f             ∗             f             ∗
+          k1,6 k1,6 (x , x6,N ) . . . k6,6 k6,6 (x , x6,N )                    8:    for xi in Λ2 do
+                                                                               9:       yCGP = CGP IN F ER(Z 1 , xi , θ)
+and
+                                                                T             10:       Zi2 ← (xi , yCGP )
+          y = [y1,1 , . . . , y1,N , . . . , y6,1 , . . . , y6,N ] .   (10)
+                                                                              11:    end for
+   In Eq. 9, the indexes in ”xt,n represent respectively the                  12:    % Maximization step
+task number and the data point. The definition of Ks as a                     13:    (likelihood new, θ) = CGP T RAIN (Z 2 , y2 , θ)
+multi-column matrix, containing the relationship between the                  14:    Λ1  Λ2
+test point x∗ and the training points from all tasks, is the main             15: until likelihood new − likelihood old = 0
+contribution of Coupled GPs over traditional multi-task GPs.
+This allows the simultaneous estimation of all components
+in the mean vector f∗ , along with a full covariance matrix                   subsets, Λ1 and Λ2 , each composed of half the training data.
+V(f∗ ) containing cross-dependencies between tasks.                           In the first subset, the values of y1 are repeated to complete
+                                                                                                                1
+                                                                              Z 1 (with a shift of -1, so that yi−1  completes Zi1 ), and then
+C. Temporal Dependency                                                                             2
+                                                                              used to evaluate Z iteratively. These steps are illustrated on
+   In the previous subsection we addressed cross-                             lines 4-11 of Algorithm 1.
+dependencies between tasks, which is a natural constraint in                     Once the evaluation process is complete, the estimated Z 2
+visual odometry applications. This is however not the only                    from the second subset are used to optimize the CGP hy-
+one, and here we explore temporal dependencies between                        perparameters based on the log-marginal likelihood function
+tasks. It is safe to assume that a real vehicle will change                   defined in Eq. 12, according to the gradient-descent method
+its velocity in a smooth manner, without discontinuities,                     (line 13 of Algorithm 1). It was determined empirically that
+and therefore its motion estimates will also vary smoothly.                   the hyperparameters assigned as length-scales for f∗ should
+A first-order temporal dependency implies that f∗ t will be                   be kept from assuming too low values, since this would
+correlated to f∗ t−1 , and is modeled in the GP framework by                  create a high sensibility to small errors in estimation. Once
+incorporating f∗ t−1 into the input vector xt . So, for a test                this optimization is complete, the process is repeated with
+point with optical flow information x∗t the new augmented                     inverted subsets (Λ2 is now used for inference and Λ1 for
+input vector becomes                                                          training) until the cost function converges.
+                                                                                 This technique resembles the expectation-maximization
+                          z∗t = {x∗t , f∗ t−1 }.                       (11)   (EM) algorithm, in the sense that it alternates between
+                                                                              computing motion estimates from current hyperparameter
+   During training, the hyperparameters of a covariance func-
+                                                                              values (the expectation step) and optimizing hyperparameters
+tion are optimized as to minimize a certain cost function,
+                                                                              values using current motion estimates (the maximization
+and the temporal dependencies between tasks arise naturally.
+                                                                              step). Also, there is no guarantee of convergence to the global
+The log-marginal likelihood was chosen here to be the
+                                                                              minimum, so heuristic approaches for escaping local minima,
+cost function due to its ability to penalize complexity, thus
+                                                                              such as random restart or simulated annealing, should be
+avoiding over-fitting:
+                                                                              considered.
+                    1            1                                                         V. EXPERIMENTAL RESULTS
+  ζ = ln p(y|X) = − log(|K|)− yT K −1 y−N log(2π). (12)
+                    2            2                                               The visual odometry algorithm proposed in this paper was
+   This iterative process, however, disturbs the traditional                  tested using data collected from a UAV flight (Fig. 2) over
+training methodology, because the complete training set Z                     a deserted area, at a rate of 3 frames per second and an
+is not readily available for evaluation. It is possible to use                average speed of 110 km/h. The UAV was also equipped
+ground-truth information directly to complete Z, but this                     with inertial sensors and GPS that were fused to serve as
+would generate a best-case scenario that is not consistent                    ground-truth information. The first 4000 frames after aircraft
+with the inference step, where estimation errors will prop-                   estabilization were used for training, and the 2000 following
+agate to the next iterations. This error propagation can be                   frames were used for evaluation. The SIFT algorithm failed
+incorporated to the training stage by dividing Λ into two                     to find any matches in around 2% of the image pairs, due
+
+[Page 5]
+J3 J3
+ 4.24.2 Cub Flight
+           Cub     Vehicle
+               Flight Vehicle
+                                                                                                                                           30
+
+                                                                                                                                                                                                                           x (10 m)
+                                                                                                                                           25                                                                              y (10 m)
+                                                                                                                                                                                                                           z (10 m)
+                                                                                                                                                                                                                           roll (rad)
+
+
+                                                                                                              Accumulated Errors
+                                                                                                                                           20
+                                                                                                                                                                                                                           pitch (rad)
+                                                                                                                                                                                                                           yaw (rad)
+                                                                                                                                           15
+
+
+                                                                                                                                           10
+
+   Figure  2: UAV
+       Figure      andand
+               2: UAV   Sensor  Payload
+                            Sensor       System:
+                                    Payload  System: Left,Left,  J3 Cub,
+                                                            the the       a small
+                                                                    J3 Cub,         UAV
+                                                                               a small    used
+                                                                                        UAV    to to
+                                                                                             used
+ carry the the
+    carry
+              (a)
+            sensor
+                   Unmanned
+                   payload
+               sensor  payload
+                                  Aerial
+                            overover
+                                           Vehicle
+                                      designated
+                                 the the designatedoperating
+                                                        operatingarea;
+                                                                           (b)
+                                                                       right,
+                                                                    area;   right,
+                                                                                  Sensor
+                                                                               the the
+                                                                                    sensor
+                                                                                           payload
+                                                                                           payload
+                                                                                       sensor  payload
+                                                                                                                                                      5
+      carried
+ boxbox        on-board
+          carried       the the
+                  on-board   UAV  consisting
+                                UAV           of aoftri-axial
+                                      consisting              IMU,
+                                                      a tri-axial   GPS
+                                                                  IMU,  GPSreceiver,   downwards-
+                                                                                receiver, downwards-
+     mounted
+         mountedcolour monocular
+                   colour
+                    Fig.           camera
+                         2.monocular
+                               Equipment   andused
+                                       camera    PC104
+                                               and      in computer
+                                                      PC104            stack
+                                                             thecomputer
+                                                                   experiments.for processing.
+                                                                           stack   for processing.                                                    0
+                                                                                                                                                            2          4       6       8         10         12   14   16        18       20
+                                                                                                                                                                                                Iteration
+
+ TheTheUAV  used
+          UAV      to carry
+                used  to carry    sensor
+                              thethe      payload
+                                     sensor   payloadis aismodified
+                                                             a modifiedone-third scale
+                                                                          one-third      J3 Cub,
+                                                                                     scale   J3 Cub,
+ capable   of carrying
+     capable   of carryinga payload    of 15kg
+                               a payload   of 15kgwithwithan anendurance
+                                                                   enduranceof one
+                                                                               of onehour   in its
+                                                                                         hour    in its                                                    (a) Accumulated errors for each task and for each iteration.
+ current
+to        configuration
+      a lack
+     current              (see
+                  of overlapping
+             configuration       Figure
+                               (see     2). 2).
+                                    Figure   The  flight
+                                              areas
+                                                The        vehicle
+                                                          caused
+                                                       flight        hashas
+                                                               vehicle   an an
+                                                                        by   autonomous
+                                                                              severe
+                                                                                autonomous   flight
+                                                                                          angular flight
+ control  system
+     control systemthatthat
+                         follows   a pre-flight
+                             follows            allocated
+                                      a pre-flight  allocated trajectory  over
+                                                                  trajectory   thethe
+                                                                             over   terrain   at aat a
+                                                                                        terrain                                                       14000
+motion.
+ fixed  height
+     fixed     These
+               of 100m
+           height of 100m  frames
+                          above   thethe
+                               above    were
+                                      ground.
+                                          ground.  avoided          during      training,          and
+during evaluation the results from the previous timestep were                                                                                         12000
+
+
+                                                                                                                     Negative Log. Marg. Likelihood
+repeated.
+ 4.34.3
+     Sensor
+        Sensor We
+               Payload reiterate here that during evaluation the ground-
+                   Payload
+ TheThe
+truth  vehicle
+          vehiclecarries
+         information carriesa sensor
+                               a
+                               wassensor payload
+                                        used payload consisting
+                                                  only   consisting  of of
+                                                                         a low-cost
+                                                            for comparison  a low-cost IMU,IMU,GPS
+                                                                                         purposes,  GPS                                               10000
+    receiverandanda adownwards-mounted
+ receiver                    downwards-mountedcolour                  monocularvision
+                                                          colourmonocular            visioncamera.
+                                                                                               camera.
+and    all  results
+ Acceleration
+    Accelerationandand   presented
+                      rotation  raterate
+                          rotation    data in
+                                            from
+                                          data  this    IMUIMU
+                                                   thethe
+                                                from     section       were
+                                                              is sampled
+                                                                   is sampled   obtained
+                                                                             at 100Hz.   TheThe
+                                                                                 at 100Hz.     GPSusing
+                                                                                                    GPS
+ receiver computes      thethe
+                             earth-referenced                                                                                                             8000
+onlyreceiver
+ Colour
+        imagescomputes
+         vision
+                      collected
+                 frames
+                                earth-referenced
+                           areare
+                                       from
+                                captured
+                                                 aposition
+                                           at 3.75Hz
+                                                      position
+                                                     single   and andvelocity
+                                                                 camera.velocity
+                                                          at aatresolution
+                                                                              of the  UAV
+                                                                                  of the
+                                                                             of 1024x768
+                                                                                         UAVat 5Hz.
+                                                                                                 at 5Hz.
+                                                                                             pixels.
+    Colour   vision  frames         captured   at 3.75Hz         a resolution    of 1024x768      pixels.
+ AnFig.
+     onboard
+    An     3 shows
+        onboard PC104
+                    PC104   the   CGP
+                           computer
+                              computer     isestimation
+                                        is usedusedto log
+                                                       to log     results
+                                                                  sensor
+                                                             thethe    sensor for
+                                                                            data,
+                                                                                data,each
+                                                                                    which
+                                                                                       whichis one
+                                                                                                later  of
+                                                                                                 is later
+                                                                                                                                                          6000
+ processed after         vehicle
+                    thethe        lands.
+theprocessed
+      tasks (red after       vehicle
+                         lines),      lands.
+                                     along       with the corresponding ground-
+truth information (black lines). It is clear from the proximity                                                                                           4000
+between these two values that the proposed method was
+                                                                                                                                                          2000
+indeed capable of learning the underlying transformation
+from optical flow to vehicle motion encoded on the training                                                                                                   0
+data, and then use the resulting model to predict estimates                                                                                                        2       4       6       8       10     12     14   16       18        20
+                                                                                                                                                                                                 Iteration
+on new data. Linear uncertainty on the x axis is higher
+since this is the UAV’s primary motion axis (forward), and                                                                                                             (b) Log-likelihood values for each iteration.
+angular tasks have a higher uncertainty in general due to a
+smaller number of samples in the training dataset, and also                                                                                                     Fig. 4.    Intermediary results from the training stage.
+because angular motion is less constrained in this particular
+                                                  9 9
+application.
+    The log-marginal likelihood values and accumulated errors                                               the errors follow a similar trend, with occasional increases
+for each training iteration are presented in Fig. 4. As ex-                                                 due to the multi-task nature of the optimization (certain errors
+pected, the negative likelihood values decrease steadily and                                                might increase as others decrease).
+                                                                                                               These results were then integrated to obtain a pose es-
+                                                                                                            timate for the UAV. Angular motion estimates are absolute
+          40                                                                                                and therefore can be simply added together over time, such
+          20                                                                                                that (γ, β, α)t+1 = (γ, β, α)t + (γ̇, β̇, α̇)t . Linear motion
+   X
+
+
+           0
+             0   200     400      600      800      1000      1200     1400     1600      1800     2000     estimates are relative to aircraft orientation, and can be
+          50
+                                                                                                            projected back into the global coordinate system using the
+           0
+  Y
+
+
+         −50
+                                                                                                            rotation matrix
+           0     200     400      600      800      1000      1200     1400     1600      1800     2000
+         20
+                                                                                                                                                                                                                           
+           0
+                                                                                                                   cγ cα − cβ sγ sα                                                            cα sγ + cγ cβ sα       sβ sα
+  Z
+
+
+         −20
+         0.5
+            0    200     400      600      800      1000      1200     1400     1600      1800     2000      R =  −cβ cα sγ − cγ sα                                                           cγ cβ cα − sγ sα       cα sβ , (13)
+                                                                                                                         sγ sβ                                                                      −cγ sβ             cβ
+ Roll
+
+
+           0
+
+         −0.5
+         0.2
+            0    200     400      600      800      1000      1200     1400     1600      1800     2000     such that (x, y, z)t+1 = (x, y, z)t + RtT (ẋ, ẏ, ż). The final
+                                                                                                            localization estimates are depicted in Fig. 5, along with
+ Pitch
+
+
+           0
+
+         −0.2
+            0    200     400      600      800      1000      1200     1400     1600      1800     2000
+                                                                                                            ground-truth obtained from the inertial sensors and GPS.
+         0.5
+                                                                                                            The flight trajectory was mostly horizontal, and Fig. 5(b)
+ Yaw
+
+
+           0
+                                                                                                            shows that its overall shape was maintained, with no missing
+         −0.5
+            0    200     400      600      800      1000
+                                                   Frame
+                                                              1200     1400     1600      1800     2000     corners or changes in the plane of navigation1 . The relative
+                                                                                                            scale (indicated by the linear tasks in Fig. 3) was also
+Fig. 3.   CGP results for each task. Black lines represent ground-truth                                     recovered to a high degree of precision (with an accumulated
+information, red lines represent the resulting motion estimates, and gray
+areas are the uncertainty within 2 standard deviations (95% confidence                                        1 A video showing the iterative construction of this map was also
+level).                                                                                                     submitted.
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+Ground Truth
+                   100                                     Visual Odometry
+  Altitude (m)
+
+
+                        90
+
+
+                        80
+                 400
+
+                             300
+
+                                   200
+
+                                         100
+                                                                                                                                                     200
+                                               0                                                                                             400
+                                                                                                                                    600
+                                                                                                                             800
+                                                   −100                                                              1000
+                                                                                                             1200
+                                                                                                   1400
+                                                                                         1600
+                                                          −200                 1800
+                                    Position (m)                     2000
+                                                                                                      Position (m)
+
+                                                                            (a) 3D localization estimates.
+
+
+                        100
+
+                        200
+         Position (m)
+
+
+                        300
+
+                        400
+
+                        500
+
+                        600
+                                         250       500             750       1000         1250          1500        1750     2000     2250         2500
+                                                                                           Position (m)
+
+                                                     (b) Top view of the flight trajectory (background from Googlemaps).
+
+                                                         Fig. 5.   Evaluation results with the proposed Coupled GP method.
+
+
+error smaller than 2%), estimated from the training data                                     altitude during flight, ranging from 80 to 100 m. The high
+and extrapolated to address new points in the input space.                                   frequency of these variations poses a challenge for the GP as
+Significant changes in altitude to areas with no training                                    a regression tool, because of the fine line between what is a
+samples would compromise scale recovery, as this would                                       trend and should be modeled and what is noise and should be
+change the correlation between image structure and vehicle                                   discarded. During training, the noise hyperparameters were
+motion. As expected, a combination of accumulated errors                                     actively maintained at low levels to avoid an under-fitting
+and lack of matching features generated a drift over time                                    scenario. Interestingly, the use of temporal dependencies
+that could not be avoided. The sporadic fusion of these                                      between tasks created a ”smooth and delay” effect as a
+estimates with an absolute localization sensor, such as a GPS,                               response to sudden variations, because of the proximity
+or the addition of a loop-closure algorithm, would improve                                   constraint imposed to outputs in subsequent timesteps.
+localization further.                                                                           The choice of using Coupled GPs for multi-task estimation
+  Similarly, in Fig. 5(a) we can see the cyclical changes in                                 is an expensive one, because the volume of training data
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+increases in direct proportion to the number of tasks. This                                         2200
+
+impacts the training stage in two ways: 1) Matrix inversion                                         2000
+
+has a O(N 3 ) computational cost on the number of data                                              1800
+points; 2) Hyperparameter optimization must be performed
+                                                                                                    1600
+in a higher-dimensional space, which delays convergence
+                                                                                                    1400
+and increase the number of local minima. To justify this
+approach, the same algorithm presented in this paper was                                            1200
+
+implemented using six single independent GPs (SGP), thus                                            1000
+forcibly eliminating any cross-correlation. During training,
+                                                                                                     800
+the expectation step was still conducted simultaneously to
+                                                                                                     600
+maintain temporal dependency between all tasks, and the                                                                                             Ground Truth
+                                                                                                                                                    Visual Odometry
+maximization step was conducted independently, with each                                             400
+
+task responsible for its own set of hyperparameters. The lo-                                         200
+                                                                                                           −400      −200     0       200     400       600           800
+calization results are depicted in Fig. 6, where we can see the
+
+                                                                                                           Fig. 7.   2D localization estimates with a SFM algorithm.
+
+
+               400                     Ground Truth
+               300
+                                       Visual Odometry                                             103 ) . As expected from previous localization results, the
+               200                                                                                 SFM approach has errors of around two orders of magnitude
+Altitude (m)
+
+
+               100                                                                                 higher than the GP approach, and even though scale was
+                 0
+                                                                                                   manually adjusted the error in the forward linear axis (x)
+               −100
+                                                                                                   was still significantly larger than in any other task. Both GP
+               −200
+               −400                                                                         2000   approaches were capable of recovering scale automatically,
+                      −200                                                           1500
+                             0
+                                                                         1000
+                                                                                                   however in the x axis CGP performed better with an error
+                                     200
+                                                400             500                                approximately 60% smaller than SGP. This improvement
+                                                      600   0
+                                 Position (m)
+                                                                      Position (m)                 does not propagate to the other two linear tasks, due to the
+                                                                                                   predominance of noise (see Fig. 5(a)) that was filtered out
+                                                                                                   during the regression. CGP also performs better in all angular
+Fig. 6. 3D localization estimates obtained from the proposed method with
+six Single GPs.                                                                                    tasks, especially in pitch (improvement of 31%) and yaw
+                                                                                                   (21%), both of which account for the misalignments found
+impact of joint estimation in visual odometry. Even though                                         on Fig. 6.
+relative scale was still recovered (but to a lesser degree of
+                                                                                                      Task         Struct. Motion      Single GP          Coupled GP
+precision, see Table. I), horizontal misalignments are much                                                            (rmse)            (rmse)              (rmse)
+more pronounced and accumulated errors in angular tasks                                                X          1384.10 ± 25.72    20.47 ± 0.1552      8.49 ± 0.0668
+create several changes in the plane of navigation.                                                     Y           453.56 ± 5.76     6.84 ± 0.0541       5.95 ± 0.0472
+                                                                                                        Z          325.50 ± 6.69     10.16 ± 0.0806      10.23 ± 0.0812
+   A standard Structure-From-Motion (SFM) algorithm was                                               Roll          11.48 ± 0.56     0.69 ± 0.0056       0.66 ± 0.0053
+also implemented and tested using the same dataset, as way                                            Pitch         5.09 ± 0.01      0.35 ± 0.0027       0.26 ± 0.0021
+to evaluate the performance of the method proposed against                                            Yaw           19.07 ± 0.55     0.41 ± 0.0032       0.33 ± 0.0027
+traditional approaches. The camera was calibrated and the                                                                      TABLE I
+geometrical model was based on the work of [2], using                                                      L INEAR (10−3 m) AND ANGULAR (10−3 rad) ERRORS
+RANSAC to calculate the fundamental matrix and manual
+adjustment of scale. Results obtained using a generic urban
+vehicle dataset were comparable to other implementations
+found in the literature. The final localization estimates using                                                             VI. CONCLUSION
+the UAV dataset are shown in Fig. 7. We attribute this                                                 This paper presented a new technique for 3D motion esti-
+poor performance to three reasons: 1) Small and inconsistent                                       mation in visual odometry. Instead of relying on a calibrated
+overlapping areas between frames; 2) The high altitudes                                            camera model, we use a Gaussian Process to learn the un-
+create a lack of depth perception in the ground plane; 3)                                          derlying function that maps optical flow directly into vehicle
+Poor camera calibration, due to the narrow field of vision that                                    motion. To account for cross-dependencies between tasks,
+affected the calibration process (the calibration board had to                                     the traditional GP implementation is extended to include
+be positioned far from the camera). Further improvements to                                        multi-task estimation, using Coupled GPs, and an iterative
+the standard SFM algorithm could lead to better results, but                                       filtering process accounts for temporal dependencies. Results
+that was not explored in this work.                                                                obtained using data collected from a UAV flight over a
+   A quantitative comparison between these three methods                                           trajectory of 20 km at speeds of 110 km show significant
+is presented in Table I, where the root mean square error                                          improvement over the standard visual odometry algorithm.
+(rmse) for each task is given (all values are multiplied by                                        Inference on new data can be performed at 10 Hz, a value
+
+[Page 8]
+suitable for real-time applications. As uncertainty estimates                    [18] C. Tomasi and J. Zhang, “Is structure-from-motion worth pursuing?”
+for each task are also provided, data fusion with other sensors                       in Proc. 7th International Symposium on Robotics Research (ISRR),
+                                                                                      October 1995, pp. 391–400.
+and extension to the SLAM scenario is straightforward.                           [19] D. Scaramuzza, F. Fraundorfer, M. Pollefeys, and R. Siegwart, “Ab-
+Future work will focus on loop-closure algorithms and also                            solute scale in structure from motion from a single vehicle mounted
+on incorporating geometrical constraints into the GP frame-                           camera by exploiting nonholonomic constraints,” in Proc. Int. Confer-
+                                                                                      ence on Computer Vision (ICCV), October 2009.
+work itself, where the calibration parameters are learned as                     [20] R. Roberts, H. Nguyen, N. Krishnamurthi, and T. Balch, “Memory-
+hyperparameters and used to provide an initial estimate that                          based learning for visual odometry,” in Proc. Int. Conference on
+is then improved through further training.                                            Robotics and Automation (ICRA), 2008.
+                                                                                 [21] R. Roberts, C. Potthast, and F. Dellaert, “Learning general optical
+                                                                                      flow subspaces for egomotion estimation and detection of motion
+                VII. ACKNOWLEDGEMENTS                                                 anomalies,” in Proc. Conference on computer Vision and Pattern
+                                                                                      Recognition, June 2009.
+   The authors thank Mitch Bryson for providing the UAV                          [22] O. D. Faugeras, Q.-T. Luong, and S. J. Maybank, “Camera self-
+dataset used in the experiments. This work is supported                               calibration: Theory and experiments,” in ECCV ’92: Proceedings of
+                                                                                      the Second European Conference on Computer Vision. London, UK:
+by the ARC Centre of Excellence programme, funded by                                  Springer-Verlag, 1992, pp. 321–334.
+the Australian Research Council (ARC) and the New South                          [23] S. O’Callaghan, F. Ramos, and H. Durrant-Whyte, “Contextual occu-
+Wales State Government.                                                               pancy maps using gaussian processes,” in Proc. Int. Conference on
+                                                                                      Robotics and Automation, May 2009.
+                                                                                 [24] S. Vasudevan, F. Ramos, E. Nettleton, and H. Durrant-Whyte, “Gaus-
+                              R EFERENCES                                             sian process modeling of large scale terrain,” in Proc. Int. Conference
+                                                                                      on Robotics and Automation (ICRA), 2009.
+ [1] A. Howard, “Real-time stereo visual odometry for autonomous ground          [25] K. M. Chai, S. Klanke, C. Williams, and S. Vijayakumar, “Multi-
+     vehicles,” Int. Conference on Intelligent Robots and Systems (IROS),             task gaussian process learning of robot inverse dynamics,” in Proc.
+     September 2008.                                                                  Advances in Neural Information Processing Systems (NIPS), 2008.
+ [2] R. I. Hartley and A. Zisserman, Multiple View Geometry in Computer          [26] P. Boyle and M. Frean, “Multiple output gaussian process regression,”
+     Vision. Cambridge University Press, 2004.                                        University of Wellington, Tech. Rep., 2005.
+ [3] C. E. Rasmussen and K. I. Williams, Gaussian Processes for Machine          [27] V. Guizilini and F. Ramos, “Multi-task learning of visual odometry es-
+     Learning. The MIT Press, 2006.                                                   timators,” in 12th International Symposium on Experimental Robotics
+ [4] J. Kelly and G. Sukhatme, “An experimental study of aerial stere-                (ISER), 2010.
+     ovisual odometry,” in Proc. 6th IFAC Symposium on Intelligent Au-           [28] D. G. Lowe, “Distinctive image features from scale-invariant key-
+     tonomous Vehicles, 2007.                                                         points,” International Journal of Computer Vision, 2004.
+ [5] P. Corke, C. Detweiler, M. Dunbabin, M. Hamilton, D. Rus, and               [29] H. Bay, T. Tuytelaars, and L. V. Gool, “Surf: Speeded up robust
+     I. Vasilescu, “Experiments with underwater robot localization and                features,” in In ECCV, 2006, pp. 404–417.
+     tracking,” in Proc. Int. Conference on Robotics and Automation              [30] C. K. I. Williams, “Computation with infinite neural networks,” Neural
+     (ICRA), April 2007.                                                              Computation, 1998.
+ [6] Y. Cheng, M. Maimone, and L. Matthies, “Visual odometry on                  [31] R. M. Neal, Bayesian Learning for Neural Networks. Springer-Verlag
+     the mars exploration rovers,” Int. Conference on Systems, Man and                New York Inc., 1996.
+     Cybernetics, October 2005.                                                  [32] D. Higdon, Quantitative Methods for Current Environmental Issues.
+ [7] M. Agrawal and K. Konolige, “Rough terrain visual odometry,” in                  Springer, 2002, ch. Space and Space-Time Modeling Using Process
+     Proc. Int. Conference on Advanced Robotics (ICAR), August 2007.                  Convolutions, pp. 37–54.
+ [8] J. Campbell, R. Sukthankar, and I. Nourbakhsh, “Techniques for
+     evaluating optical flow for visual odometry in extreme terrain,” in
+     Proc. Int. Conference on Intelligent Robots and Systems (IROS), 2004.
+ [9] H. P. Moravec, “Obstacle avoidance and navigation in the real world
+     by a seeing robot rover,” Ph.D. dissertation, Stanford University, 1980.
+[10] J.-P. Tardif, Y. Pavlidis, and K. Daniilidis, “Monocular visual odometry
+     in urban environments using an omnidirectional camera,” Int. Con-
+     ference on Intelligent Robots and Systems (IROS), pp. 2531–2538,
+     September 2008.
+[11] D. Scaramuzza and R. Siegwart, “Appearance guided monocular
+     omnidirectional visual odometry for outdoor ground vehicles,” IEEE
+     Transactions on Robotics, Special Issue on Visual SLAM, October
+     2008.
+[12] D. Nistr, O. Naroditsky, and J. Bergen, “Visual odometry for ground
+     vehicle applications,” Journal of Field Robotics, January 2006.
+[13] N. Sunderhauf, K. Konolige, S. Lacroix, and P. Protzel, Visual Odom-
+     etry using Sparse Bundle Adjustment on an Autonomous Outdoor
+     Vehicle, ser. Tagungsband Autonome Mobile Systeme.               Springer
+     Verlag, 2005.
+[14] J. Kelly, S. Saripalli, and G. Sukhatme, “Combined visual and inertial
+     navigation for an unmanned aerial vehicle,” in 6th Int. Conference on
+     Field and Service Robotics, 2007.
+[15] T. Lemaire, C. Berger, I.-K. Jung, and S. Lacroix, “Vision-based slam:
+     Stereo and monocular approaches,” International Journal of Computer
+     Vision, 2007.
+[16] S. Se, D. Lowe, and J. Little, “Vision-based mobile robot localization
+     and mapping using scale-invariant features,” in In Proceedings of the
+     IEEE Int. Conference on Robotics and Automation (ICRA, 2001, pp.
+     2051–2058.
+[17] A. J. Davison, “Real-time simultaneous localisation and mapping with
+     a single camera,” in Proc. 9th Int. Conference on Computer Vision
+     (ICCV), October 2003.

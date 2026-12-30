@@ -1,0 +1,474 @@
+[Page 101]
+Entropy of English (Part III)
+                                                          Conditional Probability of Second Letter Given First Letter                                                       Conditional Probability of First Letter Given Second Letter
+
+
+                                     1                                                                                                                   1
+
+
+                                                                                                                                          Probability
+                      Probability
+
+
+                                    0.5                                                                                                                 0.5
+
+
+                                     0                                                                                                                   0
+                                    30                                                                                               30                 30                                                                                                30
+
+                                          25                                                                                    25                            25                                                                                     25
+
+                                               20                                                                         20                                       20                                                                           20
+
+                                                         15                                                        15                                                      15                                                       15
+
+                                                                   10                                     10                                                                       10                                      10
+
+                                                                           5                      5                                                                                          5                     5
+                                                    First Letter                                                Second Letter                                      Second Letter                                                 First Letter
+                                                                                    0    0                                                                                                           0    0
+
+
+                                                                                  (a)                                                                                                               (b)
+
+Figure 11: The conditional probability of bigrams in English text: (a) The conditional probability of the second letter given the ﬁrst letter. When the ﬁrst letter
+is ﬁxed, the conditional distribution on the second letter is a valid probability density (integrating to 1). Note the large peak for ﬁrst letter being ‘q’ (letter 17)
+and the second letter being ‘u’ (letter 21), and for the second letter being ‘e’ (letter 5) in many cases where the ﬁrst letter is a consonant.(b) The conditional
+probability of the ﬁrst letter given the second letter. When the second letter is ﬁxed, the conditional distribution on the ﬁrst letter is a valid probability density
+(integrating to 1).
+
+
+       Introduction to Estimation and Data Fusion                                                                                                                                                                            Slide 101
+[Visual content - page 101: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 102]
+Mutual Information I
+• “How much more information would I have about an outcome x if the outcome of a second
+  experiment y were known ?”.
+• This dependence between information sources is captured by the idea of mutual information
+  I(x; y).
+• Mutual information is deﬁned as the diﬀerence between the entropy of a state and the entropy of
+  the same state conditioned on the outcome of a second experiment
+                                            
+                                    I(x; y) = H(x) − H(x | y).
+• When the two outcomes x and y are independent then H(x | y) = H(x) and so mutual
+  information is zero.
+• When knowledge of y provides considerable information about x (the probability distribution on x
+  is compacted by knowledge of y), then the conditional entropy H(x | y) decreases from its
+  maximum of H(x) leading to a corresponding increase in I(x; y).
+• In the limit when knowledge of y completely deﬁnes x, the mutual information achieves a
+  maximum of H(x).
+
+
+   Introduction to Estimation and Data Fusion                                 Slide 102
+
+[Page 103]
+Mutual Information II
+• Mutual information therefore measures what is common between two random variables or how the
+ depend on each other.
+• Mutual information is always positive; it is not possible to lose information through knowledge of
+ the outcome of other experiments.
+• Mutual information is an average of what we would expect to gain before the actual value of y is
+ known.
+
+
+    Introduction to Estimation and Data Fusion                                  Slide 103
+
+[Page 104]
+Mutual Information III
+• Taking expected values, over P (x, z) of the log-likelihood form of Bayes Theorem gives the relation
+                                 H(x | z) = H(z | x) + H(x) − H(z).
+• Rearranging this shows that the mutual information is symmetric with respect to x and z as
+                                     I(x, z) = H(x) − H(x | z)
+                                             = H(z) − H(z | x)
+• In this form, mutual information has a valuable and relevant interpretation as a measure of the
+  information provided by the observation z on the state of interest x, and conversely of the state on
+  the observation.
+• Finally, noting that from the chain rule for entropies we have
+                                     H(x | z) = H(x, z) − H(z),
+• which gives the relationship
+                                  I(x; z) = H(x) + H(z) − H(x, z).
+ The relationships described can be explained graphically
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 104
+
+[Page 105]
+Entropy, Conditional Entropy and Mutual Information
+
+
+                                                        H(X,Y)
+
+                                          H(X)
+
+                                                                          H(Y)
+
+                                H(X|Y)                   I(X;Y)                  H(Y|X)
+           Figure 12: Relation between joint entropy, marginal entropy, conditional entropy and mutual information.
+
+
+Introduction to Estimation and Data Fusion                                                                   Slide 105
+
+[Page 106]
+Entropy of the English Language (Part IV)
+• Continuing Example of letter bigrams the marginal entropy in ﬁrst letter is found to be
+ H(x) = 2.8194, and the marginal entropy in second letter H(y) = 2.8266.
+• Clearly, H(x) + H(y) = 5.6460 > H(xy) = 5.1471.
+• The mutual information between the two letters is thus
+                     I(x; y) = H(x) − H(x | y) = 2.8194 − 2.3206 = 0.4989
+                              = H(y) − H(x | y) = 2.8266 − 2.3277 = 0.4989.
+
+• and
+                             H(x | y) + H(x | y) + I(x; y) = H(x, y)
+                                   2.3206 + 2.3277 + 0.4989 = 5.1471
+
+
+    Introduction to Estimation and Data Fusion                                 Slide 106
+
+[Page 107]
+Entropy of the English Language (Part IV)
+• The mutual information between the two letters is approximately 0.5.
+• This should be set against the possible minimum of 0 and the possible maximum of approximately
+  2.8.
+• In this case, the mutual information states that if we knew the ﬁrst letter of a bigram in an English
+  text, there is a less than 20% chance we can guess the next letter on the average for all possible
+  ﬁrst letters.
+• Clearly for some letters, such as ‘q’ we can guess the next letter with high conﬁdence and others,
+  such as ‘space’ our prediction is only as good as the unconditional entropy suggests.
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 107
+
+[Page 108]
+Mutual Information IV
+• More direct expressions for the mutual information can be obtained:
+            I(x; y) = H(x) + H(y) − H(x | y)
+                                                       
+                    = − x P (x) log P (x)dx − y P (y) log P (y)dy
+                               
+                        + x y P (x, y) log P (x, y)dxdy
+                           
+                    =   x y
+                                P (x, y) log P (x) − P (x, y) log P (y) − P (x, y) log P (y)dxdy
+                                           P (x, y)
+                    =   x y
+                            P (x, y) log               dxdy
+                                            P (x)P (y)
+                                            
+                               P (x, y) 
+                    = E log            ,
+                              P (x)P (y)
+• in the case of continuous random variables, and
+                                                                       P (x, y)
+                                    I(x, y) =          P (x, y) log              .
+                                                 x y                  P (x)P (y)
+ for discrete random variables.
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 108
+
+[Page 109]
+Mutual Information V
+• Noting that
+                                         P (x, y)    P (x | y)
+                                                   =           ,
+                                        P (x)P (y)      P (x)
+  equivalent expressions for the mutual information are
+                                                                  
+                                                        P (x, y) 
+                                    I(x, y) = E log              
+                                                       P (x)P (y)
+                                                                
+                                                       P (x | y)
+                                             = E log           
+                                                                 
+                                                         P (x)
+                                                                
+                                                       P (y | x)
+                                             = E log           
+                                                                 
+                                                         P (y)
+• Equation directly measures the ‘compression’ of the probability distribution on x given knowledge
+  of y.
+• The ratio of the conditional probability P (x | y) to the marginal probability P (x) describes
+  precisely the degree to which knowing y makes values of x more likely.
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 109
+
+[Page 110]
+Mutual Information VI
+• The expected value of the log of this ratio provides an average measure of this increased knowledge
+  as information.
+• In particular, if x and y are independent, the expressions become equal to one and (taking logs)
+  the mutual information becomes equal to zero.
+• This is logical; if knowledge of the state is independent of the observation, the information to be
+  gained by taking an observation (the mutual information) is zero.
+• Conversely, as x becomes more dependent on y, then P (x | y) becomes more peaked or compact
+  relative to the prior distribution P (x) and so mutual information increases.
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 110
+
+[Page 111]
+Mutual Information for Gaussians I
+• Consider two jointly Gaussian random variables x and y with covariance
+                                                        
+                                                 2
+                                               σ x  σ xy 
+                                        P =          2
+                                                         .
+                                               σxy σy
+• Deﬁning the correlation coeﬃcient
+                                           σxy
+                                   ρxy =           ,   −1 < ρxy < 1,
+                                           σx2 σy2
+• Equation provides expressions for the marginal and joint entropy as
+                                                  √     
+                                  H(x) = log σx 2πe
+                                                  √     
+                                  H(y) = log σy 2πe
+                                                                       
+                                H(x, y) = log σxσy (2πe)     1 − ρ2xy       .
+• Figure shows graphically the relation between these three entropies as an iso-probability contour.
+• In this ﬁgure, the projection of the marginal distribution is the same in both correlated and
+  uncorrelated cases.
+• However as correlation increases, the volume of the ellipse and the corresponding joint entropy
+  decrease.
+
+    Introduction to Estimation and Data Fusion                                   Slide 111
+
+[Page 112]
+;;;                                                                  ;;;
+                                             Mutual Information for Gaussians II
+                                                               H(x,y)=log(2 e)                                y   H(x,y)=log(2 e)     x y
+                                                                                                                                           (1- xy2)1/2
+                                         y                                           x y
+
+
+                                             ;;;                                                                  ;;;
+                                                                    =H(x)+H(y)
+
+
+                                                                                                      y
+                                 y
+
+
+                                                                                           H(y)=log(2 e)1/2
+                      H(y)=log(2 e)1/2
+
+
+                                             ;;;                                                                  ;;;
+                                                                                                                              2 1/2
+                                                                                                              y      x y(1- xy )
+                                         y               x y
+
+
+                                                                                 x                                          x
+                                                                                                                                                   x
+                                                          x
+
+                                                H(x)=log(2 e)1/2     x
+                                                                                                                   H(x)=log(2 e)1/2    x
+
+
+                                                   (a)                                                                (b)
+
+Figure 13: Information content of jointly Gaussian random variables: (a) In the case where the two variables x and y are uncorrelated (ρxy = 0), the joint entropy
+is simply the sum of the marginal entropies. (b) In the case where the two random variables are correlated, the joint entropy is less than the sum of the individual
+entropies.
+
+
+       Introduction to Estimation and Data Fusion                                                                                 Slide 112
+
+[Page 113]
+Mutual Information for Gaussians III
+• The two conditional entropies and the mutual information are also easily computed as
+                                                            √                
+                      H(x | y) = H(x, y) − H(y) = log σx 2πe 1 − ρxy        2
+                                                            √                
+                      H(y | x) = H(x, y) − H(x) = log σy 2πe 1 − ρxy        2
+
+                         I(x; y) = H(x) − H(x | y) = − log 1 − ρ2xy .
+
+• Mutual information is therefore directly related to the cross-correlation between jointly Gaussian
+ random variables.
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 113
+
+[Page 114]
+Mutual Information for Gaussians IV
+• The case for general multi-variate Gaussian distributions is developed in the following manner.
+• Consider two random vectors x ∈        n
+                                             and z ∈        m
+                                                                which it will be helpful to think of as the state
+ and observation respectively.
+• The covariance matrix is deﬁned in block form as
+                                                       
+                                                Pxx Pxz 
+                                         P =  T       .
+                                                Pxz Pzz
+• The determinant of P may be written
+                                                                                 
+                                                                                
+                              
+                              
+                                                  
+                                                   
+                                                      |P  
+                                                        xx | Pzz − PTxz P−1     
+                                                                          xx Pxz 
+                              
+                              
+                                  Pxx Pxz       
+                                                   
+                                                   
+                              
+                              
+                                             
+                                                 =
+                                                   
+                                 PTxz   Pzz      
+                                                   
+                                                   
+                                                           
+                                                                            T 
+                                                                                   
+                                                   
+                                                       |P  
+                                                        zz | Pxx − Pxz P−1
+                                                                         zz Pxz 
+
+
+    Introduction to Estimation and Data Fusion                                              Slide 114
+
+[Page 115]
+Mutual Information for Gaussians V
+• The joint and marginal entropies may be written
+                                     1                                     
+                                               m+n                   −1     
+                       H(x, z) = log (2πe)         |Pxx| Pzz − Pxz Pxx Pxz 
+                                                                 T
+                                     2
+                                     1                                     
+                                               m+n                   −1 T 
+                                 = log (2πe)       |Pzz | Pxx − Pxz Pzz Pxz 
+                                                          
+                                     2
+                                     1
+                          H(x) = log [(2πe)n |Pxx|]
+                                     2
+                                     1
+                          H(z) = log [(2πe)m |Pzz |] .
+                                     2
+• The conditional entropies can also be computed as
+                                         1                            
+                                                   n            −1 T 
+                           H(x | z) = log (2πe) Pxx − Pxz Pzz Pxz 
+                                         2
+                                         1                             
+                                                   m            −1     
+                           H(z | x) = log (2πe) Pzz − Pxz Pxx Pxz  .
+                                                               T
+                                         2
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 115
+
+[Page 116]
+Mutual Information for Gaussians VI
+• Later, we will see that
+                                       Px|z = Pxx − Pxz P−1  T
+                                                         zz Pxz
+
+  is the covariance matrix of the posterior density P (x | z)
+• and logically therefore
+                                              1              
+                                                         n   
+                                   H(x | z) = log (2πe) Px|z  .
+                                              2
+• With this deﬁnition, the mutual information between x and z is found to be
+                                      I(x; z) = H(x) − H(x | z)
+                                                                 
+                                                                    
+                                                       P           
+                                                 1            x|z  
+                                              = − log    
+                                                           .         
+                                                                      
+                                                 2    |Pxx|
+• For Gaussians, the compression of probability distributions is measured in terms of the ratio of the
+  volume (determinant) of the covariance matrices.
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 116
+
+[Page 117]
+Information in Sensor Management I
+• Mutual information provides a pre-experimental measure of the usefulness of obtaining
+ information before that information is actually obtained.
+• This is of particular value in problems of sensor management;
+• “what observation should I take to get the most information about the state of interest”.
+• Consider the general Bayesian sensor problem in which there is
+ – a prior probability P (x) deﬁned on the state x,
+ – a sensor model described in terms of the conditional probability or likelihood function P (z | x)
+   of observation z given the state,
+ – and the probability distribution on the state is to be updated using Bayes rule to yield a
+   posterior P (x | z).
+
+
+    Introduction to Estimation and Data Fusion                                  Slide 117
+
+[Page 118]
+Information in Sensor Management II
+• Mutual information is the expected value of the log of the ratio of this posterior density P (x | z)
+  following an observation to the prior density P (x):
+                                                                 
+                                                         P (x | z) 
+                                       I(x; z) = E log           .
+                                                          P (x)
+• The expectation is taken over z and x, so the mutual information gives an average measure of the
+  gain to be expected before making the observation.
+• A sensor management problem can be formulated which chooses the observation which maximises
+  the mutual information gain.
+• That is, of all possible likelihood functions P (z | x), choose the one which most compacts the ratio
+  of posterior to prior distribution on the state x.
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 118
+
+[Page 119]
+Information in Sensor Management III
+• The information maximisation approach to sensor management is both natural and practical.
+• Mutual information depends both on
+ – knowledge of how the sensor will perform through P (z | x), and
+ – on what we already know about the state before we make an observation P (x).
+• In particular, mutual information captures the idea that the value of making an observation
+ depends on what we already know (seeing something we already know a lot about is not very
+ valuable).
+• Mutual information is also readily computable from either the probability densities themselves or
+ from the entropy measures on these densities.
+• In simple cases, where the density is Gaussian for example, closed form solutions can be obtained.
+• These ideas are developed in the following two sensor management examples.
+
+
+    Introduction to Estimation and Data Fusion                                  Slide 119
+
+[Page 120]
+Information in Sensor Management: Example Ia
+• Continuing the two sensors target identiﬁcation example, it is interesting to see what value mutual
+  information has in deciding which sensor should be used for correctly identifying a target (this is a
+  sensor management problem).
+• First assume the prior is uniform: P (x) = [1/3, 1/3, 1/3].
+• The marginal entropy in x is therefore H(x) = log 3 = 1.0986
+• The joint probability for sensor 1 P1(x, z) was computed in an earlier Example.
+• The joint entropy for sensor 1 with a uniform prior is H(x, z) = 2.0042.
+• The total probability of observation P (z) is found by summing the joint probability P (x, z) over
+  states to obtain P (z) = [0.35, 0.35, 0.30].
+• The marginal entropy in z is then found to be H(z) = 1.0961.
+• The conditional entropy H(x | z) = 0.9081 was found in an earlier Example.
+• The conditional entropy H(z | x) = 0.9055 can be found in a similar manner.
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 120

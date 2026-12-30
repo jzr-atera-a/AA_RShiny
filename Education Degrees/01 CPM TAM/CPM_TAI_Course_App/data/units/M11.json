@@ -1,0 +1,1133 @@
+{
+ "course": "M11",
+ "overview": {
+  "lead": "De 1978 a 1993 los procesadores ganaron memoria, protección y velocidad: segmentos, páginas, caché y pipeline.",
+  "paras": [
+   "Evolución de los procesadores hacia 16 y 32 bits: segmentación de memoria, modos protegidos, caché, pipeline y las familias Intel y Motorola.",
+   "**En la tesis CPM.** La Etapa 4 de la tesis: la Jetson Nano, con un procesador ARM de cuatro núcleos, caché y Linux, es la heredera de las ideas de este módulo."
+  ],
+  "outcomes": [
+   "Calcular direcciones físicas segmentadas.",
+   "Explicar el modo protegido y la paginación.",
+   "Analizar el efecto de la caché y el pipeline.",
+   "Comparar las arquitecturas Intel y Motorola."
+  ],
+  "themes": [
+   "Arquitectura interna del 8086/8088",
+   "80286 y 80386",
+   "80486 y Pentium",
+   "Z8000 y 68000"
+  ],
+  "headline": [
+   {
+    "value": "8",
+    "label": "semanas"
+   },
+   {
+    "value": "4",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "5 de 6",
+    "label": "bloque: Avanzados"
+   },
+   {
+    "value": "3",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Arquitectura interna del 8086/8088"
+     },
+     {
+      "label": "Tema 2",
+      "text": "80286 y 80386: modo protegido y 32 bits"
+     },
+     {
+      "label": "Tema 3",
+      "text": "80486 y Pentium: caché, pipeline y superescalar"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Z8000 y Motorola 68000"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Etapa 4 · NVIDIA Jetson e integración"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "i8086",
+   "kind": "unit",
+   "n": 1,
+   "title": "Arquitectura interna del 8086/8088",
+   "tagline": "El procesador de 16 bits que inició la familia x86.",
+   "topics": [
+    "BIU y EU",
+    "Cola de instrucciones",
+    "Registros de 16 bits",
+    "Segmentación",
+    "Modo mínimo y máximo",
+    "8088 en la IBM PC"
+   ],
+   "lead": "El **8086** (1978) tiene registros y ALU de 16 bits y un bus de direcciones de 20 bits (1 MB). Su idea clave es la **segmentación**: la dirección física se forma con un segmento y un desplazamiento, ambos de 16 bits.",
+   "sections": [
+    {
+     "h": "BIU y EU",
+     "p": [
+      "La unidad de interfaz con el bus (BIU) busca instrucciones por adelantado y las guarda en una **cola** de 6 bytes (4 en el 8088); la unidad de ejecución (EU) las toma de la cola. Es un primer paso hacia el pipeline: búsqueda y ejecución se traslapan."
+     ]
+    },
+    {
+     "h": "Registros",
+     "p": [
+      "Generales: AX, BX, CX, DX (divisibles en AH/AL, …). Apuntadores e índices: SP, BP, SI, DI. Segmentos: CS (código), DS (datos), SS (pila), ES (extra). IP (apuntador de instrucción) y el registro de banderas (CF, PF, AF, ZF, SF, TF, IF, DF, OF)."
+     ]
+    },
+    {
+     "h": "Segmentación",
+     "p": [
+      "Dirección física = segmento × 16 + desplazamiento. Ejemplo: CS = 2000h, IP = 0150h → 20150h. Cada segmento abarca 64 KB y los segmentos pueden traslaparse. Es la herencia que obligó durante años a hablar de modelos de memoria pequeño, mediano y grande."
+     ]
+    },
+    {
+     "h": "8088 y modos",
+     "p": [
+      "El 8088 es igual por dentro pero con bus de datos externo de 8 bits: más barato, y fue el de la IBM PC (1981). En **modo mínimo** el procesador genera las señales de control; en **modo máximo** las genera el 8288 y se puede agregar el coprocesador 8087."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Segmento",
+     "def": "Bloque de 64 KB que empieza en una dirección múltiplo de 16."
+    },
+    {
+     "term": "Desplazamiento (offset)",
+     "def": "Posición dentro del segmento."
+    },
+    {
+     "term": "Cola de instrucciones",
+     "def": "Instrucciones buscadas por adelantado."
+    },
+    {
+     "term": "Dirección física",
+     "def": "La que sale por el bus de 20 bits."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Dirección física",
+     "expr": "DF = Segmento × 10h + Desplazamiento",
+     "note": null
+    },
+    {
+     "name": "Espacio direccionable",
+     "expr": "2²⁰ = 1 MB",
+     "note": null
+    },
+    {
+     "name": "Puertos de E/S",
+     "expr": "2¹⁶ = 64 K",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Dirección de la pila",
+    "setup": "SS = 3000h y SP = FFFEh.",
+    "steps": [
+     "DF = 3000h × 10h + FFFEh = 30000h + FFFEh = 3FFFEh."
+    ],
+    "result": "El tope de la pila está en la dirección física 3FFFEh."
+   },
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "BIU y EU del 8086",
+     "nodes": [
+      {
+       "id": "mem",
+       "label": "Memoria",
+       "text": "1 MB",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "biu",
+       "label": "BIU",
+       "text": "Segmento × 16 + IP",
+       "col": 2
+      },
+      {
+       "id": "cola",
+       "label": "Cola de 6 bytes",
+       "text": "Instrucciones adelantadas",
+       "col": 3
+      },
+      {
+       "id": "eu",
+       "label": "EU",
+       "text": "ALU y registros",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "mem",
+       "to": "biu",
+       "label": "bus 16 bits"
+      },
+      {
+       "from": "biu",
+       "to": "cola",
+       "label": ""
+      },
+      {
+       "from": "cola",
+       "to": "eu",
+       "label": ""
+      }
+     ],
+     "reading": [
+      "Mientras la EU ejecuta, la BIU ya busca las siguientes instrucciones."
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Registros del 8086",
+     "columns": [
+      "Grupo",
+      "Registros",
+      "Uso"
+     ],
+     "rows": [
+      [
+       "Generales",
+       "AX, BX, CX, DX",
+       "Datos; AX acumulador, CX contador"
+      ],
+      [
+       "Apuntadores",
+       "SP, BP",
+       "Pila"
+      ],
+      [
+       "Índices",
+       "SI, DI",
+       "Cadenas y arreglos"
+      ],
+      [
+       "Segmentos",
+       "CS, DS, SS, ES",
+       "Base de cada segmento"
+      ],
+      [
+       "Control",
+       "IP, FLAGS",
+       "Siguiente instrucción y banderas"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "DF = segmento·16 + desplazamiento.",
+    "La cola permite buscar mientras se ejecuta.",
+    "8088 = 8086 con bus externo de 8 bits."
+   ],
+   "check": [
+    {
+     "q": "¿Qué dirección física da DS = 1234h y desplazamiento 0010h?",
+     "a": "12340h + 0010h = **12350h**."
+    },
+    {
+     "q": "¿Cuánta memoria direcciona el 8086?",
+     "a": "1 MB."
+    },
+    {
+     "q": "¿Qué procesador usó la IBM PC original?",
+     "a": "El 8088."
+    }
+   ]
+  },
+  {
+   "id": "i286_386",
+   "kind": "unit",
+   "n": 2,
+   "title": "80286 y 80386: modo protegido y 32 bits",
+   "tagline": "Más memoria, protección y multitarea.",
+   "topics": [
+    "80286",
+    "Modo real y modo protegido",
+    "Descriptores y selectores",
+    "80386 de 32 bits",
+    "Paginación",
+    "Modo virtual 8086"
+   ],
+   "lead": "El **80286** (1982) introdujo el **modo protegido**: los segmentos se describen en tablas con base, límite y permisos. El **80386** (1985) llevó la arquitectura a 32 bits y agregó **paginación**, la base de los sistemas operativos modernos.",
+   "sections": [
+    {
+     "h": "80286",
+     "p": [
+      "Bus de direcciones de 24 bits (16 MB). En modo real se comporta como un 8086 rápido; en modo protegido el registro de segmento es un **selector** que apunta a un **descriptor** en la GDT o LDT con la base de 24 bits, el límite y los derechos de acceso (cuatro niveles de privilegio)."
+     ]
+    },
+    {
+     "h": "80386",
+     "p": [
+      "Registros de 32 bits (EAX, EBX, …, ESP, EIP), bus de 32 bits y 4 GB de espacio. Segmentos de hasta 4 GB, de modo que un sistema puede usar un modelo **plano**."
+     ]
+    },
+    {
+     "h": "Paginación",
+     "p": [
+      "La memoria se divide en páginas de 4 KB. Una dirección lineal se traduce con un directorio y una tabla de páginas a una dirección física; el TLB guarda las traducciones recientes. Permite memoria virtual: páginas en disco que se cargan al usarse."
+     ]
+    },
+    {
+     "h": "Modo virtual 8086",
+     "p": [
+      "Cada programa de DOS corre en su propia máquina virtual de 1 MB, protegida de las demás: así Windows 3.x y OS/2 corrían varias aplicaciones de DOS a la vez."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Modo protegido",
+     "def": "Segmentos con límites y permisos; protección entre tareas."
+    },
+    {
+     "term": "Selector",
+     "def": "Índice a una tabla de descriptores."
+    },
+    {
+     "term": "Paginación",
+     "def": "Traducción de direcciones en páginas de 4 KB."
+    },
+    {
+     "term": "TLB",
+     "def": "Caché de traducciones de página."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "80286",
+     "expr": "2²⁴ = 16 MB",
+     "note": null
+    },
+    {
+     "name": "80386",
+     "expr": "2³² = 4 GB",
+     "note": null
+    },
+    {
+     "name": "Dirección lineal (386, páginas de 4 KB)",
+     "expr": "directorio (10 bits) | tabla (10 bits) | desplazamiento (12 bits)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Traducir una dirección lineal",
+    "setup": "Dirección lineal 0040 3123h.",
+    "steps": [
+     "Directorio = bits 31–22 = 001h.",
+     "Tabla = bits 21–12 = 003h.",
+     "Desplazamiento = 123h."
+    ],
+    "result": "El 386 busca la entrada 1 del directorio, la 3 de esa tabla y suma 123h a la base de la página."
+   },
+   "visuals": [
+    {
+     "type": "layers",
+     "title": "De la dirección lógica a la física en el 80386",
+     "items": [
+      {
+       "label": "Selector : desplazamiento",
+       "text": "Lo que usa el programa"
+      },
+      {
+       "label": "Descriptor",
+       "text": "Base + límite + permisos"
+      },
+      {
+       "label": "Dirección lineal",
+       "text": "32 bits"
+      },
+      {
+       "label": "Paginación",
+       "text": "Directorio y tabla, TLB"
+      },
+      {
+       "label": "Dirección física",
+       "text": "Al bus de memoria"
+      }
+     ]
+    },
+    {
+     "type": "bar",
+     "title": "Espacio de memoria direccionable (escala log₂ en bits)",
+     "labels": [
+      "8085/Z80",
+      "8086",
+      "80286",
+      "80386"
+     ],
+     "values": [
+      16,
+      20,
+      24,
+      32
+     ],
+     "suffix": " bits",
+     "horizontal": false,
+     "takeaway": "Cada generación amplió el bus de direcciones."
+    }
+   ],
+   "takeaways": [
+    "286: modo protegido de 16 bits, 16 MB.",
+    "386: 32 bits, 4 GB y paginación.",
+    "Modo virtual 8086: DOS protegido."
+   ],
+   "check": [
+    {
+     "q": "¿Qué guarda un descriptor?",
+     "a": "Base, límite y derechos de acceso del segmento."
+    },
+    {
+     "q": "¿De qué tamaño son las páginas del 386?",
+     "a": "**4 KB**."
+    },
+    {
+     "q": "¿Cuál fue el primer x86 de 32 bits?",
+     "a": "El 80386."
+    }
+   ]
+  },
+  {
+   "id": "i486_pentium",
+   "kind": "unit",
+   "n": 3,
+   "title": "80486 y Pentium: caché, pipeline y superescalar",
+   "tagline": "Ejecutar más de una instrucción por ciclo.",
+   "topics": [
+    "Caché interna",
+    "Coprocesador integrado",
+    "Pipeline de 5 etapas",
+    "Superescalar",
+    "Predicción de saltos",
+    "Más allá del Pentium"
+   ],
+   "lead": "El **80486** (1989) integró la caché y el coprocesador matemático y un **pipeline** de 5 etapas. El **Pentium** (1993) fue **superescalar**: dos tuberías que ejecutan dos instrucciones por ciclo cuando no dependen entre sí.",
+   "sections": [
+    {
+     "h": "Caché",
+     "p": [
+      "Memoria SRAM pequeña y rápida entre la CPU y la DRAM. Explota la **localidad**: si se usó una dirección, pronto se usarán ella y sus vecinas. El 486 tenía 8 KB de caché unificada; el Pentium, 8 KB de código y 8 KB de datos."
+     ]
+    },
+    {
+     "h": "Pipeline",
+     "p": [
+      "Etapas: búsqueda, decodificación 1, decodificación 2 (cálculo de dirección), ejecución y escritura. Con el pipeline lleno se completa casi una instrucción por ciclo. Los saltos y las dependencias lo vacían (burbujas)."
+     ]
+    },
+    {
+     "h": "Superescalar y predicción",
+     "p": [
+      "El Pentium tiene las tuberías U y V; una tabla de predicción de saltos adivina el destino para no vaciar el pipeline. Los Pentium Pro y posteriores ejecutan fuera de orden y traducen las instrucciones x86 a micro-operaciones tipo RISC."
+     ]
+    },
+    {
+     "h": "Relación con el curso",
+     "p": [
+      "Los mismos principios (caché, pipeline) están en el procesador ARM Cortex-A57 de la Jetson Nano de la tesis, que tiene 4 núcleos a 1.43 GHz."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Acierto y fallo de caché",
+     "def": "El dato está (o no) en la caché."
+    },
+    {
+     "term": "Pipeline",
+     "def": "Varias instrucciones en etapas distintas al mismo tiempo."
+    },
+    {
+     "term": "Burbuja",
+     "def": "Ciclo perdido en el pipeline."
+    },
+    {
+     "term": "Superescalar",
+     "def": "Más de una instrucción por ciclo."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tiempo promedio de acceso",
+     "expr": "t = h·t_caché + (1 − h)·t_memoria",
+     "note": null
+    },
+    {
+     "name": "Aceleración ideal del pipeline",
+     "expr": "S → k (número de etapas)",
+     "note": null
+    },
+    {
+     "name": "Ciclos para n instrucciones (k etapas)",
+     "expr": "C = k + n − 1",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Efecto de la caché",
+    "setup": "t_caché = 10 ns, t_DRAM = 70 ns, tasa de aciertos h = 0.95.",
+    "steps": [
+     "t = 0.95·10 + 0.05·70 = 9.5 + 3.5 = 13 ns."
+    ],
+    "result": "Con 95 % de aciertos la memoria parece 5.4 veces más rápida que la DRAM."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Tiempo promedio de acceso contra tasa de aciertos de la caché",
+     "x": [
+      0.5,
+      0.52,
+      0.54,
+      0.56,
+      0.58,
+      0.6,
+      0.62,
+      0.64,
+      0.66,
+      0.68,
+      0.7,
+      0.72,
+      0.74,
+      0.76,
+      0.78,
+      0.8,
+      0.82,
+      0.84,
+      0.86,
+      0.88,
+      0.9,
+      0.92,
+      0.94,
+      0.96,
+      0.98,
+      1.0
+     ],
+     "xlab": "Tasa de aciertos h",
+     "ylab": "Tiempo (ns)",
+     "series": [
+      {
+       "name": "t promedio (ns)",
+       "values": [
+        40.0,
+        38.8,
+        37.6,
+        36.4,
+        35.2,
+        34.0,
+        32.8,
+        31.6,
+        30.4,
+        29.2,
+        28.0,
+        26.8,
+        25.6,
+        24.4,
+        23.2,
+        22.0,
+        20.8,
+        19.6,
+        18.4,
+        17.2,
+        16.0,
+        14.8,
+        13.6,
+        12.4,
+        11.2,
+        10.0
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "Cada punto de aciertos ganado cerca del 100 % vale mucho: de 90 % a 99 % el tiempo baja de 16 a 10.6 ns."
+    },
+    {
+     "type": "timeline",
+     "title": "Pipeline de 5 etapas con cuatro instrucciones",
+     "phases": [
+      {
+       "label": "I1",
+       "start": 0,
+       "end": 5,
+       "items": [
+        "BU DE1 DE2 EJ ES"
+       ]
+      },
+      {
+       "label": "I2",
+       "start": 1,
+       "end": 6,
+       "items": [
+        "una etapa atrás"
+       ]
+      },
+      {
+       "label": "I3",
+       "start": 2,
+       "end": 7,
+       "items": [
+        "…"
+       ]
+      },
+      {
+       "label": "I4",
+       "start": 3,
+       "end": 8,
+       "items": [
+        "termina en el ciclo 8"
+       ]
+      }
+     ],
+     "axis_label": "ciclos 0 a 8: 4 instrucciones en 8 ciclos en vez de 20",
+     "ticks": []
+    }
+   ],
+   "takeaways": [
+    "Caché: localidad temporal y espacial.",
+    "Pipeline de k etapas: n instrucciones en k + n − 1 ciclos.",
+    "Superescalar: más de una instrucción por ciclo."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántos ciclos toman 10 instrucciones en un pipeline de 5 etapas?",
+     "a": "5 + 10 − 1 = **14**."
+    },
+    {
+     "q": "¿Qué integró el 486 que antes era un chip aparte?",
+     "a": "El coprocesador matemático (y la caché)."
+    },
+    {
+     "q": "¿Qué es una burbuja?",
+     "a": "Un ciclo perdido porque una etapa no tiene trabajo útil (salto o dependencia)."
+    }
+   ]
+  },
+  {
+   "id": "z8000_68000",
+   "kind": "unit",
+   "n": 4,
+   "title": "Z8000 y Motorola 68000",
+   "tagline": "Las alternativas de 16 bits a Intel.",
+   "topics": [
+    "Zilog Z8000",
+    "Motorola 68000",
+    "Registros ortogonales",
+    "Espacio plano",
+    "Dónde se usaron"
+   ],
+   "lead": "El **Z8000** (1979) y el **68000** (1979) compitieron con el 8086. El 68000 tenía registros de 32 bits y un espacio de direcciones **plano** de 16 MB, sin segmentos: fue el procesador de la Macintosh, la Amiga, la Atari ST y muchas estaciones de trabajo.",
+   "sections": [
+    {
+     "h": "Z8000",
+     "p": [
+      "Diseñado por Zilog sin compatibilidad con el Z80. 16 registros generales de 16 bits que se agrupan en 8 de 32 o 4 de 64; versión segmentada (Z8001, 8 MB) y no segmentada (Z8002, 64 KB). Tuvo poco éxito comercial: no corría el software existente del Z80."
+     ]
+    },
+    {
+     "h": "68000",
+     "p": [
+      "16 registros de 32 bits (8 de datos D0–D7 y 8 de direcciones A0–A7), bus de datos de 16 bits y de direcciones de 24 (16 MB). Conjunto de instrucciones **ortogonal**: casi cualquier instrucción usa cualquier registro y cualquier modo de direccionamiento. Modos usuario y supervisor."
+     ]
+    },
+    {
+     "h": "Comparación",
+     "p": [
+      "El 8086 ganó el mercado por la IBM PC y la compatibilidad; el 68000 dominó gráficos, estaciones de trabajo y sistemas embebidos (su descendiente ColdFire y los 683xx). La segmentación del 8086 frente al espacio plano del 68000 es un caso clásico de compromiso entre compatibilidad y limpieza de diseño."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Ortogonalidad",
+     "def": "Instrucciones y modos de direccionamiento combinables libremente."
+    },
+    {
+     "term": "Espacio plano",
+     "def": "Direcciones lineales sin segmentos."
+    },
+    {
+     "term": "Modo supervisor",
+     "def": "Nivel privilegiado para el sistema operativo."
+    },
+    {
+     "term": "Big-endian",
+     "def": "El byte más significativo primero (68000); el x86 es little-endian."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "68000",
+     "expr": "2²⁴ = 16 MB plano",
+     "note": null
+    },
+    {
+     "name": "Z8001",
+     "expr": "segmentos de 64 KB, 8 MB en total",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "¿Por qué ganó el 8088?",
+    "setup": "Factores del mercado de 1981.",
+    "steps": [
+     "IBM eligió el 8088 por su bus de 8 bits y chips de apoyo baratos.",
+     "La IBM PC creó un estándar y miles de clones.",
+     "La compatibilidad hacia atrás mantuvo el x86 hasta hoy."
+    ],
+    "result": "La arquitectura técnicamente más limpia (68000) no siempre gana: pesan el ecosistema y la compatibilidad."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Tres procesadores de 16 bits",
+     "columns": [
+      "",
+      "8086",
+      "Z8000",
+      "68000"
+     ],
+     "rows": [
+      [
+       "Año",
+       "1978",
+       "1979",
+       "1979"
+      ],
+      [
+       "Registros",
+       "8 de 16 bits",
+       "16 de 16 bits",
+       "16 de 32 bits"
+      ],
+      [
+       "Direcciones",
+       "20 bits (1 MB), segmentado",
+       "23 bits (Z8001), segmentado",
+       "24 bits (16 MB), plano"
+      ],
+      [
+       "Orden de bytes",
+       "Little-endian",
+       "Big-endian",
+       "Big-endian"
+      ],
+      [
+       "Uso famoso",
+       "IBM PC (8088)",
+       "Sistemas Olivetti, Commodore (proyecto)",
+       "Macintosh, Amiga, Atari ST"
+      ]
+     ]
+    },
+    {
+     "type": "versus",
+     "title": "Segmentado frente a plano",
+     "mid": "vs",
+     "left": {
+      "title": "Segmentado (8086)",
+      "items": [
+       "Compatible con código de 8 bits",
+       "Punteros cercanos y lejanos",
+       "Segmentos de 64 KB"
+      ]
+     },
+     "right": {
+      "title": "Plano (68000)",
+      "items": [
+       "Un solo espacio lineal",
+       "Punteros de 32 bits",
+       "Más simple de programar"
+      ]
+     }
+    }
+   ],
+   "takeaways": [
+    "68000: 32 bits por dentro, 16 MB plano.",
+    "Z8000: potente pero incompatible con el Z80.",
+    "x86 es little-endian; 68000 big-endian."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántos registros de datos tiene el 68000?",
+     "a": "**8** (D0–D7)."
+    },
+    {
+     "q": "¿Qué significa conjunto ortogonal?",
+     "a": "Que casi cualquier instrucción combina con cualquier registro y modo de direccionamiento."
+    },
+    {
+     "q": "¿Qué computadora popular usó el 68000?",
+     "a": "La Macintosh original (1984), entre otras."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "La evolución de la arquitectura de 16 a 32 bits",
+   "tagline": "Las ideas que agregó cada generación del Módulo XI.",
+   "flow": {
+    "title": "La evolución de la arquitectura de 16 a 32 bits",
+    "lanes": [
+     {
+      "id": "g1",
+      "label": "8086"
+     },
+     {
+      "id": "g2",
+      "label": "286 / 386"
+     },
+     {
+      "id": "g3",
+      "label": "486 / Pentium"
+     },
+     {
+      "id": "h",
+      "label": "Hoy"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "seg",
+      "label": "Segmentación",
+      "sub": "Seg·16 + offset",
+      "kind": "concept",
+      "lane": "g1",
+      "row": 1
+     },
+     {
+      "id": "cola",
+      "label": "Cola de instrucciones",
+      "sub": "6 bytes",
+      "kind": "process",
+      "lane": "g1",
+      "row": 2
+     },
+     {
+      "id": "prot",
+      "label": "Modo protegido",
+      "sub": "Descriptores",
+      "kind": "guard",
+      "lane": "g2",
+      "row": 1
+     },
+     {
+      "id": "pag",
+      "label": "Paginación",
+      "sub": "4 KB, TLB",
+      "kind": "store",
+      "lane": "g2",
+      "row": 2
+     },
+     {
+      "id": "cache",
+      "label": "Caché",
+      "sub": "Localidad",
+      "kind": "store",
+      "lane": "g3",
+      "row": 1
+     },
+     {
+      "id": "pipe",
+      "label": "Pipeline / superescalar",
+      "sub": "> 1 instr./ciclo",
+      "kind": "process",
+      "lane": "g3",
+      "row": 2
+     },
+     {
+      "id": "multi",
+      "label": "Multinúcleo",
+      "sub": "ARM de la Jetson",
+      "kind": "result",
+      "lane": "h",
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "seg",
+      "to": "prot",
+      "label": "evoluciona",
+      "style": "creates"
+     },
+     {
+      "from": "cola",
+      "to": "pipe",
+      "label": "evoluciona",
+      "style": "creates"
+     },
+     {
+      "from": "prot",
+      "to": "pag",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "pag",
+      "to": "cache",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "cache",
+      "to": "pipe",
+      "label": "alimenta",
+      "style": "data"
+     },
+     {
+      "from": "pipe",
+      "to": "multi",
+      "label": "",
+      "style": "creates"
+     }
+    ],
+    "steps": [
+     {
+      "title": "1978: segmentar",
+      "why": "El 8086 alcanza 1 MB con registros de 16 bits.",
+      "nodes": [
+       "seg",
+       "cola"
+      ],
+      "edges": []
+     },
+     {
+      "title": "1982–1985: proteger",
+      "why": "Descriptores y paginación permiten multitarea segura.",
+      "nodes": [
+       "seg",
+       "prot",
+       "pag"
+      ],
+      "edges": [
+       "seg>prot",
+       "prot>pag"
+      ]
+     },
+     {
+      "title": "1989–1993: acelerar",
+      "why": "Caché y pipeline hacen que la memoria lenta no frene a la CPU.",
+      "nodes": [
+       "pag",
+       "cache",
+       "cola",
+       "pipe"
+      ],
+      "edges": [
+       "pag>cache",
+       "cache>pipe",
+       "cola>pipe"
+      ]
+     },
+     {
+      "title": "Hoy: multiplicar",
+      "why": "Varios núcleos superescalares, como el Cortex-A57 de la Jetson.",
+      "nodes": [
+       "pipe",
+       "multi"
+      ],
+      "edges": [
+       "pipe>multi"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Compatibilidad",
+     "b": "Cada generación ejecuta el código de la anterior."
+    },
+    {
+     "t": "La memoria es el cuello de botella",
+     "b": "Caché y pipeline existen para esconder su lentitud."
+    },
+    {
+     "t": "Protección",
+     "b": "Sin modo protegido no hay sistema operativo confiable."
+    }
+   ],
+   "refs": [
+    "Brey, B. B. (1995) *Los microprocesadores Intel: 8086/8088, 80186, 80286, 80386 y 80486. Arquitectura, programación e interfaces*. 3.ª ed. México: Prentice Hall Hispanoamericana. ISBN 968-880-481-9.",
+    "Mano, M. M. y Kime, C. R. (2005) *Fundamentos de diseño lógico y de computadoras*. 3.ª ed. Madrid: Pearson Prentice Hall. ISBN 978-84-205-4399-4."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Microprocesadores de 16 Bits",
+   "tagline": "3 fórmulas en LaTeX.",
+   "lead": "Cada generación resolvió un límite: el 8086 la memoria, el 286/386 la protección y el 486/Pentium la velocidad.",
+   "cards": [
+    {
+     "t": "8086",
+     "b": "$DF = S \\cdot 16 + D$, 1 MB."
+    },
+    {
+     "t": "386",
+     "b": "4 GB y páginas de 4 KB."
+    },
+    {
+     "t": "Caché",
+     "b": "$t = h\\,t_c + (1-h)\\,t_m$."
+    },
+    {
+     "t": "Pipeline",
+     "b": "$C = k + n - 1$."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Dirección física",
+     "tex": "DF = S\\cdot 10_{16} + D",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Acceso promedio",
+     "tex": "\\bar t = h\\,t_c + (1-h)\\,t_m",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Aceleración",
+     "tex": "S = \\frac{n\\,k}{k + n - 1}\\to k",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [],
+   "example": null,
+   "pitfalls": [
+    "Sumar segmento y desplazamiento sin multiplicar el segmento por 16."
+   ],
+   "takeaways": [
+    "Little-endian en x86."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simulador de Microprocesadores de 16 Bits",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "segment",
+     "values": {}
+    },
+    {
+     "id": "cache",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Microprocesadores de 16 Bits",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "CS = 1000h, IP = 0200h dan la dirección física:",
+     "options": [
+      "10200h",
+      "1200h",
+      "10020h",
+      "12000h"
+     ],
+     "answer": 0,
+     "why": "1000h·16 + 200h."
+    },
+    {
+     "q": "El 80386 introdujo:",
+     "options": [
+      "32 bits y paginación",
+      "la segmentación",
+      "el bus de 8 bits",
+      "el Z80"
+     ],
+     "answer": 0,
+     "why": "Base de los SO modernos."
+    },
+    {
+     "q": "Un pipeline de 5 etapas termina 10 instrucciones en:",
+     "options": [
+      "14 ciclos",
+      "50 ciclos",
+      "10 ciclos",
+      "5 ciclos"
+     ],
+     "answer": 0,
+     "why": "k + n − 1."
+    },
+    {
+     "q": "El 68000 usa un espacio de direcciones:",
+     "options": [
+      "plano de 16 MB",
+      "segmentado de 1 MB",
+      "de 64 KB",
+      "paginado"
+     ],
+     "answer": 0,
+     "why": "24 bits sin segmentos."
+    },
+    {
+     "q": "El 8088 se diferencia del 8086 en:",
+     "options": [
+      "el bus de datos externo de 8 bits",
+      "los registros de 8 bits",
+      "no tener cola",
+      "el espacio de 64 KB"
+     ],
+     "answer": 0,
+     "why": "Por dentro es igual."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explica cómo la caché y el pipeline aceleran un procesador.",
+     "points": [
+      "Localidad de referencia",
+      "Tiempo promedio de acceso",
+      "Etapas traslapadas",
+      "Burbujas por saltos y dependencias"
+     ]
+    }
+   ]
+  }
+ ]
+}

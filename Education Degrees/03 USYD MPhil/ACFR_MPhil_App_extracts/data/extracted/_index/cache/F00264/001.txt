@@ -1,0 +1,465 @@
+[Document properties] Title: FinalICRA2.dvi
+
+[Page 1]
+Contextual Occupancy Maps using Gaussian Processes
+                               Simon O’Callaghan, Fabio. T. Ramos and Hugh Durrant-Whyte
+
+
+   Abstract— In this paper we introduce a new statistical mod-            This simplification ignores the fact that in the real-world,
+eling technique for building occupancy maps. The problem                  cells of occupancy are not distributed randomly over the en-
+of mapping is addressed as a classification task where the                vironment but rather there exists a spatial correlation between
+robot’s environment is classified into regions of occupancy and
+unoccupancy. Our model provides both a continuous represen-               cells due to the physical structure of objects and environment.
+tation of the robot’s surroundings and an associated predictive           The independency assumption frequently results in cells of
+variance. This is obtained by employing a Gaussian process as             high uncertainty in regions where spatial context could assist
+a non-parametric Bayesian learning technique to exploit the               in determining the state of a cell. This is perhaps most clearly
+fact that real-world environments inherently possess structure.           seen in occluded areas or segments between sensor beams.
+This structure introduces a correlation between points on the
+map which is not accounted for by many common mapping                        A number of other drawbacks to the traditional occupancy
+techniques such as occupancy grids. Using a trained neural                grids include the fact that they are constrained to representing
+network covariance function to model the highly non-stationary            structures at a single scale, suffer from discretisation errors,
+datasets, it is possible to generate accurate representations of          and require large amounts of memory to represent 3D
+large environments at resolutions which suit the desired appli-           environments at any reasonable level of detail.
+cations while also providing inferences into occluded regions,
+between beams, and beyond the range of the sensor, even with
+relatively few sensor readings. We demonstrate the benefits of               Intuitively, the Gaussian process (GP) approach to
+our approach in a simulated data set with known ground-truth,             occupancy maps seeks to exploit the fact that environments
+and in an outdoor urban environment covering an area of                   contain spatial structure to predict a continuous non-linear,
+120,000 m2 .                                                              non-parametric function representing the map. The GP
+                      I. INTRODUCTION                                     uses an optimised covariance function to model context
+                                                                          in the robot’s surroundings. The Gaussian process is a
+   Constructing accurate maps of an environment remains                   Bayesian regression technique that trains a covariance
+a fundamental yet challenging task for mobile robots. The                 function to model a non-parametric underlying distribution.
+generation of meaningful spatial models of the robot’s                    A learning algorithm, which employs the Occam’s razor
+surroundings is central to the goals of navigation [1], [2]               principle [9] to avoid over-fitting, uses prior knowledge of
+and path planning [3]. Since their introduction in the late               the environment to shape the covariance function into a
+1980’s by Elfes and Moravec [4], [5] occupancy grids have                 function that characterizes the correlation between points in
+been widely used throughout the mobile robotics community.                the dataset. This knowledge can either be acquired from a
+Their simplicity and computational efficiency have made                   previous scan of a similar environment, or using a subset
+occupancy grids popular particularly when mapping indoor                  of the new data to train the Gaussian process. The resulting
+environments and they can be easily adapted to process data               predictive mean and variance distributions can then be
+from a wide range of sensors such as sonar [6], laser [7] and             used to classify regions of the robot’s surroundings into
+stereo vision [8].                                                        areas of occupancy, non-occupancy or uncertainty using a
+   However, despite their widespread success, occupancy grid              probabilistic least squares classifier.
+models have a number of drawbacks. Perhaps the most
+obvious is the manner in which occupancy grids decompose
+high dimensional mapping problems into single dimensional                    The primary contribution of this paper is the development
+calculations by making the ‘independence between cells’                   of a mapping method which:
+assumption: The probability of each cell being occupied is                   1) Removes independencies between data points.
+solely dependent on the rays which pass through it and is not                2) Enables accurate maps to be generated with relatively
+influenced in any way by the status of neighbouring cells.                      sparse sensor information.
+                                                                             3) Eliminates the restriction of constructing a map on a
+   Manuscript received February 16, 2009. This work was supported in            single scale.
+part by the Australian Government through the EIPRS program as well
+as funding from the Centre of Autonomous Research.                           4) Produces an associated variance plot which could be
+   S. T. O’Callaghan is with the Centre for Autonomous                          used to highlight unexplored regions and optimise a
+Systems (CAS), University of Sydney, NSW 2008 Australia.                        robot’s search plan.
+s.ocallaghan@cas.edu.au
+   F. T. Ramos works in the area of machine learning at CAS, University      This paper is organised as follows. Section II discusses
+of Sydney, NSW 2006, Australia. f.ramos@cas.edu.au                        related work. Section III describes the fundamental principles
+   H. Durrant-Whyte is the Research Director of the ARC Centre of
+Excellence for Autonomous Systems, University of Sydney, NSW 2006,        behind GPs and how these can be incorporated into the
+Australia. h.durrant-whyte@cas.edu.au                                     mapping problem. Section IV presents experimental results
+
+[Page 2]
+for both simulated and real data sets. Section V provides            III. G AUSSIAN P ROCESS A PPLIED TO M APPING
+conclusions and a discussion of future work.                                           P ROBLEM
+                   II. R ELATED W ORK                              We treat the occupancy map as a form of classification
+                                                                problem. A GP is used to perform an initial regression
+   Many papers have attempted to address the problematic        on processed sensor data and a probabilistic least squares
+issues inherent in the occupancy grid with varying degrees      classification algorithm is trained to identify regions
+of success [10], [11], [12]. One interesting approach is the    of occupancy, non-occupancy and uncertainty based on
+use of forward models [13]. Let m denote the map or the         probability thresholds.
+robot’s physical surroundings and z the observation. Forward
+models consider p(z|m) rather than the traditional inverse         Section III is divided up into six main parts. The
+model p(m|z). This enables the likelihood of the sensor         primary equations of the GP are first discussed and a brief
+measurements to be calculated and the problem becomes           background to the neural network covariance function is
+an optimization task in the original high dimensional space.    given. Subsections B and C introduce the training methods
+The method works particularly well with sonar where large       for the covariance function and the classification process,
+beam-width would normally result in “regions of conflict”       respectively. Section D details approximations of the
+around narrow openings where certain cells appear to be         covariance matrix. Section E incorporates the sensor model
+both occupied and non-occupied. Optimising the likelihood       into the GP and Section F provides an overview of how
+in the original high dimensional space using the Expectation    predictions of the robot’s environment can be updated online.
+Maximisation (EM) algorithm helps to resolve this issue. An
+unfortunate drawback with this approach is the requirement
+to optimise the map each time an update is computed which       A. The Gaussian Process and Covariance Function
+may be impractical for online applications.                        The occupancy map is based upon the GP’s ability to
+   Pagac et al. [10] tried to overcome this independence        predict p(O|x), where O is the occupancy hypothesis and
+assumption by developing an accurate model of range sensor      x represents a physical location within map. In this paper, xi
+performance and using the Dempster-Shafer inference rule to     is assumed to be two dimensional, however it is relatively
+fuse the sensor readings into the map. While this evidential    straightforward to extend the theory to three dimensions.
+approach worked well with sonar because of its wide beam,       Oi is essentially a class, either occupied or unoccupied,
+the method has limited value when using a narrow-beam           referenced by its corresponding location, xi .
+sensor such as a laser.                                            The Gaussian process
+   Paskin [11] proposed using of polygonal random fields                               is used to fit a likelihood function
+                                                                to the training data xi , yi i=1:n where n is the number
+to geometrically represent occupancy based on a consistent      of training points and yi represents occupancy (+1) or non-
+probability distribution over the environment. This created     occupancy (-1) at a given location. The resulting continuous
+a dependency between regions allowing for inference in          function can then be used to interpolate between data points
+regions of the map which were not scanned by the sensor. A      to predict the occupancy probability in unscanned and oc-
+significant disadvantage of this approach is the computation    cluded regions.
+required to get the random fields to converge, as noted by         The Gaussian process itself can be viewed as a distribution
+the authors. Even for reasonably sized indoor datasets, the     over functions and inference takes place directly in the space
+random fields can take several hours to converge to a final     of functions. By assuming that all occupancy hypotheses,
+representation.                                                 indexed by their corresponding location in the environment,
+                                                                are jointly Gaussian, we obtain
+   The Gaussian process is a non-parametric method which
+is frequently used to solve regression and classification                             f (x∗ ) = N (µ, σ),                     (1)
+problems [14].Gaussian processes have previously been
+                                                                where
+used with great success in mobile robotics. The Gaussian                                                       −1
+                                                                         µ = k ∗T (x∗ , x)T K(x, x) + σn2 I
+                                                                                              
+                                                                                                                   y          (2)
+process’ ability to learn behavioral characteristics of
+non-linear, non-parametric functions has resulted in their        σ = k(x∗ , x∗ ) − k(x∗ , x) K(x, x) + σn2 I
+                                                                                                             −1
+                                                                                                                  k(x, x∗ )   (3)
+growing use in modeling real world phenomena [15].
+   Gaussian processes have also been used in the robotics       Here, x∗ refers to a query or test location, y represents the
+community to effectively model less natural and smooth          noisey target data, σn2 the variance of the global noise, and
+functions such as the work carried out by Plagemann in          K is the covariance matrix. Typically, the data is scaled
+[16] and [17]. In the former a Gaussian Beam Process            to have an empirical mean, µ, of 0. The elements of the
+was used to interpolate the range to an object in regions       covariance matrix Kij = k(xi , xj ) are defined depending on
+between laser beams. The resulting predictive mean and          a covariance function k parameterised by hyperparameters
+variance outputs were accurate enough to be used to localize    θ. The global noise variance is taken to be quite low based
+a robot within a known environment by comparing new             on the fact that σn2 relates to the output, Oi or the sensor’s
+sensor data with the trained Gaussian process representation.   ability to detect occupancy/non-occupancy, and is not an
+                                                                input noise originating from uncertainty in the sensor’s
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+bearing and range readings. A detailed explanation and            responsive behaviour. Equation (6) helps to ensure an even
+derivation of the Gaussian process can be found in [14].          balance between these two extremes.
+                                                                     The training data itself can be generated by randomly
+   The trained covariance function is used to represent           sampling a representative subset of the environment that
+prior knowledge obtained about the underlying function            consists of both occupied and non-occupied points obtained
+f (·). Due to the non-stationary behaviour of typical map         by discretising the sensor data in the Cartesian space. The
+datasets (sudden changes from non-occupied to occupied            optimal hyperparameters for the neural network covariance
+regions), the commonly used squared exponential covariance        function are learnt by maximising the marginal likelihood
+function with its smoothing properties is not suitable for        over those training points using a combination of simulated
+this application. The neural network covariance function is       annealing to identify an approximation of the global maxi-
+non-stationary and is capable of modeling the sharp shifts        mum and a gradient descent algorithm for further tuning of
+in the trend of f (·).                                            the parameters.
+   The covariance function is derived from a neural network       C. Probabilistic Least-squares Classification
+with a single layer, a bias and N hidden units. It is demon-
+strated in [18] that as the number of units tends towards            While the predictive mean is useful for establishing the
+infinity, the network becomes a universal approximator for        most likely appearance of the occupancy map based on
+a wide range of transfer functions. By employing the error        the available sensor data, it can also be misleading if
+function as the neutral network’s transfer function and allow-    considered in isolation. One of the key advantages of the
+ing the number of hidden units to increase to infinity, [19]      Gaussian process is its ability to calculate the variance
+and [20] show that the following covariance function can be       of each prediction. Not only does the variance provide a
+derived where the hidden weights are chosen to be Gaussian        method of identifying unexplored regions of high uncertainty
+distributions with zero mean and a learnt covariance of Σ,        within the environment but it can also be combined with the
+                                                           !      predictive mean to generate a distribution representing the
+                2                     2x̃T Σx̃∗                   probability of occupancy for each point on the map using a
+  k(x, x∗ ) = σf arcsin q                                  .     probabilistic least-squares classification technique described
+                              1 + 2x̃T Σx̃ 1 + 2x̃T∗ Σx̃∗
+                                          
+                                                                  by Rasmussen in [14].
+                                                            (4)
+                                                                     A post-processing stage is used to “squash” the predictions
+Here, x̃ = (1, x1 , ..., xd )T is an augmented vector and
+                                                                  through a sigmoid function whose hyperparameters (α and β)
+σf2 is a hyperparameter signal variance used to scale the
+                                                                  were determined using a ’Leave-One-Out’ (LOO) approach.
+correlation between points. Translational symmetry does not
+                                                                  Platt introduces this sigmoid function in [22] and the imple-
+exist in this function giving it non-stationary properties.
+                                                                  mented version for training the sigmoid’s parameters is
+[21] demonstrates the ability of non-stationary covariance                                           y (αµ + β) 
+functions to adapt discontinuities in the underlying function                                          i    i
+                                                                               p(yi |X, y−i , θ) = Φ                ,         (7)
+of interest. This can be seen as an infinite layer neural                                              1 + α2 σi2
+network.                                                          where Φ(·) is the cumulative unit Gaussian, y−i refers to
+B. Training the Hyperparameters                                   the occupancy vector of all of the training data excluding
+                                                                  the point (xi , yi ). µi and σi refer to the predictive mean and
+   A crucial aspect of the Gaussian process is the optimi-        variance at the point xi respectively while θ signifies the
+sation of the hyperparameters (σf2 , Σ and σn2 ). These are       trained hyperparameters of the covariance function.
+key to developing a realistic model of the dataset and so            Training α and β can be performed online despite the
+it is important to ensure that the covariance function they       apparent need to evaluate a new likelihood function and
+generate accurately captures the extent of the correlation        variance distribution for each target point that is excluded.
+in the environment. This is achieved by maximising a log          Although this requires determining a unique inverted covari-
+marginal likelihood function given by                             ance matrix of size (n − 1) x (n − 1) for each value of i
+                         Z
+                                                                  considered, they can be acquired by simply partitioning the
+               p(y|X) = p(y|f, X)p(f|X)df,               (5)
+                                                                  original matrix K −1 to eliminate the influence of training
+from which it follows that:                                       points (xi ). Wahba [23] adopted a similar approach with
+                                                                  spline models. Thus the expressions for the LOO predictive
+                 1                                                mean and variance become
+   ln p(y|X) = − yT (K + σn2 I)−1
+                 2                                                                                   [K −1 y]i
+                             1                 n                                          µi = yi −            ,                (8)
+                          − ln K + σn2 I − ln 2π. (6)                                                [K −1 ]ii
+                             2                 2
+The primary advantage of the marginal likelihood is that                                              1
+                                                                                             σi2 =          .                   (9)
+it incorporates a trade-off between model fit and model                                            [K ]ii
+                                                                                                      −1
+
+complexity. A function which over-fits the data leads to poor     Using this probability distribution, the environment can be
+inference and large uncertainties while an over-generalised       classified into occupied, unoccupied and unsure regions using
+outcome can result in a likelihood function which chooses to      user-defined thresholds which depends on the desired level
+ignore many of the data points in favour of adopting a less       of greediness.
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+D. Approximating the Covariance Matrix                                          This has the effect of locating the closest point on each
+   One drawback of the Gaussian process is the requirement                      local laser beam to the test point of interest (x∗ ) and then
+to invert the covariance matrix in order to calculate the                       using these as the training data (x) in the Gaussian process.
+predictive mean and variance. This introduces a computa-                        This approach substantially reduces the size of the training
+tional complexity of O(n3 ). For large datasets such as those                   dataset allowing for larger environments to be mapped at
+generated for any outdoor laser scan of an appreciable length,                  a lower computational cost as well as enabling an accurate
+this inversion of K becomes a substantial bottleneck in the                     representation of the continuous non-occupied beams to be
+algorithm’s speed. However, because of the nature of the                        passed into the Gaussian process.
+covariance function, the impact of distant training points                         Uncertainty in the range estimate is currently modeled by
+have on the value of the test point is considerably less than                   leaving a gap between the termination of the non-occupied
+the influence of nearby data points. Thus the covariance                        line segment and the occupied point. The magnitude of
+matrix can be accurately approximated by creating a sparsely                    this gap is dependent on the sensor’s range variance as
+populated matrix that only considers correlations between                       specified by the manufacturer. The Gaussian process can
+influential points near the test point. This can be efficiently                 then decide on the occupancy hypothesis of this small gap
+implemented using a KD-tree implementation as in [24]. Fast                     of uncertainty based on the general trend of all other nearby
+sparse matrix inversion algorithms can then be employed                         sensor readings.
+to determine an approximate K −1 at a fraction of the
+computational time with only minor effects on the GP’s                          F. Updating the Probabilistic Classifier’s Posterior
+predictions.                                                                       New sensor information which contradicts the Gaussian
+                                                                                process’ estimation of the environment can greatly alter the
+E. The Sensor Model
+                                                                                occupancy map and the robot’s perception of its surround-
+   For each returned laser beam, the robot stores an angle                      ings. Thus it is important that all new data can be quickly
+and range (αi , ri ) to the target at time ti . This data can then              integrated into the system. Currently, for very large data
+be used to represent a non-occupied line segment originating                    sets this is achieved by temporarily storing the sensor data
+from the robot’s position at time ti of length ri at an angle                   in locations which approximate their correct positions in
+of αi relative to the platform. An occupied point is located                    the KD-tree. At certain intervals, such as when the robot
+at the far end of the line segment.                                             is stationary or moving through areas of high confidence,
+   Discretising the line segment into numerous non-occupied                     the KD-tree can be rebuilt to more accurately position each
+points is not a viable option as the pre-defined distance                       reading within the data structure.
+between each non-occupied point effectively gives the map                          One of the principal advantages of the GP approach when
+a minimum resolution. The number of non-occupied points                         compared to other methods which seek to evaluate dependen-
+required to accurately represent the non-occupied line seg-                     cies between cells such as the technique suggested in [13] is
+ments increases rapidly with each additional scan and be-                       that the optimisation is carried out only once and additional
+comes computationally unworkable relatively quickly.                            sensor data can be immediately incorporated into the process.
+                                                                                Coarse, low resolution maps can be generated quickly to
+                                                                                determine a possible path for the robot. Finer detailed, high
+                                                                                resolution reconstructions can then be evaluated along paths
+                                                                                of interest in order to save computational time.
+
+                                                                                               IV. E XPERIMENTAL R ESULTS
+                                                                                A. Simulated Dataset
+                                                                                   This GP approach to mapping was initially tested and
+Fig. 1. Notation aid for Equation 10. Extraction of the training points
+                                                                                refined using simulated data with a known ground truth. Fig.
+from the sensor data following its mapping to Cartesian space.T and P           2(a). is an example of one of the test environments used. It is
+correspond to the location of the beam’s target and the robot’s position at     scaled to represent a typical street scenario with main streets,
+the instant that the beam is emitted, respectively. All of the locations are
+relative to the global coordinate frame. ψ is the angle created between the
+                                                                                side streets and a number of parked cars and vans. The
+beam and the line P x∗ . φ is the angle which represents the direction of the   location of the robot for each of the 28 scans, which in this
+sensor beam relative to the global x-axis.                                      case is assumed to be known, is highlight in red. The ground
+                                                                                truth covers an area of approximately 18,000m2 . Each of
+   A solution to this problem is to incorporate the continuous                  the scans consists of 17 beams with a maximum range of
+laser beam segment in the covariance function, Equation (4),                    34 metres evenly spaced over a 180 degree sweep centered
+using Equation (10) below to extract relevant training points                   about the robot’s direction of travel. This results in a sensor
+from the sensor data.                                                           reading database of just 476 entries including non-returns.
+                                                                          The locations of the returned laser hits when translated to
+     xx   Px                    cos(φ)                                          reflect the robot’s position during their associated scan are
+        =    + |P x∗ | cos(ψ)            ,x ∈ PT                       (10)
+     xy   Py                    sin(φ)                                          shown in Figure 2(b).
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+60
+                                                                                         of uncertainty still exist in the occupancy grid. This is most
+  40
+                                                                                         evident in the occluded areas behind the vehicles and along
+  20
+                                                                                         roadways where the robot did not travel.
+   0
+                                                                                            The GP mapping function was implemented in MATLAB
+ −20
+                                                                                         and ran on a 2.33GHz Duo Core machine with 1 GB of
+ −40                                                                                     RAM. Approximately 1000 test points could be evaluated per
+  −80   −60    −40   −20   0   20   40   60   80                                         second. The occupancy map generated using the Gaussian
+                                                                                         process approach more accurately reflects the ground truth
+               (a) Ground truth                     (b) Laser returns and robot pose
+                                                                                         of the environment. From Fig. 2(e) All of the roads and
+                                                                                         side-streets can be identified despite the fact that the sensor
+                                                                                         data did not fully map them. The shapes of the buildings
+                                                                                         are also comparable to those of the actual environment. The
+                                                                                         cars and vans are also easily identifiable despite the fact that
+                                                                                         the areas behind them were reasonably occluded from the
+                                                                                         robot’s sensor. Fig. 2(f), classifies the environment into occu-
+                                                                                         pied, unoccupied and unsure regions using a straightforward
+                                                                                         thresholding procedure which allocates class on the basis
+                                                                                         of probability of occupancy. Regions of uncertainty mainly
+              (c) Occupancy grid                   (d) Predictive variance of Gaussian   exist in areas where the GP has relatively little information
+                                                   process                               to accurately estimate the ground truth.
+                                                                                            Other aspects worthy of note include the manner in which
+                                                                                         the probability of occupancy (correctly) tends towards 0.5
+                                                                                         in regions with increasing uncertainty due to lack of infor-
+                                                                                         mation such as behind walls, in occluded areas, and further
+                                                                                         down along streets which the robot has not traveled. The
+                                                                                         associated variance map (Fig. 2(d)) highlights unexplored
+                                                                                         regions. This could be used in conjunction with the GP
+                                                                                         map to identify accessible areas of high variance in order
+                                                                                         to optimise search algorithms online.
+(e) Probability of occupancy versus (f) Bayesian map with conservative                      A receiver operating characteristic (ROC) curve was gen-
+location using the GP approach      classification                                       erated for both mapping methods to compare the accuracy
+                                                                                         of each approach by plotting the rate of true positives (TP)
+Fig. 2. Sequence of images illustrating the simulated results for Bayesian
+mapping using a Gaussian process.                                                        detected versus the rate of false positives (FP) detected as the
+                                                                                         threshold of discrimination was varied (Fig. 3). The green
+                                                                                         dashed line which bisects the graph represents a process
+   An occupancy grid using this laser data and some addi-                                which randomly guesses the occupancy hypothesis for each
+tional noise was generated for comparative purposes (Fig.                                cell. The ROC curve for our Bayesian GP implementation is
+2(c)). The posterior of the probalistic classification using the                         displayed in blue and, as illustrated in Table I, it is possible
+GP occupancy mapping technique is displayed in Fig. 2(e)                                 to achieve a true positive detection rate of 0.95 while the
+and its associated predictive variance is shown in Fig. 2(d).                            false positive rate is kept at just 0.026. The occupancy grid’s
+Fig. 2(f) shows the resulting map after classification using a                           ROC curve in comparison indicates a FP rate of almost 0.2
+thresholding procedure.                                                                  for the same TP rate as a result of the artificial noise that
+   If the assumption of low noise in the laser data is applied                           was added in order to produce a reasonable representation
+to the occupancy grid, large portions of the map will remain                             of the environment with such sparse data.
+unaltered from the prior, even at a resolution of 0.25m2 , due
+                                                                                                                   TABLE I
+to the sparse nature of the sensor readings. These regions of
+                                                                                                     N UMERICAL COMPARISON OF ROC CURVES
+uncertainty would actually increase if an improved laser with
+lower noise levels was employed as the occupancy grid only                                                    Area under     FP detection rate for
+updates the occupancy hypothesis of cells within the scope of                                                  the curve   TP detection rate of 0.95
+the sensor beam model. A common trick in occupancy maps                                   Random Guess            0.5                0.95
+                                                                                          Occupancy Grid        0.8938              0.1913
+is to add surplus noise to the sensor’s bearing readings so                               GP Occupancy Map      0.9948               0.026
+as to artificially increase with width of the beam. While this
+method results in less unknown cells, this smearing is not
+true inference between beams and the additional noise leads                              B. Outdoor Dataset
+to conflicts within cells near boundaries between occupied                                 An outdoor dataset was acquired using a SICK laser
+and unoccupied regions on the map such as doorways.                                      rangefinder mounted onboard a vehicle which traveled ap-
+   Even with the addition of noise to the data, large areas                              proximately 650 metres around two blocks of residential
+[Visual content - page 5: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+(a)                                  (b)
+
+                                                                                 Fig. 5. Low Resolution 5 x 5 m Occupancy Grid (a) and GP map (b) of
+                                                                                 outdoor dataset.
+
+
+Fig. 3. ROC curves for occupancy grid and the GP mapping technique
+using simulated environment as a ground truth
+
+
+and industrial housing (Fig. 6). The data consisted of ap-
+proximately 600 scans which were aligned using an Iterative
+Closest Point algorithm [25]. To highlight the Gaussian
+process’ ability to produce relatively accurate maps even in                                   (a) Occupancy Grid (0.2 x 0.2) m resolution
+regions where only sparse sensor readings are available, just
+4% of the beams from each scan were used as training data.
+   The hyperparameters were learnt using dense laser data
+acquired during the first 100 metres of the journey. Inter-
+estingly, the resulting hyperparameters were quite similar
+to those learnt during the tests in the simulated street
+environment; both sets could be interchanged with one
+another without significantly affecting the performance on
+the classifier. This could enable the optimisation process to                                       (b) High resolution Bayesian Map
+be carried out prior to beginning a mission using data from
+previous missions in similar environments.
+
+
+                                                                                                  (c) High resolution predictive variance
+                  (a)                                    (b)
+                                                                                 Fig. 6. A sequence of figures illustrating the application of the GP mapping
+                                                                                 technique to real data. Fig.4(a) shows a plan view of the scanned area.
+Fig. 4. Plan view of scanned area is shown in (a).The path of the robot          Figures 5(b) and 6(b) present the posteriors of the GP Bayesian mapping
+is marked in red. Laser returns for the real dataset after ICP matching are      process. The former covers the entire area with a resolution of 5m x 5m
+displayed in (b). The red rectangle is the area covered by the high resolution   while the latter focuses on a single street (0.1m x 0.1m). Fig. 6(c) shows
+maps in Figure 6                                                                 the predictive variance over this same street.
+   Due to the continuous nature of this approach, coarse
+maps such as that illustrated in Fig. 6 which covers an area
+of 120,000 m2 can be generated in less than 5 seconds to                         the cells resulting in incorrect estimations of the occupancy
+identify large objects such as streets and buildings. Despite                    hypothesis.
+relatively little data, the beginnings of several side streets                      Focusing in on a particular area of the environment (high-
+were identified in this low resolution reconstruction. It is still               lighted in Fig 4(b)), the GP map’s ability to estimate the
+possible of distinguish a number of cars parked along the side                   probability of occupancy in occluded areas such as behind
+of the road at this resolution of 5x5 m2 . For comparative                       parked vehicles using the available sensor data as a context
+purposes, a coarse sensor model was also implemented in                          can be clearly seen. Compared to the occupancy grid (Fig
+order to generate an occupancy grid, Fig. 5(a). Although the                     6(a)) which provides no inference into these regions apart
+occupancy grid also identifies some of the major roadways,                       from artificial smoothing achieved by adding surplus noise
+the coarse sensor model leads to conflict within several of                      to the sensor, the GP map correctly identifies a number of
+[Visual content - page 6: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 7]
+cars and the outline of the building despite gaps in excess                           ACKNOWLEDGMENTS
+of a metre between laser returns in a number of areas.              This work has been supported by the ARC Centre of
+                                                                  Excellence programme, funded by the Australian Research
+                                                                  Council (ARC) and the New South Wales State Government.
+      V. CONCLUSIONS AND FUTURE WORK
+                                                                                               R EFERENCES
+   Gaussian processes with non-stationary neural network           [1] B. Schiele and J. L. Crowley, “A comparison of position estimation
+                                                                       techniques using occupancy grids,” in Proceedings of the IEEE In-
+covariance functions provide an attractive technique for mod-          ternational Conference on Robotics and Automation, 1994, pp. 1628–
+eling occupancy in real-world environments. Optimising the             1634.
+covariance function’s hyperparameters to model the underly-        [2] J. Borenstein, Y. Koren, and S. Member, “The vector field histogram
+                                                                       - fast obstacle avoidance for mobile robots,” IEEE Transactions on
+ing characteristics of the environment allows for estimation           Robotics and Automation, vol. 7, no. 3, pp. 278–288, 1991.
+of the probability of occupancy, with associated variance,         [3] D. Kortenkamp, M. Huber, C. Cohen, U. Raschke, F. Koss, and
+in regions where no sensory information is available. The              C. Congdon, “Integrating high-speed obstacle avoidance, global path
+                                                                       planning, and vision sensing on a mobile robot,” pp. 53–71, 1998.
+continuous nature of the resulting underlying function allows      [4] A. Elfes, “Occupancy grids: a probabilistic framework for robot
+for maps of various resolutions to be generated easily at a            perception and navigation,” Ph.D. dissertation, Carnegie Mellon Uni-
+scale that suits the intended application. Predictive variance         versity, 1989.
+                                                                   [5] H. Moravec, “Sensor fusion in certainty grids for mobile robots,” AI
+plots of the robot’s surroundings also have the potential              Magazine, vol. 9, no. 2, pp. 61–74, 1988.
+to enable the development of optimised search algorithms           [6] H. Moravec and A. E. Elfes, “High resolution maps from wide
+which could identify paths that would maximise information             angle sonar,” in Proceedings of the IEEE International Conference
+                                                                       on Robotics and Automation, March 1985, pp. 116–121.
+gained regarding environment’s layout.                             [7] S. Thrun, “Learning metric-topological maps for indoor mobile robot
+   Despite these encouraging results, there is still room              navigation,” Artificial Intelligence, vol. 99, no. 1, pp. 21–71, 1998.
+for improvement. A current drawback in our method is               [8] D. Murray and C. Jennings, “Stereo vision based mapping and nav-
+                                                                       igation for mobile robots,” in Proceedings of the IEEE International
+that spatial dependencies result in sensitivities to spurious          Conference on Robotics and Automation, vol. 2, 1997, pp. 1694–1699.
+sensor readings such as multi-path errors. Although such           [9] D. J. C. Mackay, “Information theory, inference & learning algo-
+data is relatively infrequent with lasers, filtering of raw            rithms,” 2002.
+                                                                  [10] D. Pagac, E. M. Nebot, and H. Durrant-Whyte, “An evidential ap-
+sensor information before it is passed to the GP would                 proach to probabilistic map-building,” in Proceedings of the IEEE
+reduce the possibility of erroneous data negatively altering           International Conference on Robotics and Automation, vol. 1, 1996,
+the behaviour of the underlying function.                              pp. 745–750.
+                                                                  [11] M. Paskin and S. Thrun, “Robotic mapping with polygonal random
+   Another potential area for further research is evolving the         fields,” in Proceedings of the Conference on Uncertainty in Artificial
+process so as to model a 3-D environment using data ac-                Intelligence, 2005, pp. 450–458.
+                                                                  [12] K. Konolige, “Improved occupancy grids for map building,” Au-
+quired at multiple angles of elevation. The Gaussian process           tonomous Robots, vol. 4, no. 4, pp. 351–367, 1997.
+is capable of accommodating additional dimensions without         [13] S. Thrun, “Learning occupancy grids with forward sensor models,”
+any alterations to the principle theory. The ability of this           Autonomous Robots, vol. 15, pp. 111–127, 2002.
+                                                                  [14] C. E. Rasmussen and C. K. I. Williams, Gaussian Processes for
+implementation to accurately represent real-world environ-             Machine Learning. MIT Press, 2006.
+ments with quite sparse data readings could enable the large      [15] B. Ferris, D. Hohnel, and D. Fox, “Gaussian processes for signal
+datasets typically acquired from 3-D laser range-finders to be         strength-based location estimation,” in Proceedings of Robotics Sci-
+                                                                       ence and Systems, 2006, pp. 303–310.
+reduced in size through sub-sampling without significantly        [16] C. Plagemann, K. Kersting, P. Pfaff, and W. Burgard, “Gaussian beam
+affecting the appearance of the resulting occupancy map.               processes: A nonparametric bayesian measurement model for range
+Also, as the Gaussian process produces a continuous non-               finders,” in Proceedings of Robotics: Science and Systems, Atlanta,
+                                                                       GA, USA, June 2007.
+parametric underlying function which models the environ-          [17] C. Plagemann, F. Endres, J. Hess, C. Stachniss, and W. Burgard,
+ment rather than a dense grid of cells, the computational              “Monocular range sensing: A non-parametric learning approach,” in
+issues which limit 3-D implementations of occupancy grids              Proceedings of the IEEE International Conference on Robotics and
+                                                                       Automation, Pasadena, CA, USA, 2008.
+should not be as pressing with the GP approach.                   [18] K. Hornik, “Some new results on neural network approximation,”
+   Finally, with the current implementation it is assumed that         Neural Networks, vol. 6, no. 9, pp. 1069–1072, 1993.
+the robot’s position is always known however in practice          [19] R. M. Neal, Bayesian Learning for Neural Networks. Secaucus, NJ,
+                                                                       USA: Springer-Verlag New York, Inc., 1996.
+it is usually the case that there is an associated variance       [20] C. K. I. Williams, “Neural computation with infinite neural networks,”
+with each position estimate. By modifying the covariance               Neural Computation, vol. 10, pp. 1203–1216.
+function, it may be possible to incorporate this uncertainty of   [21] C. J. Paciorek and M. J. Schervish, “Nonstationary covariance func-
+                                                                       tions for gaussian process regression.”
+position into the Gaussian process. Essentially, new training     [22] J. C. Platt, “Probabilities for SV machines,” in Advances in Large
+data that is acquired when the robot is relatively confident           Margin Classifiers. MIT Press, 2000, pp. 61–74.
+of its position would be strongly correlated to the rest of the   [23] G. Wahba, Spline Models for Observational Data. Philadelphia, USA:
+                                                                       SIAM, 1990.
+data in the covariance matrix, K. However, if the variance        [24] E. Snelson and Z. Ghahramani, “Sparse gaussian processes using
+in the robot’s pose increases, the correlation between new             pseudo-inputs,” in Advances in Neural Information Processing Systems
+sensor readings and previous data could then be weakened               18. MIT press, 2006, pp. 1257–1264.
+                                                                  [25] Z. Zhang, “Iterative point matching for registration of free-form curves
+to account for this larger uncertainty in true position.               and surfaces,” International Journal on Computer Vision, vol. 13,
+                                                                       no. 2, pp. 119–152, 1994.
+[Visual content - page 7: coloured chart, diagram or picture. See the original file for the visual itself.]

@@ -1,0 +1,493 @@
+[Page 1]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+               Spectral Feature Selection for Automated Rock Recognition using
+                                Gaussian Process Classification
+
+               H. Zhou, S. T. Monteiro, P. Hatherly, F. Ramos, E. Nettleton and F. Oppolzer
+                       Australian Centre for Field Robotics, The University of Sydney, Australia
+                   {h.zhou, s.monteiro, p.hatherly, f.ramos, e.nettleton, f.oppolzer}@acfr.usyd.edu.au
+
+
+                                   Abstract
+               A spectral feature selection scheme is proposed
+               for multi-class automated rock recognition from
+               real world drilling data using Gaussian Pro-
+               cess classification. This work is part of a larger
+               project aimed at surface mine automation. The
+               motivation for this research is to investigate
+               which combination of drilling data measure-
+               ments is most relevant for rock recognition.
+               We conduct feature selection in the frequency
+               domain where characteristics are more distin-
+               guishable. In particular, we extended the spec-
+               tral feature selection method from binary clas-
+               sification to multi-class classification by decom-
+               posing the multi-class classification dataset into
+               a series of one versus one binary classification                Figure 1: An autonomous blast hole drill rig used for
+               datasets. A non-uniform discrete Fourier trans-                 collecting experimental MWD data in this paper.
+               form (NDFT) is then applied to data on each
+               of the binary classification features, where the
+               features with the most consistent “major band-                  explosives in the charging process and the rock bound-
+               width” across all decomposed binary classifica-                 ary map is useful for further blast hole design as well as
+               tions are selected. The approach has been ap-                   long term strategic planning.
+               plied on multi-class rock recognition (based on                    The MWD data used for rock recognition are the
+               drilling data) and results are presented on real                measurements (called features in classification) collected
+               world drilling data.                                            from sensors equipped on large drill rigs used in min-
+                                                                               ing for blast hole drilling. The MWD data in this work
+          1    Introduction                                                    is from an autonomous blast hole drill rig (as shown in
+          Automated rock recognition is used to classify properties            Figure 1). Each measurement corresponds to one of the
+          such as rock type and strength from blast hole drilling              sensors. They are primarily used to control and monitor
+          data on an autonomous drill rig. The system operates                 the drilling process. We use the MWD data to relate
+          using measurements while drilling (MWD) data (e.g.,                  the drill performance to the physical properties of the
+          rotation speed, pull down rate and pull down pressure,               rocks being drilled. It is necessary to understand how
+          etc.) with a prior obtained from geophysical logging.                the MWD measurements contribute to the classification
+          This work is a key element of a larger project aimed at              output of the rock recognition. This facilitates a better
+          developing a fully autonomous, remotely operated mine.               understanding of how the system functions, and also pro-
+          The rock recognition results are highly desired by the               vides insight as to what new information may be useful
+          mining industry as they provide information that can be              for improving performance. We resolve this problem by
+          used in the optimization of the mine operations as well              means of feature selection in Gaussian Process classifi-
+          as mine planing and design [Gonzalez, 2007]. For in-                 cation. This is a state-of-the-art classification approach
+          stance, the rock strength can assist automatic loading of            [Rasmussen et al., 2006] which is flexible and works es-
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+          pecially well on high dimensional data (which is the case            2    Gaussian Process Classification
+          for rock recognition with numerous measurements).                    In this paper, we consider using the state-of-the-art
+             Previously, feature selection has been done intuitively,          Gaussian Process model for classification.
+          i.e., to choose part of the measures that appear to be                  A Gaussian Process is a collection of random variables,
+          relevant to the classification. It is necessary to choose            any finite number of which have a joint Gaussian distri-
+          the features in a more meaningful and systematical way.              bution [Rasmussen et al., 2006]. A GP is fully specified
+          In this paper, we analyze this problem in the frequency              by its mean function µ(x) and kernel function k(x, x0 ),
+          domain where some of the underlying characteristics of               i.e., f ∼ GP(µ, k). With the prior represented by the GP
+          the data can be better revealed. We then propose to                  kernel function, GP classification models the posterior
+          choose the features that have the most consistent fre-               directly [Rasmussen et al., 2006]. The kernel function’s
+          quency domain measure and discard the rest.                          hyper-parameters can be learned from the training data.
+             The study of classifying rock types from drilling data            The kernel function studied in this paper is the Radial
+          is not new. Machine learning methods have been ap-                   Basis Function (RBF).
+          plied on drilling data based rock recognition [Itakura et               Assume we have a data set D with n observations D =
+          al., 1997] [King et al., 1993] [Utt, 1999] [Gonzalez, 2007].         {(xi , yi ), i = 1, 2, · · · , n}, where x is the input vector of
+          Among these approaches, [Gonzalez, 2007] tried to ap-                dimension d and y is the class label +1/ − 1. The input
+          ply Principal Component Analysis (PCA) to the feature                d × n matrix is denoted as X. Predictions for new inputs
+          data for the purpose of feature selection. However, the              x0 are made out of this given training data using the
+          author does not seem to show an effective and consistent             GP model. As described in [Rasmussen et al., 2006],
+          rule for PCA feature selection. Essentially, PCA aims                GP binary classification is done by first calculating the
+          to move as much variance as possible into the first few              distribution over the latent function f corresponding to
+          dimensions and retain these few dimensions (principal                the test case
+          components) so that features with the greatest variance                                              Z
+          are kept, but this does not guarantee to maintain (or                        p(f 0 |X, y, x0 ) = p(f 0 |X, x0 , f )p(f |X, y)df    (1)
+          even enhance) the performance in supervised learning.
+             Mackay and Neal [Neal, 1996] used Automatic Rel-                  where p(f |X, y) = p(y|f )p(f |X)/p(y|X) is the latent
+          evance Determination (ARD) to assign each input a                    variable posterior, p(f 0 |X, x0 , f ) is the predictive poste-
+          weight value (ranging from 0 to 1). The weight val-                  rior wrt possible latent functions, and the values of this
+          ues have independent Gaussian prior distributions with               could lie anywhere within the range of (−∞, +∞). So
+          standard deviation given by the corresponding hyper-                 the probabilistic prediction is made by
+          parameter with some prior. Then, the posterior distri-                                               Z
+          bution of the hyper-parameters is calculated given the                 π̄ 0 = p(y 0 = +1|X, y, x0 ) = s(f 0 )p(f 0 |X, y, x0 )df 0 (2)
+          training data. The values of the hyper-parameters are
+          proportional to the corresponding input weight values.
+                                                                               where s can be any sigmoid function that ‘squashes’ the
+          An issue for ARD is: what prior should be used for
+                                                                               prediction output to guarantee a valid probabilistic value
+          the hyper-parameters? (as it will have a significant im-
+                                                                               within the range of [0, 1].
+          pact on the accuracy of estimation results of the hyper-
+                                                                                 For the multi-class classification problem with c classes
+          parameters). Zhou et al. [Zhou et al., 2009] eliminated
+                                                                               (such as rock recognition), we turn it into a series of
+          inconsistent features for Gaussian Process classification
+                                                                               (c(c − 1)/2) one versus one two-class problems and ap-
+          by choosing the features with the most consistent spec-
+                                                                               ply binary classification individually to each of them, fol-
+          tral measure. The advantage of spectral feature selection
+                                                                               lowed by max vote to assign the class labels [Friedman,
+          is efficient and direct, avoids the need to choose priors for
+                                                                               1996].
+          the hyper-parameters as it does for feature selection us-
+          ing ARD. We adopted spectral feature reduction method
+                                                                               3    Spectral Feature Selection for
+          in [Zhou et al., 2009], extended it for using in multi-class
+          classification and applied to the feature selection for rock              Multi-Class Gaussian Process
+          recognition.                                                              Classification
+             The remainder of the paper is organized as follows.               Following [Zhou et al., 2009], we use spectral feature se-
+          A brief introduction to Gaussian Process classification is           lection to choose the features. The advantages of spec-
+          given in Section II. Details of spectral feature analysis for        tral feature selection are that it is efficient and direct.
+          multi-class classification are described in Section III. In          It also avoids the need to choose priors for the hyper-
+          Section IV, experimental results are presented and dis-              parameters which was an issue with feature selection us-
+          cussed, followed by a summary of the main conclusions                ing Automatic Relevance Determination (ARD) [Neal,
+          in Section V.                                                        1996].
+[Visual content - page 2: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 3]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+                                                                                                As the feature data are usually unevenly spaced high
+                                                Major bandwidth                              dimensional data, non-uniform discrete Fourier trans-
+                                                                                             form (NDFT) [Bagchi et al., 1999] is applied to the data
+                        1.75
+
+
+                         1.5                                                                 on each feature to calculate the data frequency content
+                        1.25
+                                                                                             (which is the NDFT magnitude). From this, a metric
+                                                                                             called “major bandwidth” (M BW ) is extracted.
+             Spectrum
+
+
+                         1.0
+                                                Major bandwidth
+                                                                                                Intuitively, M BW is the bandwidth range where the
+                        0.75                                                                 major energy of the frequency content is concentrated.
+                         0.5                                         u                       It is precisely defined as:
+                                                                                                Major bandwidth: In a Gaussian Process data fre-
+                        0.25
+                                                                                             quency content, the range of frequencies from zero to
+                          0
+                               0   2   4    6   8      10       12       14   16   18   20   the first level u crossing (see Figure 2).
+                                                    Frequency
+                                                                                                M BW value should be the smallest frequency value
+          Figure 2: Major bandwidth of GP data, which is the                                 satisfying
+          range of frequencies from zero to the first level u crossing.
+                                                                                                      F (f ) > u ∗ max(F )        f < M BW           (3)
+                         Table 1: Spectral feature selection algorithm.
+
+                Input: N × m data matrix [xj ] and N × 1 label                                        F (f ) ≤ u ∗ max(F )        f = M BW           (4)
+                matrix y, where each xj is a N ×1 vector which is
+                the data on the j th feature, j = 1...m. N is the                               where F is the data frequency content (NDFT result)
+                total number of data points and m is the total                               of the given data. f is the frequency variable and u is the
+                number of features (dimensions).                                             level where the data frequency content first cross, which
+                                                                                             is used for extracting the central lobe and filtering the
+                y is the N × 1 label matrix with c classes.                                  noisy side lobes. u is empirically set to be 0.25.
+                (1) Derive a total of S one versus one Ni × m                                   Since the Gaussian Process kernel is isotropic [Ras-
+                matrices [vxij ] and the corresponding Ni × 1 label                          mussen et al., 2006], i.e., rotation invariant (both on
+                matrices y i from [xj ] and y, where S = c ∗ (c −                            signal domain and frequency domain), the main idea be-
+                1)/2, i = 1...S, yni ∈ [−1, 1], n = 1...Ni .                                 hind spectral feature selection is to choose the features
+                                                                                             that have the most consistent spectral metric, which is
+                (2) For the ith matrix pair [vxij ] and y i , apply                          M BW in our approach.
+                NDFT to data on each feature vxij to calculate                                  As indicated in Section 2, we convert the multi-class
+                the data frequency content F (f )ij .                                        rock recognition problem to a binary classification prob-
+                                                                                             lem by extracting a series of one versus one data matrices
+                (3) Estimate the major bandwidth M BWji of                                   from the original data. For each of the one versus one
+                each feature on the ith matrix pair using equa-                              data matrix, NDFT is applied to data of each feature
+                tions 3 and 4. Then calculate the ith matrix pair                            individually to estimate the corresponding M BW val-
+                major bandwidth average M BW i                                               ues. We then apply max vote to the M BW values of
+                                           P                                                 each feature across all one versus one division, i.e., the
+                               M BW i =     (M BWji )/m, j = 1...m                           feature will be chosen only when a majority number of
+                                                                                             one versus one M BW values is greater than or equal to
+                (4) For the jth feature, compute
+                                                                                             the preset threshold. The rest of the features will be
+                   numj =total number of M BWji
+                                                                                             discarded. In this way, the chosen features have a more
+                   where M BWji >= η ∗ M BW i
+                                                                                             consistent M BW , which can fit better to the isotropic
+                   i = 1...S, η is set to be 0.25.                                           Gaussian Process kernel. Details of the spectral feature
+                (5) oxj 0 = xj if                                                            selection algorithm are summarized in Table 1. Binary
+                    numj > 0.5 ∗ S                                                           GP classification is implemented using Lawrence’s fast
+                                                                                             GP classification approach, which makes the calculation
+                Output: N × m0 data matrix [oxj 0 ], where m0 is                             significantly faster and close to real time (scaling at most
+                the number of chosen features.                                               O(n·d2 ), where n is the training dataset size and d is the
+                                                                                             active set size which is much smaller than n) [Lawrence
+                                                                                             et al., 2003].
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+                                        Feature 1          Feature 2           Feature 3           Feature 4          Feature 5           Feature 6
+                                   1                  1                   1                   1                  1                   1
+
+                                                                                                                                    0.8
+                   Spectrum   0.95
+                                                     0.5                 0.5                 0.5                0.5                 0.6
+                                  0.9
+                                                                                                                                    0.4
+
+                              0.85                    0                   0                   0                  0                  0.2
+                                        0   50 100         0   50 100          0   50 100          0   50 100         0   50 100          0   50 100
+                                        Frequency          Frequency           Frequency           Frequency          Frequency           Frequency
+                                         Feature 7          Feature 8           Feature 9          Feature 10         Feature 11          Feature 12
+                                   1                  1                   1                   1                  1                   1
+
+                                                                         0.8                                    0.9
+                       Spectrum
+
+
+                                                                                            0.95                                   0.95
+                                  0.5                0.5                 0.6                                    0.8
+                                                                                             0.9                                    0.9
+                                                                         0.4                                    0.7
+
+                                   0                  0                  0.2                0.85                                   0.85
+                                        0   50 100         0   50 100          0   50 100          0   50 100         0   50 100          0   50 100
+                                        Frequency          Frequency           Frequency           Frequency          Frequency           Frequency
+                                        Feature 13         Feature 14          Feature 15          Feature 16         Feature 17
+                                   1                  1                   1                   1                  2
+
+                                                                                                                1.5
+                       Spectrum
+
+
+                                                                        0.95                0.95
+                                  0.5                0.5                                                         1
+                                                                         0.9                 0.9
+                                                                                                                0.5
+
+                                   0                  0                 0.85                0.85                 0
+                                        0   50 100         0   50 100          0   50 100          0   50 100         0   50 100
+                                        Frequency          Frequency           Frequency           Frequency          Frequency
+
+
+                  Figure 3: Data frequency contents (frequency unit is Hz) of all features in the 3 class rotary dataset.
+
+                  Table 2: Features used for rotary drilling.                                              Table 3: Features used for percussion drilling.
+                         Feature index               Feature name                                          Feature index           Feature name
+                              1                      Time                                                        1                 Time
+                              2                      Rotation speed                                              2                 Rotation speed
+                               3                     Pull down rate                                              3                 Pull down rate
+                               4                     Drill depth                                                 4                 Drill depth
+                               5                     Head position                                               5                 Rotation pressure
+                               6                     Target depth                                                6                 Pull down pressure
+                               7                     Rotation pressure                                           7                 Bit air pressure
+                               8                     Pull down pressure                                          8                 Hydraulic case pressure
+                               9                     Bit air pressure                                            9                 Right tram pressure
+                              10                     Rotation relief                                            10                 Rotation pressure
+                              11                     Pull down relief                                           11                 Aux hydraulic pressure
+                              12                     Rotation output                                            12                 Hydraulic charge pressure
+                              13                     Pull down output                                           13                 Compressor air tank pressure
+                              14                     Water injection flow                                       14                 Auto lube pressure
+                              15                     Water on                                                   15                 Engine oil pressure
+                              16                     Air on                                                     16                 Compressor oil pressure
+                              17                     Hold back                                                  17                 Water injection pressure
+
+
+          4    Experiments and Results                                                                and Table 3 respectively. The geologists label and cor-
+          Tests were carried out using various real world MWD                                         respond the drilling measurements to several lithological
+          datasets collected from 135 blast holes at an iron ore                                      rock types. Two labeling schemes are applied. The first
+          open pit mine in Western Australia. The data includes                                       uses 3 class labeling which divides the rocks to shale, ore
+          information from both rotary and percussion drilling                                        and bif. The second uses 5 class labeling which cate-
+          modes. Each blast hole is approximately 10m deep, and                                       gorizes the rocks as shale, low grade medium ore, high
+          the drilling measurements in each hole are downsampled                                      grade medium ore, high grade soft ore and bif.
+          at 10cm interval. The drilling measurements collected                                        In the work presented here, only five of the drilling
+          for rotary and percussion drilling are shown in Table 2                                     measurements were selected for use in the rock recog-
+[Visual content - page 4: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 5]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+                           Table 6: Illustration of spectral feature selection on 3 class percussion drilling dataset.
+             Feature      MBW of            If chosen       MBW of           If chosen      MBW of        If chosen   Total     Final
+             index       class 1 vs 2         (Y/N)        class 1 vs 3        (Y/N)       class 2 vs 3     (Y/N)     vote     decision
+             No. 1            27                N                55              N              74            N         0         N
+             No. 2           266                Y               301              Y              702           Y         3         Y
+             No. 3           262                Y               490              Y              752           Y         3         Y
+             No. 4            61                N                68              N              65            N         0         N
+             No. 5           166                N               125              Y               99           N         1         N
+             No. 6           743                Y               497              Y               54           N         2         Y
+             No. 7           607                Y               395              Y               65           N         2         Y
+             No. 8           105                N               378              Y             1028           Y         2         Y
+             No. 9           689                Y               264              Y              495           Y         3         Y
+             No. 10          166                N               125              Y              100           Y         2         Y
+             No. 11          2655               Y              1200              Y              429           Y         3         Y
+             No. 12          935                Y               340              Y              474           Y         3         Y
+             No. 13          664                Y               357              Y               61           N         2         Y
+             No. 14          257                Y               516              Y             1524           Y         3         Y
+             No. 15          2707               Y               430              Y              736           Y         3         Y
+             No. 16          488                Y               369              Y               77           N         2         Y
+             No. 17          584                Y               309              Y               69           N         2         Y
+             Mean            670                               366                             400
+                                         class 1: shale    class 2: ore    class 3: bif
+
+
+          Table 4: Number of features selected in drilling datasets            Table 5: Selected feature details for 3 class rotary drilling
+          for classification.                                                  dataset.
+            Drilling                      Empirically         Spectrally                  Feature index    Feature name
+            data type                   chosen features     chosen features                     2          Rotation speed
+            Rotary - 3 classes                 5                  11                            3          Pull down rate
+            Percussion - 3 classes             5                  14                            4          Drill depth
+            Rotary - 5 classes                 5                  11                            5          Head position
+            Percussion - 5 classes             5                  15                            6          Target depth
+                                                                                                7          Rotation pressure
+                                                                                                8          Pull down pressure
+          nition system. These five measurements are: rotation                                  9          Bit air pressure
+          speed, pull down rate, rotation pressure, pull down pres-                            11          Pull down relief
+          sure and bit air pressure. The selection of these measure-                           13          Pull down output
+          ments was done empirically by picking out those that are                             14          Water injection flow
+          considered relevant and meaningful to the rock types.
+             Following our proposed method in Section 3, spectral
+          feature selection is applied to all the drilling datasets            versus one data matrix individually to estimate the cor-
+          with the selected feature numbers shown in Table 4. As               responding M BW values. With each group of one versus
+          an example, the details of spectral feature selection on             one M BW values, initial judgements are made on each
+          3 class rotary data are shown in Figure 3 and Table 5,               feature to decide if it should be chosen. For those ini-
+          where Figure 3 shows the data frequency contents of each             tially selected features, the relevant M BW value must
+          individual features and the selected feature details are             be greater than a preset threshold which is the mean
+          listed in Table 5. It can be seen that only those features           M BW values (of all features within each one versus one
+          with a similar major bandwidth are selected and the rest             group) weighted with a coefficient. Then max vote is ap-
+          discarded.                                                           plied to the initial feature selection results from all one
+             Table 6 illustrates how the multi-class spectral fea-             versus one data, from which the final feature selection
+          ture selection algorithm in Table 1 works. 3 one versus              decision is made.
+          one data matrices are extracted from the original data.                 Data with selected features are classified with GP clas-
+          NDFT is applied to data of each feature in every one                 sification using k-fold cross validation. The classification
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+                                                                                                                          results are evaluated by calculating accuracy, precision
+                               1
+                                           Classification accuracy comparison on drilling data                            and recall, which reflect the classification performance
+                                                                                            Empirically chosen features
+                                                                                            Spectrally chosen features
+                                                                                                                          from varied aspects. Accuracy is the percentage of all
+                             0.9
+                                                                                                                          correct predictions (both positive and negative), preci-
+                             0.8
+                                                                                                                          sion is the ratio of correct labels among the positive pre-
+                             0.7
+                                                                                                                          dictions and recall is the percentage of the positive labels
+                             0.6
+                                                                                                                          that has been correctly predicted.
+                  Accuracy
+
+
+                             0.5
+                                                                                                                             The classification results are shown in Figure 4. It can
+                             0.4
+                                                                                                                          be seen that in all configurations of drilling mode and
+                             0.3
+                                                                                                                          labeling scheme, the classification evaluation results (ac-
+                             0.2
+                                                                                                                          curacy, precision and recall) of the data with spectrally
+                             0.1
+                                                                                                                          chosen features constantly outperforms the classification
+                               0
+                                   Rotary − 3 classes Percussion − 3 classes Rotary − 5 classes Percussion − 5 classes    results on the data with empirically chosen features. It
+                                                                                                                          should also be noted that there is a larger performance
+            (a) Classification accuracy comparison on varied MWD                                                          leap on the percussion drilling data compared with the
+            data using empirically chosen features and spectrally cho-                                                    rotary drilling data. This difference shows that spectral
+            sen features.                                                                                                 feature selection can effectively capture the most promi-
+                                                                                                                          nent features and considerably improve the classification
+                                          Classification precision comparison on drilling data                            performance over the raw percussion drilling data which
+                              1
+                                                                                           Empirically chosen features    are normally less distinguishable (compared with rotary
+                             0.9                                                           Spectrally chosen features
+                                                                                                                          drilling data).
+                             0.8
+
+                             0.7
+
+                             0.6
+                                                                                                                          5   Conclusions
+                Precision
+
+
+                             0.5                                                                                          The development of new sensing and classification sys-
+                             0.4                                                                                          tems to support large scale mine automation is a key
+                             0.3                                                                                          challenge. This work has begun to address this by
+                             0.2                                                                                          proposing a spectral feature selection method for multi-
+                             0.1                                                                                          class GP classification of rock types from real world
+                              0                                                                                           drilling data (MWD data). The main contribution of
+                                   Rotary − 3 classes Percussion − 3 classes Rotary − 5 classes Percussion − 5 classes
+                                                                                                                          this paper is generalizing the spectral feature selection
+                                                                                                                          method from binary classification to multi-class classifi-
+            (b) Classification precision comparison on varied MWD
+                                                                                                                          cation and applying to rock recognition. By analyzing
+            data using empirically chosen features and spectrally cho-
+            sen features.                                                                                                 feature data on the frequency domain, a measure called
+                                                                                                                          “major bandwidth” is defined so that features with sim-
+                                                                                                                          ilar “major bandwidth” across all classes are chosen and
+                                            Classification recall comparison on drilling data
+                              1
+                                                                                           Empirically chosen features
+                                                                                                                          the rest discarded. Although the proposed approach was
+                             0.9                                                           Spectrally chosen features     applied to MWD data classification, it is equally appli-
+                             0.8                                                                                          cable to varied classification / pattern recognition appli-
+                             0.7                                                                                          cations. The experimental results have shown the effec-
+                             0.6
+                                                                                                                          tiveness of our approach.
+                Recall
+
+
+                             0.5                                                                                             In future work, it is worthwhile to compare the pro-
+                             0.4
+                                                                                                                          posed spectral feature selection based GP classification
+                             0.3
+                                                                                                                          with some other relevant approaches, e.g., decision tree
+                             0.2
+                                                                                                                          learning [Mitchell, 1997].
+                             0.1
+
+                              0
+                                   Rotary − 3 classes Percussion − 3 classes Rotary − 5 classes Percussion − 5 classes
+                                                                                                                          Acknowledgments
+                                                                                                                          This work has been supported by the Rio Tinto Centre
+           (c) Classification recall comparison on varied MWD data                                                        for Mine Automation and the ARC Centre of Excellence
+           using empirically chosen features and spectrally chosen                                                        programme, funded by the Australian Research Council
+           features.
+                                                                                                                          (ARC) and the New South Wales State Government.
+          Figure 4: Classification results comparison between em-                                                         The authors also acknowledge the support of Annette
+          pirically chosen features and spectrally chosen features                                                        Pal, James Batchelor and Charles McHugh of Rio Tinto.
+          of varied MWD data.
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+          References                                                           [Mitchell, 1997] T. M. Mitchell. Machine Learning. Mc-
+          [Rasmussen et al., 2006] C.E. Rasmussen and C.K.I.                     Graw Hill, 1997.
+            Williams. Gaussian Processes for Machine Learning.
+            The MIT Press, 2006.
+          [Friedman, 1996] J. Friedman. Another Approach to
+             Polychotomous Classification. Technical Report,
+             Stanford University, 1996.
+          [Bagchi et al., 1999] S. Bagchi and S. K. Mitra. The
+            Nonuniform Discrete Fourier Transform and Its Ap-
+            plications in Signal Processing. Kulwer Aacdemic Pul-
+            ishers, 1999.
+          [Lawrence et al., 2003] N. Lawrence, M. Seeger and R.
+            Herbrich. Fast Sparse Gaussian Process Methods: The
+            Informative Vector Machine. Advances in Neural In-
+            formation Processing Systems, 2003.
+          [Neal, 1996] R. M. Neal. Bayesian Learning for Neural
+            Networks. Springer-Verlag New York, 1996.
+          [Zhou et al., 2009] H. Zhou, L. Wang and D. Suter.
+            Human Action Recognition using Feature - Reduced
+            Gaussian Process Classification. Pattern Recognition
+            Letters, April 2009.
+          [Gonzalez, 2007] Jorge Eduardo Jose Martin Gonzalez.
+            Application of Pattern Recognition Techniques to
+            Monitoring-While-Drilling on a Rotary Electric Blast-
+            hole Drill at an Open-Pit Coal Mine. Thesis for Mas-
+            ter of Science, Queen’s University, Canada, 2007.
+          [Scoble et al., 1989] M. J. Scoble, J. Peck and C. Hen-
+             dricks. Correlation between Rotary Drill Performance
+             Parameters and Borehole Geophysical Logging. Min-
+             ing Science and Technology, 8, pp. 301-312, 1989.
+          [Teale, 1965] R. Teale. The Concept of Specific Energy
+            in Rock Drilling. International Journal of Rock Me-
+            chanics and Mining Sciences, 2, pp. 57-73, 1965.
+          [Itakura et al., 1997] K. Itakura, K. Sato, Y. Ichihara,
+             G. Deguchi, H. Matsumoto and H. Eguchi. Develop-
+             ment of a Roof Logging System by Rock Bolt Drilling.
+             Transactions Institute of Mining and Metallurgy, Sec-
+             tion A 106, pp. 118-123, 1997.
+          [King et al., 1993] R. L. King, M. A. Hicks and S. P.
+            Signer. Using Unsupervised Learning for Feature De-
+            tection in a Coal Mine Roof. Engineering Applications
+            of Artificial Intelligence, 6(6), pp. 565-573, 1993.
+          [Utt, 1999] W. K. Utt. Neural Network Technology for
+            Strata Strength Characterization. In Proceedings of
+            International Joint Conference on Neural Networks,
+            6, pp. 3806-3809, 1999.
+          [King et al., 1993] R. L. King, M. A. Hicks and S. P.
+            Signer. Using Unsupervised Learning for Feature De-
+            tection in a Coal Mine Roof. Engineering Applications
+            of Artificial Intelligence, 6(6), pp. 565-573, 1993.

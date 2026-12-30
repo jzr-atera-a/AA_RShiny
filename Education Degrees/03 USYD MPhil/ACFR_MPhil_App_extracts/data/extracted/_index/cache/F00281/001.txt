@@ -1,0 +1,398 @@
+[Document properties] Title: Predictive control with Gaussian process models - EUROCON 2003. Computer as a Tool. The IEEE Region 8
+
+[Page 1]
+EUROCON 2003 Ljubljana, Slovenia
+
+
+      Predictive control with Gaussian process models
+                  JUS Kocijan',2, Roderick M~rray-Smith',~.Carl Edward Rasmussen', Bojan Likar'
+                                'Jozef Stefan Institute, Jamova 39, SI-IO00 Ljubljana, Slovenia
+                                                    E-mail: jus.kocijan@ijs.si
+                                            'Nova Gorica Polytechnic, Nova Gorica
+                                  'Dept. Computing Science, University of Glasgow, Glasgow
+                                  Hamilton Institute, National University of Ireland, Maynooth
+                                  'Max Planck Institute for Biological Cybernetics, Tiibingen
+
+   Abs:roci-Thk paper describesmodeLbased predictive control based on           proaches are coming from resolving various issues: lrom faster
+Gaussian processes. Gaussian process models pmvide B pmbabilistic non-          optimisation methods to different process model. The contribu-
+parametric modelling approach far black-box identification of non-linear
+dynamic systems. It offen more insight in Yariance nf obtained model re.        tion of this paper is to describe a NMPC principle with a Gaus-
+sponre. BS well as fewer parameters to determine than othw models. The          sian process model. The Gaussian process model is an example
+Gaussian processes c w highlight areas of the input space where predic-         of a probabilistic non-parametric model that also provides infor-
+tion quality is pwr, due to the lark of data or its complexity, by indicating   mation about prediction uncertainties which are difficult toeval-
+the higher bariance around the predicted mean. This property is used in
+predictive eontml, where optimisation of control signal takes the variance      uate appropriately in nonlinear parametric models. The majority
+information into account The predictive control principle is demonstrated       of work on Gaussian processes shown up to now considers mod-
+on a simulated example of nonlinear system.                                     elling of static non-linearities. The use of Gaussian processes in
+   Keywords-Model based predictive control, Nonlinear c~ntrol.Gaussian          modelling dynamic systems is a recent development e.g. [I31,
+process models, Constraint optimisation.
+                                                                                [12], [2], [2Ol, [XI, [9] and some control algorithms based on
+                                                                                such are described in [141, [31.
+                          1. INTRODUCTiON                                          The paper is organised as follows. Dynamic Gaussian process
+                                                                                models are described in the next section. The control algorithm
+        ODEL Predictive Control (MPC) is one of Ihe most fre-                   principle is described in Section 111 and illustrated with an ex-
+         quently met control algorithms in industrial practice.                 ample in Section IV. Conclusions are stated at the end of the
+These are computer control algorithms thal use an explicit pro-                 paper.
+cess model to predict the future plant response. According to
+this prediction in the chosen period, also known as the prediction                        11. DYNAMIC GAUSSIAN PROCESS MODELS
+horizon, the MPC algorithm optimises the manipulated variable
+to obtain an optimal future plant response. The input of cho-                      A Gaussian process is an example of the use of a flexible,
+sen length, also known as control horizon, is sent into the plant               probabilistic, non-parametric model with uncertainty predic-
+and then the entire sequence is repeated again in the next time                 tions. Its use and properties for modelling are reviewed in 1221.
+sample. The popularity of MPC is to a great extent owed to the
+ability of MPC algorithms to deal with constraints that are fre-
+quently met in control practice and are often not well addressed
+                                                                                A Gaussian process is a collectioll of random variables which
+                                                                                have a joint multivariate Gaussian distribution: y', . . .,y"
+                                                                                N(0,C), where E,, gives the covariance between output points
+                                                                                                                                                         -
+with other approaches. MPC algorithms can handle hard state                     corresponding t o input points z p and z9. Mean / ~ ( y p ) which   ,     is
+and rate constraints on inputs and states that are usually, but                 usually assumed to be zero ( ~ ( y p )= 0). and covariance func-
+not always incorporated in the algorithms via an optimisation                   tion E,, = Cov(z", I") determine a Gaussian process. Assum-
+method. Linear model based predictive control approaches [ I I ]                ing a relationship of the form y = f (z) between the inputs z
+started appearing in the early eighties and are well-established                and outputs y. w e have Cov(yp, yq) = C(zp,zq),where C ( . ,.)
+in control practice (e.g. ovewiew in [17]). Nonlinear model                     is some function with the property that it generates a positive
+based predictive control (NMPC) approaches [ I ] start to appear                definite covariance matrix.
+about ten years later and have also found their way into control                   Consider a set of N D-dimensional vectors containing noisy
+practice (e.g. [18], (231). There were a number of contribu-                    input data X = [xl, x 2 , .. , , xD] and a vector of output data
+tions in the field of nonlinear model based predictive control                  y = [y(l),y(Z), . . . ,y(.'V)lT representing the static system.
+dealing with issues like stability, efficient computation. oplimi-              The aim is to construct the model, namely function f (.) de-
+sation, constraints and others. Some recent work in this field can              pending on X and y . and than at some new input vector X* =
+be found in [IO]. NMPC algorithms are based on various nonlin-                                        +
+                                                                                [ z , ( N + l ) , z z ( N I ) , . . . , z d ( N + l)]find thedistribution of
+ear models. Often these models are developed as first principles                                                     +
+                                                                                the corresponding output y(N 1). The model is determined
+models. but other approaches, like black-box identification ap-                 according to f (,), X and y and not on parameter determination
+proaches are also popular. Various predictive control algorithms                within a fixed model stiwture. That is why this is a probabilis-
+are based on neural networks model e.g. 1161, fuzzy models e.g.                 tic non-parametric approach. Based on the covariance function,
+[6]. [2 I ] or local model networks e.g. [4]. T h e quality of control          the parameters - the so called hyperparameters - o f which can
+depends on quality of model. New developments in NMPC ap-                       be determined from a training set X,y. the a posteriori value
+
+
+    0-7803-7763-X/03/$17.00 02003 IEEE                                    352
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+E U R O C O N 2003 Ljubljana, Slovenia
+
+
+y(N.+ 1) can.be determined.
+  An appropriate covariance function has to be chosen for
+model identification. Any choice of the covariance function,
+which will generate a non-negative definite covariance matrix
+for anfset of input points, can be chosen. A common choice is
+
+
+                                                                                For a more detailed derivation see 121
+
+where vo, v l , wd, d = 1, . . . ,D are hyperparameters of covari-                Gaussian processes can, like neural networks, be used to
+ance functions and D is the input dimension. Other forms of                    model static nonlinearities and can therefore be used for mod-
+covariance functions suitable for different applications can be                elling of dynamic systems if delayed input and output signals are
+found in [l,9]. Given a set of training cases the hyperparame-                 fed back and used as regressors. In such cases an autoregressive
+t e n of the covariance function 0 = [ w l . . . WD U" ulIT should             model is considered, such that the current output depends on
+be learned (identified). There is a hyperparameter corrcspond-                 previous outputs, as well as on previous control inputs.
+ing to'each regressor 'component' so that, after the learning, if
+a hyperparameter is zero or near zero it means that the corre-                     x ( k ) = [Y(k - 1 ) , t ( k - Z),. . . ,Y(k - L),u.(i:- I ) ,
+sponding regressor 'component' has little impact and could be                                    u ( k - - 2 ) ,..., u ( k - - L ) ] T
+removed.                                                                           Q(k) = f(x(k))+c                             (6)
+   Covariance functions hyperparameten are obtained from
+                                                                  Where k denotes consecutive number of data sample. Let x
+training set by maximisation of the likelihood p(f(.) I X,y).
+                                                                  denote the state vector composed of the previous outputs y and
+Since the analytic solution is very difficult to obtain other ap-
+                                                                  inputs U up to a given lag L and L is white noise.
+proaches are in place. The description of one possible approach
+                                                                    It is worthwhile noting that the derivatives of means and vari-
+follows.
+                                                                  ances can be calculated in straightforward manner. For more
+   Calculation of the model output is straightforward for a given details see I201 or 121.
+covariance function. The posteriori probability depends on hy-      As can be seen from the presented relations the obtained
+perparameters through the likelihood p(y I f ( . ) , X).          model describes both the dynamic characteristics of non-linear
+   The maximimum likelihood approach obtains the hyperpa- system, and at the same time provides information about the
+rameters by minimising negative C. Any appropriate optimi- confidence in these predictions. The Gaussian process can high-
+sation method can be used for this minimisation. Nevertheless, light areas of the input space where prediction quality is poor,
+it has to be kept in mind that the approach is computationally due to the lack of data or its complexity, by indicating the higher
+relatively demanding since the inverse covariance matrix has to variance around the predicted mean.
+be calculated at every iteration.
+   The described approach can be easily utilised for regression                                           111. CONTROLLER SYNTHESIS
+calculation. Based on training set X a covariance matrix K N
+of size N x N , is determined. As already mentioned before                     .        The predictive control principle can be sumarised as follows:
+                                                                                        Prediction of system output signal y(k
+the aim is to find the distribution of the corresponding output for each discrete sample k for a large horizon in future ( j =
+                                                                                                                                         +j ) is calculated
+
+                                                                                                                                         +
+y ( N + l ) a t s o m e n e w i n p u t v e c t o r x * = [ z 1 ( N + 1 ) , z z ( N + N,, . . . ,N z ) . Predictions are denoted as $ ( k j l k ) and repre-
+                 +
+l ) ,. . . , z g ( N 1)IT.                                                            sent j-step ahead prediction, while NIand N2 determine lower
+                                    +
+   A prediction at point v ( N 1) is also a Gaussian distribu-       and upper bound of prediction horizon. Lower and upper bound
+
+corresponding output is Q(N+l)lx'           -
+tion, For a new test input x * , the predictive distribution of the  of output signal prediction horizon determine coincidence hori-
+                                          N ( p ( x * )u, z ( x * ) )with
+                                                                     zon, within which a match between output and reference signal
+                                                                     is expected. Output signal prediction is calculated from process
+                                                                     model. Predictions are dependent also on the control scenario in
+         p ( x * ) .. = k(x')T K-' y                                                             +
+                                                               ( 2 ) the future u ( k j j k ) , j = 0,.. . , N u - 1, which is intended Io
+
+                                                                               .
+        u z ( x * ) = k ( x ' ) - k(x')= K - ' k ( x ' ) + v o ( 3 ) be applied from a moment k onwards.
+                                                                        The reference trajectory is determined r(k              jlk),j =
+                                                                     N I , .. . , N2. which determines reference process response from
+                                                                                                                                             +
+
+                                                                               .
+   For k s t e p ahead prediction we have to take account of the present value y ( k ) to the setpoint trajectory w(k).
+uncertainty offuture' predictions which provide the 'inputs' for        The vector of future control signals (u(k              jjk),j =
+estimating funher means and uncertainties. Based on recent 0 , . . . , N u - 1) is calculated by minimisation of objective func-
+                                                                                                                                             +
+work by G i r a d e t . al. [21, we can use a Gaussian approx-
+imation to the G'ncertainty o f inputs. The predictive distribu- tion such that predicted error betwcen r(k j l k ) and $ ( k            +               +
+tion of the corresponding output at the random input x* is jlk,j = N l , . . . , Nz,Structuring of future control samples can
+N ( m ( x * )~,( x ' ) where
+                       )     m(x') and )'.(U  are approximations be used in some approaches.
+
+
+                                                                          353
+
+[Page 3]
+E U R O C O N 2003 Ljubljana, Slovenia
+
+
+    Only the first element u(klk) of the optimal control signal              (and variance) into optimisation algorithm. When using Gaus-
+ v e c t o r u ( k + j l k ) ; j = 0 , . . . , N u - lisapplied.             sian process models the prediction and variance derivation can
+ In the next sample a new measured output sample is available                be calculated in a straightforward manner.
+ and the entire described procedure is repeated. This principle is           Stability At present no stability conditions have been derived
+ called receding horizon strategy.                                           for Gaussian processes as a representative of probabilistic noo-
+     Nonlinear model predictive control as i t was applied with the          parametric models.
+ Gaussian process model can be in general described with a block             Robustness This issue hasa major impact on the applicability of
+ diagram, as depicted in Figure I.The model used is fixed, iden-             the algorithm in practice. The fact that thc process model coli-
+ tified off-line, which means that used control algorithm is not an          tains the information about the model confidence enables coli-
+ adaptive one.                                                               troller to optimise the manipulative variable to "avoid" regions
+                                                                             where the confidence in model is not high enough. This possibil-
+                                                                             ity itself makes the controller robust if applied properly. MPC
+                                                                             robustness in the case of other algorithms is usually not some
+                                                                             specially built feature of the MPC algorithms, but was more an
+                                                                             issue of assessment for particular MPC algorithms.
+                                                                                Alternative ways of how NMPC with Gaussian process mod-
+                                                                             els can be realised are as follows.
+                                                                             Different objective function The Objective function used (7) is
+                                                                            just one of many possible ones. It is well known that selection
+           Fig. I . Block diagram of model predictive control system        of the objective function lias a major impact on thc amount of
+                                                                            computation.
+    A moving-horizon minimisation problem of the special form Optirnisationproblern f o r A U ( k ) instead of U ( k ) This is not
+  [Ill                                                                      just a change of formalism, hut also enables other forms of NPC.
+                              +
+                      niin [ r ( k P ) - ~ ( +kP ) ] *                 (7) One possibility is a DMC controller with nonlinear model, e.g.
+                      U(k)                                                  161 - a frequently used principle, that together with appropri-
+ subject to:                                                                ate objective function enables problem representation as a least
+                                                                            squares problem that can be solved in one iteration in which an
+                               +
+                         var$(k P ) 5 k,                               (8) explicit solution is found. This is, as in the case with other spe-
+                                                                            cia1 case simplifications, not ageneral case solution.
+                               1 u(k) 1 5 fiih                        '9) So,? constraints Using constraint optimisation algorithms is
+                               I U(h-1I 5 kzr                        (Io) very demanding for computation and soft constrains, namely
+                                                                     (I 1) weights on constrained variables in objective function, can be
+                                                                            used to decrease the amount of computation. Morc on this topic
+                                                                            can be found in .
+                                                                             ~~   ~
+                                                                                                      .
+                                                                                                ...1241.
+                                                                                              171.
+ where [J(k) = [ U ( k ) . . u ( k + p ) ]is input signal, p is the Linear MPC It is worth to remark that even though this is a con-
+ coincidence point (the point where a match between output and strained nonlinear MPC problem it can be used in its specialised
+ reference value is expected) and inequalities from (8) to (12) form as arobust IinearMPC.
+ represent constraint on oulput variance k,, input hard constraint
+ kih. input rate Constraint kzF..    state hard constraint kah and slate                               IV. EXAMPLE
+ rate constraint E,, respectively.                                         A. Thefirct order !tori-linearprocess
+    The optimisation algorithm, which is constrained nonlinear                 The described approact, is il)ustrated with          of system
+programming, is solved at each sample time over a prediction that is described with equ;,tion
+horizon of length P , for a series or moves which equals to con-
+trol horizon. In our case control horizon was chosen to be one                                                 +
+                                                                                                    i = - tanh(y 12)                      (13)
+and to demonstrate constraint on variance the rest of constraints
+was not taken into the account. Nevcrtheiess, all this inodifica- with output signal y and input signal U . The output signal
+tions do not change the generality of solution, bul they do affect was disturbed with the white noise of variance 0.0025 and zcro
+the numerical solution itself.                                             mean. Data sampling time, determined according to system dy-
+   The process model is a Gaussian process. Some issues of namics, was selected to be 0.5 units.
+interest for applied NMPC are:
+Eflcient numerical solution Nonlinear programming optimisa-                     Mode'
+lion algorithm is very demanding for computation. Various ap-                  The input signal was generated by a random number genera-
+proximations and other approaches (e.g. approximation of ex- tor with normal distribution and rate of 3 units in the magnitude
+plicit solution) exist to decrease computational load, mainly for range between -1.3 and 1.3 The number of input signal samples
+special cases, like linear process models or special objective determines the dimensions of the covariance matrix. TO avoid
+functions.                                                                 excessive computation time it is sensible to choose number of
+One possibility to decrease the computational load necessary for samples to be no more than a few hundred samples. In our case
+                                                                      '
+
+
+optimisation is with the incorporation of prediction derivation 200 samples have been used for identification.
+
+
+                                                                   354
+
+[Page 4]
+E U R O C O N 2003 Ljubljana, Slovenia
+
+
+   Input, output signal and these two signals delayed for one
+sample were chosen as regressors. The selected model can                    ,I
+therefore be written in the form
+
+                   y ( k + 1) = f($(k)>U(k))                  (14)          0.5
+
+
+where function f(.) represents Gaussian process model as a two
+dimensional regression model. Since the system in equation
+(13), as well as its discrete equivalent, have order one it is rea-
+sonable to expect that the identified model would also be of the
+system order, because the order of model spans from the order
+of identified system itself. Some extra identification runs with          il,)       ..........................                                    ..........................
+                                                                                          .      .      .
+model structure of higher order were also pursued and results                ., . . . . . .. . . . . . ......................
+                                                                                                   ~
+
+
+                                                                                                                      . .
+                                                                                                                                          ~    .......: .       .................
+confirmed that choice of the first order smcture is appropri-             -,p                   .       .      .      .
+                                                                                    ...................................
+                                                                                                       ..      .                                    ..j . ......................
+                                                                                                                                                        .       .
+                                                                                         .      .
+                                                                                                .             .       .
+ate. The covariance function (1) was used for the model iden-                                                                                           .       .
+tification and.the maximum likelihood framework was used to                       o     m      20     30      e      m                               so         70       80       w       Im
+                                                                                                                                   Tm.
+determine the hyperpasameters. The optimization method used
+for identification of Gaussian process model was in our case a        Fig. 2. Non-constrained case: responrc of GP model based contml (upper fig-
+conjugate gradient with line-searches [I91 due to its good con-       ure) and contml signal (bottom figure)
+vergence properties. The following set of hyperparameters was
+found:
+                                                                                             ..        ..       ..        ..              ..            .
+ e = [ w 1 , w 2 , v o , v 1=~ [0.1312,0.2948,6.2618,0.0045] (15)
+where hyperparameters w1 and w2 allow a weight for each input
+dimension.                                                                                                           ...........................
+   The validation signal was also generated by random number
+generator with normal distribution and at different rate (4) than
+                                                                                                                                   Tima
+for the identification signal. Results on validation signal, dif-                                                                  1"""
+
+ferent from the identification one, show that Gaussian process
+model successfully models the system based on chosen iden-
+                                                                                             .         .
+tification signals. Moreover the information about uncertainty
+which comes with the Gaussian process model indicate the level                               .         .
+                                                                                                       .        .
+to which the results are to be trusted. For more details see [al.                    .....
+                                                                                             .         .
+                                                                                             .         .
+c. Con"                                                                          o       w        m         ~         1        m          1         o       ~        m        8   0   r        o   1   m
+   The reference trajectory T is defined so that it approaches'                                                                    T".
+
+the set-point exponentially from the current output value. This       Fig. 3. Constrained case (omoT    = 0.13): response of GP model based conlml
+means that the closed-loop system should behave close to the          (upper figure) and eontml signal (battom figure)
+first order system when the process model is a good descrip-
+tion of the process itself. The coincidence point for the chosen
+MPC was selected as P = 8 and the control horizon Nu = 1              most likely stability. It can be said that it is intelligent enough to
+as it has already been mentioned in the previous section. The         avoid regions where it can not operate within specified parame-
+set-point for the closed-loop system was chosen in a way that         ters'. This is a consequence of the information contained in the
+it goes from region where model is more trusted towards the           Gaussian process model.
+region where the model is less trusted.
+   The closed-loop response of unconstrained control is given in                                                 V. CONCLUSIONS
+Figure 2. It can be seen from Figure 2 that the model is less re-        Model Predictive Control is industrially attractive and fre-
+liable in certain region of response, and its closed-loop response    quently applied because it handles hard constraints, usually on
+deteriorates similarly, and its variance is also higher.              input and output signals. The principle of Model Predictive
+   To avoid unpleasant responses that are the consequence of dif-     Control based on a Gaussian process model was presented in
+ference between the model and the real process a hard constraint      the paper and illustrated with an example. In the presented ex-
+on variance value (U,,, = 0.13) has been set and constrained          ample constraint on model variance was included. This can be
+predictive control obtained. Closed-loop response can be seen         complimented also with other constraints when necessary. The
+in Figure 3.                                                          use of Gaussian process models makes it possible to include
+   It can be seen that in the second case the controller "avoids"     information about the trust in the model depending on the re-
+control inputs that lead the process in the regions where vari-
+ances are big. This means that the obtained non-linear control          I A 'soft' version of this. which leads 10 different contml properties, is de-
+algorithm is robust enough to ensure specified performance and        scribedin [IS]
+
+
+                                                                 355
+
+[Page 5]
+E U R O C O N 2003 Ljubljana, Slovenia
+
+
+giOn. Incorporatirig this information enables a design of robust               I71 Kemgan E.C.. Maciejowski J.M., Softconstrainu and exact pcnalty fuunc-
+controller that will optimise action according to the validity of                    t i m s i n model predictive control. Control 2000 Conference, Cambridge.
+                                                                                     2000.
+model. However, a distinction has to be made between informa-                        Kacijan J., Girard A,, Banko           Murray.Smith R,, Dynamic Systems
+tion contained in Gaussian process about trust into model and                           Identification with Gaussian Processes. Proceedings of 4th Mathmod. Vi-
+model quality that depends on data used for identification. Nev-                       enna. 776-784.2003.
+                                                                                [9] Kocijm 1..Likar R., Ranko 6.. Girard A., Murray-Smith R.. Ramussen
+ertheless, it was shown that using Gaussian process models of-                         c.E.. A cae based comparison     of identification with neural network and
+fers an attractive possibility for control design that results in a                    Gaussian process models. Preprints of IFAC ICONS Conference. Faro,
+                                                                                        137-142,2003.
+controller with a higher level of robustness due to information                 [IO] Kouvurimkis 6..Cannon M. (Eds.). Nonli,iearpredicticrive c o n m l , Thee-
+contained in the model. The principle shown in the paper is                            andproclice. IEE control   ~             ~
+                                                                                                                               Series         ~2001.
+                                                                                                                                       61, IEE,             i          ~       ~       ~
+quite general and several modifications that accelerate computa.                [II ] Maciejowski J.M.. Prediclive conrrol with conrrminir. Pe:ason Eduwlion
+tion can be used and are planned lo be derived in the future.                          Limiled, Harlow. 2002.
+                                                                                1121 Murray-Smith. R.. Girard, A., Gaussian Process priors with ARMA noise
+                                                                                       models, ItishSignals and Systems Conference. Maynooth. 147-152. 2001
+                       ACKNOWLEDGMENTS                                          1131 Murray-Smith. R and T. A. Johansen and R. Shone", On transient dy-
+                                                                                       namics. off-equilibrium behaviour and identification i n blended multiple
+   This work was made possible by EC funded Multi-Agent                                madel stmctures. Europeet Control conference.      Karlsruhe. BA-14, 1999.
+Control Research Training Network HPRN-CT-1999-00107,                           I141 Murray-Smith R. and Sbarbaro D., Nonlinear adaptive contrnl using non-
+and RM-S by EPSRC project ~ ~ / ~ 7 6 3 7 ,9 and   / 0 ~science                        parametric Gaussian process prior models. In: Prac. IFAC Congress.
+                                                                                       Barcclona. 2002.
+Foundation Ireland grant OOIPI. IlCO67. C. E. Rassmussen was                    [15] Murray-Smith, R, sbarbaro. D., R                                        ~
+                                                                                                                                     ~ C.E., m a~r d . A., Adaptive.   ~   ~       ~
+supponed by the German Research Council (DFG) through                                 Cautious. Predictive ciiiitrol with Gaussian Process priors. 13th IFAC
+grant RA 1030'1'        ''
+                       Kocijan acknowledges    the          Of
+Slovene Ministry of education. science and sport. The authors
+                                                                                      Symposium 011 System Idcslificntios. Rotlcrdm 2003
+                                                                                1161 Norgaard M..Raw 0..        Poulsen N.K.. Honsen L.K.. Nctwol m-twwk.~/;,r
+                                                                                      rnodelling o ~ ~ d e m ofdynoniic
+                                                                                                               wi         sysienir. Springer. tondon. 2000.
+are grateful for COmtnentS and userul suggestions frotn Daniel                  1171 Qin S.J.. Radgwcll T.A.. An overview of industrial inodcl predictive coil-
+                                                                                      trol technology. 181: Knntor J.C.. Garcia C.E.. Camnhnn R . (Eds.1 Firihe
+Sbarbaro and Gregor GregorEiE.                                                         intemaiional conference on Chemical D ~ O C ~ Scmlroi.
+                                                                                                                                        S      e\ChE and CACHE,
+                                                                                      232-56. 1997.
+                             REFERENCES                                        1181 Qin S.J.. Badgwcll T.A.. An overview of nonlinear model predictive coil-
+                                                                                      trol applications. In: Allghwer F.,Zhcng A. (Eds.). N0,ilinrur model pre-
+    Allgllwer F.. Badgwell T.A.. Qin S.J.. Rawlings J.B.. Wright S.J.. Non-
+                                                                                      dictive conrml, Birkhausei Verlag. 369-392.2000.
+    linear predictive conlrol and moving horizon estimation - an iamduc-
+    to1y Overview. In: Frank. P.M (Edr.). Advances in contml: highlights of
+                                                                               1191 Ramussen C.E.. Evaluation of Gaussian Processes and other Mcthods for
+                                                                                      Non-Linear Regression, Ph.D. Disenation. Graduate depanment 01Com-
+    ECC'99. Sptinger. 39 1.449. 1999.
+                                                                                      puter Science. University of Toronto, Toronto. 1996.
+    Girard A.. Ramussen C.E.. Quinonero Candela. I. and Murray-Smith R.,
+    Gaussian Process Priors With Uncertain Inputs & Application to Multiple-
+                                                                               I201 Solak. E., Murray-Smith E..Izithcad. W E , k i t h , D.J.. and Rasmusrcn,
+                                                                                      C.E.. Derivative observations in Gaussian Piwess models or dynamic sys-
+    Step Ahead Time Series Forecasting. NIPS IS, Vancouver. Canada. MW
+                                                                                      tems. NIPS 15, Vancouver, Canada, MlT Press, 2003.
+    Press. 2003.
+                                                                               I211 Skrjanc I.. Matko D.. Predictive functional control bared on fuzzy model
+    GregoiEiE G., Lightbody G.. Inremil model control based an a Gaussian
+                                                                                      for hcat-exchangerpilot plant, JEEE Trons. Fuzzy Sysr.,Vol. 8. No. 6.705-
+    process prior model. Proceedings of ACC'2003. Denver. CO, 498 1-4986.
+    2003.                                                                             712.2000.
+    Johansen T.A.. Foss B.A.. Sorensen A.V.. Non-linear predictive eonfml      [22] Williams C.K.I., Prediction with Gaussian processes: From linear regrcs-
+                                                                                      sion to linear prediction and beyond. In: Leumirig in Graphical Models
+    using local models -applied to a batch fermentation process. Conrml Ens.
+                                                                                      (Edt.: Jordan. M.I.), Kluwer Academic, Dordrecht. 599-621, 1998.
+    Procrice. 3(3). 389-39.6, 1995.
+    Henron MA..Sehorg D.E.. Adaptive Nonlinear Control of B pH Neutml-         1231 Young R.E..Banusiak R.D.. Fontaine, R.W.. Evolution of an industrial
+    izalinn Process, IEEE Trans. Control Syszem Technolofiy,vol.2. No. 3.             nonlinear madel predictive ~onlmller,Preprints on Chemical Process Con-
+                                                                                      U d - CFC VI, CACHE, Tucson. AZ. 399-401.20Ol
+                                                                               [24] Zheng A., Mor8i M..Slability.of model predictive control with mixcd
+                                                                                    constraints, IEEETranr Aurom. Conrml, 40(19), 1818-1823. 1995.
+
+
+                                                                         356

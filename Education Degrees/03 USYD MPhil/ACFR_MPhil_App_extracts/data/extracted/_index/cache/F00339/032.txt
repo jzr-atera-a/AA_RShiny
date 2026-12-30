@@ -1,0 +1,1042 @@
+[Page 621]
+13.1. Markov Models        607
+
+Figure 13.2   The simplest approach to
+              modelling a sequence of ob-
+              servations is to treat them x1                 x2               x3              x4
+              as independent, correspond-
+              ing to a graph without links.
+
+
+              pendent of all but the most recent observations.
+                   Although such models are tractable, they are also severely limited. We can ob-
+              tain a more general framework, while still retaining tractability, by the introduction
+              of latent variables, leading to state space models. As in Chapters 9 and 12, we shall
+              see that complex models can thereby be constructed from simpler components (in
+              particular, from distributions belonging to the exponential family) and can be read-
+              ily characterized using the framework of probabilistic graphical models. Here we
+              focus on the two most important examples of state space models, namely the hid-
+              den Markov model, in which the latent variables are discrete, and linear dynamical
+              systems, in which the latent variables are Gaussian. Both models are described by di-
+              rected graphs having a tree structure (no loops) for which inference can be performed
+              efﬁciently using the sum-product algorithm.
+
+
+    13.1. Markov Models
+
+              The easiest way to treat sequential data would be simply to ignore the sequential
+              aspects and treat the observations as i.i.d., corresponding to the graph in Figure 13.2.
+              Such an approach, however, would fail to exploit the sequential patterns in the data,
+              such as correlations between observations that are close in the sequence. Suppose,
+              for instance, that we observe a binary variable denoting whether on a particular day
+              it rained or not. Given a time series of recent observations of this variable, we wish
+              to predict whether it will rain on the next day. If we treat the data as i.i.d., then the
+              only information we can glean from the data is the relative frequency of rainy days.
+              However, we know in practice that the weather often exhibits trends that may last for
+              several days. Observing whether or not it rains today is therefore of signiﬁcant help
+              in predicting if it will rain tomorrow.
+                   To express such effects in a probabilistic model, we need to relax the i.i.d. as-
+              sumption, and one of the simplest ways to do this is to consider a Markov model.
+              First of all we note that, without loss of generality, we can use the product rule to
+              express the joint distribution for a sequence of observations in the form
+
+                                                           
+                                                           N
+                                   p(x1 , . . . , xN ) =         p(xn |x1 , . . . , xn−1 ).        (13.1)
+                                                           n=1
+
+              If we now assume that each of the conditional distributions on the right-hand side
+              is independent of all previous observations except the most recent, we obtain the
+              ﬁrst-order Markov chain, which is depicted as a graphical model in Figure 13.3. The
+
+[Page 622]
+608           13. SEQUENTIAL DATA
+
+       Figure 13.3   A ﬁrst-order Markov chain of ob-
+                     servations {xn } in which the dis-
+                     tribution p(xn |xn−1 ) of a particu- x1               x2           x3          x4
+                     lar observation xn is conditioned
+                     on the value of the previous ob-
+                     servation xn−1 .
+
+
+                     joint distribution for a sequence of N observations under this model is given by
+                                                                           
+                                                                           N
+                                            p(x1 , . . . , xN ) = p(x1 )         p(xn |xn−1 ).           (13.2)
+                                                                           n=2
+
+Section 8.2          From the d-separation property, we see that the conditional distribution for observa-
+                     tion xn , given all of the observations up to time n, is given by
+                                               p(xn |x1 , . . . , xn−1 ) = p(xn |xn−1 )                  (13.3)
+                     which is easily veriﬁed by direct evaluation starting from (13.2) and using the prod-
+Exercise 13.1        uct rule of probability. Thus if we use such a model to predict the next observation
+                     in a sequence, the distribution of predictions will depend only on the value of the im-
+                     mediately preceding observation and will be independent of all earlier observations.
+                          In most applications of such models, the conditional distributions p(xn |xn−1 )
+                     that deﬁne the model will be constrained to be equal, corresponding to the assump-
+                     tion of a stationary time series. The model is then known as a homogeneous Markov
+                     chain. For instance, if the conditional distributions depend on adjustable parameters
+                     (whose values might be inferred from a set of training data), then all of the condi-
+                     tional distributions in the chain will share the same values of those parameters.
+                          Although this is more general than the independence model, it is still very re-
+                     strictive. For many sequential observations, we anticipate that the trends in the data
+                     over several successive observations will provide important information in predict-
+                     ing the next value. One way to allow earlier observations to have an inﬂuence is to
+                     move to higher-order Markov chains. If we allow the predictions to depend also on
+                     the previous-but-one value, we obtain a second-order Markov chain, represented by
+                     the graph in Figure 13.4. The joint distribution is now given by
+                                                                            
+                                                                            N
+                                   p(x1 , . . . , xN ) = p(x1 )p(x2 |x1 )         p(xn |xn−1 , xn−2 ).   (13.4)
+                                                                            n=3
+
+                     Again, using d-separation or by direct evaluation, we see that the conditional distri-
+                     bution of xn given xn−1 and xn−2 is independent of all observations x1 , . . . xn−3 .
+
+       Figure 13.4   A second-order Markov chain, in
+                     which the conditional distribution
+                     of a particular observation xn
+                     depends on the values of the two
+                     previous observations xn−1 and x1                x2               x3          x4
+                     xn−2 .
+
+[Page 623]
+13.1. Markov Models              609
+
+Figure 13.5 We can represent sequen-            z1           z2                  zn−1         zn          zn+1
+tial data using a Markov chain of latent
+variables, with each observation condi-
+tioned on the state of the corresponding
+latent variable. This important graphical
+structure forms the foundation both for the     x1           x2                  xn−1         xn          xn+1
+hidden Markov model and for linear dy-
+namical systems.
+
+
+                       Each observation is now inﬂuenced by two previous observations. We can similarly
+                       consider extensions to an M th order Markov chain in which the conditional distri-
+                       bution for a particular variable depends on the previous M variables. However, we
+                       have paid a price for this increased ﬂexibility because the number of parameters in
+                       the model is now much larger. Suppose the observations are discrete variables hav-
+                       ing K states. Then the conditional distribution p(xn |xn−1 ) in a ﬁrst-order Markov
+                       chain will be speciﬁed by a set of K − 1 parameters for each of the K states of xn−1
+                       giving a total of K(K − 1) parameters. Now suppose we extend the model to an
+                       M th order Markov chain, so that the joint distribution is built up from conditionals
+                       p(xn |xn−M , . . . , xn−1 ). If the variables are discrete, and if the conditional distri-
+                       butions are represented by general conditional probability tables, then the number
+                       of parameters in such a model will have K M −1 (K − 1) parameters. Because this
+                       grows exponentially with M , it will often render this approach impractical for larger
+                       values of M .
+                            For continuous variables, we can use linear-Gaussian conditional distributions
+                       in which each node has a Gaussian distribution whose mean is a linear function
+                       of its parents. This is known as an autoregressive or AR model (Box et al., 1994;
+                       Thiesson et al., 2004). An alternative approach is to use a parametric model for
+                       p(xn |xn−M , . . . , xn−1 ) such as a neural network. This technique is sometimes
+                       called a tapped delay line because it corresponds to storing (delaying) the previous
+                       M values of the observed variable in order to predict the next value. The number
+                       of parameters can then be much smaller than in a completely general model (for ex-
+                       ample it may grow linearly with M ), although this is achieved at the expense of a
+                       restricted family of conditional distributions.
+                            Suppose we wish to build a model for sequences that is not limited by the
+                       Markov assumption to any order and yet that can be speciﬁed using a limited number
+                       of free parameters. We can achieve this by introducing additional latent variables to
+                       permit a rich class of models to be constructed out of simple components, as we did
+                       with mixture distributions in Chapter 9 and with continuous latent variable models in
+                       Chapter 12. For each observation xn , we introduce a corresponding latent variable
+                       zn (which may be of different type or dimensionality to the observed variable). We
+                       now assume that it is the latent variables that form a Markov chain, giving rise to the
+                       graphical structure known as a state space model, which is shown in Figure 13.5. It
+                       satisﬁes the key conditional independence property that zn−1 and zn+1 are indepen-
+                       dent given zn , so that
+                                                           zn+1 ⊥⊥ zn−1 | zn .                            (13.5)
+
+[Page 624]
+610        13. SEQUENTIAL DATA
+
+
+                        The joint distribution for this model is given by
+                                                                       N
+                                                                                      
+                                                                                       N
+                        p(x1 , . . . , xN , z1 , . . . , zN ) = p(z1 )    p(zn |zn−1 )   p(xn |zn ).   (13.6)
+                                                                 n=2                n=1
+
+                    Using the d-separation criterion, we see that there is always a path connecting any
+                    two observed variables xn and xm via the latent variables, and that this path is never
+                    blocked. Thus the predictive distribution p(xn+1 |x1 , . . . , xn ) for observation xn+1
+                    given all previous observations does not exhibit any conditional independence prop-
+                    erties, and so our predictions for xn+1 depends on all previous observations. The
+                    observed variables, however, do not satisfy the Markov property at any order. We
+                    shall discuss how to evaluate the predictive distribution in later sections of this chap-
+                    ter.
+                         There are two important models for sequential data that are described by this
+                    graph. If the latent variables are discrete, then we obtain the hidden Markov model,
+Section 13.2        or HMM (Elliott et al., 1995). Note that the observed variables in an HMM may
+                    be discrete or continuous, and a variety of different conditional distributions can be
+                    used to model them. If both the latent and the observed variables are Gaussian (with
+                    a linear-Gaussian dependence of the conditional distributions on their parents), then
+Section 13.3        we obtain the linear dynamical system.
+
+
+               13.2. Hidden Markov Models
+
+                    The hidden Markov model can be viewed as a speciﬁc instance of the state space
+                    model of Figure 13.5 in which the latent variables are discrete. However, if we
+                    examine a single time slice of the model, we see that it corresponds to a mixture
+                    distribution, with component densities given by p(x|z). It can therefore also be
+                    interpreted as an extension of a mixture model in which the choice of mixture com-
+                    ponent for each observation is not selected independently but depends on the choice
+                    of component for the previous observation. The HMM is widely used in speech
+                    recognition (Jelinek, 1997; Rabiner and Juang, 1993), natural language modelling
+                    (Manning and Schütze, 1999), on-line handwriting recognition (Nag et al., 1986),
+                    and for the analysis of biological sequences such as proteins and DNA (Krogh et al.,
+                    1994; Durbin et al., 1998; Baldi and Brunak, 2001).
+                         As in the case of a standard mixture model, the latent variables are the discrete
+                    multinomial variables zn describing which component of the mixture is responsible
+                    for generating the corresponding observation xn . Again, it is convenient to use a
+                    1-of-K coding scheme, as used for mixture models in Chapter 9. We now allow the
+                    probability distribution of zn to depend on the state of the previous latent variable
+                    zn−1 through a conditional distribution p(zn |zn−1 ). Because the latent variables are
+                    K-dimensional binary variables, this conditional distribution corresponds to a table
+                    of numbers that we denote by A, the elements of which are known as transition
+                    probabilities. They are given by Ajk ≡ p(znk =1|zn−1,j = 1), and because they
+                    are probabilities, they satisfy 0 ⩽ Ajk ⩽ 1 with k Ajk = 1, so that the matrix A
+
+[Page 625]
+13.2. Hidden Markov Models              611
+
+        Figure 13.6   Transition diagram showing a model whose la-            A22
+                      tent variables have three possible states corre-
+                      sponding to the three boxes. The black lines
+                      denote the elements of the transition matrix                                 A21
+                      Ajk .
+                                                                                             A12
+                                                                                     k=2
+                                                                         A32       A23        k=1          A11
+
+                                                                                     k=3
+                                                                                             A31
+                                                                                                   A13
+
+                                                                              A33
+
+
+                      has K(K−1) independent parameters. We can then write the conditional distribution
+                      explicitly in the form
+                                                                  K 
+                                                                   K
+                                                                               z     z
+                                               p(zn |zn−1,A ) =              Ajkn−1,j nk .               (13.7)
+                                                                  k=1 j =1
+
+                           The initial latent node z1 is special in that it does not have a parent node, and so
+                      it has a marginal distribution p(z1 ) represented by a vector of probabilities π with
+                      elements πk ≡ p(z1k = 1), so that
+
+                                                                     
+                                                                     K
+                                                        p(z1 |π) =         πkz1k                         (13.8)
+                                                                     k=1
+                             
+                      where k πk = 1.
+                           The transition matrix is sometimes illustrated diagrammatically by drawing the
+                      states as nodes in a state transition diagram as shown in Figure 13.6 for the case of
+                      K = 3. Note that this does not represent a probabilistic graphical model, because
+                      the nodes are not separate variables but rather states of a single variable, and so we
+                      have shown the states as boxes rather than circles.
+                           It is sometimes useful to take a state transition diagram, of the kind shown in
+                      Figure 13.6, and unfold it over time. This gives an alternative representation of the
+Section 8.4.5         transitions between latent states, known as a lattice or trellis diagram, and which is
+                      shown for the case of the hidden Markov model in Figure 13.7.
+                           The speciﬁcation of the probabilistic model is completed by deﬁning the con-
+                      ditional distributions of the observed variables p(xn |zn , φ), where φ is a set of pa-
+                      rameters governing the distribution. These are known as emission probabilities, and
+                      might for example be given by Gaussians of the form (9.11) if the elements of x are
+                      continuous variables, or by conditional probability tables if x is discrete. Because
+                      xn is observed, the distribution p(xn |zn , φ) consists, for a given value of φ, of a
+                      vector of K numbers corresponding to the K possible states of the binary vector zn .
+
+[Page 626]
+612          13. SEQUENTIAL DATA
+
+Figure 13.7 If we unfold the state transition dia-
+gram of Figure 13.6 over time, we obtain a lattice,                 A11             A11         A11
+or trellis, representation of the latent states. Each k = 1
+column of this diagram corresponds to one of the
+latent variables zn .
+
+
+                                                    k=2
+
+
+                                                    k=3
+                                                                    A33             A33         A33
+                                                              n−2           n−1             n         n+1
+
+
+                       We can represent the emission probabilities in the form
+
+                                                                    
+                                                                    K
+                                                  p(xn |zn , φ) =         p(xn |φk )znk .               (13.9)
+                                                                    k=1
+
+                            We shall focuss attention on homogeneous models for which all of the condi-
+                       tional distributions governing the latent variables share the same parameters A, and
+                       similarly all of the emission distributions share the same parameters φ (the extension
+                       to more general cases is straightforward). Note that a mixture model for an i.i.d. data
+                       set corresponds to the special case in which the parameters Ajk are the same for all
+                       values of j, so that the conditional distribution p(zn |zn−1 ) is independent of zn−1 .
+                       This corresponds to deleting the horizontal links in the graphical model shown in
+                       Figure 13.5.
+                            The joint probability distribution over both latent and observed variables is then
+                       given by
+                                                      N
+                                                                              
+                                                                               N
+                              p(X, Z|θ) = p(z1 |π)          p(zn |zn−1 , A)       p(xm |zm , φ)       (13.10)
+                                                        n=2                      m=1
+
+                       where X = {x1 , . . . , xN }, Z = {z1 , . . . , zN }, and θ = {π, A, φ} denotes the set
+                       of parameters governing the model. Most of our discussion of the hidden Markov
+                       model will be independent of the particular choice of the emission probabilities.
+                       Indeed, the model is tractable for a wide range of emission distributions including
+                       discrete tables, Gaussians, and mixtures of Gaussians. It is also possible to exploit
+Exercise 13.4          discriminative models such as neural networks. These can be used to model the
+                       emission density p(x|z) directly, or to provide a representation for p(z|x) that can
+                       be converted into the required emission density p(x|z) using Bayes’ theorem (Bishop
+                       et al., 2004).
+                             We can gain a better understanding of the hidden Markov model by considering
+                       it from a generative point of view. Recall that to generate samples from a mixture of
+
+[Page 627]
+13.2. Hidden Markov Models              613
+
+
+    1                                                        1
+
+
+  0.5           k=1                                        0.5
+
+
+                                      k=3
+                             k=2
+
+
+    0                                                        0
+        0                  0.5                      1            0                  0.5                      1
+
+Figure 13.8 Illustration of sampling from a hidden Markov model having a 3-state latent variable z and a
+Gaussian emission model p(x|z) where x is 2-dimensional. (a) Contours of constant probability density for the
+emission distributions corresponding to each of the three states of the latent variable. (b) A sample of 50 points
+drawn from the hidden Markov model, colour coded according to the component that generated them and with
+lines connecting the successive observations. Here the transition matrix was ﬁxed so that in any state there is a
+5% probability of making a transition to each of the other states, and consequently a 90% probability of remaining
+in the same state.
+
+
+                       Gaussians, we ﬁrst chose one of the components at random with probability given by
+                       the mixing coefﬁcients πk and then generate a sample vector x from the correspond-
+                       ing Gaussian component. This process is repeated N times to generate a data set of
+                       N independent samples. In the case of the hidden Markov model, this procedure is
+                       modiﬁed as follows. We ﬁrst choose the initial latent variable z1 with probabilities
+                       governed by the parameters πk and then sample the corresponding observation x1 .
+                       Now we choose the state of the variable z2 according to the transition probabilities
+                       p(z2 |z1 ) using the already instantiated value of z1 . Thus suppose that the sample for
+                       z1 corresponds to state j. Then we choose the state k of z2 with probabilities Ajk
+                       for k = 1, . . . , K. Once we know z2 we can draw a sample for x2 and also sample
+                       the next latent variable z3 and so on. This is an example of ancestral sampling for
+Section 8.1.2          a directed graphical model. If, for instance, we have a model in which the diago-
+                       nal transition elements Akk are much larger than the off-diagonal elements, then a
+                       typical data sequence will have long runs of points generated from a single compo-
+                       nent, with infrequent transitions from one component to another. The generation of
+                       samples from a hidden Markov model is illustrated in Figure 13.8.
+                            There are many variants of the standard HMM model, obtained for instance by
+                       imposing constraints on the form of the transition matrix A (Rabiner, 1989). Here we
+                       mention one of particular practical importance called the left-to-right HMM, which
+                       is obtained by setting the elements Ajk of A to zero if k < j, as illustrated in the
+
+[Page 628]
+614         13. SEQUENTIAL DATA
+
+        Figure 13.9   Example of the state transition diagram for a 3-state    A11             A22          A33
+                      left-to-right hidden Markov model. Note that once a
+                      state has been vacated, it cannot later be re-entered.
+                                                                                      A12             A23
+
+                                                                               k=1             k=2          k=3
+                                                                                     A13
+
+
+                      state transition diagram for a 3-state HMM in Figure 13.9. Typically for such models
+                      the initial state probabilities for p(z1 ) are modiﬁed so that p(z11 ) = 1 and p(z1j ) = 0
+                      for j = 1, in other words every sequence is constrained to start in state j = 1. The
+                      transition matrix may be further constrained to ensure that large changes in the state
+                      index do not occur, so that Ajk = 0 if k > j + ∆. This type of model is illustrated
+                      using a lattice diagram in Figure 13.10.
+                           Many applications of hidden Markov models, for example speech recognition,
+                      or on-line character recognition, make use of left-to-right architectures. As an illus-
+                      tration of the left-to-right hidden Markov model, we consider an example involving
+                      handwritten digits. This uses on-line data, meaning that each digit is represented
+                      by the trajectory of the pen as a function of time in the form of a sequence of pen
+                      coordinates, in contrast to the off-line digits data, discussed in Appendix A, which
+                      comprises static two-dimensional pixellated images of the ink. Examples of the on-
+                      line digits are shown in Figure 13.11. Here we train a hidden Markov model on a
+                      subset of data comprising 45 examples of the digit ‘2’. There are K = 16 states,
+                      each of which can generate a line segment of ﬁxed length having one of 16 possible
+                      angles, and so the emission distribution is simply a 16 × 16 table of probabilities
+                      associated with the allowed angle values for each state index value. Transition prob-
+                      abilities are all set to zero except for those that keep the state index k the same or
+                      that increment it by 1, and the model parameters are optimized using 25 iterations of
+                      EM. We can gain some insight into the resulting model by running it generatively, as
+                      shown in Figure 13.11.
+
+Figure 13.10 Lattice diagram for a 3-state left-
+to-right HMM in which the state index k is allowed                A11           A11             A11
+to increase by at most 1 at each transition.       k=1
+
+
+                                                   k=2
+
+
+                                                   k=3
+                                                                  A33           A33             A33
+                                                          n−2            n−1               n           n+1
+
+[Page 629]
+13.2. Hidden Markov Models             615
+
+Figure 13.11   Top row: examples of on-line handwritten
+               digits. Bottom row: synthetic digits sam-
+               pled generatively from a left-to-right hid-
+               den Markov model that has been trained
+               on a data set of 45 handwritten digits.
+
+
+                     One of the most powerful properties of hidden Markov models is their ability to
+               exhibit some degree of invariance to local warping (compression and stretching) of
+               the time axis. To understand this, consider the way in which the digit ‘2’ is written
+               in the on-line handwritten digits example. A typical digit comprises two distinct
+               sections joined at a cusp. The ﬁrst part of the digit, which starts at the top left, has a
+               sweeping arc down to the cusp or loop at the bottom left, followed by a second more-
+               or-less straight sweep ending at the bottom right. Natural variations in writing style
+               will cause the relative sizes of the two sections to vary, and hence the location of the
+               cusp or loop within the temporal sequence will vary. From a generative perspective
+               such variations can be accommodated by the hidden Markov model through changes
+               in the number of transitions to the same state versus the number of transitions to the
+               successive state. Note, however, that if a digit ‘2’ is written in the reverse order, that
+               is, starting at the bottom right and ending at the top left, then even though the pen tip
+               coordinates may be identical to an example from the training set, the probability of
+               the observations under the model will be extremely small. In the speech recognition
+               context, warping of the time axis is associated with natural variations in the speed of
+               speech, and again the hidden Markov model can accommodate such a distortion and
+               not penalize it too heavily.
+
+                   13.2.1 Maximum likelihood for the HMM
+                    If we have observed a data set X = {x1 , . . . , xN }, we can determine the param-
+               eters of an HMM using maximum likelihood. The likelihood function is obtained
+               from the joint distribution (13.10) by marginalizing over the latent variables
+                                                       
+                                             p(X|θ) =      p(X, Z|θ).                           (13.11)
+                                                             Z
+
+               Because the joint distribution p(X, Z|θ) does not factorize over n (in contrast to the
+               mixture distribution considered in Chapter 9), we cannot simply treat each of the
+               summations over zn independently. Nor can we perform the summations explicitly
+               because there are N variables to be summed over, each of which has K states, re-
+               sulting in a total of K N terms. Thus the number of terms in the summation grows
+
+[Page 630]
+616           13. SEQUENTIAL DATA
+
+
+                    exponentially with the length of the chain. In fact, the summation in (13.11) cor-
+                    responds to summing over exponentially many paths through the lattice diagram in
+                    Figure 13.7.
+                         We have already encountered a similar difﬁculty when we considered the infer-
+                    ence problem for the simple chain of variables in Figure 8.32. There we were able
+                    to make use of the conditional independence properties of the graph to re-order the
+                    summations in order to obtain an algorithm whose cost scales linearly, instead of
+                    exponentially, with the length of the chain. We shall apply a similar technique to the
+                    hidden Markov model.
+                         A further difﬁculty with the expression (13.11) for the likelihood function is that,
+                    because it corresponds to a generalization of a mixture distribution, it represents a
+                    summation over the emission models for different settings of the latent variables.
+                    Direct maximization of the likelihood function will therefore lead to complex ex-
+Section 9.2         pressions with no closed-form solutions, as was the case for simple mixture models
+                    (recall that a mixture model for i.i.d. data is a special case of the HMM).
+                         We therefore turn to the expectation maximization algorithm to ﬁnd an efﬁcient
+                    framework for maximizing the likelihood function in hidden Markov models. The
+                    EM algorithm starts with some initial selection for the model parameters, which we
+                    denote by θ old . In the E step, we take these parameter values and ﬁnd the posterior
+                    distribution of the latent variables p(Z|X, θ old ). We then use this posterior distri-
+                    bution to evaluate the expectation of the logarithm of the complete-data likelihood
+                    function, as a function of the parameters θ, to give the function Q(θ, θ old ) deﬁned
+                    by                                  
+                                         Q(θ, θ old ) =     p(Z|X, θold ) ln p(X, Z|θ).             (13.12)
+                                                        Z
+
+                    At this point, it is convenient to introduce some notation. We shall use γ(zn ) to
+                    denote the marginal posterior distribution of a latent variable zn , and ξ(zn−1 , zn ) to
+                    denote the joint posterior distribution of two successive latent variables, so that
+
+                                                 γ(zn ) = p(zn |X, θ old )                           (13.13)
+                                           ξ(zn−1 , zn ) = p(zn−1 , zn |X, θ     old
+                                                                                       ).            (13.14)
+
+                    For each value of n, we can store γ(zn ) using a set of K nonnegative numbers
+                    that sum to unity, and similarly we can store ξ(zn−1 , zn ) using a K × K matrix of
+                    nonnegative numbers that again sum to unity. We shall also use γ(znk ) to denote the
+                    conditional probability of znk = 1, with a similar use of notation for ξ(zn−1,j , znk )
+                    and for other probabilistic variables introduced later. Because the expectation of a
+                    binary random variable is just the probability that it takes the value 1, we have
+                                                                 
+                                         γ(znk ) = E[znk ] =          γ(z)znk                       (13.15)
+                                                                    z
+                                                                          
+                                  ξ(zn−1,j , znk ) = E[zn−1,j znk ] =          γ(z)zn−1,j znk .      (13.16)
+                                                                           z
+
+                        If we substitute the joint distribution p(X, Z|θ) given by (13.10) into (13.12),
+
+[Page 631]
+13.2. Hidden Markov Models                  617
+
+
+                and make use of the deﬁnitions of γ and ξ , we obtain
+
+                                           
+                                           K                        N 
+                                                                     K 
+                                                                        K
+                      Q(θ, θ   old
+                                     ) =         γ(z1k ) ln πk +                   ξ(zn−1,j , znk ) ln Ajk
+                                           k=1                      n=2 j =1 k=1
+                                               N 
+                                                K
+                                           +             γ(znk ) ln p(xn |φk ).                          (13.17)
+                                               n=1 k=1
+
+                The goal of the E step will be to evaluate the quantities γ(zn ) and ξ(zn−1 , zn ) efﬁ-
+                ciently, and we shall discuss this in detail shortly.
+                     In the M step, we maximize Q(θ, θ old ) with respect to the parameters θ =
+                {π, A, φ} in which we treat γ(zn ) and ξ(zn−1 , zn ) as constant. Maximization with
+                respect to π and A is easily achieved using appropriate Lagrange multipliers with
+Exercise 13.5   the results
+                                                            γ(z1k )
+                                               πk   =                                                    (13.18)
+                                                          
+                                                          K
+                                                                 γ(z1j )
+                                                          j =1
+
+                                                            
+                                                            N
+                                                                  ξ(zn−1,j , znk )
+                                                           n=2
+                                           Ajk      =                                   .                (13.19)
+                                                          K 
+                                                             N
+                                                                     ξ(zn−1,j , znl )
+                                                          l=1 n=2
+
+                The EM algorithm must be initialized by choosing starting values for π and A, which
+                should of course respect the summation constraints associated with their probabilis-
+                tic interpretation. Note that any elements of π or A that are set to zero initially will
+Exercise 13.6   remain zero in subsequent EM updates. A typical initialization procedure would
+                involve selecting random starting values for these parameters subject to the summa-
+                tion and non-negativity constraints. Note that no particular modiﬁcation to the EM
+                results are required for the case of left-to-right models beyond choosing initial values
+                for the elements Ajk in which the appropriate elements are set to zero, because these
+                will remain zero throughout.
+                     To maximize Q(θ, θ old ) with respect to φk , we notice that only the ﬁnal term
+                in (13.17) depends on φk , and furthermore this term has exactly the same form as
+                the data-dependent term in the corresponding function for a standard mixture dis-
+                tribution for i.i.d. data, as can be seen by comparison with (9.40) for the case of a
+                Gaussian mixture. Here the quantities γ(znk ) are playing the role of the responsibil-
+                ities. If the parameters φk are independent for the different components, then this
+                term decouples into a sum of terms one for each value of k, each of which can be
+                maximized independently. We are then simply maximizing the weighted log likeli-
+                hood function for the emission density p(x|φk ) with weights γ(znk ). Here we shall
+                suppose that this maximization can be done efﬁciently. For instance, in the case of
+
+[Page 632]
+618           13. SEQUENTIAL DATA
+
+
+                    Gaussian emission densities we have p(x|φk ) = N (x|µk , Σk ), and maximization
+                    of the function Q(θ, θ old ) then gives
+
+                                                  
+                                                  N
+                                                        γ(znk )xn
+                                                  n=1
+                                        µk    =                                                     (13.20)
+                                                   N
+                                                          γ(znk )
+                                                    n=1
+                                                  
+                                                  N
+                                                        γ(znk )(xn − µk )(xn − µk )T
+                                                  n=1
+                                        Σk    =                                        .            (13.21)
+                                                               
+                                                               N
+                                                                      γ(znk )
+                                                                n=1
+
+                    For the case of discrete multinomial observed variables, the conditional distribution
+                    of the observations takes the form
+                                                               D 
+                                                                K
+                                                   p(x|z) =              µxiki zk                   (13.22)
+                                                               i=1 k=1
+
+Exercise 13.8       and the corresponding M-step equations are given by
+
+                                                            
+                                                            N
+                                                                γ(znk )xni
+                                                         n=1
+                                                    µik = N                     .                   (13.23)
+                                                          
+                                                                    γ(znk )
+                                                              n=1
+
+                    An analogous result holds for Bernoulli observed variables.
+                         The EM algorithm requires initial values for the parameters of the emission dis-
+                    tribution. One way to set these is ﬁrst to treat the data initially as i.i.d. and ﬁt the
+                    emission density by maximum likelihood, and then use the resulting values to ini-
+                    tialize the parameters for EM.
+
+                        13.2.2 The forward-backward algorithm
+                        Next we seek an efﬁcient procedure for evaluating the quantities γ(znk ) and
+                    ξ(zn−1,j , znk ), corresponding to the E step of the EM algorithm. The graph for the
+                    hidden Markov model, shown in Figure 13.5, is a tree, and so we know that the
+                    posterior distribution of the latent variables can be obtained efﬁciently using a two-
+Section 8.4         stage message passing algorithm. In the particular context of the hidden Markov
+                    model, this is known as the forward-backward algorithm (Rabiner, 1989), or the
+                    Baum-Welch algorithm (Baum, 1972). There are in fact several variants of the basic
+                    algorithm, all of which lead to the exact marginals, according to the precise form of
+
+[Page 633]
+13.2. Hidden Markov Models                 619
+
+
+                 the messages that are propagated along the chain (Jordan, 2007). We shall focus on
+                 the most widely used of these, known as the alpha-beta algorithm.
+                      As well as being of great practical importance in its own right, the forward-
+                 backward algorithm provides us with a nice illustration of many of the concepts
+                 introduced in earlier chapters. We shall therefore begin in this section with a ‘con-
+                 ventional’ derivation of the forward-backward equations, making use of the sum
+                 and product rules of probability, and exploiting conditional independence properties
+                 which we shall obtain from the corresponding graphical model using d-separation.
+                 Then in Section 13.2.3, we shall see how the forward-backward algorithm can be
+                 obtained very simply as a speciﬁc example of the sum-product algorithm introduced
+                 in Section 8.4.4.
+                      It is worth emphasizing that evaluation of the posterior distributions of the latent
+                 variables is independent of the form of the emission density p(x|z) or indeed of
+                 whether the observed variables are continuous or discrete. All we require is the
+                 values of the quantities p(xn |zn ) for each value of zn for every n. Also, in this
+                 section and the next we shall omit the explicit dependence on the model parameters
+                 θ old because these ﬁxed throughout.
+                      We therefore begin by writing down the following conditional independence
+                 properties (Jordan, 2007)
+
+                                                   p(X|zn ) = p(x1 , . . . , xn |zn )
+                                                                p(xn+1 , . . . , xN |zn )           (13.24)
+                               p(x1 , . . . , xn−1 |xn , zn ) = p(x1 , . . . , xn−1 |zn )           (13.25)
+                             p(x1 , . . . , xn−1 |zn−1 , zn ) = p(x1 , . . . , xn−1 |zn−1 )         (13.26)
+                            p(xn+1 , . . . , xN |zn , zn+1 ) = p(xn+1 , . . . , xN |zn+1 )          (13.27)
+                          p(xn+2 , . . . , xN |zn+1 , xn+1 ) = p(xn+2 , . . . , xN |zn+1 )          (13.28)
+                                             p(X|zn−1 , zn ) = p(x1 , . . . , xn−1 |zn−1 )
+                                                                p(xn |zn )p(xn+1 , . . . , xN |zn ) (13.29)
+                                       p(xN +1 |X, zN +1 ) = p(xN +1 |zN +1 )                       (13.30)
+                                            p(zN +1 |zN , X) = p(zN +1 |zN )                        (13.31)
+
+                 where X = {x1 , . . . , xN }. These relations are most easily proved using d-separation.
+                 For instance in the ﬁrst of these results, we note that every path from any one of the
+                 nodes x1 , . . . , xn−1 to the node xn passes through the node zn , which is observed.
+                 Because all such paths are head-to-tail, it follows that the conditional independence
+                 property must hold. The reader should take a few moments to verify each of these
+                 properties in turn, as an exercise in the application of d-separation. These relations
+                 can also be proved directly, though with signiﬁcantly greater effort, from the joint
+                 distribution for the hidden Markov model using the sum and product rules of proba-
+Exercise 13.10   bility.
+                      Let us begin by evaluating γ(znk ). Recall that for a discrete multinomial ran-
+                 dom variable the expected value of one of its components is just the probability of
+                 that component having the value 1. Thus we are interested in ﬁnding the posterior
+                 distribution p(zn |x1 , . . . , xN ) of zn given the observed data set x1 , . . . , xN . This
+
+[Page 634]
+620   13. SEQUENTIAL DATA
+
+
+            represents a vector of length K whose entries correspond to the expected values of
+            znk . Using Bayes’ theorem, we have
+                                                                p(X|zn )p(zn )
+                                     γ(zn ) = p(zn |X) =                       .                  (13.32)
+                                                                   p(X)
+            Note that the denominator p(X) is implicitly conditioned on the parameters θ old
+            of the HMM and hence represents the likelihood function. Using the conditional
+            independence property (13.24), together with the product rule of probability, we
+            obtain
+                           p(x1 , . . . , xn , zn )p(xn+1 , . . . , xN |zn )   α(zn )β(zn )
+                  γ(zn ) =                                                   =              (13.33)
+                                                 p(X)                             p(X)
+            where we have deﬁned
+                                       α(zn ) ≡ p(x1 , . . . , xn , zn )                          (13.34)
+                                       β(zn ) ≡ p(xn+1 , . . . , xN |zn ).                        (13.35)
+            The quantity α(zn ) represents the joint probability of observing all of the given
+            data up to time n and the value of zn , whereas β(zn ) represents the conditional
+            probability of all future data from time n + 1 up to N given the value of zn . Again,
+            α(zn ) and β(zn ) each represent set of K numbers, one for each of the possible
+            settings of the 1-of-K coded binary vector zn . We shall use the notation α(znk ) to
+            denote the value of α(zn ) when znk = 1, with an analogous interpretation of β(znk ).
+                 We now derive recursion relations that allow α(zn ) and β(zn ) to be evaluated
+            efﬁciently. Again, we shall make use of conditional independence properties, in
+            particular (13.25) and (13.26), together with the sum and product rules, allowing us
+            to express α(zn ) in terms of α(zn−1 ) as follows
+                   α(zn ) =   p(x1 , . . . , xn , zn )
+                          =   p(x1 , . . . , xn |zn )p(zn )
+                          =   p(xn |zn )p(x1 , . . . , xn−1 |zn )p(zn )
+                          =   p(xn |zn )p(x1 , . . . , xn−1 , zn )
+                                            
+                            = p(xn |zn )          p(x1 , . . . , xn−1 , zn−1 , zn )
+                                             zn−1
+                                             
+                            = p(xn |zn )            p(x1 , . . . , xn−1 , zn |zn−1 )p(zn−1 )
+                                             zn−1
+                                             
+                            = p(xn |zn )            p(x1 , . . . , xn−1 |zn−1 )p(zn |zn−1 )p(zn−1 )
+                                             zn−1
+                                             
+                            = p(xn |zn )            p(x1 , . . . , xn−1 , zn−1 )p(zn |zn−1 )
+                                             zn−1
+
+            Making use of the deﬁnition (13.34) for α(zn ), we then obtain
+                                                  
+                              α(zn ) = p(xn |zn )     α(zn−1 )p(zn |zn−1 ).                       (13.36)
+                                                        zn−1
+
+[Page 635]
+13.2. Hidden Markov Models                 621
+
+Figure 13.12   Illustration of the forward recursion (13.36) for  α(zn−1,1 )      α(zn,1 )
+               evaluation of the α variables. In this fragment                A11
+               of the lattice, we see that the quantity α(zn1 ) k = 1
+               is obtained by taking the elements α(zn−1,j ) of
+               α(zn−1 ) at step n−1 and summing them up with                A21            p(xn |zn,1 )
+               weights given by Aj1 , corresponding to the val-
+               ues of p(zn |zn−1 ), and then multiplying by the   α(z n−1,2 )
+               data contribution p(xn |zn1 ).
+                                                                    k=2
+                                                                                      A31
+
+
+                                                                      α(zn−1,3 )
+                                                                    k=3
+                                                                           n−1                 n
+
+
+               It is worth taking a moment to study this recursion relation in some detail. Note
+               that there are K terms in the summation, and the right-hand side has to be evaluated
+               for each of the K values of zn so each step of the α recursion has computational
+               cost that scaled like O(K 2 ). The forward recursion equation for α(zn ) is illustrated
+               using a lattice diagram in Figure 13.12.
+                    In order to start this recursion, we need an initial condition that is given by
+
+                                                                    
+                                                                    K
+                                                                                           z
+                       α(z1 ) = p(x1 , z1 ) = p(z1 )p(x1 |z1 ) =          {πk p(x1 |φk )} 1k         (13.37)
+                                                                    k=1
+
+               which tells us that α(z1k ), for k = 1, . . . , K, takes the value πk p(x1 |φk ). Starting
+               at the ﬁrst node of the chain, we can then work along the chain and evaluate α(zn )
+               for every latent node. Because each step of the recursion involves multiplying by a
+               K × K matrix, the overall cost of evaluating these quantities for the whole chain is
+               of O(K 2 N ).
+                    We can similarly ﬁnd a recursion relation for the quantities β(zn ) by making
+               use of the conditional independence properties (13.27) and (13.28) giving
+
+                       β(zn ) = p(xn+1 , . . . , xN |zn )
+                                
+                              =     p(xn+1 , . . . , xN , zn+1 |zn )
+                                     zn+1
+                                     
+                                 =          p(xn+1 , . . . , xN |zn , zn+1 )p(zn+1 |zn )
+                                     zn+1
+                                     
+                                 =          p(xn+1 , . . . , xN |zn+1 )p(zn+1 |zn )
+                                     zn+1
+                                     
+                                 =          p(xn+2 , . . . , xN |zn+1 )p(xn+1 |zn+1 )p(zn+1 |zn ).
+                                     zn+1
+
+[Page 636]
+622        13. SEQUENTIAL DATA
+
+      Figure 13.13   Illustration of the backward recursion             β(zn,1 )     β(zn+1,1 )
+                     (13.38) for evaluation of the β variables. In               A11
+                     this fragment of the lattice, we see that the k = 1
+                     quantity β(zn1 ) is obtained by taking the
+                     components β(zn+1,k ) of β(zn+1 ) at step                     A12        p(xn |zn+1,1 )
+                     n + 1 and summing them up with weights
+                     given by the products of A1k , correspond-                      β(zn+1,2 )
+                     ing to the values of p(zn+1 |zn ) and the cor-
+                     responding values of the emission density k = 2          A13
+                     p(xn |zn+1,k ).
+                                                                                                  p(xn |zn+1,2 )
+                                                                                          β(zn+1,3 )
+                                                                      k=3
+                                                                               n          n+1     p(xn |zn+1,3 )
+
+
+                     Making use of the deﬁnition (13.35) for β(zn ), we then obtain
+                                               
+                                     β(zn ) =      β(zn+1 )p(xn+1 |zn+1 )p(zn+1 |zn ).                  (13.38)
+                                                 zn+1
+
+                     Note that in this case we have a backward message passing algorithm that evaluates
+                     β(zn ) in terms of β(zn+1 ). At each step, we absorb the effect of observation xn+1
+                     through the emission probability p(xn+1 |zn+1 ), multiply by the transition matrix
+                     p(zn+1 |zn ), and then marginalize out zn+1 . This is illustrated in Figure 13.13.
+                         Again we need a starting condition for the recursion, namely a value for β(zN ).
+                     This can be obtained by setting n = N in (13.33) and replacing α(zN ) with its
+                     deﬁnition (13.34) to give
+                                                                  p(X, zN )β(zN )
+                                                  p(zN |X) =                                            (13.39)
+                                                                       p(X)
+                     which we see will be correct provided we take β(zN ) = 1 for all settings of zN .
+                          In the M step equations, the quantity p(X) will cancel out, as can be seen, for
+                     instance, in the M-step equation for µk given by (13.20), which takes the form
+                                               
+                                               n                      
+                                                                      n
+                                                    γ(znk )xn             α(znk )β(znk )xn
+                                            n=1                    n=1
+                                        µk = n                    = n                         .         (13.40)
+                                                                   
+                                                       γ(znk )               α(znk )β(znk )
+                                                 n=1                   n=1
+
+                     However, the quantity p(X) represents the likelihood function whose value we typ-
+                     ically wish to monitor during the EM optimization, and so it is useful to be able to
+                     evaluate it. If we sum both sides of (13.33) over zn , and use the fact that the left-hand
+                     side is a normalized distribution, we obtain
+                                                             
+                                                   p(X) =        α(zn )β(zn ).                          (13.41)
+                                                                 zn
+
+[Page 637]
+13.2. Hidden Markov Models                 623
+
+
+Thus we can evaluate the likelihood function by computing this sum, for any conve-
+nient choice of n. For instance, if we only want to evaluate the likelihood function,
+then we can do this by running the α recursion from the start to the end of the chain,
+and then use this result for n = N , making use of the fact that β(zN ) is a vector of
+1s. In this case no β recursion is required, and we simply have
+                                          
+                                 p(X) =        α(zN ).                        (13.42)
+                                            zN
+
+
+Let us take a moment to interpret this result for p(X). Recall that to compute the
+likelihood we should take the joint distribution p(X, Z) and sum over all possible
+values of Z. Each such value represents a particular choice of hidden state for every
+time step, in other words every term in the summation is a path through the lattice
+diagram, and recall that there are exponentially many such paths. By expressing
+the likelihood function in the form (13.42), we have reduced the computational cost
+from being exponential in the length of the chain to being linear by swapping the
+order of the summation and multiplications, so that at each time step n we sum
+the contributions from all paths passing through each of the states znk to give the
+intermediate quantities α(zn ).
+     Next we consider the evaluation of the quantities ξ(zn−1 , zn ), which correspond
+to the values of the conditional probabilities p(zn−1 , zn |X) for each of the K × K
+settings for (zn−1 , zn ). Using the deﬁnition of ξ(zn−1 , zn ), and applying Bayes’
+theorem, we have
+
+ ξ(zn−1 , zn ) = p(zn−1 , zn |X)
+       p(X|zn−1 , zn )p(zn−1 , zn )
+   =
+                      p(X)
+       p(x1 , . . . , xn−1 |zn−1 )p(xn |zn )p(xn+1 , . . . , xN |zn )p(zn |zn−1 )p(zn−1 )
+   =
+                                             p(X)
+       α(zn−1 )p(xn |zn )p(zn |zn−1 )β(zn )
+   =                                                                                (13.43)
+                          p(X)
+where we have made use of the conditional independence property (13.29) together
+with the deﬁnitions of α(zn ) and β(zn ) given by (13.34) and (13.35). Thus we can
+calculate the ξ(zn−1 , zn ) directly by using the results of the α and β recursions.
+     Let us summarize the steps required to train a hidden Markov model using
+the EM algorithm. We ﬁrst make an initial selection of the parameters θ old where
+θ ≡ (π, A, φ). The A and π parameters are often initialized either uniformly or
+randomly from a uniform distribution (respecting their non-negativity and summa-
+tion constraints). Initialization of the parameters φ will depend on the form of the
+distribution. For instance in the case of Gaussians, the parameters µk might be ini-
+tialized by applying the K-means algorithm to the data, and Σk might be initialized
+to the covariance matrix of the corresponding K means cluster. Then we run both
+the forward α recursion and the backward β recursion and use the results to evaluate
+γ(zn ) and ξ(zn−1 , zn ). At this stage, we can also evaluate the likelihood function.
+
+[Page 638]
+624        13. SEQUENTIAL DATA
+
+
+                 This completes the E step, and we use the results to ﬁnd a revised set of parameters
+                 θ new using the M-step equations from Section 13.2.1. We then continue to alternate
+                 between E and M steps until some convergence criterion is satisﬁed, for instance
+                 when the change in the likelihood function is below some threshold.
+                      Note that in these recursion relations the observations enter through conditional
+                 distributions of the form p(xn |zn ). The recursions are therefore independent of
+                 the type or dimensionality of the observed variables or the form of this conditional
+                 distribution, so long as its value can be computed for each of the K possible states
+                 of zn . Since the observed variables {xn } are ﬁxed, the quantities p(xn |zn ) can be
+                 pre-computed as functions of zn at the start of the EM algorithm, and remain ﬁxed
+                 throughout.
+                      We have seen in earlier chapters that the maximum likelihood approach is most
+                 effective when the number of data points is large in relation to the number of parame-
+                 ters. Here we note that a hidden Markov model can be trained effectively, using max-
+                 imum likelihood, provided the training sequence is sufﬁciently long. Alternatively,
+                 we can make use of multiple shorter sequences, which requires a straightforward
+Exercise 13.12   modiﬁcation of the hidden Markov model EM algorithm. In the case of left-to-right
+                 models, this is particularly important because, in a given observation sequence, a
+                 given state transition corresponding to a nondiagonal element of A will seen at most
+                 once.
+                      Another quantity of interest is the predictive distribution, in which the observed
+                 data is X = {x1 , . . . , xN } and we wish to predict xN +1 , which would be important
+                 for real-time applications such as ﬁnancial forecasting. Again we make use of the
+                 sum and product rules together with the conditional independence properties (13.29)
+                 and (13.31) giving
+                                             
+                       p(xN +1 |X) =              p(xN +1 , zN +1 |X)
+                                          zN +1
+                                          
+                                     =            p(xN +1 |zN +1 )p(zN +1 |X)
+                                          zN +1
+                                                                    
+                                     =            p(xN +1 |zN +1 )        p(zN +1 , zN |X)
+                                          zN +1                      zN
+                                                                    
+                                     =            p(xN +1 |zN +1 )        p(zN +1 |zN )p(zN |X)
+                                          zN +1                      zN
+                                                                                        p(zN , X)
+                                     =            p(xN +1 |zN +1 )        p(zN +1 |zN )
+                                                                                            p(X)
+                                          zN +1                      zN
+                                            1                   
+                                     =          p(xN +1 |zN +1 )   p(zN +1 |zN )α(zN ) (13.44)
+                                          p(X)
+                                                   zN +1                    zN
+
+                 which can be evaluated by ﬁrst running a forward α recursion and then computing
+                 the ﬁnal summations over zN and zN +1 . The result of the ﬁrst summation over zN
+                 can be stored and used once the value of xN +1 is observed in order to run the α
+                 recursion forward to the next step in order to predict the subsequent value xN +2 .
+
+[Page 639]
+13.2. Hidden Markov Models              625
+
+Figure 13.14 A fragment of the fac-                 z1                  zn−1                 zn
+                                          χ                                        ψn
+tor graph representation for the hidden
+Markov model.
+
+
+                                                         g1                 gn−1                  gn
+
+
+                                                    x1                  xn−1                 xn
+
+
+                      Note that in (13.44), the inﬂuence of all data from x1 to xN is summarized in the K
+                      values of α(zN ). Thus the predictive distribution can be carried forward indeﬁnitely
+                      using a ﬁxed amount of storage, as may be required for real-time applications.
+                           Here we have discussed the estimation of the parameters of an HMM using max-
+                      imum likelihood. This framework is easily extended to regularized maximum likeli-
+                      hood by introducing priors over the model parameters π, A and φ whose values are
+                      then estimated by maximizing their posterior probability. This can again be done us-
+                      ing the EM algorithm in which the E step is the same as discussed above, and the M
+                      step involves adding the log of the prior distribution p(θ) to the function Q(θ, θ old )
+                      before maximization and represents a straightforward application of the techniques
+                      developed at various points in this book. Furthermore, we can use variational meth-
+Section 10.1          ods to give a fully Bayesian treatment of the HMM in which we marginalize over the
+                      parameter distributions (MacKay, 1997). As with maximum likelihood, this leads to
+                      a two-pass forward-backward recursion to compute posterior probabilities.
+
+                          13.2.3 The sum-product algorithm for the HMM
+                           The directed graph that represents the hidden Markov model, shown in Fig-
+                      ure 13.5, is a tree and so we can solve the problem of ﬁnding local marginals for the
+Section 8.4.4         hidden variables using the sum-product algorithm. Not surprisingly, this turns out to
+                      be equivalent to the forward-backward algorithm considered in the previous section,
+                      and so the sum-product algorithm therefore provides us with a simple way to derive
+                      the alpha-beta recursion formulae.
+                           We begin by transforming the directed graph of Figure 13.5 into a factor graph,
+                      of which a representative fragment is shown in Figure 13.14. This form of the fac-
+                      tor graph shows all variables, both latent and observed, explicitly. However, for
+                      the purpose of solving the inference problem, we shall always be conditioning on
+                      the variables x1 , . . . , xN , and so we can simplify the factor graph by absorbing the
+                      emission probabilities into the transition probability factors. This leads to the sim-
+                      pliﬁed factor graph representation in Figure 13.15, in which the factors are given
+                      by
+
+                                                     h(z1 ) = p(z1 )p(x1 |z1 )                         (13.45)
+                                              fn (zn−1 , zn ) = p(zn |zn−1 )p(xn |zn ).                (13.46)
+
+[Page 640]
+626         13. SEQUENTIAL DATA
+
+Figure 13.15 A simpliﬁed form of fac-     h                                     fn
+tor graph to describe the hidden Markov
+model.
+                                                  z1                    zn−1              zn
+
+
+                          To derive the alpha-beta algorithm, we denote the ﬁnal hidden variable zN as
+                      the root node, and ﬁrst pass messages from the leaf node h to the root. From the
+                      general results (8.66) and (8.69) for message propagation, we see that the messages
+                      which are propagated in the hidden Markov model take the form
+
+                                  µzn−1 →fn (zn−1 ) = µfn−1 →zn−1 (zn−1 )                         (13.47)
+                                                      
+                                      µfn →zn (zn ) =     fn (zn−1 , zn )µzn−1 →fn (zn−1 )        (13.48)
+                                                              zn−1
+
+
+                      These equations represent the propagation of messages forward along the chain and
+                      are equivalent to the alpha recursions derived in the previous section, as we shall
+                      now show. Note that because the variable nodes zn have only two neighbours, they
+                      perform no computation.
+                          We can eliminate µzn−1 →fn (zn−1 ) from (13.48) using (13.47) to give a recur-
+                      sion for the f → z messages of the form
+                                                     
+                                     µfn →zn (zn ) =     fn (zn−1 , zn )µfn−1 →zn−1 (zn−1 ).      (13.49)
+                                                       zn−1
+
+
+                      If we now recall the deﬁnition (13.46), and if we deﬁne
+
+                                                       α(zn ) = µfn →zn (zn )                     (13.50)
+
+                      then we obtain the alpha recursion given by (13.36). We also need to verify that
+                      the quantities α(zn ) are themselves equivalent to those deﬁned previously. This
+                      is easily done by using the initial condition (8.71) and noting that α(z1 ) is given
+                      by h(z1 ) = p(z1 )p(x1 |z1 ) which is identical to (13.37). Because the initial α is
+                      the same, and because they are iteratively computed using the same equation, all
+                      subsequent α quantities must be the same.
+                           Next we consider the messages that are propagated from the root node back to
+                      the leaf node. These take the form
+                                                  
+                                µfn+1 →fn (zn ) =      fn+1 (zn , zn+1 )µfn+2 →fn+1 (zn+1 )        (13.51)
+                                                 zn+1
+
+
+                      where, as before, we have eliminated the messages of the type z → f since the
+                      variable nodes perform no computation. Using the deﬁnition (13.46) to substitute
+                      for fn+1 (zn , zn+1 ), and deﬁning
+
+                                                   β(zn ) = µfn+1 →zn (zn )                       (13.52)

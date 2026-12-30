@@ -1,0 +1,323 @@
+[Page 21]
+F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80            73
+
+
+       Fig. 7. Interval width for inferences with the Alarm network (query variable is BP).
+
+
+             Fig. 8. Relative entropy for the Alarm network (query variable is BP).
+
+
+approximating by normalization of incomplete results, again for variable
+DO_56_d_p.
+   Our tests were run with memory constraints that should be close to stripped-down
+embedded systems. We varied separator size from only 65 ﬂoating point values to
+129 ﬂoating point values. We note the enormous memory savings that can be ob-
+tained with adaptive conditioning: we can obtain almost exact answers within 3 s
+with a maximum separator of just 80 ﬂoating point values.
+
+[Page 22]
+74          F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80
+
+
+                           Fig. 9. Bound width for Link inferences.
+
+
+                         Fig. 10. Relative entropy for Link inferences.
+
+
+   In Figs. 9 and 10 we observe regions where errors increase dramatically. They
+indicate operation points that should be avoided in real applications with stripped
+down bounded agents and embedded systems. We can also observe the eﬀect of
+caches in the inference process. In Fig. 7 for example, for separator sizes bigger
+than 12 we see a smooth region where the performance increases with time and
+memory. As the decomposition of the network remains almost the same for sep-
+
+[Page 23]
+F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80             75
+
+
+                           Fig. 11. Bound width for Diabetes inferences.
+
+
+arator sizes wider than 12, the performance increases with memory is due to cache
+allocation.
+
+6.3. The Diabetes network
+
+   The experiments just reported used very stringent space constraints; it could be
+argued that typical probabilistic inference employs larger memory resources. In this
+section we move to networks with huge memory requirements for inference.
+   We have conduct tests with models that follow the usual pattern of dynamic
+Bayesian network; that is, networks with a regular structure containing repeating
+blocks. Our results are illustrated using the Diabetes network. 7 The structure we
+used was an expansion of Diabetes into 24 slices, each containing 17 variables. The
+model is particularly interesting because Diabetes contains some ‘‘linking’’ variables
+that are connected to all slices, and is therefore harder to handle than purely
+repeating dynamic Bayesian networks. The goal was to produce inferences for the
+variable bg_24 (at the ‘‘bottom’’ of the 24th slice). The largest separator for this
+network (using a maximum weight heuristic) contains 64 variables. As variables have
+six categories on average, we would need an astronomically large amount of memory
+to conduct exact inference with standard variable elimination. Adaptive conditioning
+instead faces no diﬃculties, and can produce the exact answer in less than 3 s, using a
+separator size of 1500 ﬂoating point values. We ran tests in Diabetes using separator
+sizes of 1300–4000 and time constraints from 1000 to 5000 ms. As we see in Figs. 11
+and 12, changes in separator sizes from 1500 to 4000 did not aﬀect the quality
+
+
+  7
+   Diabetes is available for download on Bayesian Network Repository: http://www.cs.huji.ac.il/labs/
+compbio/Repository/networks.html.
+
+[Page 24]
+76          F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80
+
+
+                       Fig. 12. Relative entropy for Diabetes inferences.
+
+
+signiﬁcantly. However, for separator sizes less than 1500, the network decomposi-
+tions changed and the quality degraded considerably.
+   We close by noting that the experiments reported here are not the only ones we
+have conducted, and were not selected as successful cases––rather, similar behavior
+was met in a large variety of tests.
+
+
+7. Conclusion
+
+   This paper presents a discussion of algorithms that simultaneously display any-
+time and anyspace characteristics in Bayesian network inference. We have attempted
+to provide a relatively broad description of the many factors involved in such
+inferences, while keeping the exposition as simple and didactic as possible. Our goal
+was to construct algorithms that can add ﬂexibility to probabilistic reasoning,
+without explicitly getting into issues of meta-reasoning.
+   The main contribution of this work is the adaptive conditioning algorithm. We
+certainly make no claims that adaptive conditioning is the only way to attain anytime
+anyspace behavior in Bayesian network inference. Given the large number of factors
+involved in such inferences, it is likely that no optimal algorithm exists, whatever is
+meant by optimal; we should instead focus on algorithms that exercise a balanced
+combination of trade-oﬀs. We suggest that the adaptive conditioning algorithm
+provides a sensible balance between the necessary compromises in anytime anyspace
+probabilistic reasoning; we have tried several other combinations of techniques, only
+to ﬁnd that they have marginal gain, if any, while enormously complicating matters.
+In this context, we feel that adaptive conditioning is an algorithm with clear
+strengths, as it:
+
+[Page 25]
+F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80   77
+
+
+1. Allows simultaneous space and time constraints, and incorporates techniques that
+   allow ﬁne usage of available memory and time.
+2. Smoothly combines the most eﬀective known techniques for inference (clustering
+   and conditioning).
+3. Is relatively easy to motivate and to understand; it is not too diﬃcult to implement
+   and does not rely on wildly diverse theoretical facts; it can be taught and appre-
+   ciated with mild eﬀort.
+4. Can easily explore three-dimensional trade-oﬀs involving ‘‘quality · space · time’’;
+   we are not aware of previous work that has faced these trade-oﬀs explicitly.
+5. Is ready for parallel implementation (several techniques for network decomposi-
+   tion in parallel systems are rather close to adaptive conditioning [42,45,49]),
+   and can be directly used in ‘‘hybrid’’ implementations that combine exact and
+   approximate algorithms in sub-networks.
+
+   The algorithm should be a particularly valuable tool for probabilistic reasoning in
+embedded systems (for example in robots with limited resources) and in multi-agent
+communities (for example in sensor networks).
+   A notable characteristic of adaptive conditioning is that it can handle networks
+large enough to overwhelm existing exact algorithms. In fact, many of our tests with
+large networks cannot be reproduced with existing clustering algorithms. Only
+anyspace algorithms such as recursive conditioning can oﬀer exact solutions to the
+larger networks, but such algorithms do not have the anytime dimension that
+adaptive conditioning oﬀers as well.
+   Overall, we see that the landscape of trade-oﬀs between quality, time and space is
+rather discontinuous: in some cases, relatively small changes in memory can lead to
+large diﬀerences in running time. Such a behavior suggests that a meta-reasoner
+could be quite eﬀective in analyzing intermediate steps of the computation and
+determining that more memory or time would be highly proﬁtable and worth paying
+for. Such a meta-reasoner would be an interesting piece of work.
+   Adaptive conditioning can certainly be improved in many ways. There are several
+possible decomposition and caching strategies, (particularly dynamic caching strat-
+egies), and several methods to order variables and instantiations, that could improve
+the performance of the algorithm. We have not captured and tested the whole
+spectrum of alternatives in this paper, and we leave many open avenues for future
+research.
+
+
+Acknowledgements
+
+   This work has received generous support from HP Labs; we thank Marsha Duro
+from HP Labs for establishing this support and Edson Nery from HP Brazil for
+managing it. The work has also been partially supported by CNPq and FAPESP. We
+thank two reviewers who gave important suggestions, and the editor, who oversaw
+this long process with great patience––particularly when waiting for us to produce
+the ﬁnal version.
+
+[Page 26]
+78             F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80
+
+
+References
+
+ [1] S. Andreassen, R. Hovorka, J. Benn, K.G. Olesen, E.R. Carson, A model-based approach to insulin
+     adjustment, in: M. Stefanelli, A. Hasman, M. Fieschi, J. Talmon (Eds.), Proceedings of the Third
+     Conference on Artiﬁcial Intelligence in Medicine, Springer-Verlag, 1991, pp. 239–248.
+ [2] I. Beinlich, H.J. Suermondt, R.M. Chavez, G.F. Cooper, The ALARM monitoring system: A case
+     study with two probabilistic inference techniques for belief networks, in: Second European
+     Conference on Artiﬁcial Intelligence in Medicine, 1989, pp. 247–256.
+ [3] M. Bloemeke, M. Valtorta, A hybrid algorithm to compute marginal and joint beliefs in Bayesian
+     networks and its complexity, in: G.F. Cooper, S. Moral (Eds.), Proceedings of the Fourteenth
+     Conference on Uncertainty in Artiﬁcial Intelligence, 1998, pp. 16–23.
+ [4] C. Cannings, E.A. Thompson, M.H. Skolnick, Probability functions in complex pedigrees, Advances
+     in Applied Probability 10 (1978) 16–23.
+ [5] A. Cano, S. Moral, Using probability trees to compute marginals with imprecise probabilities,
+     International Journal of Approximate Reasoning 29 (2002) 1–46.
+ [6] J. Cheng, M.J. Druzdzel, AIS-BN: An adaptive importance sampling algorithm for evidential
+     reasoning in large Bayesian networks, Journal of Artiﬁcial Intelligence Research 13 (2000) 155–188.
+ [7] G.F. Cooper, The computacional complexity of probabilistic inference using Bayesian belief
+     networks, Artiﬁcial Intelligence 42 (1990) 393–405.
+ [8] G.F. Cooper, Bayesian belief-network inference using recursive decomposition, Technical Report
+     KSL-90-05, Knowledge Systems Laboratory, Stanford, CA 94305, 1990.
+ [9] T.M. Cover, J.A. Thomas, Elements of Information Theory, John Wiley & Sons Inc, New York,
+     1991.
+[10] R.G. Cowell, A.P. Dawid, S.L. Lauritzen, D.J. Spiegelhalter, Probabilistic Networks and Expert
+     Systems, Springer-Verlag, New York, 1999.
+[11] F.G. Cozman, Generalizing variable elimination in Bayesian networks, in: Workshop on Probabilistic
+     Reasoning in Artiﬁcial Intelligence, S~ao Paulo, Brazil, 2000. Tec Art, pp. 27–32.
+[12] P. Dagum, M. Luby, Approximating probabilistic inference in Bayesian belief networks is NP-hard,
+     Artiﬁcial Intelligence 60 (1993) 141–153.
+[13] B. D’Ambrosio, Incremental probabilistic inference, in: Proceedings of the Ninth Conference on
+     Uncertainty in Artiﬁcial Intelligence, Washington, DC, 1993, pp. 301–308.
+[14] A. Darviche, Conditioning methods for exact and approximate inference in causal networks, in:
+     Proceedings of the Eleventh Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann,
+     San Francisco, California, 1995, pp. 99–107.
+[15] A. Darwiche, Any-space probabilistic inference, in: Proceedings of the Sixteenth Conference on
+     Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, San Francisco, California, 2000, pp. 133–
+     142.
+[16] A. Darwiche, Recursive conditioning, Artiﬁcial Intelligence 126 (1–2) (2001) 5–41.
+[17] S. Davies, Fast Factored Density Estimation and Compression with Bayesian Networks, PhD thesis,
+     School of Computer Science, Carnegie Mellon University, May 2002.
+[18] T.L. Dean, M. Boddy, An analysis of time-dependent planning, in: Proceedings of Seventh National
+     Conference on Artiﬁcial Intelligence, AAAI Press/The MIT Press, Menlo Park, California, 1988, pp.
+     49–54.
+[19] R. Dechter. Bucket elimination: A unifying framework for probabilistic inference, in: Proceedings of
+     the Twelfth Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, San Francisco,
+     California, 1996, pp. 211–219.
+[20] R. Dechter, Mini-buckets: A general scheme for generating approximations in automated reasoning in
+     probabilistic inference, in: Proceedings of the Fifteenth International Joint Conference on Artiﬁcial
+     Intelligence, Nagoya, Japan, 1997, pp. 1297–1302.
+[21] R. Dechter, Topological parameters for time-space tradeoﬀ, in: Proceedings of the Twelfth
+     Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, San Francisco, California,
+     1996, pp. 220–227.
+[22] F.J. Dıez, Local conditioning in Bayesian networks, Artiﬁcial Intelligence 87 (1996) 1–20.
+
+[Page 27]
+F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80                     79
+
+
+[23] A. Doucet, N. de Freitas, K. Murphy, S. Russell, Rao-Blackwellised particle ﬁltering for dynamic
+     Bayesian networks, in: Proceedings of the Sixteenth Conference on Uncertainty in Artiﬁcial
+     Intelligence, 2000, pp. 176–183.
+[24] S. Dwarkadas, A. Schaﬀer, R.W. Cottingham, A.L. Cox, P. Keleher, W. Zwaenepoel, Parallelization
+     of general linkage analysis problems, Human Heredity 44 (1994) 127–141.
+[25] G.S. Fishman, Monte Carlo: Concepts, Algorithms, and Applications, Springer-Verlag, 1995.
+[26] A.J. Garvey, V. Lesser, Design-to-time real-time scheduling, IEEE Transactions on Systems, Man and
+     Cybernetics 23 (6) (1993) 1491–1502.
+[27] D. Geiger, T. Verma, J. Pearl, Identifying independence in Bayesian networks, Networks 20 (1990)
+     507–534.
+[28] W.R. Gilks, S. Richardson, D.J. Spiegelhalter, Markov Chain Monte Carlo in Practice, Chapman and
+     Hall, London, England, 1996.
+[29] H. Guo, W. Hsu, A survey of algorithms for real-time Bayesian network inference, in: AAAI/KDD/
+     UAI-2002 Joint Workshop on Real-Time Decision Support and Diagnosis Systems, 2002, pp. 1–12.
+[30] M. Henrion, Search-based methods to bound diagnostic probabilities in very large belief nets, in:
+     Proceedings of the Seventh Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann,
+     1991, pp. 142–150.
+[31] E. Horvitz, Principles and applications of continual computation, Artiﬁcial Intelligence 126 (2001)
+     159–196.
+[32] E. Horvitz, H.J. Suermondt, G.F. Cooper, Bounded conditioning: Flexible inference for decisions
+     under scarce resources, In Proceedings of the Fifth Conference on Uncertainty in Artiﬁcial
+     Intelligence, Morgan Kaufmann, 1989, pp. 182–193.
+[33] E. Horvitz, M. Barry, Display of information for time-critical decision making, in: Proceedings of the
+     Eleventh Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, Montreal, Canada,
+     1995, pp. 286–305.
+[34] E. Horvitz, J. Breese, D. Heckerman, D. Hovel, K. Rommelse, The Lumiere project: Bayesian user
+     modeling for inferring the goals and needs of software users, in: Proceedings of the Fourteenth
+     Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, San Francisco, 1998, pp.
+     256–265.
+[35] C.S. Jensen, A. Kong, Blocking Gibbs sampling for linkage analysis in large pedigrees with many
+     loops, Research Report R-96-2048, Department of Computer Science, Aalborg University, Denmark,
+     Fredrik Bajers Vej 7, DK-9220 Aalborg Ø, 1996.
+[36] F.V. Jensen, An Introduction to Bayesian Networks, Springer Verlag, New York, 1996.
+[37] U. Kjaerulﬀ. Triangulation of graphs––algorithms giving small total state space, Technical Report R-
+     90-09, Department of Mathematics and Computer Science, Aalborg University, Denmark, March
+     1990.
+[38] U. Kjaerulﬀ, Optimal decomposition of probabilistic networks by simulated annealing, Statistics and
+     Computing 1 (2) (1992) 7–17.
+[39] U. Kjaerulﬀ, Approximation of Bayesian networks through edge removals, Technical report,
+     Department of Mathematics and Computer Science, Aalborg University, 1993.
+[40] U. Kjaerulﬀ, Reduction of computational complexity in Bayesian networks through removal of weak
+     dependencies, Technical Report R94-2009, Aalborg University, February 1994.
+[41] U. Kjaerulﬀ, Combining exact inference and Gibbs sampling in junction trees, in: Proceedings of the
+     Eleventh Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, San Francisco,
+     California, 1995.
+[42] A.V. Kozlov, J.P. Singh, Parallel implementations of probabilistic inference, Computer 29 (12) (1996)
+     33–40.
+[43] S.L. Lauritzen, D.J. Spiegehalter, Local computations with probabilities on graphical structures and
+     their application to expert systems, Journal of Royal Statistics Society, Series B 50 (2) (1988) 157–224.
+[44] Z. Li, B. D’Ambrosio, Eﬃcient inference in Bayes networks as a combinatorial optimization problem,
+     International Journal of Approximate Reasoning 11 (1994).
+[45] A.L. Madsen, F.V. Jensen, Parallelization of inference in Bayesian networks, Technical Report DK-
+     9220, Department of Computer Science, Aalborg University, Denmark, 1999.
+
+[Page 28]
+80             F.T. Ramos, F.G. Cozman / Internat. J. Approx. Reason. 38 (2005) 53–80
+
+
+[46] S. Monti, G.F. Cooper, Bounded recursive decomposition: a search-based method for belief network
+     inference under limited resources, International Journal of Approximate Reasoning 15 (1) (1996) 49–
+     75.
+[47] K.P. Murphy, Y. Weiss, M.I. Jordan. Loopy belief propagation for approximate inference: An
+     empirical study, in: Proceedings of the Fifteenth Conference on Uncertainty in Artiﬁcial Intelligence,
+     1999, pp. 467–475.
+[48] J. Pearl, Probabilistic Reasoning in Intelligent Systems: Networks of Plausible Inference, Morgan
+     Kaufmann, San Mateo, California, 1988.
+[49] D.M. Pennock, Logarithmic time parallel Bayesian inference, in: Proceedings of the Fourteenth
+     Conference on Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, 1998, pp. 431–438.
+[50] M.A. Peot, R.D. Shachter, Fusion and propagation with multiple observations in belief networks,
+     Artiﬁcial Intelligence 48 (3) (1991) 299–318.
+[51] D. Poole, Probabilistic conﬂicts in a search algorithm for estimating posterior probabilities in
+     Bayesian networks, Artiﬁcial Intelligence 88 (1996) 69–100.
+[52] F.T. Ramos, F.G. Cozman, J.S. Ide, Embedded Bayesian networks: Anytime anyspace inference, in:
+     AAAI/KDD/UAI-2002 Joint Workshop on Real-Time Decision Support and Diagnosis Systems,
+     2002, pp. 13–19.
+[53] F.T. Ramos, F. Mikami, F.G. Cozman, Implementacß~ao de redes Bayesianas em sistemas embarcados,
+     In Proceedings of the IBERAMIA/SBIA 2000 Workshops (Workshop on Probabilistic Reasoning in
+     Artiﬁcial Intelligence), Editora Tec Art, 2000, pp. 65–69 (in Portuguese).
+[54] S. Russell, E. Wefald, Principles of metareasoning, Artiﬁcial Intelligence 49 (1991) 361–395.
+[55] A. Salmer on, A. Cano, S. Moral, Importance sampling in Bayesian networks using probability trees,
+     Computational Statistics and Data Analysis 34 (2000) 387–413.
+[56] R. Shachter, Bayes-ball: The rational pastime (for determining irrelevance and requisite information
+     in belief networks and inﬂuence diagrams), in: G.F. Cooper, S. Moral (Eds.), Proceedings of the
+     Fourteenth Conference in Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, San Francisco,
+     1998, pp. 480–487.
+[57] R.D. Shachter, Evaluating inﬂuence diagrams, Operations Research 34 (6) (1986) 873–882.
+[58] R.D. Shachter, S.K. Andersen, P. Szolovits, Global conditioning for probabilistic inference in belief
+     networks, in: Proceedings of the Tenth Conference on Uncertainty in Artiﬁcial Intelligence, Morgan
+     Kaufmann, Seattle, WA, 1994, pp. 514–522.
+[59] G. Shafer, P.P. Shenoy, Probability propagation, Annals of Mathematics and Artiﬁcial Intelligence 2
+     (1990) 327–352.
+[60] H.A. Simon, Models of Bounded Rationality 2, MIT Press, Cambridge, MA, 1982.
+[61] Y. Weiss, W.T. Freeman, Correctness of belief propagation in Gaussian graphical models of arbitrary
+     topology, Technical Report CSD-99-1046, CS Department, UC Berkeley, 1999.
+[62] M.P. Wellman, C.L. Liu, State-space abstraction for anytime evaluation of probabilistic networks, in:
+     Proceedings of the Tenth Conference on Uncertainty in Artiﬁcial Intelligence, 1994, pp. 567–574.
+[63] W.X. Wen, Optimal decomposition of belief networks, in: Proceedings of the Sixth Conference on
+     Uncertainty in Artiﬁcial Intelligence, Morgan Kaufmann, 1990, pp. 245–256.
+[64] J.S. Yedidia, W.T. Freeman, Y. Weiss, Bethe free energies, Kikuchi approximations, and belief
+     propagation algorithms, Technical Report TR 2001-16, 2001.
+[65] N.L. Zhang, D. Poole, Exploiting causal independence in Bayesian network inference, Journal of
+     Artiﬁcial Intelligence Research (1996) 301–328.
+[66] N.L. Zhang, D. Poole, A simple approach to Bayesian network computations, in: Proceedings of the
+     10th Canadian Conference on Artiﬁcial Intelligence, Banﬀ, Alberta, Canada, May 1994, pp. 16–22.
+[67] G. Zweig, S.J. Russell, Speech recognition with dynamic Bayesian networks, in: AAAI/IAAI, 1998,
+     pp. 173–180.

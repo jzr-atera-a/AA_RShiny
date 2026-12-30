@@ -1,0 +1,1084 @@
+[Page 41]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.5 An Example Application                                                                                 23
+
+
+this previous work we present results below on just one of the seven mappings,
+from the 21 input variables to the first of the seven torques.
+    One might ask why it is necessary to learn this mapping; indeed there exist                  why learning?
+physics-based rigid-body-dynamics models which allow us to obtain the torques
+from the position, velocity and acceleration variables. However, the real robot
+arm is actuated hydraulically and is rather lightweight and compliant, so the
+assumptions of the rigid-body-dynamics model are violated (as we see below).
+It is worth noting that the rigid-body-dynamics model is nonlinear, involving
+trigonometric functions and squares of the input variables.
+    An inverse dynamics model can be used in the following manner: a planning
+module decides on a trajectory that takes the robot from its start to goal states,
+and this specifies the desired positions, velocities and accelerations at each time.
+The inverse dynamics model is used to compute the torques needed to achieve
+this trajectory and errors are corrected using a feedback controller.
+   The dataset consists of 48,933 input-output pairs, of which 44,484 were used
+as a training set and the remaining 4,449 were used as a test set. The inputs
+were linearly rescaled to have zero mean and unit variance on the training set.
+The outputs were centered so as to have zero mean on the training set.
+    Given a prediction method, we can evaluate the quality of predictions in
+several ways. Perhaps the simplest is the squared error loss, where we compute
+the squared residual (y∗ − f¯(x∗ ))2 between the mean prediction and the target
+at each test point. This can be summarized by the mean squared error (MSE),                              MSE
+by averaging over the test set. However, this quantity is sensitive to the overall
+scale of the target values, so it makes sense to normalize by the variance of the
+targets of the test cases to obtain the standardized mean squared error (SMSE).
+ This causes the trivial method of guessing the mean of the training targets to                         SMSE
+have a SMSE of approximately 1.
+   Additionally if we produce a predictive distribution at each test input we
+can evaluate the negative log probability of the target under the model.14 As
+GPR produces a Gaussian predictive density, one obtains
+
+                                          1               (y∗ − f¯(x∗ ))2
+                − log p(y∗ |D, x∗ ) =       log(2πσ∗2 ) +                 ,             (2.34)
+                                          2                    2σ∗2
+
+where the predictive variance σ∗2 for GPR is computed as σ∗2 = V(f∗ ) + σn2 ,
+where V(f∗ ) is given by eq. (2.26); we must include the noise variance σn2 as we
+are predicting the noisy target y∗ . This loss can be standardized by subtracting
+the loss that would be obtained under the trivial model which predicts using
+a Gaussian with the mean and variance of the training data. We denote this
+the standardized log loss (SLL). The mean SLL is denoted MSLL. Thus the                                 MSLL
+MSLL will be approximately zero for simple methods and negative for better
+methods.
+   A number of models were tested on the data. A linear regression (LR) model
+provides a simple baseline for the SMSE. By estimating the noise level from the
+ 14 It makes sense to use the negative log probability so as to obtain a loss, not a utility.
+[Visual content - page 41: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 42]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+24                                                                                                  Regression
+
+
+                                                     Method       SMSE      MSLL
+                                                     LR           0.075     -1.29
+                                                     RBD          0.104       –
+                                                     LWPR         0.040       –
+                                                     GPR          0.011     -2.25
+
+                       Table 2.1: Test results on the inverse dynamics problem for a number of different
+                       methods. The “–” denotes a missing entry, caused by two methods not producing full
+                       predictive distributions, so MSLL could not be evaluated.
+
+
+                       residuals on the training set one can also obtain a predictive variance and thus
+                       get a MSLL value for LR. The rigid-body-dynamics (RBD) model has a number
+                       of free parameters; these were estimated by Vijayakumar et al. [2005] using a
+                       least-squares fitting procedure. We also give results for the locally weighted
+                       projection regression (LWPR) method of Vijayakumar et al. [2005] which is an
+                       on-line method that cycles through the dataset multiple times. For the GP
+                       models it is computationally expensive to make use of all 44,484 training cases
+                       due to the O(n3 ) scaling of the basic algorithm. In chapter 8 we present several
+                       different approximate GP methods for large datasets. The result given in Table
+                       2.1 was obtained with the subset of regressors (SR) approximation with a subset
+                       size of 4096. This result is taken from Table 8.1, which gives full results of the
+                       various approximation methods applied to the inverse dynamics problem. The
+                       squared exponential covariance function was used with a separate length-scale
+                       parameter for each of the 21 input dimensions, plus the signal and noise variance
+                       parameters σf2 and σn2 . These parameters were set by optimizing the marginal
+                       likelihood eq. (2.30) on a subset of the data (see also chapter 5).
+                          The results for the various methods are presented in Table 2.1. Notice that
+                       the problem is quite non-linear, so the linear regression model does poorly in
+                       comparison to non-linear methods.15 The non-linear method LWPR improves
+                       over linear regression, but is outperformed by GPR.
+
+
+                       2.6      Smoothing, Weight Functions and Equiva-
+                                lent Kernels
+                       Gaussian process regression aims to reconstruct the underlying signal f by
+                       removing the contaminating noise ε. To do this it computes a weighted average
+                       of the noisy observations y as f¯(x∗ ) = k(x∗ )> (K +σn2 I)−1 y; as f¯(x∗ ) is a linear
+linear smoother        combination of the y values, Gaussian process regression is a linear smoother
+                       (see Hastie and Tibshirani [1990, sec. 2.8] for further details). In this section
+                       we study smoothing first in terms of a matrix analysis of the predictions at the
+                       training points, and then in terms of the equivalent kernel.
+                         15 It is perhaps surprising that RBD does worse than linear regression. However, Stefan
+
+                       Schaal (pers. comm., 2004) states that the RBD parameters were optimized on a very large
+                       dataset, of which the training data used here is subset, and if the RBD model were optimized
+                       w.r.t. this training set one might well expect it to outperform linear regression.
+[Visual content - page 42: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 43]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.6 Smoothing, Weight Functions and Equivalent Kernels                                                 25
+
+
+   The predicted mean values f̄ at the training points are given by
+
+                             f̄ = K(K + σn2 I)−1 y.                          (2.35)
+                                               Pn           >
+Let K have the eigendecomposition K =            i=1 λi ui ui , where λi is the ith    eigendecomposition
+eigenvalue and ui is the corresponding eigenvector. As K is real and sym-
+metric positive semidefinite, its eigenvalues are Preal and non-negative, and its
+                                                      n
+eigenvectors are mutually orthogonal. Let y = i=1 γi ui for some coefficients
+γi = u>
+      i y. Then
+                                      n
+                                     X    γi λi
+                               f̄ =              ui .                        (2.36)
+                                        λ
+                                     i=1 i
+                                           + σn2
+
+Notice that if λi /(λi + σn2 )  1 then the component in y along ui is effectively
+eliminated. For most covariance functions that are used in practice the eigen-
+values are larger for more slowly varying eigenvectors (e.g. fewer zero-crossings)
+so that this means that high-frequency components in y are smoothed out.
+The effective number of parameters  Pn or degrees of freedom of the smoother is        degrees of freedom
+defined as tr(K(K + σn2 I)−1 ) = i=1 λi /(λi + σn2 ), see Hastie and Tibshirani
+[1990, sec. 3.5]. Notice that this counts the number of eigenvectors which are
+not eliminated.
+    We can define a vector of functions h(x∗ ) = (K + σn2 I)−1 k(x∗ ). Thus we
+have f¯(x∗ ) = h(x∗ )> y, making it clear that the mean prediction at a point
+x∗ is a linear combination of the target values y. For a fixed test point x∗ ,
+h(x∗ ) gives the vector of weights applied to targets y. h(x∗ ) is called the weight
+function [Silverman, 1984]. As Gaussian process regression is a linear smoother,          weight function
+the weight function does not depend on y. Note the difference between a
+linear model, where the prediction is a linear combination of the inputs, and a
+linear smoother, where the prediction is a linear combination of the training set
+targets.
+    Understanding the form of the weight function is made complicated by the
+matrix inversion of K+σn2 I and the fact that K depends on the specific locations
+of the n datapoints. Idealizing the situation one can consider the observations
+to be “smeared out” in x-space at some density of observations. In this case
+analytic tools can be brought to bear on the problem, as shown in section 7.1.
+By analogy to kernel smoothing, Silverman [1984] called the idealized weight
+function the equivalent kernel ; see also Girosi et al. [1995, sec. 2.1].                equivalent kernel
+    A kernel smoother centres a kernel function16 κ on x∗ and then computes               kernel smoother
+κi = κ(|xi − x∗ |/`) for each data point (xi , yi ), where ` is a length-scale. The
+Gaussian is a commonly Pn used kernel function. P     The prediction for f (x∗ ) is
+                                                       n
+computed as fˆ(x∗ ) = i=1 wi yi where wi = κi / j=1 κj . This is also known
+as the Nadaraya-Watson estimator, see e.g. Scott [1992, sec. 8.1].
+    The weight function and equivalent kernel for a Gaussian process are illus-
+trated in Figure 2.6 for a one-dimensional input variable x. We have used the
+squared exponential covariance function and have set the length-scale ` = 0.0632
+(so that `2 = 0.004). There are n = 50 training points spaced randomly along
+ 16 Note that this kernel function does not need to be a valid covariance function.
+[Visual content - page 43: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 44]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+26                                                                                                  Regression
+
+
+                        0.2
+
+                                                                    0.2
+
+
+                         0                                           0
+
+
+                          0       0.2   0.4         0.6   0.8   1     0    0.2    0.4         0.6     0.8   1
+
+                                              (a)                                       (b)
+
+                                                                    0.1
+                                                                                                     10
+                                                                                                     250
+
+                        0.05
+
+
+                                                                     0
+                          0
+
+
+                              0   0.2   0.4         0.6   0.8   1     0    0.2    0.4         0.6     0.8   1
+
+                                              (c)                                       (d)
+                       Figure 2.6: Panels (a)-(c) show the weight function h(x∗ ) (dots) corresponding to
+                       the n = 50 training points, the equivalent kernel (solid) and the original squared
+                       exponential kernel (dashed). Panel (d) shows the equivalent kernels for two different
+                       data densities. See text for further details. The small cross at the test point is to
+                       scale in all four plots.
+
+
+                       the x-axis. Figures 2.6(a) and 2.6(b) show the weight function and equivalent
+                       kernel for x∗ = 0.5 and x∗ = 0.05 respectively, for σn2 = 0.1. Figure 2.6(c) is also
+                       for x∗ = 0.5 but uses σn2 = 10. In each case the dots correspond to the weight
+                       function h(x∗ ) and the solid line is the equivalent kernel, whose construction is
+                       explained below. The dashed line shows a squared exponential kernel centered
+                       on the test point, scaled to have the same height as the maximum value in the
+                       equivalent kernel. Figure 2.6(d) shows the variation in the equivalent kernel as
+                       a function of n, the number of datapoints in the unit interval.
+                           Many interesting observations can be made from these plots. Observe that
+                       the equivalent kernel has (in general) a shape quite different to the original SE
+                       kernel. In Figure 2.6(a) the equivalent kernel is clearly oscillatory (with negative
+                       sidelobes) and has a higher spatial frequency than the original kernel. Figure
+                       2.6(b) shows similar behaviour although due to edge effects the equivalent kernel
+                       is truncated relative to that in Figure 2.6(a). In Figure 2.6(c) we see that at
+                       higher noise levels the negative sidelobes are reduced and the width of the
+                       equivalent kernel is similar to the original kernel. Also note that the overall
+                       height of the equivalent kernel in (c) is reduced compared to that in (a) and
+[Visual content - page 44: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 45]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.7 Incorporating Explicit Basis Functions                                                                  27
+
+
+(b)—it averages over a wider area. The more oscillatory equivalent kernel for
+lower noise levels can be understood in terms of the eigenanalysis above; at
+higher noise levels only the large λ (slowly varying) components of y remain,
+while for smaller noise levels the more oscillatory components are also retained.
+   In Figure 2.6(d) we have plotted the equivalent kernel for n = 10 and n =
+250 datapoints in [0, 1]; notice how the width of the equivalent kernel decreases
+as n increases. We discuss this behaviour further in section 7.1.
+     The plots of equivalent kernels in Figure 2.6 were made by using a dense
+grid of ngrid points on [0, 1] and then computing the smoother matrix K(K +
+  2
+σgrid I)−1 . Each row of this matrix is the equivalent kernel at the appropriate
+                                                                           2
+location. However, in order to get the scaling right one has to set σgrid      =
+  2
+σn ngrid /n; for ngrid > n this means that the effective variance at each of the
+ngrid points is larger, but as there are correspondingly more points this effect
+cancels out. This can be understood by imagining the situation if there were
+                                                              2
+ngrid /n independent Gaussian observations with variance σgrid     at a single x-
+position; this would be equivalent to one Gaussian observation with variance
+σn2 . In effect the n observations have been smoothed out uniformly along the
+interval. The form of the equivalent kernel can be obtained analytically if we
+go to the continuum limit and look to smooth a noisy function. The relevant
+theory and some example equivalent kernels are given in section 7.1.
+
+
+2.7      Incorporating Explicit Basis Functions                                         ∗
+It is common but by no means necessary to consider GPs with a zero mean func-
+tion. Note that this is not necessarily a drastic limitation, since the mean of the
+posterior process is not confined to be zero. Yet there are several reasons why
+one might wish to explicitly model a mean function, including interpretability
+of the model, convenience of expressing prior information and a number of an-
+alytical limits which we will need in subsequent chapters. The use of explicit
+basis functions is a way to specify a non-zero mean over functions, but as we
+will see in this section, one can also use them to achieve other interesting effects.
+    Using a fixed (deterministic) mean function m(x) is trivial: Simply apply               fixed mean function
+the usual zero mean GP to the difference between the observations and the
+fixed mean function. With
+
+                         f (x) ∼ GP m(x), k(x, x0 ) ,
+                                                   
+                                                                        (2.37)
+
+the predictive mean becomes
+
+                   f̄∗ = m(X∗ ) + K(X∗ , X)Ky−1 (y − m(X)),                   (2.38)
+
+where Ky = K + σn2 I, and the predictive variance remains unchanged from
+eq. (2.24).
+   However, in practice it can often be difficult to specify a fixed mean function.
+In many cases it may be more convenient to specify a few fixed basis functions,
+[Visual content - page 45: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 46]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+28                                                                                              Regression
+
+
+stochastic mean         whose coefficients, β, are to be inferred from the data. Consider
+function
+                              g(x) = f (x) + h(x)> β, where f (x) ∼ GP 0, k(x, x0 ) ,
+                                                                                        
+                                                                                                     (2.39)
+
+                        here f (x) is a zero mean GP, h(x) are a set of fixed basis functions, and β are
+                        additional parameters. This formulation expresses that the data is close to a
+                        global linear model with the residuals being modelled by a GP. This idea was
+                        explored explicitly as early as 1975 by Blight and Ott [1975], who used the GP
+polynomial regression   to model the residuals from a polynomial regression, i.e. h(x) = (1, x, x2 , . . .).
+                        When fitting the model, one could optimize over the parameters β jointly with
+                        the hyperparameters of the covariance function. Alternatively, if we take the
+                        prior on β to be Gaussian, β ∼ N (b, B), we can also integrate out these
+                        parameters. Following O’Hagan [1978] we obtain another GP
+
+                                         g(x) ∼ GP h(x)> b, k(x, x0 ) + h(x)> Bh(x0 ) ,
+                                                                                       
+                                                                                                  (2.40)
+
+                        now with an added contribution in the covariance function caused by the un-
+                        certainty in the parameters of the mean. Predictions are made by plugging
+                        the mean and covariance functions of g(x) into eq. (2.39) and eq. (2.24). After
+                        rearranging, we obtain
+
+                                 ḡ(X∗ ) = H∗> β̄ + K∗> Ky−1 (y − H > β̄) = f̄ (X∗ ) + R> β̄,
+                                                                                                     (2.41)
+                                cov(g∗ ) = cov(f∗ ) + R> (B −1 + HKy−1 H > )−1 R,
+
+                        where the H matrix collects the h(x) vectors for all training (and H∗ all test)
+                        cases, β̄ = (B −1 + HKy−1 H > )−1 (HKy−1 y + B −1 b), and R = H∗ − HKy−1 K∗ .
+                        Notice the nice interpretation of the mean expression, eq. (2.41) top line: β̄ is
+                        the mean of the global linear model parameters, being a compromise between
+                        the data term and prior, and the predictive mean is simply the mean linear
+                        output plus what the GP model predicts from the residuals. The covariance is
+                        the sum of the usual covariance term and a new non-negative contribution.
+                            Exploring the limit of the above expressions as the prior on the β param-
+                        eter becomes vague, B −1 → O (where O is the matrix of zeros), we obtain a
+                        predictive distribution which is independent of b
+
+                                             ḡ(X∗ ) = f̄ (X∗ ) + R> β̄,
+                                                                                                     (2.42)
+                                           cov(g∗ ) = cov(f∗ ) + R> (HKy−1 H > )−1 R,
+
+                        where the limiting β̄ = (HKy−1 H > )−1 HKy−1 y. Notice that predictions under
+                        the limit B −1 → O should not be implemented naı̈vely by plugging the modified
+                        covariance function from eq. (2.40) into the standard prediction equations, since
+                        the entries of the covariance function tend to infinity, thus making it unsuitable
+                        for numerical implementation. Instead eq. (2.42) must be used. Even if the
+                        non-limiting case is of interest, eq. (2.41) is numerically preferable to a direct
+                        implementation based on eq. (2.40), since the global linear part will often add
+                        some very large eigenvalues to the covariance matrix, affecting its condition
+                        number.
+[Visual content - page 46: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 47]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.8 History and Related Work                                                                       29
+
+
+2.7.1    Marginal Likelihood
+In this short section we briefly discuss the marginal likelihood for the model
+with a Gaussian prior β ∼ N (b, B) on the explicit parameters from eq. (2.40),
+as this will be useful later, particularly in section 6.3.1. We can express the
+marginal likelihood from eq. (2.30) as
+
+    log p(y|X, b, B) = − 12 (H > b − y)> (Ky + H > BH)−1 (H > b − y)
+                                                                                  (2.43)
+                        − 12 log |Ky + H > BH| − n2 log 2π,
+
+where we have included the explicit mean. We are interested in exploring the
+limit where B −1 → O, i.e. when the prior is vague. In this limit the mean of the
+prior is irrelevant (as was the case in eq. (2.42)), so without loss of generality
+(for the limiting case) we assume for now that the mean is zero, b = 0, giving
+
+  log p(y|X, b = 0, B) = − 21 y> Ky−1 y + 12 y> Cy
+                                                                                  (2.44)
+                          − 21 log |Ky | − 12 log |B| − 21 log |A| − n2 log 2π,
+
+where A = B −1 + HKy−1 H > and C = Ky−1 H > A−1 HKy−1 and we have used
+the matrix inversion lemma, eq. (A.9) and eq. (A.10).
+     We now explore the behaviour of the log marginal likelihood in the limit of
+vague priors on β. In this limit the variances of the Gaussian in the directions
+spanned by columns of H > will become infinite, and it is clear that this will
+require special treatment. The log marginal likelihood consists of three terms:
+a quadratic form in y, a log determinant term, and a term involving log 2π.
+Performing an eigendecomposition of the covariance matrix we see that the
+contributions to quadratic form term from the infinite-variance directions will
+be zero. However, the log determinant term will tend to minus infinity. The
+standard solution [Wahba, 1985, Ansley and Kohn, 1985] in this case is to
+project y onto the directions orthogonal to the span of H > and compute the
+marginal likelihood in this subspace. Let the rank of H > be m. Then as
+shown in Ansley and Kohn [1985] this means that we must discard the terms
+− 12 log |B| − m
+               2 log 2π from eq. (2.44) to give
+
+ log p(y|X) = − 21 y> Ky−1 y + 12 y> Cy − 21 log |Ky | − 12 log |A| − n−m
+                                                                       2 log 2π,
+                                                                           (2.45)
+where A = HKy−1 H > and C = Ky−1 H > A−1 HKy−1 .
+
+
+2.8     History and Related Work
+Prediction with Gaussian processes is certainly not a very recent topic, espe-
+cially for time series analysis; the basic theory goes back at least as far as the         time series
+work of Wiener [1949] and Kolmogorov [1941] in the 1940’s. Indeed Lauritzen
+[1981] discusses relevant work by the Danish astronomer T. N. Thiele dating
+from 1880.
+[Visual content - page 47: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 48]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+30                                                                                              Regression
+
+
+geostatistics              Gaussian process prediction is also well known in the geostatistics field (see,
+                       e.g. Matheron, 1973; Journel and Huijbregts, 1978) where it is known as krig-
+kriging                ing,17 and in meteorology [Thompson, 1956, Daley, 1991] although this litera-
+                       ture naturally has focussed mostly on two- and three-dimensional input spaces.
+                       Whittle [1963, sec. 5.4] also suggests the use of such methods for spatial pre-
+                       diction. Ripley [1981] and Cressie [1993] provide useful overviews of Gaussian
+                       process prediction in spatial statistics.
+                           Gradually it was realized that Gaussian process prediction could be used in
+                       a general regression context. For example O’Hagan [1978] presents the general
+                       theory as given in our equations 2.23 and 2.24, and applies it to a number of
+                       one-dimensional regression problems. Sacks et al. [1989] describe GPR in the
+computer experiments   context of computer experiments (where the observations y are noise free) and
+                       discuss a number of interesting directions such as the optimization of parameters
+                       in the covariance function (see our chapter 5) and experimental design (i.e. the
+                       choice of x-points that provide most information on f ). The authors describe
+                       a number of computer simulations that were modelled, including an example
+                       where the response variable was the clock asynchronization in a circuit and the
+                       inputs were six transistor widths. Santner et al. [2003] is a recent book on the
+                       use of GPs for the design and analysis of computer experiments.
+machine learning           Williams and Rasmussen [1996] described Gaussian process regression in
+                       a machine learning context, and described optimization of the parameters in
+                       the covariance function, see also Rasmussen [1996]. They were inspired to use
+                       Gaussian process by the connection to infinite neural networks as described in
+                       section 4.2.3 and in Neal [1996]. The “kernelization” of linear ridge regression
+                       described above is also known as kernel ridge regression see e.g. Saunders et al.
+                       [1998].
+                           Relationships between Gaussian process prediction and regularization the-
+                       ory, splines, support vector machines (SVMs) and relevance vector machines
+                       (RVMs) are discussed in chapter 6.
+
+
+                       2.9      Exercises
+                          1. Replicate the generation of random functions from Figure 2.2. Use a
+                             regular (or random) grid of scalar inputs and the covariance function from
+                             eq. (2.16). Hints on how to generate random samples from multi-variate
+                             Gaussian distributions are given in section A.2. Invent some training
+                             data points, and make random draws from the resulting GP posterior
+                             using eq. (2.19).
+
+                          2. In eq. (2.11) we saw that the predictive variance at x∗ under the feature
+                             space regression model was var(f (x∗ )) = φ(x∗ )> A−1 φ(x∗ ). Show that
+                             cov(f (x∗ ), f (x0∗ )) = φ(x∗ )> A−1 φ(x0∗ ). Check that this is compatible with
+                             the expression given in eq. (2.24).
+                         17 Matheron named the method after the South African mining engineer D. G. Krige.
+[Visual content - page 48: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 49]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+2.9 Exercises                                                                                  31
+
+
+  3. The Wiener process is defined for x ≥ 0 and has f (0) = 0. (See sec-
+     tion B.2.1 for further details.) It has mean zero and a non-stationary
+     covariance function k(x, x0 ) = min(x, x0 ). If we condition on the Wiener
+     process passing through f (1) = 0 we obtain a process known as the Brow-
+     nian bridge (or tied-down Wiener process). Show that this process has
+     covariance k(x, x0 ) = min(x, x0 ) − xx0 for 0 ≤ x, x0 ≤ 1 and mean 0. Write
+     a computer program to draw samples from this process at a finite grid of
+     x points in [0, 1].
+
+  4. Let varn (f (x∗ )) be the predictive variance of a Gaussian process regres-
+     sion model at x∗ given a dataset of size n. The corresponding predictive
+     variance using a dataset of only the first n − 1 training points is de-
+     noted varn−1 (f (x∗ )). Show that varn (f (x∗ )) ≤ varn−1 (f (x∗ )), i.e. that
+     the predictive variance at x∗ cannot increase as more training data is ob-
+     tained. One way to approach this problem is to use the partitioned matrix
+     equations given in section A.3 to decompose varn (f (x∗ )) = k(x∗ , x∗ ) −
+     k>        2 −1
+       ∗ (K +σn I)    k∗ . An alternative information theoretic argument is given
+     in Williams and Vivarelli [2000]. Note that while this conclusion is true
+     for Gaussian process priors and Gaussian noise models it does not hold
+     generally, see Barber and Saad [1996].
+
+[Page 50]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+[Page 51]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Chapter 3
+
+Classification
+
+In chapter 2 we have considered regression problems, where the targets are
+real valued. Another important class of problems is classification 1 problems,
+where we wish to assign an input pattern x to one of C classes, C1 , . . . , CC .
+Practical examples of classification problems are handwritten digit recognition
+(where we wish to classify a digitized image of a handwritten digit into one of
+ten classes 0-9), and the classification of objects detected in astronomical sky
+surveys into stars or galaxies. (Information on the distribution of galaxies in
+the universe is important for theories of the early universe.) These examples
+nicely illustrate that classification problems can either be binary (or two-class,                  binary, multi-class
+C = 2) or multi-class (C > 2).
+    We will focus attention on probabilistic classification, where test predictions                      probabilistic
+take the form of class probabilities; this contrasts with methods which provide                          classification
+only a guess at the class label, and this distinction is analogous to the difference
+between predictive distributions and point predictions in the regression setting.
+Since generalization to test cases inherently involves some level of uncertainty,
+it seems natural to attempt to make predictions in a way that reflects these
+uncertainties. In a practical application one may well seek a class guess, which
+can be obtained as the solution to a decision problem, involving the predictive
+probabilities as well as a specification of the consequences of making specific
+predictions (the loss function).
+    Both classification and regression can be viewed as function approximation
+problems. Unfortunately, the solution of classification problems using Gaussian
+processes is rather more demanding than for the regression problems considered
+in chapter 2. This is because we assumed in the previous chapter that the
+likelihood function was Gaussian; a Gaussian process prior combined with a
+Gaussian likelihood gives rise to a posterior Gaussian process over functions,
+and everything remains analytically tractable. For classification models, where
+the targets are discrete class labels, the Gaussian likelihood is inappropriate;2              non-Gaussian likelihood
+  1 In the statistics literature classification is often called discrimination.
+   2 One may choose to ignore the discreteness of the target values, and use a regression
+
+treatment, where all targets happen to be say ±1 for binary classification. This is known as
+
+[Page 52]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+34                                                                                                     Classification
+
+
+                          in this chapter we treat methods of approximate inference for classification,
+                          where exact inference is not feasible.3
+                              Section 3.1 provides a general discussion of classification problems, and de-
+                          scribes the generative and discriminative approaches to these problems. In
+                          section 2.1 we saw how Gaussian process regression (GPR) can be obtained
+                          by generalizing linear regression. In section 3.2 we describe an analogue of
+                          linear regression in the classification case, logistic regression. In section 3.3
+                          logistic regression is generalized to yield Gaussian process classification (GPC)
+                          using again the ideas behind the generalization of linear regression to GPR.
+                          For GPR the combination of a GP prior with a Gaussian likelihood gives rise
+                          to a posterior which is again a Gaussian process. In the classification case the
+                          likelihood is non-Gaussian but the posterior process can be approximated by a
+                          GP. The Laplace approximation for GPC is described in section 3.4 (for binary
+                          classification) and in section 3.5 (for multi-class classification), and the expecta-
+                          tion propagation algorithm (for binary classification) is described in section 3.6.
+                          Both of these methods make use of a Gaussian approximation to the posterior.
+                          Experimental results for GPC are given in section 3.7, and a discussion of these
+                          results is provided in section 3.8.
+
+
+                          3.1       Classification Problems
+                          The natural starting point for discussing approaches to classification is the
+                          joint probability p(y, x), where y denotes the class label. Using Bayes’ theorem
+                          this joint probability can be decomposed either as p(y)p(x|y) or as p(x)p(y|x).
+                          This gives rise to two different approaches to classification problems. The first,
+generative approach       which we call the generative approach, models the class-conditional distribu-
+                          tions p(x|y) for y = C1 , . . . , CC and also the prior probabilities of each class,
+                          and then computes the posterior probability for each class using
+                                                                         p(y)p(x|y)
+                                                       p(y|x) = PC                          .                       (3.1)
+                                                                       c=1 p(Cc )p(x|Cc )
+
+discriminative approach   The alternative approach, which we call the discriminative approach, focusses
+                          on modelling p(y|x) directly. Dawid [1976] calls the generative and discrimina-
+                          tive approaches the sampling and diagnostic paradigms, respectively.
+                             To turn both the generative and discriminative approaches into practical
+                          methods we will need to create models for either p(x|y), or p(y|x) respectively.4
+                          These could either be of parametric form, or non-parametric models such as
+generative model          those based on nearest neighbours. For the generative case a simple, com-
+example
+                          least-squares classification, see section 6.5.
+                             3 Note, that the important distinction is between Gaussian and non-Gaussian likelihoods;
+
+                          regression with a non-Gaussian likelihood requires a similar treatment, but since classification
+                          defines an important conceptual and application area, we have chosen to treat it in a separate
+                          chapter; for non-Gaussian likelihoods in general, see section 9.3.
+                             4 For the generative approach inference for p(y) is generally straightforward, being esti-
+
+                          mation of a binomial probability in the binary case, or a multinomial probability in the
+                          multi-class case.
+
+[Page 53]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.1 Classification Problems                                                                             35
+
+
+mon choice would be to model the class-conditional densities with Gaussians:
+p(x|Cc ) = N (µc , Σc ). A Bayesian treatment can be obtained by placing appro-
+priate priors on the mean and covariance of each of the Gaussians. However,
+note that this Gaussian model makes a strong assumption on the form of class-
+conditional density and if this is inappropriate the model may perform poorly.
+    For the binary discriminative case one simple idea is to turn the output of a      discriminative model
+regression model into a class probability using a response function (the inverse                    example
+of a link function), which “squashes” its argument, which can lie in the domain
+(−∞, ∞), into the range [0, 1], guaranteeing a valid probabilistic interpretation.
+   One example is the linear logistic regression model
+                                                            1
+              p(C1 |x) = λ(x> w), where λ(z) =                     ,          (3.2)
+                                                       1 + exp(−z)
+which combines the linear model with the logistic response function. Another              response function
+common choice of response functionR is the cumulative density function of a
+                                        z
+standard normal distribution Φ(z) = −∞ N (x|0, 1)dx. This approach is known
+as probit regression. Just as we gave a Bayesian approach to linear regression in         probit regression
+chapter 2 we can take a parallel approach to logistic regression, as discussed in
+section 3.2. As in the regression case, this model is an important step towards
+the Gaussian process classifier.
+    Given that there are the generative and discriminative approaches, which                  generative or
+one should we prefer? This is perhaps the biggest question in classification,               discriminative?
+and we do not believe that there is a right answer, as both ways of writing the
+joint p(y, x) are correct. However, it is possible to identify some strengths and
+weaknesses of the two approaches. The discriminative approach is appealing
+in that it is directly modelling what we want, p(y|x). Also, density estimation
+for the class-conditional distributions is a hard problem, particularly when x is
+high dimensional, so if we are just interested in classification then the generative
+approach may mean that we are trying to solve a harder problem than we need
+to. However, to deal with missing input values, outliers and unlabelled data                 missing values
+points in a principled fashion it is very helpful to have access to p(x), and
+this can bePobtained from marginalizing out the class label y from the joint
+as p(x) = y p(y)p(x|y) in the generative approach. A further factor in the
+choice of a generative or discriminative approach could also be which one is
+most conducive to the incorporation of any prior information which is available.
+See Ripley [1996, sec. 2.1] for further discussion of these issues. The Gaussian
+process classifiers developed in this chapter are discriminative.
+
+
+3.1.1     Decision Theory for Classification
+The classifiers described above provide predictive probabilities p(y∗ |x∗ ) for a
+test input x∗ . However, sometimes one actually needs to make a decision and
+to do this we need to consider decision theory. Decision theory for the regres-
+sion problem was considered in section 2.4; here we discuss decision theory for
+classification problems. A comprehensive treatment of decision theory can be
+found in Berger [1985].
+
+[Page 54]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+36                                                                                                  Classification
+
+
+                           Let L(c, c0 ) be the loss incurred by making decision c0 if the true class is Cc .
+loss, risk             Usually L(c, c) = 0 forPall c. The expected loss5 (or risk) of taking decision c0
+                       given x is RL (c0 |x) = c L(c, c0 )p(Cc |x) and the optimal decision c∗ is the one
+                       that minimizes RL (c0 |x). One common choice of loss function is the zero-one
+zero-one loss          loss, where a penalty of one unit is paid for an incorrect classification, and 0
+                       for a correct one. In this case the optimal decision rule is to choose the class Cc
+                       that maximizes6 p(Cc |x), as this minimizes the expected error at x. However,
+asymmetric loss        the zero-one loss is not always appropriate. A classic example of this is the
+                       difference in loss of failing to spot a disease when carrying out a medical test
+                       compared to the cost of a false positive on the test, so that L(c, c0 ) 6= L(c0 , c).
+Bayes classifier            The optimal classifier (using zero-one loss) is known as the Bayes classi-
+                       fier. By this construction the feature space is divided into decision regions
+decision regions       R1 , . . . , RC such that a pattern falling in decision region Rc is assigned to class
+                       Cc . (There can be more than one decision region corresponding to a single class.)
+                       The boundaries between the decision regions are known as decision surfaces or
+                       decision boundaries.
+                           One would expect misclassification errors to occur in regions where the max-
+                       imum class probability maxj p(Cj |x) is relatively low. This could be due to
+                       either a region of strong overlap between classes, or lack of training examples
+reject option          within this region. Thus one sensible strategy is to add a reject option so that
+                       if maxj p(Cj |x) ≥ θ for a threshold θ in (0, 1) then we go ahead and classify
+                       the pattern, otherwise we reject it and leave the classification task to a more
+                       sophisticated system. For multi-class classification we could alternatively re-
+                       quire the gap between the most probable and the second most probable class to
+                       exceed θ, and otherwise reject. As θ is varied from 0 to 1 one obtains an error-
+                       reject curve, plotting the percentage of patterns classified incorrectly against
+                       the percentage rejected. Typically the error rate will fall as the rejection rate
+                       increases. Hansen et al. [1997] provide an analysis of the error-reject trade-off.
+                          We have focused above on the probabilistic approach to classification, which
+                       involves a two-stage approach of first computing a posterior distribution over
+                       functions and then combining this with the loss function to produce a decision.
+                       However, it is worth noting that some authors argue that if our goal is to
+                       eventually make a decision then we should aim to approximate the classification
+risk minimization      function that minimizes the risk (expected loss), which is defined as
+                                                       Z
+                                                                  
+                                             RL (c) =    L y, c(x) p(y, x) dydx,                  (3.3)
+
+                       where p(y, x) is the joint distribution of inputs and targets and c(x) is a clas-
+                       sification function that assigns an input pattern x to one of C classes (see
+                       e.g. Vapnik [1995, ch. 1]). As p(y, x) is unknown, in this approach one often
+                       then
+                       Pn seeks to minimize an objective function which includes the empirical risk
+                          i=1 L(yi , c(xi )) as well as a regularization term. While this is a reasonable
+                          5 In Economics one usually talks of maximizing expected utility rather than minimizing
+
+                       expected loss; loss is negative utility. This suggests that statisticians are pessimists while
+                       economists are optimists.
+                          6 If more than one class has equal posterior probability then ties can be broken arbitrarily.
+
+[Page 55]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.2 Linear Models for Classification                                                                                37
+
+
+method, we note that the probabilistic approach allows the same inference stage
+to be re-used with different loss functions, it can help us to incorporate prior
+knowledge on the function and/or noise model, and has the advantage of giving
+probabilistic predictions which can be helpful e.g. for the reject option.
+
+
+3.2      Linear Models for Classification
+In this section we briefly review linear models for binary classification, which
+form the foundation of Gaussian process classification models in the next sec-
+tion. We follow the SVM literature and use the labels y = +1 and y = −1 to
+distinguish the two classes, although for the multi-class case in section 3.5 we
+use 0/1 labels. The likelihood is
+
+                             p(y = +1|x, w) = σ(x> w),                               (3.4)
+
+given the weight vector w and σ(z) can be any sigmoid7 function. When using
+the logistic, σ(z) = λ(z) from eq. (3.2), the model is usually called simply logistic         linear logistic regression
+regression, but to emphasize the parallels to linear regression we prefer the term
+linear logistic regression. When using the cumulative Gaussian σ(z) = Φ(z),
+we call the model linear probit regression.                                                   linear probit regression
+   As the probability of the two classes must sum to 1, we have p(y = −1|x, w) =
+1 − p(y = +1|x, w). Thus for a data point (xi , yi ) the likelihood is given by
+σ(x>                                >
+    i w) if yi = +1, and 1 − σ(xi w) if yi = −1. For symmetric likelihood
+functions, such as the logistic or probit where σ(−z) = 1 − σ(z), this can be
+written more concisely as                                                                             concise notation
+
+                                p(yi |xi , w) = σ(yi fi ),                           (3.5)
+
+where fi , f (xi ) = x>  i w.  Defining the logit transformation as logit(x) =                                    logit
+log p(y = +1|x)/p(y = −1|x) we see that the logistic regression model can be
+written as logit(x) = x> w. The logit(x) function is also called the log odds                            log odds ratio
+ratio. Generalized linear modelling [McCullagh and Nelder, 1983] deals with
+the issue of extending linear models to non-Gaussian data scenarios; the logit
+transformation is the canonical link function for binary data and this choice
+simplifies the algebra and algorithms.
+    Given a dataset D = {(xi , yi )|i = 1, . . . , n}, we assume that the labels are
+generated independently, conditional on f (x). Using the same Gaussian prior
+w ∼ N (0, Σp ) as for regression in eq. (2.4) we then obtain the un-normalized
+log posterior
+                                               n
+                               c  1           X
+                 log p(w|X, y) = − w> Σ−1
+                                       p  w +     log σ(yi fi ).                     (3.6)
+                                  2           i=1
+
+In the linear regression case with Gaussian noise the posterior was Gaussian
+with mean and covariance as given in eq. (2.8). For classification the posterior
+   7 A sigmoid function is a monotonically increasing function mapping from R to [0, 1]. It
+
+derives its name from being shaped like a letter S.
+
+[Page 56]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+38                                                                                            Classification
+
+
+                        does not have a simple analytic form. However, it is easy to show that for
+                        some sigmoid functions, such as the logistic and cumulative Gaussian, the log
+concavity               likelihood is a concave function of w for fixed D. As the quadratic penalty on
+                        w is also concave then the log posterior is a concave function, which means
+unique maximum          that it is relatively easy to find its unique maximum. The concavity can also be
+                        derived from the fact that the Hessian of log p(w|X, y) is negative definite (see
+                        section A.9 for further details). The standard algorithm for finding the maxi-
+                        mum is Newton’s method, which in this context is usually called the iteratively
+IRLS algorithm          reweighted least squares (IRLS) algorithm, as described e.g. in McCullagh and
+                        Nelder [1983]. However, note that Minka [2003] provides evidence that other
+                        optimization methods (e.g. conjugate gradient ascent) may be faster than IRLS.
+properties of maximum       Notice that a maximum likelihood treatment (corresponding to an unpe-
+likelihood              nalized version of eq. (3.6)) may result in some undesirable outcomes. If the
+                        dataset is linearly separable (i.e. if there exists a hyperplane which separates the
+                        positive and negative examples) then maximizing the (unpenalized) likelihood
+                        will cause |w| to tend to infinity, However, this will still give predictions in [0, 1]
+                        for p(y = +1|x, w), although these predictions will be “hard” (i.e. zero or one).
+                        If the problem is ill-conditioned, e.g. due to duplicate (or linearly dependent)
+                        input dimensions, there will be no unique solution.
+                            As an example, consider linear logistic regression in the case where x-space
+                        is two dimensional and there is no bias weight so that w is also two-dimensional.
+                        The prior in weight space is Gaussian and for simplicity we have set Σp = I.
+                        Contours of the prior p(w) are illustrated in Figure 3.1(a). If we have a data set
+                        D as shown in Figure 3.1(b) then this induces a posterior distribution in weight
+                        space as shown in Figure 3.1(c). Notice that the posterior is non-Gaussian
+                        and unimodal, as expected. The dataset is not linearly separable but a weight
+                        vector in the direction (1, 1)> is clearly a reasonable choice, as the posterior
+predictions             distribution shows. To make predictions based the training set D for a test
+                        point x∗ we have
+                                                            Z
+                                      p(y∗ = +1|x∗ , D) =     p(y∗ = +1|w, x∗ )p(w|D) dw,            (3.7)
+
+                        integrating the prediction p(y∗ = +1|w, x∗ ) = σ(x>∗ w) over the posterior distri-
+                        bution of weights. This leads to contours of the predictive distribution as shown
+                        in Figure 3.1(d). Notice how the contours are bent, reflecting the integration
+                        of many different but plausible w’s.
+softmax                    In the multi-class case we use the multiple logistic (or softmax) function
+multiple logistic
+                                                                       exp(x> wc )
+                                               p(y = Cc |x, W ) = P            >
+                                                                                     ,                   (3.8)
+                                                                       c0 exp(x wc )
+                                                                                   0
+
+
+                        where wc is the weight vector for class c, and all weight vectors are col-
+                        lectedP into the matrix W . The    P corresponding     log likelihood is of the form
+                        P  n      C             >                   >
+                           i=1    c=1 δ c,y i [xi wc − log( c0 exp(xi wc0 ))]. As in the binary case the log
+
+                        likelihood is a concave function of W .
+                           It is interesting to note that in a generative approach where the class-
+                        conditional distributions p(x|y) are Gaussian with the same covariance matrix,
+
+[Page 57]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.3 Gaussian Process Classification                                                                 39
+
+
+          2
+                                                 5
+
+          1
+
+
+                                            x2
+          0                                      0
+ w2
+
+
+      −1
+                                              −5
+
+      −2
+       −2       −1     0       1       2             −5            0          5
+                       w1                                          x1
+
+                     (a)                                         (b)
+      2
+
+                                                 5                      0.9
+
+      1
+                                                           0.5
+                                            x2
+ w2
+
+
+      0                                          0
+
+
+   −1
+                                                           0.1
+                                              −5
+
+   −2
+    −2          −1     0       1       2             −5            0          5
+                       w1                                          x1
+
+                     (c)                                         (d)
+Figure 3.1: Linear logistic regression: Panel (a) shows contours of the prior distri-
+bution p(w) = N (0, I). Panel (b) shows the dataset, with circles indicating class +1
+and crosses denoting class −1. Panel (c) shows contours of the posterior distribution
+p(w|D). Panel (d) shows contours of the predictive distribution p(y∗ = +1|x∗ ).
+
+
+p(y|x) has the form given by eq. (3.4) and eq. (3.8) for the two- and multi-class
+cases respectively (when the constant function 1 is included in x).
+
+
+3.3           Gaussian Process Classification
+For binary classification the basic idea behind Gaussian process prediction
+is very simple—we place a GP prior over the latent function f (x) and then              latent function
+“squash” this through the logistic function to obtain a prior on π(x) , p(y =
++1|x) = σ(f (x)). Note that π is a deterministic function of f , and since f
+is stochastic, so is π. This construction is illustrated in Figure 3.2 for a one-
+dimensional input space. It is a natural generalization of the linear logistic
+
+[Page 58]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+40                                                                                                                Classification
+
+
+                                                       4                                               1
+
+
+                                                                             class probability, π(x)
+                              latent function, f(x)
+                                                       2
+
+                                                       0
+
+                                                      −2
+
+                                                      −4
+                                                                                                       0
+                                                           input, x                                        input, x
+                                                           (a)                                             (b)
+                            Figure 3.2: Panel (a) shows a sample latent function f (x) drawn from a Gaussian
+                            process as a function of x. Panel (b) shows the result of squashing this sample func-
+                            tion through the logistic logit function, λ(z) = (1 + exp(−z))−1 to obtain the class
+                            probability π(x) = λ(f (x)).
+
+
+                            regression model and parallels the development from linear regression to GP
+                            regression that we explored in section 2.1. Specifically, we replace the linear
+                            f (x) function from the linear logistic model in eq. (3.6) by a Gaussian process,
+                            and correspondingly the Gaussian prior on the weights by a GP prior.
+nuisance function               The latent function f plays the rôle of a nuisance function: we do not
+                            observe values of f itself (we observe only the inputs X and the class labels y)
+                            and we are not particularly interested in the values of f , but rather in π, in
+                            particular for test cases π(x∗ ). The purpose of f is solely to allow a convenient
+                            formulation of the model, and the computational goal pursued in the coming
+                            sections will be to remove (integrate out) f .
+noise-free latent process       We have tacitly assumed that the latent Gaussian process is noise-free, and
+                            combined it with smooth likelihood functions, such as the logistic or probit.
+                            However, one can equivalently think of adding independent noise to the latent
+                            process in combination with a step-function likelihood. In particular, assuming
+                            Gaussian noise and a step-function likelihood is exactly equivalent to a noise-
+                            free8 latent process and probit likelihood, see exercise 3.10.1.
+                                Inference is naturally divided into two steps: first computing the distribution
+                            of the latent variable corresponding to a test case
+                                                                 Z
+                                              p(f∗ |X, y, x∗ ) =    p(f∗ |X, x∗ , f )p(f |X, y) df ,      (3.9)
+
+                            where p(f |X, y) = p(y|f )p(f |X)/p(y|X) is the posterior over the latent vari-
+                            ables, and subsequently using this distribution over the latent f∗ to produce a
+                            probabilistic prediction
+                                                                   Z
+                                     π̄∗ , p(y∗ = +1|X, y, x∗ ) =     σ(f∗ )p(f∗ |X, y, x∗ ) df∗ .    (3.10)
+
+                               8 This equivalence explains why no numerical problems arise from considering a noise-free
+
+                            process if care is taken with the implementation, see also comment at the end of section 3.4.3.
+
+[Page 59]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.4 The Laplace Approximation for the Binary GP Classifier                                     41
+
+
+In the regression case (with Gaussian likelihood) computation of predictions was
+straightforward as the relevant integrals were Gaussian and could be computed
+analytically. In classification the non-Gaussian likelihood in eq. (3.9) makes
+the integral analytically intractable. Similarly, eq. (3.10) can be intractable
+analytically for certain sigmoid functions, although in the binary case it is
+only a one-dimensional integral so simple numerical techniques are generally
+adequate.
+    Thus we need to use either analytic approximations of integrals, or solutions
+based on Monte Carlo sampling. In the coming sections, we describe two ana-
+lytic approximations which both approximate the non-Gaussian joint posterior
+with a Gaussian one: the first is the straightforward Laplace approximation
+method [Williams and Barber, 1998], and the second is the more sophisticated
+expectation propagation (EP) method due to Minka [2001]. (The cavity TAP ap-
+proximation of Opper and Winther [2000] is closely related to the EP method.)
+A number of other approximations have also been suggested, see e.g. Gibbs and
+MacKay [2000], Jaakkola and Haussler [1999], and Seeger [2000]. Neal [1999]
+describes the use of Markov chain Monte Carlo (MCMC) approximations. All
+of these methods will typically scale as O(n3 ); for large datasets there has been
+much work on further approximations to reduce computation time, as discussed
+in chapter 8.
+     The Laplace approximation for the binary case is described in section 3.4,
+and for the multi-class case in section 3.5. The EP method for binary clas-
+sification is described in section 3.6. Relationships between Gaussian process
+classifiers and other techniques such as spline classifiers, support vector ma-
+chines and least-squares classification are discussed in sections 6.3, 6.4 and 6.5
+respectively.
+
+
+3.4     The Laplace Approximation for the Binary
+        GP Classifier
+Laplace’s method utilizes a Gaussian approximation q(f |X, y) to the poste-
+rior p(f |X, y) in the integral (3.9). Doing a second order Taylor expansion
+of log p(f |X, y) around the maximum of the posterior, we obtain a Gaussian
+approximation
+
+         q(f |X, y) = N (f |f̂ , A−1 ) ∝ exp − 21 (f − f̂ )> A(f − f̂ ) ,
+                                                                       
+                                                                          (3.11)
+
+where f̂ = argmaxf p(f |X, y) and A = −∇∇ log p(f |X, y)|f =f̂ is the Hessian of
+the negative log posterior at that point.
+    The structure of the rest of this section is as follows: In section 3.4.1 we
+describe how to find f̂ and A. Section 3.4.2 explains how to make predictions
+having obtained q(f |y), and section 3.4.3 gives more implementation details
+for the Laplace GP classifier. The Laplace approximation for the marginal
+likelihood is described in section 3.4.4.
+
+[Page 60]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+42                                                                                                                                                             Classification
+
+
+                            log likelihood, log p(yi|fi)
+
+
+                                                                                                       log likelihood, log p(yi|fi)
+                                                            1                                                                          2
+
+                                                            0                                                                          0
+
+                                                           −1                                                                         −2
+
+                                                           −2                                                                         −4
+                                                                                      log likelihood                                                                 log likelihood
+                                                           −3                         1st derivative                                  −6                             1st derivative
+                                                                                      2nd derivative                                                                 2nd derivative
+                                                                 −2            0              2                                              −2            0              2
+                                                                 latent times target, zi=yifi                                                latent times target, zi=yifi
+
+                                                                    (a), logistic                                                               (b), probit
+                          Figure 3.3: The log likelihood and its derivatives for a single case as a function of
+                          zi = yi fi , for (a) the logistic, and (b) the cumulative Gaussian likelihood. The two
+                          likelihood functions are fairly similar, the main qualitative difference being that for
+                          large negative arguments the log logistic behaves linearly whereas the log cumulative
+                          Gaussian has a quadratic penalty. Both likelihoods are log concave.
+
+
+                          3.4.1                                 Posterior
+                          By Bayes’ rule the posterior over the latent variables is given by p(f |X, y) =
+                          p(y|f )p(f |X)/p(y|X), but as p(y|X) is independent of f , we need only consider
+un-normalized posterior   the un-normalized posterior when maximizing w.r.t. f . Taking the logarithm
+                          and introducing expression eq. (2.29) for the GP prior gives
+
+                                                                 Ψ(f ) , log p(y|f ) + log p(f |X)
+                                                                                       1           1         n                                                                 (3.12)
+                                                                       = log p(y|f ) − f > K −1 f − log |K| − log 2π.
+                                                                                       2           2         2
+                          Differentiating eq. (3.12) w.r.t. f we obtain
+
+                                                                       ∇Ψ(f ) = ∇ log p(y|f ) − K −1 f ,                                                                       (3.13)
+                                                                                                                                       −1                   −1
+                                                                    ∇∇Ψ(f ) = ∇∇ log p(y|f ) − K                                            = −W − K             ,             (3.14)
+
+                          where W , −∇∇ log p(y|f ) is diagonal, since the likelihood factorizes over
+                          cases (the distribution for yi depends only on fi , not on fj6=i ). Note, that if the
+                          likelihood p(y|f ) is log concave, the diagonal elements of W are non-negative,
+                          and the Hessian in eq. (3.14) is negative definite, so that Ψ(f ) is concave and
+                          has a unique maximum (see section A.9 for further details).
+                             There are many possible functional forms of the likelihood, which gives the
+                          target class probability as a function of the latent variable f . Two commonly
+log likelihoods           used likelihood functions are the logistic, and the cumulative Gaussian, see
+and their derivatives     Figure 3.3. The expressions for the log likelihood for these likelihood functions
+                          and their first and second derivatives w.r.t. the latent variable are given in the

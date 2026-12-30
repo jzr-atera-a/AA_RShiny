@@ -1,0 +1,899 @@
+[Page 841]
+812                                                               Chauter 22.        Communication
+
+      might or might not apply to a particular person. (In this case, it applies to John.) This means
+      that "loves Mary" is a predicate that, when combined with a term that represents a person
+      (the person doing the loving), yields a complete logical sentence. Using the A-notation (see
+      page 248), we can represent "loves Mary" as the predicate
+             Ax Loves(x, Mary) .
+      Now we need a rule that says "an NP with semantics obj followed by a V P with semantics
+      re1 yields a sentence whose semantics is the result of applying re1 to obj:"
+
+
+      The rule tells us that the semantic interpretation of "John loves Mary" is
+             (Ax Loves(x, Mary))(John) ,
+      which is equivalent to Loves (John, Mary).
+            The rest of the semantics follows in a straightforward way from the choices we have
+      made so far. Because VPs are represented as predicates, it is a good idea to be consistent and
+      represent verbs as predicates as well. The verb "loves" is represented as Ay Ax Loves(x, y ) ,
+      the predicate that, when given the argument Mary, returns the predicate Ax Loves ( x , Mary).
+            The V P -+ Verb N P rule applies the predicate that is the semantic interpretation
+      of the verb to the object that is the semantic interpretation of the NP to get the semantic
+      interpretation of the whole V P . We end up with the grammar shown in Figure 22.16 and the
+      parse tree shown in Figure 22.17.
+
+                S(rel(obj)) -+ NP(obj) VP(re1)
+                VP(re1(obj)) t Verb(re1)NP(obj)
+                NP(obj) -+ Name(obj)
+
+                Name(John) t John
+                Name(Mary) + Mary
+                Verb(Ay Ax Loves ( x , y ) ) -+ loves
+
+          Figure 22.16 A grammar that can derive a parse tree and semantic interpretationfor 'Yohn
+          loves MaryW(andthree other sentences). Each category is augmented with a single argument
+          representing the semantics.
+
+
+      Time and tense
+      Now suppose we want to represent the difference between "John loves Mary" and "John
+      loved Mary." English uses verb tenses (past, present, and future) to indicate the relative time
+      of an event. One good choice to represent the time of events is the event calculus notation of
+      Section 10.3. In event calculus, our two sentences have the following interpretations:
+            e E Loves (John, Mary) A During (Now,e ) ;
+            e E Loves( John, Mary) A After (Now, e ) .
+
+[Page 842]
+Section 22.5.      Semantic Interpretation                                                                       813
+                                                                                     --
+
+                                                            S(Loves(John,Mary))
+
+
+                                            NP (John)                                      NP(Mary)
+                                                  I
+                                           Name(John) Verb(hyhx Loves(x,y)) Na!me(Mary)
+                                                  I                     I                        I
+                                               John                   loves                   Mary
+
+                I Figure 22.17 A parse tree with semantic interpretati~ons
+                                                                     -
+                                                                         for the string "John loves Mary".
+                                                                           -
+
+                This suggests that our two lexical rules for the words "l~oves"and "loved" should be these:
+                        Verb(Ay Ax e E Loves(John, Mary) A During(Now, e ) ) -+ loves ;
+                        Verb(Ay Ax e E Loves(x, y) A After(Now, e ) ) 4 loved .
+                Other than this change, everything else about the grammar remains the same, which is en-
+                couraging news; it suggests we are on the right track if we can so easily add a complication
+                like the tense of verbs (although we have just scratched the surface of a complete grammar for
+                time and tense). With this success as a warm-up, we are now ready to tackle a much harder
+                representation problem.
+
+                Quantification
+                Consider the sentence "Every agent smells a wumpus." The sentence is actually ambiguous;
+                the preferred meaning is that the agents might be smelling different wumpuses, but an alterna-
+                tive meaning is that there is a single wumpus that everyone snnells. lo The two interpretations
+                can be represented as follows:
+                        V a a € Agents +
+                            3w w E Wumpuses A 3 e e E Smell ( a ,w) A Durzng(Now, e ) ;
+                        3 w w E Wumpuses V a a E Agents =+
+                            3 e e E Smell ( a ,w)A Durzng(Now, e ) .
+                 We will defer the problem of ambiguity and for now look only at tlie first interpretation. We'll
+                 try to analyze it compositionally, breaking it into the NIP and VF components:
+                        Every agent     NP(V a a E Agents =+ P )
+                        smells a wumpus V P ( 3 w w E Wumpuses A
+                                                  3e ( e E Smell(a,w) A During(Now, e ) ) .
+                 Right away, there are two difficulties. First, the semantic:^ of the entire sentence appears to be
+                 the semantics of the N P , with the semantics of the V P filling in the P part. That means that
+                 we cannot form the semantics of the sentence with rel(obj). We could do it with obj (rel),
+                 which seems a little odd (at least at first glance). The second problem is that we need to get
+                 lo If this interpretation seems unlikely, consider 'Every Protestant believes in a just God."
+
+[Page 843]
+814                                                                                       Chapter 22.           Communication
+
+                    the variable a as an argument of the relation Smell. In other words, the semantics of the
+                   sentence is formed by plugging the semantics of the VP into the correct argument slot of the
+                    NP, while also plugging the variable a from the NP into the correct argument slot of the
+                   semantics of the VP. It looks as if we need two functional compositions and promises to
+                   be rather confusing. The complexity stems from the fact that the semantic structure is very
+                   different from the syntactic structure.
+                          To avoid this confusion, many modern grammars take a different tack. They define an
+INTERMEDIATEFORM   intermediate form to mediate between syntax and semantics. The intermediate form has
+                   two key properties. First, it is structurally similar to the syntax of the sentence and thus can
+                   be easily constructed through compositional means. Second, it contains enough information
+                   that it can be translated into a regular first-order logical sentence. Because it sits between
+  ORM
+FQuAsl-LOGcAL
+                   the syntactic and logical forms, it is called a quasi-logical form." In this section, we will
+                   use a quasi-logical form that includes all of first-order logic and is augmented by lambda
+QUANTIFIEDTERM     expressions and one new construction, which we will call a quantified term. The quantified
+                   term that is the semantic interpretation of "every agent" is written
+                           [Va a E Agents] .
+                   This looks like a logical sentence, but it is used in the same way that a logical term is used.
+                   The interpretation of "Every agent smells a wumpus" in quasi-logical form is
+                           3e ( e E Smell([Va a E Agents],[3w w E Wumpuses])A During(Now,e ) )
+                   To generate quasi-logical form, many of our rules remain unchanged. The rule for S still
+                   creates the semantics of the S with re1(obj). Some rules do change; the lexical rule for "a" is
+
+
+                   and the rule for combining an article with a noun is
+
+
+                   This says that the semantics of the NP is a quantified term, with a quantifier specified by the
+                   article, with a new variable x, and with a proposition formed by applying the semantics of the
+                   noun to the variable x. The other rules for NP are similar. Figure 22.18 shows the semantic
+                   types and example forms for each syntactic category under the quasi-logical form approach.
+                   Figure 22.19 shows the parse of "every agent smells a wumpus" using this approach, and
+                   Figure 22.20 shows the complete grammar.
+                          Now we need to convert the quasi-logical form into real first-order logic by turning
+                   quantified terms into real terms. This is done by a simple rule: For each quantified term
+                   [q x P ( x ) ]within a quasi-logical form QLF, replace the quantified term with x , and replace
+                   QLF with q x P ( x ) op QLF, where op is + when q is 'd and is A when q is 3 or 3!.For
+                   example, the sentence "Every dog has a day" has the quasi-logical form:
+                          3 e ( e E Has([Vdd E Dogs],[3a a E Days],Now)).
+
+                   l1 Some quasi-logical forms have the third property that they can succinctly represent ambiguities that could be
+                   represented in logical form only by a long disjunction.
+
+[Page 844]
+Section 22.5.     Semantic Interpretation                                                                            815
+
+                Category           Semantic Type                ( Example T u a s i - ~ o ~ i cForm
+                                                                                                al
+                                   sentence                      I sleep.         3 e e E Sleep(Speaker)
+                                                                                        A During ( N o w , e )
+                                   object                        a dog            13 d Dog(d)l
+                                   object 2 + sentence           in [2,2]         Xx W x , 12,211
+                                   object -+ sentence            that sees nne    ,Ax 3 e e E Sees ( x , Speaker)
+                                                                                        A During ( N o w , e )
+                                   objectn -+sentence            sees me          ,Ax 3 e e E Sees(x, Speaker)
+                                                                                        A During ( N o w , e )
+
+                 Adjective         object -+ sentence            smelly            Xx Smelly ( x )
+                 Adverb            event -+ sentence             today             .Ae During ( e , Today)
+                 Article           quantifier                    the                3!
+                 Conjunction       sentence 2 -+ sentence        and                ,AP, ( P A 4 )
+                 Digit             object                        7                 '7
+                 Noun              object -+ sentence            wumpus             .Ax IL: E Wumpuses
+                 Preposition       object 2 + sentence           in                 .Ax Xy In(%,y )
+                 Pronoun           object                        I                  Speaker
+                 Verb              object n + sentence           eats               ,AyXxSe e€Eats(x,y)
+                                                                                            A During ( N o w , e )
+
+                    Figure 22.18      Table showing the type of quasi-logical form expression for each syntactic
+                    category. The notation t t r denotes a function that takes an argument of type t and returns
+                    a result of type I-. For example, the semantic type for Preposition is object 2 -+ sentence,
+                    which means that the semantics of a preposition is a function thlt, when applied to two logical
+                    objects, will yield a logical sentence.
+
+                We did not specify which of the two quantified terms gets pulled out first, so there are actually
+                two possible logical interpretations:
+                      b'd d ~ D o g s+ 3 a a E D a y s A 3 e e € H a s ( d , a , J J o w ) ;
+                      3 a a E D a y s Ab'd d ~ D o g s+ 3 e e € H a s ( d , a , J J o w ) .
+                The first one says that each dog has his own day, while the second says that there is a special
+                day that all dogs share. Choosing between them is a job for disambiguation. Often, the
+                left-to-right order of the quantified terms matches the left-to-right order of the quantifiers,
+                but other factors come into play. The advantage of quasi-logical form is that it succinctly
+                represents all the possibilities. The disadvantage is that it do~esn'thelp you choose between
+                them; for that we need the full power of disambiguation using all sources of evidence.
+
+                Pragmatic Interpretation
+                We have shown how an agent can perceive a string of words arid use a grammar to derive
+                a set of possible semantic interpretations. Now we address the problem of completing the
+                interpretation by adding context-dependent information about the current situation to each
+                candidate interpretation.
+
+[Page 845]
+816                                                          Chapter 22.     Communication
+
+
+           Every      agent                 smells                a        wumpus
+
+      Figure 22.19 Parse tree for the sentence "Every agent smells a wumpus," showing both
+      syntactic structure and semantic interpretations.
+
+
+        NP(sem) -+ Pronoun(sem)
+        NP(sem) -t Name(sem)
+        NP([qx s e m ( x ) ] )t Article(q) Noun(sem)
+        N P ( [ q x obj A rel(x)])+ N P ( [ q x obj])PP(re1)
+        NP([qx obj A re1( x ) ] )-+ NP([qx obj])RelClause(re1)
+        NP([seml,semz]) -+ Digit(sem1) Digit(sem2)
+
+
+        RelClause(sem) -t that VP(sem)
+
+        PP(Xx re1(x, obj)) -+ Preposition(rel) NP(obj)
+                                                                                             I
+      Figure 22.20   A grammar with semantics in quasi-logical form.
+
+[Page 846]
+Section 22.5.      Semantic Interpretation                                                                                    8 17
+
+                     The most obvious need for pragmatic information is in resolving the meaning of in-
+INDEXICALS      dexicals, which are phrases that refer directly to the current situation. For example, in the
+                sentence "I am in Boston today," the interpretations of the indexicals "I" and "today" depend
+                on who uttered the sentence when. We represent indexicals by "constants" (such as Speaker)
+                which actually are fluents-that is, they depend on th~esituation. The hearer who perceives
+                a speech act should also perceive who the speaker is and use this information to resolve the
+                indexical. For example, the hearer might know T((Speaker = AgentB), Now).
+                      A command such as "go to 2 2" implicitly refers to the hearer. So far, our grammar for
+                S covers only declarative sentences. We can easily extend it to cover commands.12
+                      A command can be formed from a VP, where the subject is implicitly the hearer. We
+                need to distinguish commands from statements, so we alter the nlles for S to include the type
+                of speech act as part of the quasi-logical form:
+                       S(Statement(Speaker,rel(obj))) i N P ( o b j ) VP(re1)
+                       S ( Command (Speaker, re1(Hearer))) -+ VP(re1).
+                So the quasi-logical form for "Go to 2 2" is13
+                       Command ( 3 e e E Go(Hearer, [ 2 , 2 ] ) .)
+
+                Language generation with DCGs
+                So far, we have concentrated on parsing language, not on geinerating it. Generation is a topic
+                of similar richness. Choosing the right utterance to express a proposition involves many of
+                the same choices that parsing the utterance does.
+                       Remember that a DCG is a logical programming system that specifies constraints be-
+                tween a string and the parse of a string. We know that a logic programming definition
+                of the Append predicate can be used both to tell us that in A p p e n d ( [ l ,21, [3],x ) we have
+                x = [1,2,3] and to enumerate the values of x and y that make Append(z, y, [I,2 , 3 ] )true.
+                In the same way, we can write a definition of S that can be used in two ways: to parse, we
+                ask S ( s e m , [John,Loves, Mary]) and get back sem, = Loves(John, Mary); to generate,
+                we ask S(Loves(John,Mary), words) and get back words = [John,Loves, Mary]. We
+                can also test a grammar by asking S ( s e m , words) and getting back as an answer a stream of
+                 [sem,words] pairs that are generated by the grammar.
+                       This approach works for the simple grammars in this chapter, but there can be difficul-
+                ties in scaling up to larger grammars. The search strategy used by the logical inference engine
+                is important; depth-first strategies can lead to infinite loops. Some care must be taken in the
+                l 2 To implement a complete communicating agent we would also need a grammar of questions. Questions are
+                beyond the scope of this book because they impose long-distance dependencies between constituents. For
+                example, in "Whom did the agent tell you to give the gold to?'the final word "to" should be parsed as a PP
+                with a missing N P ; the missing N P is licensed by the first word of the sentence, "who." A complex system of
+                augmentations is used to make sure that the missing NPs match up with the licensing words.
+                l 3 Note that the quasi-logical form for a command does not include the time of the event (e.g.; During (Now, e)).
+                That is because the "go" is actually the untensed version of the word, not the present tense version. You can't tell
+                the difference with "go," but observe that the correct form of a command is "Be good!" (using the untensed form
+                "be"), not "Are good!" To ensure the correct tense is used, we could augment VPs with a tense argument and
+                write VP(rel; untensed) on the right-hand side of the command rule.
+
+[Page 847]
+818                                                                           Chapter 22.       Communication
+
+                   exact details of the semantic form. It could be that a given grammar has no way to express the
+                   logical form X A Y for some values of X and Y, but can express Y A X; this suggests that
+                   we need a way to canonicalize semantic forms, or we need to extend the unification routine
+                   so that X A Y can unify with Y A X.
+                          Serious work in generation tends to use more complex generation models that are dis-
+                   tinct from the parsing grammar and offer more control over exactly how components of the
+                   semantics are expressed. Systemic grammar is one approach that makes it easy to put empha-
+                   sis on the most important parts of the semantic form.
+
+22.6         A M BI G U I T Y AND D I SAMBIGUATION
+
+                   In some cases, hearers are consciously aware of ambiguity in an utterance. Here are some
+                   examples taken from newspaper headlines:
+                         Squad helps dog bite victim.
+                         Helicopter powered by human flies.
+                         Once-sagging cloth diaper industry saved by full dumps.
+                         Portable toilet bombed; police have nothing to go on.
+                         British left waffles on Falkland Islands.
+                         Teacher strikes idle kids.
+                         Milk drinkers are turning to powder.
+                         Drunk gets nine months in violin case.
+                   But most of the time the language we hear seems unambiguous. Thus, when researchers first
+                   began to use computers to analyze language in the 1960s they were quite surprised to learn
+                   that almost every utterance is highly ambiguous, even though the alternative interpretations
+                   might not be apparent to a native speaker: A system with a large grammar and lexicon might
+                   find thousands of interpretations for a perfectly ordinary sentence. Consider "The batter hit
+                   the ball," which seems to have an unambiguous interpretation in which a baseball player
+                   strikes a baseball. But we get a different interpretation if the previous sentence is "The mad
+                   scientist unleashed a tidal wave of cake mix towards the ballroom." This example relies on
+LEXICALAMBIGUITY   lexical ambiguity, in which a word has more than one meaning. Lexical ambiguity is quite
+                   common; "back" can be an adverb (go back), an adjective (back door), a noun (the back of
+                   the room) or a verb (back up your files). "Jack" can be a name, a noun (a playing card, a
+                   six-pointed metal game piece, a nautical flag, a fish, a male donkey, a socket, or a device for
+                   raising heavy objects), or a verb (to jack up a car, to hunt with a light, or to hit a baseball
+                   hard).
+SYNTACTIC
+AMBIGUITY                Syntactic ambiguity (also known as structural ambiguity) can occur with or without
+                   lexical ambiguity. For example, the string "I smelled a wumpus in 2,2" has two parses: one
+                   where the prepositional phrase "in 2,2" modifies the noun and one where it modifies the verb.
+SEMANTIC
+AMBIGUITY
+                   The syntactic ambiguity leads to a semantic ambiguity, because one parse means that the
+                   wumpus is in 2,2 and the other means that a stench is in 2,2. In this case, getting the wrong
+                   interpretation could be a deadly mistake.
+
+[Page 848]
+Section 22.6.      Ambiguity and Disambiguation                                                           819
+
+                      Semantic ambiguity can occur even in phrases with ncl lexical or syntactic ambiguity.
+                For example, the noun phrase "cat person" can be someone who likes felines or the lead of
+                the movie Attack of the Cat People. A "coast road" can be a road that follows the coast or one
+                that leads to it.
+                       Finally, there can be ambiguity between literal and figurative meanings. Figures of
+                speech are important in poetry, but are surprisingly co~mmonin everyday speech as well. A
+METONYMY        metonymy is a figure of speech in which one object is used to stand for another. When
+                we hear "Chrysler announced a new model," we do not interpret it as saying that compa-
+                nies can talk; rather we understand that a spokesperson representing the company made the
+                announcement. Metonymy is common and is often interpreted unconsciously by human hear-
+                ers. Unfortunately, our grammar as it is written is not so facile. To handle the semantics of
+                metonymy properly, we need to introduce a whole new level of ambiguity. We do this by pro-
+                viding two objects for the semantic interpretation of evely phrase in the sentence: one for the
+                object that the phrase literally refers to (Chrysler) and one for th~emetonymic reference (the
+                spokesperson). We then have to say that there is a relation between the two. In our current
+                 grammar, "Chrysler announced" gets interpreted as
+                      3 x , e x = Chrysler A e E Announce(x) A Agcter(Now,e ) .
+                We need to change that to
+                      3 m, x , e x = Chrysler A e E Announce(m) A After(Now, e)
+                                 A Metonymy(m,x ) .
+                This says that there is one entity x that is equal to Ch~rysler,and another entity m that did
+                the annollncing, and that the two are in a metonymy relation. The next step is to define what
+                kinds of metonymy relations can occur. The simplest case is when there is no metonymy at
+                all-the literal object J: and the metonymic object m are identical:
+
+
+                For the Chrysler example, a reasonable generalization is that an organization can be used to
+                stand for a spokesperson of that organization:
+                       V m, x x E Organizations A Spokesperson(m,x)             Metonymy ( m ,x) .
+                Other metonymies include the author for the works (I read Shakespeare) or more generally
+                the produces for the product (I drive a Honda) and the part for the whole (The Red Sox need
+                a strong arnz). Some examples of metonymy, such as "The ham sandwich on Table 4 wants
+                another beer," are more novel and are interpreted with respect to a situation.
+                       The rules we have outlined here allow us to construct an explanation for "Chrysler
+                announced a new model," but the explanation doesn't follow by logical deduction. We need
+                to use probabilistic or nonmonotonic reasoning to come up with candidate explanations.
+METAPHOR               A metaphor is a figure of speech in which a phrase with one literal meaning is used to
+                suggest a different meaning by way of an analogy. Mast people think of metaphor as a tool
+                used by poets that does not play a large role in everyday text. However, a number of basic
+                metaphors are so common that we do not even recognize them as such. One such metaphor
+                is the idea that more is up. This metaphor allows us to say that piices have risen, climbed, or
+
+[Page 849]
+820                                                                            Chapter    22.     Communication
+
+                   skyrocketed, that the temperature has dipped or fallen, that one's confidence has plummeted,
+                   or that a celebrity's popularity has jumped or soared.
+                          There are two ways to approach metaphors like t h s . One is to compile all knowledge
+                   of the metaphor into the lexicon-to add new senses of the words "rise," "fall," "climb," and
+                   so on, that describe them as dealing with quantities on any scale rather than just altitude.
+                   This approach suffices for many applications, but it does not capture the generative character
+                   of the metaphor that allows humans to use new instances such as "nosedive" or "blasting
+                   through the roof" without fear of misunderstanding. The second approach is to include ex-
+                   plicit knowledge of common metaphors and use them to interpret new uses as they are read.
+                   For example, suppose the system knows the "more is up" metaphor. That is, it knows that
+                   logical expressions that refer to a point on a vertical scale can be inteipreted as being about
+                   corresponding points on a quantity scale. Then the expression "sales are h i g h would get
+                   a literal interpretation along the lines of Altitude(Sales, High), which could be interpreted
+                   metaphorically as Quantity (Sales, Much).
+
+                   Disambiguation
+                   As we said before, disambiguation is a question of diagnosis. The speaker's intent to com-
+                   municate is an unobserved cause of the words in the utterance, and the hearer's job is to work
+                   backwards from the words and from knowledge of the situation to recover the most likely
+                   intent of the speaker. In other words, the hearer is solving for
+                         argmax Likelihood (intent I words, situation) ,
+                           intent
+                   where Likelihood can either be probability or any numeric measure of preference. Some sort
+                   of preference is needed because syntactic and semantic interpretation rules alone cannot iden-
+                   tify a unique correct interpretation of a phrase or sentence. So we divide the work: syntactic
+                   and semantic interpretation is responsible for enumerating a set of candidate interpretations,
+                   and the disambiguation process chooses the best one.
+                          Note that we talk about the intent of the speech act, not just the actual proposition that
+                   the speaker is proclaiming. For example, after hearing a politician say, "I am not a crook," we
+                   might assign a probability of only 50% to the proposition that the politician is not a criminal,
+                   and 99.999% to the proposition that the speaker is not a hooked shepherd's staff. Still, we
+                   assign a higher probability to the interpretation
+                         Assert(Speaker, speaker E Criminals))
+                   because this is a more likely thing to say.
+                          Consider again the ambiguous example "I smelled a wumpus in 2,2." One preference
+RIGHTASSOCIATION   heuristic is the rule of right association, which says that when it is time to decide where in
+                   the parse tree to place the PP "in 2,2," we should prefer to attach it to the rightmost existing
+                   constituent, which in this case is the NP "a wumpus." Of course, this is only a heuristic; for
+                   the sentence "I smelled a wumpus with my nose," the heuristic would be outweighed by the
+                   fact that the NP "a wumpus with my nose" is unlikely.
+                          Disambiguation is made possible by combining evidence, using all the techniques for
+                   knowledge representation and uncertain reasoning that we have seen throughout this book.
+
+[Page 850]
+Section 22.7.      Discourse Understanding                                                                                 821
+
+                We can break the knowledge down into four models:
+                  1. The world model: the likelihood that a proposititon occurs in the world.
+                  2. The mental model: the likelihood that the speaker forms the intention of communicat-
+                     ing a certain fact to the hearer, given that it occurs. This approach combines models of
+                     what the speaker believes, what the speaker believes the hearer believes, anci so on.
+                  3. The language model: the likelihood that a certain string of words will be chosen, given
+                     that the speaker has the intention of communicating a certain fact. The CFG and DCG
+                     models presented in this chapter have a Boolean model of likelihood: either a string can
+                     have a certain interpretation or it cannot. In the next chapter, we will see a probabilistic
+                     version of CFG that makes for a more informed language model for disambiguation.
+                  4. The acoustic model: the likelihood that a particular sequence of sounds will be gener-
+                     ated, given that the speaker has chosen a given string of words. Section 15.6 covered
+                     speech recognition.
+
+
+DISCOURSE       A discourse is any string of language-usually one that is more than one sentence long. Text-
+                books, novels, weather reports and conversations are all discourses. So far we have largely
+                ignored the problems of discourse, preferring to dissect language into individual sentences
+                that can be studied in vitro. This section studies sentences in their native habitat. We will
+                look at two particular subproblems: reference resolution and coherence.
+
+                Reference resolution
+REFERENCE
+RESOLUTION      Reference resolution is the interpretation of a pronoun or a definite noun phrase that refers
+                to an object in the world.14 The resolution is based cln knctwledge of the world and of the
+                previous parts of the discourse. Consider the passage
+                      "John flagged down the waiter. He ordered a hani sandwich."
+                To understand that "he" in the second sentence refers to John, we need to have understood
+                that the first sentence rnentions two people and that John is playing the role of a customer and
+                hence is likely to order, whereas the waiter is not. Usually, reference resolution is a matter
+                of selecting a referent from a list of candidates, but sometimes it involves the creation of new
+                candidates. Consider the following sentence:
+                      "After John proposed to Marsha, they found a preacher and got married. For the
+                       honeymoon, they went to Hawaii."
+                Here, the definite noun phrase "the honeymoon" refers to something that was only implicitly
+                alluded to by the verb "married." The pronoun "they" rtefers to a group that was not explicitly
+                mentioned before: John and Marsha (but not the preacher).
+                l 4 In linguistics, reference to something that has already been introduced is called anaphoric reference. Refer-
+                ence to something yet to be introduced is called cataphoric reference, as with the pronoun "he" in "When he won
+                his first tournament, Tiger was 20."
+
+[Page 851]
+822                                                               Chapter    22.      Communication
+
+             Choosing the best referent is a process of disambiguation that relies on combining a
+       variety of syntactic, semantic, and pragmatic information. Some clues are in the form of
+      constraints. For example, pronouns must agree in gender and number with their antecedents:
+      "he" can refer to John, but not Marsha; "they" can refer to a group, but not a single person.
+      Pronouns must also obey syntactic constraints for reflexivity. For example, in "He saw him
+      in the mirror" the two pronouns must refer to different people, whereas in "He saw himself,"
+      they must refer to the same person. There are also constraints for semantic consistency. In
+      "He ate it," the pronoun "he" must refer to something that eats and "it" to something that can
+      be eaten.
+            Some clues are preferences that do not always hold. For example, when adjacent sen-
+      tences have a parallel structure, it is preferable for pronominal reference to follow that struc-
+      ture. So in
+            Marsha flew to San Francisco from New York. John flew there from Boston.
+      we prefer for "there" to refer to San Francisco because it plays the same syntactic role. Absent
+      a parallel structure, there is a preference for subjects over objects as antecedents. Thus, in
+            Marsha gave Sally the homework assignment. Then she left.
+      "Marsha," the subject of the first sentence, is the preferred antecedent for "she." Another
+      preference is for the entity that has been discussed most prominently. Considered in isolation,
+      the pair of sentences
+            Dana dropped the cup on the plate. It broke.
+      poses a problem: it is not clear whether the cup or the plate is the referent of "it." But in a
+      larger context the ambiguity is resolved:
+           Dana was quite fond of the blue cup. The cup had been a present from a close
+           friend. Unfortunately, one day while setting the table. Dana dropped the cup on
+           the plate. It broke.
+      Here, the cup is the focus of attention and hence is the preferred referent.
+             A variety of reference resolution algorithms have been devised. One of the first (Hobbs,
+      1978) is remarkable because it underwent a degree of statistical verification that was unusual
+      for the time. Using three different genres of text, Hobbs reports an accuracy of 92%. This
+      assumed that a correct parse was generated by a parser; not having one available, Hobbs
+      constructed the parses by hand. The Hobbs algorithm works as a search: it searches sentences
+      starting from the current sentence and going backwards. This technique ensures that more
+      recent candidates will be considered first. Within a sentence it searches breadth first, from
+      left to right. This ensures that subjects will be considered before objects. The algorithm
+      chooses the first candidate that satisfies the constraints just outlined.
+
+      The structure of coherent discourse
+      Open up this book to 10 random pages, and copy down the first sentence from each page. The
+      result is bound to be incoherent. Similarly, if you take a coherent 10-sentence passage and
+      permute the sentences, the result is incoherent. This demonstrates that sentences in natural
+
+[Page 852]
+Section 22.7.     Discourse Understanding                                                                  823
+
+                      Enable or cause: S1 brings about a change of state (which may be
+                      causes or enables S2.Example: "I went outside. I drove to school." (Going outside
+                      enables the implicit getting into a car.)                                                I
+                      Explanation: The reverse of enablement: S2causes or enables Sl and thus is an
+                      explanation for it. Example: "I was late for school. I overslept."
+                      Ground-Figure: S1describes a setting or back:ground for S2.Example: "It was a
+                      dark and stormy night. Rest of story."
+                    a Evaluation: From S2infer that S1is part of the speaker's plan for executing the
+                      segment as a speech act. Example: "A funny thing happened. Rest of story."
+                      Exemplification: S2is an example of the general principle in S1. Example: "This
+                      algorithm reverses a list. The input [A,B, C] is ]mapped to [C,B , A]."
+                      Generalization: S1 is an example of the general principle in S2. Example:
+                      " [ A ,B ,C]is mapped to [C,B , A]. In general, the algorithm reverses a list."
+                      Violated Expectation: Infer 1 P from S2,negating the nlormal inference of P from
+                       S1.Example: "This paper is weak. On the other hand:,it is interesting."
+                    Figure 22.21 A list of coherence relations, taken from Hobbs (1990). Each relation holds
+                    between two adjacent text segments, Sland S2.
+
+
+                language discourse are quite different from sentences in logic. In logic, if we T ELL sentences
+                A, B and C to a knowledge base, in any order, we endl up with Ithe conjunction A A B A C.
+                In natural language, sentence order matters; consider th~edifference between "Go two blocks.
+                Turn right." and "Turn right. Go two blocks."
+                      A discourse has structure above the level of a sentence. We can examine this structure
+                with the help of a grammar of discourse:
+                      Segment(x) -+ S ( x )
+                      Segment(CoherenceRelation(x, y ) ) -+ Segmlent(x)Segment(y).
+                This grammar says that a discourse is composed of segments, where each segment is either a
+COHERENCE
+RELATIONS       sentence or a group of sentences and where segments are joined by coherence relations. In
+                the text "Go two blocks. Turn right," the coherence relation is that the first sentence enables
+                the second: the listener should turn right only after traveling two blocks. Different researchers
+                have proposed different inventories of coherence relations; Figure 22.21 lists a representative
+                set. Now consider the :following story:
+                      (1) A funny thing happened yesterday.
+                      (2) John went to a fancy restaurant.
+                      (3) He ordered the duck.
+                      (4) The bill came to $50.
+                      (5) John got a shock when he realized he had no money.
+                      (6) He had left his wallet at home.
+                      (7) The waiter said it was all right to pay later.
+                      (8) He was very embarrassed by his forgetfulness.
+
+[Page 853]
+824                                                                             Chapter 22.          Communication
+
+              Here, sentence (1) stands in the Evaluation relation to the rest of the discourse; (1) is the
+              speaker's metacomment on the discourse. Sentence (2) enables (3), and together the (2-3)
+              pair cause (4), with the implicit intermediate state that John ate the duck. Now (2-4) serve
+              as the ground for the rest of the discourse. Sentence (6) is an explanation of (5), and (5-6)
+              enable (7). Note that this is an Enable and not a Cause, because the waiter might have had a
+              different reaction. Together, (5-7) cause (8). Exercise 22.13 asks you to draw the parse tree
+              for this discourse.
+                     Coherence relations serve to bind a discourse together. They guide the speaker in de-
+              ciding what to say and what to leave implicit, and they guide the hearer in recovering the
+              speaker's intent. Coherence relations can serve as a filter on the ambiguity of sentences: indi-
+              vidually, the sentences might be ambiguous, but most of these ambiguous interpretations do
+              not fit together into a coherent discourse.
+                    So far we have looked at reference resolution and discourse structure separately. But the
+              two are actually intertwined. The theory of Grosz and Sidner (1986), for example, accounts
+              for where the speaker's and hearer's attention is focused during the discourse. Their theory
+FOCUSSPACES   includes a pushdown stack of focus spaces. Certain utterances cause the focus to shift by
+              pushing or popping elements off the stack. For example, in the restaurant story, the sentence
+              "John went to a fancy restaurant" pushes a new focus onto the stack. Within that focus, the
+              speaker can use a definite NP to refer to "the waiter" (rather than "a waiter"). If the story
+              continued with "John went home," then the focus space would be popped from the stack and
+              the discourse could no longer refer to the waiter with "the waiter" or "he."
+
+
+              Grammar induction is the task of learning a grammar from data. It is an obvious task
+              to attempt, given that it has proven to be so difficult to construct a grammar by hand and
+              that billions of example utterances are available for free on the Internet. It is a difficult task
+              because the space of possible grammars is infinite and because verifying that a given grammar
+              generates a set of sentences is computationally expensive.
+                    One interesting model is the S EQUITUR system (Nevill-Manning and Witten, 1997). It
+              requires no input except a single text (which does not need to be predivided into sentences).
+              It produces a grammar of a very specialized form: a grammar that generates only a single
+              string, namely, the original text. Another way to look at this is that S EQUITUR learns just
+              enough grammar to parse the text. Here is the bracketing it discovers for one sentence within
+              a larger text of news stories:
+                    [Most Labour] [sentiment [[would still] [favor the] abolition]] [[of [the House]] [of Lords]]
+              It has correctly picked out constituents such as the PP "of the House of Lords," although it
+              also goes against traditional analysis in, for example, grouping "the" with the preceding verb
+              rather than the following noun.
+                      S EQUITUR is based on the idea that a good grammar is a compact grammar. In particu-
+              lar, it enforces the following two constraints: (1) No pair of adjacent symbols should appear
+
+[Page 854]
+Section 22.8.         Grammar Induction                                                                            825
+
+                more than once in the grammar. If the symbol pair A B appears on the right-hand side of
+                several rules, then we should replace the pair with a new nonterminal that we will call C and
+                add the rule C + A B. (2) Every rule should be used at least twice. If a nonterminal C
+                appears only once in the grammar, then we should eliminzte the rule for C and replace its
+                single use with the rule's right-hand side. These two constraiintsare applied in a greedy search
+                that scans the input text from left to right, incrementally building a grammar as it goes, and
+                imposing the constraints as soon as possible. Figure 22.22 shows the algorithm in operation
+                on the input text "abcdbcabcd." The algorithm recovers an optimally compact grammar for
+                the text.
+
+                        In~ut         Grammar                                              Comments
+
+
+                I     3 abc        S -t abc
+                      4 abed       S -t abed
+                      5 abcdb      S -+ abcdb
+                      6 abcdbc     S -t abcdbc                       bc twice
+                                   S -+ aAdA;A t bc
+                      7 abcdbca    S -t aAdAa; A -+ bc         --
+                      8 abcdbcab S -t aAdAab; A -+ bc
+                      9 abcdbcabc S -+ aAdAabc;A + bc                bc twice
+                                   S -+ aAdAaA; A + bc               aA twice
+                                   S -+ BdAB; A -+ bc; B -+ aA
+                     10 abcdbcabcd S 4 BdABd; A -+ bc; B 4 aA        Bd twice
+                                   S -+ CAC; A -t bc; B + aA; C + Bd B only once
+                                   S -+ C A C ; A -+ bc; C + aAd
+
+                        Figure 22.22 A trace of S E QUITUR inducing a gra~mmarfor the input text "abcdbcabcd."
+                        We start with a rule for S and add each symbol to the end of this rule in turn. After adding
+                        the sixth symbol, we have the first occurrence of a repeated pair: bc. So we replace both
+                        occurrences of bc with the new nonterminal A and add the rule A + bc. After three more
+                        symbols are added, the ninth causes another repetition of bc, so again we replace it with A .
+                        This leads to two occurrences of a A , so we replace them with a new nonterminal, B. After
+                        adding the tenth and last terminal symbol we get two occurrences of Bd, so we replace them
+                        with the new nonterminal C . But now B appears only once, in the right-hand side of the C
+                        rule, so we replace B by its expansion, aA.
+
+
+                         In the next chapter, we will see other grammar induction algorithms that work with
+                    probabilistic context-free grammars. But now we turn to the problem of learning a gram-
+                    mar that is augmented with semantics. Since an augmented grammar is a Horn clause logic
+                    program, the techniques of inductive logic programming are appropriate. C HIL L (Zelle and
+                    Mooney, 1996) is an inductive logic programming (ILP) program that learns a grammar and
+                    a specialized parser for that grammar from examples. The target domain is natural language
+
+[Page 855]
+826                                                                 Chapter     22.         Communication
+
+      database queries. The training examples consist of pairs of word strings and corresponding
+      queries-for example;
+            What is the capital of the state with the largest population?
+            Answer(c, Capital ( s ,c) A Largest ( p , State ( s ) A Population(s, p ) ) )
+      CHILL'S task is to learn a predicate Parse(words, query) that is consistent with the exam-
+      ples and, hopefully, generalizes well to other examples. Applying ILP directly to learn this
+      predicate results in poor performance: the induced parser has only about 20% accuracy. For-
+      tunately, ILP learners can improve by adding knowledge. In this case, most of the Parse
+      predicate was defined as a logic program, and C HILL' S task was reduced to inducing the
+      control rules that guide the parser to select one parse over another. With this additional back-
+      ground knowledge, C HILL achieves 70% to 85% accuracy on various database query tasks.
+
+
+      Natural language understanding is one of the most important subfields of AI. It draws on
+      ideas from philosophy and linguistics, as well as on techniques of logical and probabilistic
+      knowledge representation and reasoning. Unlike other areas of AI, natural language under-
+      standing requires an empirical investigation of actual human behavior-which turns out to be
+      complex and interesting.
+           Agents send signals to each other to achieve certain purposes: to inform, to warn, to
+           elicit help, to share knowledge, or to promise something. Sending a signal in this way
+           is called a speech act. Ultimately, all speech acts are an attempt to get another agent to
+           believe something or do something.
+           Language consists of conventional signs that convey meaning. Many animals use signs
+           in this sense. Humans appear to be the only animals that use grammar to produce an
+           unbounded variety of structured messages.
+           Communication involves three steps by the speaker: the intention to convey an idea, the
+           mental generation of words, and their physical synthesis. The hearer then has four steps:
+           perception, analysis, disambiguation, and incorporation of the meaning. All language
+           use is situated, in the sense that the meaning of an utterance can depend on the situation
+           in which it is produced.
+           Formal language theory and phrase structure grammars (and in particular, context-
+           free grammar) are useful tools for dealing with some aspects of natural language.
+                                                                           )
+           Sentences in a context-free language can be parsed in 0 ( n 3 time   by a chart parser.
+           It is convenient to augment a grammar to handle such problems as subject-verb agree-
+           ment and pronoun case. Definite clause grammar (DCG) is a formalism that allows for
+           augmentations. With DCG, parsing and semantic interpretation (and even generation)
+           can be done using logical inference.
+           Semantic interpretation can also be handled by an augmented grammar. A quasi-
+           logical form can be a useful intermediate between syntactic trees and semantics.
+
+[Page 856]
+Section 22.9.     Summary                                                                               827
+
+                     Ambiguity is a very important problem in natural language understanding; most sen-
+                     tences have many possible interpretations, but usually only one is appropriate. Disam-
+                     biguation relies on knowledge about the world, about the current situation, and about
+                     language use.
+                     Most language exists in the context of multiple sentences, not just a single one. Dis-
+                     course is the study of connected texts. We saw how to resolve pronominal references
+                     across sentences and how sentences are joined into coherent segments.
+                     Grammar induction can learn a grammar from examples, although there are limita-
+                     tions on how well the grammar will generalize.
+
+
+             AND H ISTORICAL NOTES
+BIBLIOGRAPHICAL
+
+SEMIOTICS       The study of signs and symbols as elements of language was named semiotics by John
+                Locke (1690), although it was not developed until the 20th century (Peirce, 1902; de Saus-
+                sure, 1993). Recent overview texts include Eco's (1979) and Cobley's (1997).
+                      The idea of language as action stems from 20th-century linguistically oriented philoso-
+                phy (Wittgenstein, 1953; Grice, 1957; Austin, 1962) and particularly from the book Speech
+                Acts (Searle, 1969). A precursor to the idea of speeclh acts was Protagoras's (c. 430 B.c.)
+                identification of four types of sentence: prayer, question, answer, and injunction. A plan-
+                based model of speech acts was suggested first by Cohen and Penault (1979). Connecting
+                language to action by using plan recognition to understand stories was studied by Wilensky
+                (1983). Cohen, Morgan, and Pollack (1990) collect more recent work in this area.
+                      Like semantic networks, context-free grammars (also known as phrase structure gram-
+                mars) are a reinvention of a technique first used by ancient Indian grammarians (especially
+                Panini, c. 350 B.C.) studying Shastric Sanskrit (Ingerman, 1967). They were reinvented
+                by Noam Chomsky (1956) for the analysis of English syntax and independently by John
+                Backus for the analysis of Algol-58 syntax. Naur (1963) extended Backus's notation and
+                is now credited (Backus, 1996) with the "N" in BNF, which originally stood for "Backus
+                Normal Form." Knuth (1968) defined a kind of augmented grammar called attribute gram-
+ATTRIBUTE
+GRAMMAR         mar that is useful for programming languages. Definite clause grammars were introduced by
+                Colmerauer (1975) and developed and popularized by Pereira and Warren (1980). The Pro-
+                log programming language was invented by Alain CoArnerauer specifically for the problem of
+                parsing the French language. Colmerauer actually int1roducr:d a formalism called metamor-
+                phosis grammar that went beyond definite clauses, but DCG followed soon after.
+                       There have been many attempts to write formal grammars of natural languages, both
+                in "pure" linguistics and in computational linguistics. Maclhine-oriented grammars include
+                those developed in the Linguistic String Project at New Yoi-k University (Sager, 1981) and
+                the XTAG project at the University of Pennsylvania (Doran et al., 1994). A good example
+                of a modern DCG system is the Core Language Engine (Alshawi, 1992). There are several
+                comprehensive but: informal grammars of English (Jespersen, 1965; Quirk et al., 1985; Mc-
+                Cawley, 1988; Huddleston and Pullum, 2002). Good textboolts on linguistics include Sag and
+
+[Page 857]
+828                                                               Chapter 22.        Communication
+
+        Wasow's (1999) introduction to syntax and the semantics texts by Chierchia and McConnell-
+       Ginet (1990) and by Heim and Kratzer (1998). McCawley's (1993) text concentrates on
+       logic for linguists.
+              Since the mid-1980s, there has been a trend toward putting more information in the
+       lexicon and less in the grammar. Lexical-functional grammar, or LFG, (Bresnan, 1982) was
+       the first major grammar formalism to be highly lexicalized. If we carry lexicalization to an
+       extreme, we end up with categorial grammar, in which there can be as few as two grammar
+       rules, or dependency grammar (MelCuk and Polguere, 1988), in which there are no phrases,
+       only words. Sleator and Temperley (1993) describe a popular parser that uses dependency
+       grammar. Tree-Adjoining Grammar, or TAG, (Joshi, 1985) is not strictly lexical, but it is
+       gaining popularity in its lexicalized form (Schabes et al., 1988). Wordnet (Fellbaum, 2001)
+       is a publicly-available dictionary of about 100,000 words and phrases, categorized into parts
+       of speech and linked by semantic relations such as synonym, antonym, and part-of.
+             The first computerized parsing algorithms were demonstrated by Yngve (1955). Effi-
+       cient algorithms were developed in the late 1960s, with a few twists since then (Kasarni, 1965;
+       Younger, 1967; Graham et al., 1980). Our chart parser is closest to Earley's (1970). A good
+       summary appears in the text on parsing and compiling by Aho and Ullman (1972). Maxwell
+       and Kaplan (1993) show how chart parsing with augmentations can be made efficient in the
+       average case. Church and Patil(1982) address the resolution of syntactic ambiguity.
+             Formal semantic interpretation of natural languages originates within philosophy and
+      formal logic and is especially closely related to Alfred Tarski's (1935) work on the semantics
+      of formal languages. Bar-Hillel was the first to consider the problems of pragmatics and
+       propose that they could be handled by formal logic. For example, he introduced C. S. Peirce's
+      (1902) term indexical into linguistics (Bar-Hillel, 1954). Richard Montague's essay "English
+      as a formal language" (1970) is a kind of manifesto for the logical analysis of language,
+      but the book by Dowty et al. (1991) and the article by Lewis (1972) are more readable. A
+      complete collection of Montague's contributions has been edited by Thomason (1974). In
+      artificial intelligence, the work of McAllester and Givan (1992) continues the Montagovian
+      tradition, adding many new technical insights.
+             The idea of an intermediate or quasi-logical form to handle problems such as quantifier
+      scoping goes back to Woods (1978) and is present in many recent systems (Alshawi, 1992;
+      Hwang and Schubert, 1993).
+             The first NLP system to solve an actual task was probably the B ASEBALL question an-
+      swering system (Green et al., 1961), which handled questions about a database of baseball
+      statistics. Close after that was Woods's (1973) L UNAR , which answered questions about the
+      rocks brought back by the Apollo program. Roger Schank and his students built a series of
+      programs (Schank and Abelson, 1977; Wilensky, 1978; Schank and Riesbeck, 1981; Dyer,
+      1983) that all had the task of understanding language. The emphasis, however, was less on
+      language per se and more on representation and reasoning. The problems included repre-
+      senting stereotypical situations (Cullingford, 198 I), describing human memory organization
+      (Rieger, 1976; Kolodner, 1983), and understanding plans and goals (Wilensky, 1983).
+             Natural language generation was considered from the earliest days of machine transla-
+      tion in the 1950s, but it didn't appear as a monolingual concern until the 1970s. The work
+
+[Page 858]
+Section 22.9.      Summary                                                                                  829
+
+                by Simmons and Slocum (1972) and Goldman (1975) are representative. P E N M A N (Bateman
+                et al., 1989) was one of the first full-scale generation syslems, based on Systemic Grarn-
+                mar (Kasper, 1988). In the 1990s, two important public-dornain generation systems, KPML
+                (Bateman, 1997) and FUF (Elhadad, 1993), became availalble. Important books on genera-
+                tion include McKeown (1985), Hovy (1988), Patten (1988) and Reiter and Dale (2000).
+                       Some of the earliest work on disambiguation was Willts's (1975) theory of preference
+                semantics, which tried to find interpretations that minimize the number of semantic anoma-
+                lies. Hirst (1987) describes a system with similar aiims that is closer to the compositional
+                semantics described in this chapter. Hobbs et al. (1993) describes a quantitative framework
+                for measuring the quality of a syntactic and semantic ir1terprc:tation. Since then, it has become
+                more common to use an explicitly Bayesian framework (Charniak and Goldman, 1992; Wu,
+                1993). In linguistics, optimality theory (Linguistics) (Kager, 1999) is based on the idea of
+                building soft constraints into the grammar, giving a natural ranking to interpretations, rather
+                than having the grammar generate all possibilities with equiil rank. Norvig (1988) discusses
+                the problems of considering multiple simultaneous interpretations, rather than settling for
+                a single maximum likelihood interpretation. Literary critics (E,mpson, 1953; Hobbs, 1990)
+                 have been ambiguous about whether ambiguity is something to be resolved or cherished.
+                       Nunberg (1979) outlines a formal model of metonymy. Lakoff and Johnson (1980)
+                 give an engaging analysis and catalog of common rnetaphors in English. Ortony (1979)
+                 presents a collection of articles on metaphor; Martin (1990) offers a computational approach
+                 to metaphor interpretation.
+                       Our treatment of reference resolution follows Hobbs (1978). A more complex model
+                 by Lappin and Leass (1994) is based on a quantitative scoring mechanism. More recent
+                 work (Kehler, 1997; Ge et al., 1998) has used machine learning to tune the quantitative
+                 parameters. Two excellent surveys of reference resolution are the books by Hirst (1981) and
+                 Mitkov (2002).
+                       In 1758, David Hume's Enquiry Concerning the Human Understanding argued that
+                 discourse is connected by "three principles of connexion among ideas, namely Resemblance,
+                 Contiguity in time or place, and Cause or Effect." So began a long history of trying to define
+                 coherence relations. Hobbs (1990) gives us the set used in this chapter; Mann and Thomp-
+                 son (1983) provide a more elaborate set that includes solutionhood, evidence, justification,
+                 motivation, reason, sequence, enablement, elaboration, restatement, condition, circumstance,
+                 cause, concession, background, and thesis-antithesis. Thai model evolved into rhetorical
+                 structure theory (RST), which is perhaps the most prominent theory today (Mann and Thomp-
+                 son, 1988). This chapter borrows some of the examl~lesfrom the chapter in Jurafsky and
+                 Martin (2000) written by Andrew Kehler.
+                        Grosz and Sidner (1986) present a theory of discourse coherence based on shifting
+                 one's focus of attention, and Grosz et al. (1995) offer a related theory based on the notion of
+                 centering. Joshi, Webber, and Sag (1981) collect impoirtant early work on discourse. Webber
+                 presents a model of the interacting constraints of syntax and discourse on what can be said at
+                 any point in the discourse (1983) and of the way verb tense interacts with discourse (1988).
+                        The first important result on grammar induction was a negative one: Gold (1967)
+                 showed that it is not possible to reliably learn a correct context-free grammar, given a set of
+
+[Page 859]
+830                                                                         Chapter 22.      Communication
+
+             strings from that grammar. Essentially, the idea is that, given a set of strings sl, sz . . . ,s,
+             the correct grammar could be all-inclusive ( S --t word*), or it could be a copy of the input
+             ( S -t sl I s2 I . . . I s,), or anywhere in between. Prominent linguists, such as Chom-
+             sky (1957, 1980) and Pinker (1989, 2000), have used Gold's result to argue that there must
+UNIVERSAL
+GRAMMAR      be an innate universal grammar that all children have from birth. The so-called Poverty
+             of the Stimulus argument is that children have no language inputs other than positive exam-
+             ples: their parents and peers produce mostly accurate examples of their language, and very
+             rarely correct mistakes. Therefore, because Gold proved that learning a CFG from positive
+                                                                        7
+             examples is impossible, the children must already "know ' the grammar and be merely tuning
+             some of its parameters of this innate grammar and learning vocabulary. While this argument
+             continues to hold sway throughout much of Chomskian linguistics, it has been dismissed by
+             some other linguists (Pullum, 1996; Elman et al., 1997) and most computer scientists. As
+             early as 1969, Horning showed that it is possible to learn, in the sense of PAC learning, a
+             probabilistic context-free grammar. Since then there have been many convincing empirical
+            demonstrations of learning from positive examples alone, such as the ILP work of Mooney
+             (1999) and Muggleton and De Raedt (1994) and the remarkable Ph.D. theses of Schiitze
+            (1995) and de Marcken (1996). It is possible to learn other grammar formalisms, such as reg-
+             ular languages (Oncina and Garcia, 1992; Denis, 2001), and regular tree languages (Carrasco
+            et al., 1998), and finite state automata (Parekh and Honavar, 2001).
+                   The S EQUITUR system is due to Nevill-Manning and Witten (1997). Interestingly,
+            they, as well as de Marcken, remark that their grammar induction schemes are also good
+            compression schemes. This is in accordance with the principle of minimal description length
+            encoding: a good grammar is a grammar that minimizes the sum of two lengths: the length
+            of the grammar and the length of the parse tree of the text.
+                   Inductive Logic Programming work for language learning includes the C HILL system
+            by Zelle and Mooney (1996) and a program by Mooney and Califf (1995) that learned rules
+            for the past tense of verbs better than past neural net or decision tree systems. Cussens and
+            Dzeroski (2000) edited a collection of papers on learning language in logic.
+                   The Association for Computational Linguistics (ACL) holds regular conferences and
+            publishes the journal Computational Linguistics. There is also an International Conference
+            on Computational Linguistics (COLING). Readings in Natural Language Processing (Grosz
+            et al., 1986) is an anthology containing many important early papers. Dale et al. (2000)
+            emphasize practical tools for building NLP systems. The textbook by Jurafsky and Mar-
+            tin (2000) gives a comprehensive introduction to the field. Allen (1995) is a slightly older
+            treatment. Pereira and Sheiber (1987) and Covington (1994) offer concise overviews of syn-
+            tactic processing based on implementations in Prolog. The Encyclopedia of A I has many
+                                                                                                7
+            useful articles on the field; see especially the entries "Computational Linguistics ' and "Nat-
+            ural Language Understanding."
+
+[Page 860]
+Section 22.9.     Summary                                                                                              831
+
+
+                22.1 Read the following text once for understanding, and remember as much of it as you
+                can. There will be a test later.
+                     The procedure is actually quite simple. First you arrange things into different groups. Of
+                     course, one pile may be sufficient depending on how nnuch there is to do. If you have to go
+                     somewhere else due to lack of facilities that is the next step, otherwise you are pretty well
+                     set. It is important not to overdo things. That is, it is better to do too few things at once
+                     than too many. In the short run this may not seem importani but complications can easily
+                     arise. A mistake is expensive as well. At first the whole procedure will seem complicated.
+                     Soon, however, it will become just another facet of liife. It is difficult to foresee any end
+                     to the necessity for this task in the immediate future, but thein one can never tell. After the
+                     procedure is coml~letedone arranges the material into different groups again. Then they
+                     can be put into their appropriate places. Eventually they will be used once more and the
+                     whole cycle will have to be repeated. However, this is part of life.
+
+                22.2 Using DCG notation, write a grammar for a language that is just like El, except that it
+                enforces agreement between the subject and verb of a sentence and thus does not generate "I
+                smells the wumpus."
+
+                22.3 Augment the El grammar so that it handles article-noun agreement. That is, make
+                                                                               7
+                sure that "agents" is an NP, but "agent" and "an agents ' are not.
+
+                22.4 Outline the major differences between Java (or any other computer language with
+                which you are familiar) and English, commenting on the "understanding7' problem in each
+                case. Think about such things as grammar, syntax, semantics, pragmatics, compositional-
+                ity, context-dependence, lexical ambiguity, syntactic ambiguity, reference finding (including
+                pronouns), background knowledge, and what it means t:o "~n~derstand"   in the first place.
+
+                22.5 Which of the following are reasons for introducing a quasi-logical form?
+                  a. To make it easier to write simple compositional grammar rules.
+                  b. To extend the expressiveness of the semantic representation language.
+                   c. To be able to represent quantifier scoping ambiguities (a~mongothers) in a succinct form.
+                  d. To make it easier to do semantic disambiguation.
+
+                22.6 Determine what semantic interpretation would be given to the following sentences by
+                the grammar in this chapter:
+                   a. It is a wumpus.
+                   b. The wumpus is dead.
+                   c. The wumpus is in 2,2.
+                Would it be a good idea to have the semantic interpretation for "It is a wumpus" be simply
+                3 x x E Wumpuses? Consider alternative sentences such as "It was a wumpus."

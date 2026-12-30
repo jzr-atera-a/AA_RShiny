@@ -1,0 +1,836 @@
+[Page 41]
+CHAPTER 2. DOES IT WORK?                                                                    41
+
+for the two main tasks, it was not that dicult to acquire training signals for the extra
+tasks.
+
+2.2.2 Results
+The diculty of 1D-DOORS precluded running as exhaustive a set of experiments as with
+1D-ALVINN; comparison could be done only for the two tasks we considered most impor-
+tant: doorknob location and door type. STL was tested on nets using 6, 24, and 96 hidden
+units. MTL was tested on nets with 120 hidden units. The results of ten trials with STL
+and MTL are in Table 2.2.
+    MTL generalizes 20{30% better than STL on these tasks, even when compared to the
+best of three di erent runs of STL. Once again, note that the training patterns used for STL
+and MTL are identical except that the MTL training patterns contain additional training
+signals. It is the information contained in these extra training signals that helps the hidden
+layer learn a better internal representation for recognizing door types and the location of
+doorknobs.
+Table 2.2: Performance of STL and MTL on the two main tasks in 1D-DOORS. The
+underlined entries in the STL columns are the STL runs that performed best. Di erences
+statistically signi cant at .05 or better are marked with an *.
+                        ROOT-MEAN SQUARED ERROR ON TEST SET
+TASK                  Single Task Backprop (STL) MTL Change MTL
+                    6HU       24HU             96HU             120HU         to Best STL
+Doorknob Loc        .085       .082             :081             :062           -23.5% *
+Door Type           .129       :086             .096             :059           -31.4% *
+
+    The 1D-ALVINN domain used simulated data. Although the simulator was not built
+with MTL in mind, it was modi ed to make extra task signals available in the training
+data. The 1D-DOORS domain used real data collected from a real camera on a real robot
+wandering around a real hallway. Although every attempt was made to keep this domain
+challenging (e.g., the robot was not kept parallel to the hallway and the distance to the doors
+and illumination was allowed to vary, and some of the training signals were collected using
+a trackball on a laptop computer while riding a public bus), it is still a domain contrived
+speci cally to demonstrate MTL. How well will MTL work on a real domain which was not
+
+[Page 42]
+CHAPTER 2. DOES IT WORK?                                                                   42
+
+customized for it?
+
+2.3 Pneumonia Prediction: Medis
+The pneumonia risk prediction problem we now examine is an excellent test bed for MTL
+research. It is a complex problem for which an unusually large and complete data set is
+available. This makes it easier to do thorough experiments. Moreover, it is a real domain.
+The data was collected by researchers who did not know what learning methods might be
+applied to it. And it turns out that there are many opportunities to apply MTL to this
+domain and others like it.
+
+2.3.1 The Medis Problem
+In this problem the diagnosis of pneumonia has already been made. The goal is not to
+diagnose if the patient has pneumonia, but to determine how much risk the illness poses
+to the patient. Of the 3,000,000 cases of pneumonia each year in the U.S., 900,000 are
+admitted to the hospital. Most pneumonia patients recover given appropriate treatment,
+and many can be treated e ectively without hospitalization. Nonetheless, pneumonia is
+serious: 100,000 of those hospitalized for pneumonia die from it, and many more are at
+elevated risk if not hospitalized.
+    A primary goal in medical decision making is to accurately, swiftly, and economically
+identify patients at high risk from diseases like pneumonia so they may be hospitalized to
+receive aggressive testing and treatment; patients at low risk may be more comfortably,
+safely, and economically treated at home. The goal in this problem is to use information
+available for patients with pneumonia before they are admitted to the hospital (e.g., patient
+history and the results of simple tests like blood pressure) to predict each patient's risk of
+dying from pneumonia. Low-risk patients can be considered for outpatient care. Note that
+the diagnosis of pneumonia has already been made. The goal is to assess how much risk
+the pneumonia represents.
+    Because some of the most useful tests for predicting pneumonia risk are usually measured
+after one is hospitalized, they will be available only if preliminary assessment indicates
+
+[Page 43]
+CHAPTER 2. DOES IT WORK?                                                                     43
+
+hospitalization and further testing is warranted. But low risk patients can often be identi ed
+using measurements made prior to admission to the hospital. We have a database in which
+all patients were hospitalized. It is the extra lab tests made after these patients are admitted
+to the hospital that will be used as extra tasks for MTL; they cannot be used as inputs
+because they will not be available for most future patients when the decision to hospitalize
+must be made.
+
+2.3.2 The Medis Dataset
+The Medis Pneumonia Database [Fine et al. 1995] contains 14,199 pneumonia cases collected
+from 78 hospitals in 1989. Each patient in the database was diagnosed with pneumonia and
+hospitalized. 65 measurements are available for most patients. These include 30 basic
+measurements acquired prior to hospitalization, such as age, sex, and pulse, and 35 lab
+results, such as blood counts or blood gases, usually not available until after hospitalization.
+The database indicates how long each patient was hospitalized and whether the patient lived
+or died. 1,542 (10.9%) of the patients died. The most useful decision aid for this problem
+would predict which patients will live or die. But this is too dicult. In practice, the
+best that can be achieved is to estimate a probability of death (POD) from the observed
+symptoms. In fact, it is sucient to learn to rank patients by their POD so lower-risk
+patients can be discriminated from higher risk patients; patients at least risk may then be
+considered for outpatient care.
+
+2.3.3 The Performance Criterion
+The performance criteria used by others working with the Medis database [Cooper et al.
+1995] is the accuracy with which one can select prespeci ed fractions of the patient popula-
+tion who will live. For example, given a population of 10,000 patients, nd the 20% of this
+population at least risk. To do this we learn a risk model and a threshold for this model
+that allows 20% of the population (2000 patients) to fall below it. If 30 of the 2000 patients
+below this threshold die, the error rate is 30/2000 = 0.015. We say that the error rate for
+FOP 0.20 is 0.015 (FOP stands for \fraction of population"). In this paper we consider
+FOPs 0.1, 0.2, 0.3, 0.4, and 0.5. Our goal is to learn models and model thresholds, such
+
+[Page 44]
+CHAPTER 2. DOES IT WORK?                                                                                                                   44
+
+that the error rate at each FOP is minimized.
+
+2.3.4 Using the Future to Predict the Present
+The Medis database contains results from 35 lab tests that usually will be available only
+after patients are hospitalized. These results typically will not be available when the model
+is used because the patients will not yet have been admitted. We use MTL to bene t from
+these future lab results. The extra lab values are used as extra backprop outputs, as shown
+in Figure 2.3. The expectation is that the extra outputs will bias the shared hidden layer
+toward representations that better capture important features of each patient's condition.2
+
+                    Mortality     Hematocrit                     White Blood                        Potassium        FUTURE LABS
+                     Rank                                         Cell Count
+
+
+  RANKPROP                                                                                 ...                       OUTPUT LAYER
+       OUTPUT
+
+
+                                                                     ...                                             SHARED HIDDEN LAYER
+
+
+                                                                                                    ...              INPUT LAYER
+                                                                            Stridor
+                                                                 Wheezing
+                                  Sex
+
+
+                                                                                                          Diabetic
+                            Age
+
+
+                                                    Chest Pain
+
+
+                                                                                      Heart Mumur
+                                        Asthmatic
+
+
+                                                                                                                     INPUTS
+
+
+Figure 2.3: Using future lab results as extra outputs to bias learning for the main risk
+prediction task. (Rankprop is described in Section 2.3.5 and in Appendix B.) The lab tests
+would help most if they could be used as inputs, but will not yet have been measured when
+risk must be predicted, so we use them as extra MTL outputs instead.
+   2
+    It is interesting to note that other researchers who tackled this problem using this database ignored the
+the extra lab tests because they knew the lab tests would not be available at run time and did not see ways
+to use them other than as inputs.
+
+[Page 45]
+CHAPTER 2. DOES IT WORK?                                                                               45
+
+2.3.5 Methodology
+The straightforward approach to this problem is to use backprop to train an STL net to
+learn to predict which patients live or die, and then use the real-valued predictions of this
+net to sort patients by risk. This STL net has 30 inputs for the basic measurements, a
+single hidden layer, and a single output trained with targets 0=lived, 1=died.3 Given an
+in nite training set, a net trained this way should learn to predict the probability of death
+for each patient, not which patients live or die. In the real world, however, we rarely have
+an in nite number of training cases. If the training sample is small, the net will over t
+and begin to learn a very nonlinear function that outputs values near 0/1 for cases in the
+training set, but which does not generalize well. It is critical to use early stopping to halt
+training before this happens.
+    We developed a method called Rankprop speci cally for this domain that learns to
+rank patients without learning to predict mortality. \Rankprop" is short for \backprop-
+agation using sum-of-squares errors (SSE) on repeatedly re-estimated ranks". Figure 2.4
+compares the performance of SSE on 0/1 targets with rankprop on this problem. Rankprop
+outperforms traditional backprop using sum-of-squares errors on targets 0=lived,1=died by
+10%-40% on this domain, depending on which FOP is used for comparison. See Appendix B
+for details about rankprop and a comparison of the performance of rankprop and traditional
+backprop on this domain.4
+    The STL net has 8 hidden units and one output for the rankprop risk prediction. The
+MTL net has 64 hidden units. (Preliminary experiments suggested 8{32 hidden units was
+optimal for STL, and that MTL would perform somewhat better with nets as large as 512
+hidden units. We use 8 hidden units with STL and 64 hidden units with MTL so that we
+can a ord to run many experiments.) The MTL net is shown in Figure 2.3. It has the same
+inputs as the STL net, and also has the same rankprop output that learns to order patients
+   3
+     We tried both squared error and cross entropy with these outputs (0=lived,1=died). The di erences
+between the two approaches was small, with squared error performing slightly better. The results we report
+in this thesis are for squared error.
+   4
+     We use rankprop for our experiments with MTL because it is the best performer we know of on this
+problem. (It outperforms SSE for both STL and MTL.) We are not interested in developing methods that
+improve inferior algorithms. We want MTL to make the best algorithms better.
+
+[Page 46]
+CHAPTER 2. DOES IT WORK?                                                                  46
+
+                               0.04
+                                      STL with SSE on 0/1 Targets
+                                               STL with Rankprop
+         Test-Set Error Rate
+
+
+                               0.03
+
+
+                               0.02
+
+
+                               0.01
+
+
+                                       0.1       0.2        0.3        0.4    0.5
+                                               Fraction of Population (FOP)
+
+Figure 2.4: The performance of SSE with 0/1 targets and rankprop on the 5 FOPs in the
+pneumonia risk prediction domain. Lower error indicates better performance.
+
+by risk. This is the main task. In addition to the main task, the MTL net also has 35 extra
+outputs. These are the extra tasks the net will learn while also learning to predict risk. In
+this domain the extra tasks are to predict the results of lab tests that usually will not be
+ordered unless a preliminary risk assessment suggests the patient should be hospitalized.
+    We train the net using training sets containing 1000 patients randomly drawn from the
+database. Training is halted using a halt set containing another 1000 patients drawn from
+the database. Training is halted on both the STL and MTL nets when over tting is observed
+on the main rankprop risk task. Over tting is detected by observing the performance of
+the backprop nets during training on an independent test set (often called the halt set) not
+used for backpropagation. When performance on the halt set stops improving or begins
+getting worse, training is stopped and the model weights are frozen. On the MTL net,
+the performance of the extra tasks is not taken into account for early stopping. Only the
+performance of output(s) for the main task are considered when deciding where to halt
+training. (See Section 6.1 for more discussion of early stopping with MTL nets. Figure 6.1
+in that section shows an interesting assortment of halt-set curves used for early stopping.)
+
+[Page 47]
+CHAPTER 2. DOES IT WORK?                                                                 47
+
+Once training is halted, the net is tested on the remaining unused patients in the database.
+This process of randomly sampling training and halt sets and testing on the remaining cases
+is repeated 10 times.
+    The Medis database contains 14,199 patients. We use training sets containing only 1000
+cases for several reasons. The main reason is that at the time we began working with this
+data we were preparing to work with a di erent, more complex database that contains only
+about 2,400 cases. We viewed the Medis database as a warm-up exercise for this more
+interesting database. Unfortunately, access to the other database was delayed two years
+by complications in coding and verifying the data. That database is so complex that even
+routine manipulations can require days of manual labor if done correctly. We gained access
+to a subset of this other database only recently. The results of our rst experiments with
+this other database are presented in Section 2.4 at the end of this chapter.
+    Another reason we use small training sets with the Medis database is illustrated in
+Figure 2.5. This gure shows the performance of k-nearest neighbor on the Medis pneumonia
+problem as a function of the number of training cases. Performance asymptotes as the
+number of training cases increases above 5,000 cases. Preliminary experiments suggest
+backprop nets also bene t little from training sets containing more than about 5,000 cases.
+By de nition, consistent learning procedures converge to the true function given enough
+data. Interesting di erences between consistent procedures such as KNN and backprop
+(given large enough nets) show up at small-to-moderate sample sizes. Many of MTL's
+bene ts derive from mechanisms where the extra tasks compensate for some diculties of
+training with a limited sample (see Section 3.3). We expect little bene t from MTL on this
+problem with training sets containing more than about 5,000 cases. This was borne out
+by preliminary experiments which suggested MTL helped performance most with training
+sets containing 250{2,500 training cases. MTL seems to improve performance with training
+sets as large as 7,000 cases (the largest we tested), but the improvement is small and it is
+dicult to achieve statistical signi cance when comparing the methods. (We believe it is
+not worthwhile to try to show statistical signi cance where di erences are too small to be
+interesting.)
+    A third reason we use small training sets is that the experiments run much faster.
+
+[Page 48]
+CHAPTER 2. DOES IT WORK?                                                                        48
+
+                              0.06                                           "FOP_0.2"
+                                                                             "FOP_0.3"
+                                                                             "FOP_0.4"
+                                                                             "FOP_0.5"
+                              0.05
+        Test Set Error Rate
+
+
+                              0.04
+
+
+                              0.03
+
+
+                              0.02
+
+
+                              0.01
+
+
+                                0
+                                     0   1000     2000     3000       4000      5000     6000
+                                                Number of Patients in Training Set
+
+Figure 2.5: Generalization performance of k-nearest neighbor as a function of training set
+size for pneumonia FOP's 0.2, 0.3, 0.4 and 0.5.
+
+The cost of each epoch increases linearly (or worse if one considers cache performance)
+with the number of training cases, and the number of epochs required for over tting to
+begin also increases with the number of training patterns. To make things worse, rankprop
+trains slower than backprop with 0=lives/1=dies targets. But Rankprop is the best STL
+performer on this problems, so we want to use it. All these factors greatly favored using
+smaller training sets.
+    In the end, we settled on train and halt sets containing 1000 cases each because this
+number was not only practical, but also seemed to be the largest sizes that would be usable
+with the other pneumonia database we hoped to use. It is important to realize that it is
+possible to make more accurate predictions than we report here for the Medis pneumonia
+problem by training on more of the available data. We do not feel this diminishes the
+importance of the results we report here because few medical databases contain as many
+cases as the Medis database.
+
+[Page 49]
+CHAPTER 2. DOES IT WORK?                                                                 49
+
+2.3.6 Results
+Table 2.3 shows the mean performance of ten runs of rankprop using STL and MTL. The
+bottom row shows the percent improvement over STL. Negative percentages indicate MTL
+reduces error. Although MTL lowers the error at each FOP compared with STL, only
+the di erences at FOP 0.3, 0.4, and 0.5 are statistically signi cant with ten trials using a
+standard t-test.
+Table 2.3: Error Rates (fraction deaths) for STL with Rankprop and MTL with Rankprop
+on Fractions of the Population predicted to be at low risk (FOP) between 0.0 and 0.5. MTL
+makes 5{10% fewer errors than STL.
+     FOP                 0.1            0.2             0.3           0.4            0.5
+STL Rankprop            .0083          .0144          .0210         .0289          .0386
+MTL Rankprop            .0074          .0127          .0197         .0269          .0364
+   % Change            -10.8%         -11.8%         -6.2% *       -6.9% *        -5.7% *
+
+    The improvement due to MTL is 5{10%. This improvement can be of considerable con-
+sequence in a medical domain. To verify that the bene ts seen here are due to relationships
+between what is learned for the future labs and the main task, we ran the shue test (see
+Section 1.4) on the pneumonia problem. We shued the training signals for the extra tasks
+in the training sets before training the nets with MTL.
+    Figure 2.6 shows the results of MTL with shued training signals for the extra tasks.
+For comparison, the results of STL, and of MTL with unshued extra tasks, are also shown.
+Shuing the training signals for the extra tasks reduces the performance of MTL below that
+of STL. We conclude that it probably is the relationship between the main task and the
+extra tasks that lets MTL perform better on the main task; the bene t disappears when
+these relationships are broken by shuing the extra task signals.
+
+2.3.7 How Well Does MTL Perform on the Extra Tasks?
+One might be interested in how well the MTL net performed on the extra tasks compared
+with STL nets learning those same tasks. Because most extra tasks are not well learned
+given these inputs, we don't expect to see large di erences in performance.
+    We trained STL nets on each extra task. The inputs to these nets are the same inputs
+
+[Page 50]
+CHAPTER 2. DOES IT WORK?                                                                                    50
+
+                                0.04
+                                                                   STL
+                                                                   MTL
+          Test-Set Error Rate          MTL: shuffled extra task signals
+
+                                0.03
+
+
+                                0.02
+
+
+                                0.01
+
+
+                                           0.1       0.2        0.3        0.4     0.5
+                                                   Fraction of Population (FOP)
+
+Figure 2.6: Performance of STL, MTL, and MTL with shued extra task signals on pneu-
+monia risk prediction at the ve FOPs.
+
+used above, the regular pre-admission patient measurements. We repeated this 10 times,
+using the same samples used for the 10 trials above. Thus we trained 3610 = 360 individual
+nets. Early stopping was used to stop training on each net individually. Computationally,
+training this many STL nets is far more expensive than training the 10 MTL nets the STL
+nets will be compared against.5
+    We compared the performance of the individual STL nets on the 35 tasks to the per-
+formance of the MTL net trained on the main task with the 36 extra tasks. Figure 2.7
+   5
+     We use a trick when training STL nets like this that makes running the experiment simpler and that
+saves some computation. Instead of actually training a separate net for each output, we train one net with
+all 36 outputs. This hidden layer of this net, however, is broken into smaller pieces that connect only to one
+output. Thus the rst 8 hidden units connect to output 1, the next 8 to output 2, etc. The hidden layers are
+fully connected to the inputs. This is equivalent to training the outputs separately, as long as one does early
+stopping on the outputs individually. The advantage of this procedure is that whatever machinery has been
+developed to work on the MTL net will also work on the STL net because the nets have the same inputs
+and outputs. The only di erence is that the hidden layers are not allowed to share what is learned by the
+di erent tasks.
+
+[Page 51]
+CHAPTER 2. DOES IT WORK?                                                              51
+
+shows the percent change in RMS error of going from STL to MTL for the 36 extra tasks.
+MTL yields lower error than STL for 28 of the 36 outputs. A sign test shows that this is
+signi cant at the .001 level. Moreover, in the few cases where STL performs better than
+MTL, the di erences are all small. MTL, however, sometimes outperforms STL by several
+percent. (The average improvement due to STL is 0.22%; the average improvement due to
+MTL is 0.69%.)
+
+                                         1
+        % Change in RMS Error with MTL
+
+
+                                         0
+
+
+                                         -1
+
+
+                                         -2
+
+
+                                         -3
+
+
+                                         -4
+
+
+                                         -5
+
+                                              5   10   15       20    25   30   35
+                                                         Extra Task
+
+Figure 2.7: Percent improvement in RMS Error on the extra tasks when MTL is compared
+with STL. Negative improvements indicate MTL performs better.
+
+    Caution: one might be tempted to view the results on the extra tasks as 35 di erent
+experiments comparing STL and MTL. For example, one might interpret the results as
+suggesting that MTL will outperform STL roughly 28/36 = 78% of the time. Because these
+tasks are drawn from the same domain, the tests are not independent, so this is a risky
+inference.
+
+2.3.8 What Extra Tasks Help the Main Task?
+A natural question to ask when using MTL is what extra tasks a ected the main task
+most. A related, though di erent, question is what extra tasks helped the main task most.
+
+[Page 52]
+CHAPTER 2. DOES IT WORK?                                                                      52
+
+Unfortunately, answering these questions can be expensive. The most thorough approach
+to addressing these questions is to train all possible combinations of extra tasks with the
+main task and see which sets of extra tasks change or improve performance on the main
+task most. This combinatorial approach is, of course, usually impractical. A more practical
+approach is to ask which extra tasks were themselves learnable. Presumably an extra task
+that is not learnable from the inputs can contribute little to the main task because nothing is
+learned for it. It is possible, however, that a task learned just a little bit better than random
+might still have substantial e ect on what is learned in the hidden layer. Poor performance
+on a task does not necessarily imply that nothing of value is learned for that task. The
+task may be intrinsically dicult to predict even given the optimal learned representation.
+Conversely, a task that is easily learned to high accuracy may not lead to the development
+of interesting internal representations that are useful to other tasks. As an extreme example
+of this, consider an output that duplicates one of the inputs (i.e., the training signal for the
+output has the same values as one of the input features). Such an output can be learned
+almost perfectly by a backprop net because the net need only learn to feed the value of the
+input directly through the hidden layer to the output it duplicates. In doing this, nothing
+new is learned in the hidden layer that was not already available as an input.
+    We examined the training curves for all the outputs of the MTL net. Many of the extra
+outputs are not learnable from the inputs. This should not come as a surprise. First, we
+assume that a lab test is worth measuring only if the outcome of the test could not be
+well predicted before doing the test. Second, most of the lab tests re ect more speci c,
+more accurate measurements of the patient than the measurements available before that
+patient is admitted to the hospital. It is going to be dicult, if not impossible, to predict
+most detailed internal measurements such as blood chemistry from simpler, more general
+measurements such as age, sex, and blood pressure.
+    Figure 2.8 shows the training curves for the eight extra outputs that were most learnable.
+We judged how learnable an output was by examining all the test-set learning curves. If the
+learning curve showed signi cant or interesting improvements in accuracy during training,
+we assumed this was because something interesting was learnable for that output. For
+comparison, the SSE output for VITSAT, the main task, is also included.
+
+[Page 53]
+CHAPTER 2. DOES IT WORK?                                                                                                                                                                                                                            53
+
+    The rapid drop in RMSE that occurs in the rst few passes of backprop is not that
+meaningful. The net is just learning the mean of the distribution for that output. It is the
+changes in RMSE that occur after this drop that are consequential. Most changes are small.
+None of these tasks are well learned. This does not, however, mean that what is learned is
+not meaningful or useful. For example, the output for VITSAT, the non-rankprop output
+for the main task, shows a similarly small drop in error. Yet the model that is learned to
+create this small drop in error allows patients to be ranked by risk with good accuracy.
+Small changes in RMSE can re ect signi cant changes in what the model has learned.
+                    0.12                                                                                 0.32                                                                              0.09
+                                         BUN (blood urea nitrogen, task 6)                                                     BUND (quantized BUN, task 7)                                                     CREAT (blood creatinine, task 8)
+                   0.115                                                                                0.315                                                                             0.085
+
+                    0.11                                                                                 0.31                                                                              0.08
+
+                   0.105                                                                                0.305                                                                             0.075
+RMSE on Test Set
+
+
+                                                                                     RMSE on Test Set
+
+
+                                                                                                                                                                       RMSE on Test Set
+                     0.1                                                                                  0.3                                                                              0.07
+
+                   0.095                                                                                0.295                                                                             0.065
+
+                    0.09                                                                                 0.29                                                                              0.06
+
+                   0.085                                                                                0.285                                                                             0.055
+
+                    0.08                                                                                 0.28                                                                              0.05
+
+                   0.075                                                                                0.275                                                                             0.045
+
+                    0.07                                                                                 0.27                                                                              0.04
+                           0   2.5e+06        5e+06         7.5e+06          1e+07                              0   2.5e+06        5e+06         7.5e+06       1e+07                              0   2.5e+06        5e+06         7.5e+06          1e+07
+                                  Backprop Passes (epochs x 1000)                                                      Backprop Passes (epochs x 1000)                                                   Backprop Passes (epochs x 1000)
+                    0.19                                                                                 0.09                                                                              0.22
+                               CREATD (quantized blood creatinine, task 9)                                                           GLUC (glucose, task 10)                                                 GLUCD(quantized glucose, task 11)
+                   0.185                                                                                0.085                                                                             0.215
+
+                    0.18                                                                                 0.08                                                                              0.21
+
+                   0.175                                                                                0.075                                                                             0.205
+RMSE on Test Set
+
+
+                                                                                     RMSE on Test Set
+
+
+                                                                                                                                                                       RMSE on Test Set
+
+
+                    0.17                                                                                 0.07                                                                               0.2
+
+                   0.165                                                                                0.065                                                                             0.195
+
+                    0.16                                                                                 0.06                                                                              0.19
+
+                   0.155                                                                                0.055                                                                             0.185
+
+                    0.15                                                                                 0.05                                                                              0.18
+
+                   0.145                                                                                0.045                                                                             0.175
+
+                    0.14                                                                                 0.04                                                                              0.17
+                           0   2.5e+06        5e+06         7.5e+06          1e+07                              0   2.5e+06        5e+06         7.5e+06       1e+07                              0   2.5e+06        5e+06         7.5e+06          1e+07
+                                  Backprop Passes (epochs x 1000)                                                      Backprop Passes (epochs x 1000)                                                   Backprop Passes (epochs x 1000)
+                     0.3                                                                                 0.18                                                                              0.18
+                                        HEMAT (blood hematocrit, task 12)                                             HEMATD (quantized hematocrit, task 13)                                             VITSTAT (lived = 0, died = 1, main task)
+                   0.295                                                                                0.175                                                                             0.175
+
+                    0.29                                                                                 0.17                                                                              0.17
+
+                   0.285                                                                                0.165                                                                             0.165
+RMSE on Test Set
+
+
+                                                                                     RMSE on Test Set
+
+
+                                                                                                                                                                       RMSE on Test Set
+
+
+                    0.28                                                                                 0.16                                                                              0.16
+
+                   0.275                                                                                0.155                                                                             0.155
+
+                    0.27                                                                                 0.15                                                                              0.15
+
+                   0.265                                                                                0.145                                                                             0.145
+
+                    0.26                                                                                 0.14                                                                              0.14
+
+                   0.255                                                                                0.135                                                                             0.135
+
+                    0.25                                                                                 0.13                                                                              0.13
+                           0   2.5e+06        5e+06         7.5e+06          1e+07                              0   2.5e+06        5e+06         7.5e+06       1e+07                              0   2.5e+06        5e+06         7.5e+06          1e+07
+                                  Backprop Passes (epochs x 1000)                                                      Backprop Passes (epochs x 1000)                                                   Backprop Passes (epochs x 1000)
+
+
+Figure 2.8: Learning curves for the eight most learnable extra tasks. The learning curve for
+the SSE 0/1 output for the main task (VITSTAT) is shown for comparison.
+
+   Interestingly, the tasks that we judged to be most learnable are tasks which also show
+some of the largest di erences in performance between STL and MTL in Figure 2.7. (Learn-
+
+[Page 54]
+CHAPTER 2. DOES IT WORK?                                                                  54
+
+able tasks were selected before we had seen the results in Figure 2.7, so we were not biased
+by those results.)
+
+2.3.9 Comparison with Feature Nets
+The future lab tests used as extra tasks by MTL are the lab tests doctors order to help
+assess pneumonia risk and decide on patient treatment. They are excellent features for
+pneumonia risk prediction. Figure 2.9 shows the performance that could be obtained if we
+were able to use the future lab tests as extra inputs.
+
+                               0.04
+                                              STL: Inputs = Basic Labs
+                                      STL: Inputs = Basic + Future Labs
+         Test-Set Error Rate
+
+
+                               0.03
+
+
+                               0.02
+
+
+                               0.01
+
+
+                                            0.1       0.2        0.3        0.4    0.5
+                                                    Fraction of Population (FOP)
+
+Figure 2.9: The Basic Labs that are available for use as inputs include some items from
+the patient histories and simple measurements such as weight and blood pressure that can
+conveniently be measured prior to hospitalization. Using the future lab tests as extra inputs
+would improve performance considerably.
+
+    Unfortunately, we cannot use them as regular inputs to a net learning to predict risk
+because they usually will not be available when the model would be used. They will be
+missing. But they are available in the training set. An alternate approach to using the
+training signals for the future labs as extra outputs is to learn models to predict the lab
+
+[Page 55]
+CHAPTER 2. DOES IT WORK?                                                                   55
+
+tests that will be missing, and provide these predictions as extra inputs to a net learning
+the main risk prediction task. Feature nets [Davis & Stentz 1995] is a competing approach
+to MTL that does this. It trains nets to predict the missing future measurements and
+uses the predictions, or the hidden layers learned for these predictions, as extra inputs. See
+Figure 2.10. Using predictions imputed for missing values as inputs when learning to predict
+another is a standard technique in statistics. Using the hidden layers that are trained to
+imput these values as extra inputs, however, is a new and interesting approach that often
+outperforms simple value imputation.
+                                        Main Task
+
+
+                                                    .   .   .
+
+
+                                         Task 2                 Task 3      Task 4
+
+
+                                            . . .                  . . .       . . .
+
+
+                         Inputs
+
+
+Figure 2.10: Feature Nets allow the main task to be trained with STL but still bene t from
+what can be learned for auxiliary tasks.
+
+    We tried feature nets on the pneumonia problem. We trained each of the extra tasks on
+STL nets with 8 hidden units. There are 35 extra tasks, so we trained 35 STL nets for each
+of the ten trials. Early stopping is used to halt training on these nets when performance on
+the tasks is maximized as measured with a halt set. We used the same training and halt
+sets to train all the nets. These are the same samples of data that were used to train the
+
+[Page 56]
+CHAPTER 2. DOES IT WORK?                                                                                                                                  56
+
+MTL net.
+    After training the 35 individual STL nets for each trial, we did two experiments. In
+one experiment, the predictions made by the nets for the 35 future labs were provided as
+extra input features for an STL net learning the main risk prediction task. This net has
+30 regular inputs, plus 35 additional inputs for the predictions made by the STL feature
+nets. In the second experiment we did not use the predictions of the STL nets, but used
+the hidden layer activations of those nets as additional inputs to a net learning the main
+task. This net has 30 regular inputs, and 8*35=280 extra inputs for the hidden layers of
+the 35 STL nets.
+                      0.04                                                                        0.04
+                                                      STL                                                                           STL
+                                                     MTL                                                                            MTL
+                             STL Feature Nets: predictions                                               STL Feature Nets: hidden layers
+Test-Set Error Rate
+
+
+                                                                            Test-Set Error Rate
+
+
+                      0.03                                                                        0.03
+
+
+                      0.02                                                                        0.02
+
+
+                      0.01                                                                        0.01
+
+
+                               0.1       0.2        0.3        0.4    0.5                                    0.1       0.2        0.3        0.4    0.5
+                                       Fraction of Population (FOP)                                                  Fraction of Population (FOP)
+
+Figure 2.11: Performance of both approaches to feature nets compared with STL and MTL.
+
+    Figure 2.11 compares the performance of using feature nets for future lab tests with
+that of STL and MTL. The left graph is the performance when the predictions from the
+feature nets are used as extra inputs to the net learning the main risk prediction task. The
+graph on the right is the performance when the hidden layers learned in the 35 feature nets
+are used as extra inputs to the net learning the main task.
+    Neither approach to feature nets yields improvements comparable to MTL on this do-
+main. This does not mean MTL will always outperform feature nets. If the extra tasks
+are highly predictable, using predictions for them as extra inputs should yield performance
+
+[Page 57]
+CHAPTER 2. DOES IT WORK?                                                                    57
+
+comparable to what could be achieved if the real values for these inputs could be measured
+and used as regular inputs. However, in this domain, the future lab tests cannot be pre-
+dicted accurately, so the models learned for them provide little useful extra information
+when used as inputs. Yet as extra outputs, they do help. This might seem surprising. A
+more complete analysis of why this can happen will be made in Chapter 5. To summarize,
+when predictions for tasks are used as extra inputs, any noise in those predictions is in-
+jected into the input of the network. This not only makes learning more dicult, but also
+makes the learned model sensitive to the noise in those input predictions later when the
+net is tested. If the output of a net is a function of noisy inputs, the output must be noisy,
+too. Using noisy predictions as extra inputs may reduce bias, but is also likely to increase
+variance. If variance increases more than bias is reduced, prediction accuracy is hurt.
+    When used as extra outputs, however, this noise is not a problem. The training signals
+the net sees when given extra tasks as outputs are not noisy because they are the real training
+signals collected for those training cases. The training signals have not been corrupted by
+a marginal learning process.
+
+2.4 Pneumonia Prediction: PORT
+In Section 2.3 we used the Medis pneumonia risk problem. In this section we apply MTL to
+another pneumonia risk problem. The pneumonia problem we now tackle uses a database
+called the PORT Database. We'll refer to this problem as the \PORT" problem to avoid
+confusion with the Medis pneumonia problem in the previous section.
+
+2.4.1 The PORT Problem
+Like the Medis pneumonia problem used in Section 2.3, the PORT problem is a real domain
+for which data was collected by researchers who did not know about MTL methods. As
+before, the diagnosis of pneumonia has already been made. The goal is not to diagnose if
+the patient has pneumonia, but to determine how much risk the the pneumonia poses to
+the patient.
+    Unlike the previous pneumonia domain, not all patients in the Port domain have been
+
+[Page 58]
+CHAPTER 2. DOES IT WORK?                                                                            58
+
+admitted to the hospital. Roughly 1/3 of the patients have been treated as outpatients.
+The principal task in the PORT domain is not to predict which patients are at low enough
+risk to be considered for outpatient treatment as in the previous section, but to predict
+which patients are at high risk from their pneumonia. In the PORT domain, patients at
+high risk are de ned as those that develop one (or more) of the following dire outcomes:
+       will need treatment in a critical care unit (ICU)
+       develop any of ve di erent severe complications
+       die
+   The goal in this domain is to accurately predict those patients at highest risk of devel-
+oping one or more of these dire outcomes.
+
+2.4.2 The PORT Dataset
+Unlike the Medis Database used in Section 2.3 that contained 14,199 patients, the PORT
+Pneumonia Database contains only 2,287 pneumonia cases. The total number of cases
+available in the PORT database is similar to the number of cases we used for training
+with the Medis pneumonia problem. (This is not an accident. We knew about the PORT
+database was when we began working with the larger Medis database, and viewed the work
+with the Medis database as a warm-up exercise for working with the richer, more complex,
+and smaller PORT database.)
+    Each patient in the PORT database was diagnosed with pneumonia. More than a
+thousand variables are available in the database for most patients. The e ort required to
+preprocess all the variables, however, is daunting, so only the 203 measurements in the core
+database have been coded thus far and are available for our use. These 203 measurements
+are available for most patients. These include all basic measurements acquired prior to
+hospitalization (e.g., age, sex, and pulse) and all lab results (e.g., blood counts and blood
+gases) available after hospitalization. Because some patients were not hospitalized, some
+variables have missing values. We used a k-nearest neighbor method we devised speci cally
+for this dataset to impute ( ll-in) missing values.6
+  6
+      We do not know how important imputing missing values is to our results on this problem because we
+
+[Page 59]
+CHAPTER 2. DOES IT WORK?                                                                              59
+
+    The PORT database also indicates how long each patient was hospitalized, the total
+cost of hospitalization, whether the patient was admitted to intensive care, whether the
+patient developed any of a number of complications, and whether the patient was still alive
+30, 60, and 90 days after they were admitted.
+
+2.4.3 The Main Task
+A useful decision aid for PORT is to predict which patients are at high risk. In this problem
+high risk patients are de ned as:
+
+              DireOutcome = ICU _ Comp1 _ Comp2 _    _ Comp5 _ Death                            (2.1)
+where ICU is a boolean indicating whether or not the patient entered the intensive care
+unit, Comp1    Comp5 are booleans for ve di erent severe complications, and Death is a
+boolean indicating whether or not the patient survived at least 90 days.
+    The main task in the PORT domain is to predict DireOutcome. As with the Medis
+pneumonia problem, predicting which patients will experience a dire outcome is too dicult.
+In practice, the best that can be achieved is to estimate a probability of a dire outcome
+from the observed variables so that patients with higher probability of DireOutcome can
+be distinguished from those with lower probability.
+    The performance criteria used by others working with the PORT database to predict
+DireOutcome are the accuracy, positive predictive value, negative predictive value, sensi-
+tivity, speci city, and ROC curve area. These are de ned as follows:
+                                     MODEL PREDICTION
+
+                            |       1       0       |
+                      - - - + - - - - - - - - - - - + - - - - -
+      TRUE              1 |         A       B       |    A+B
+                            |                       |
+     OUTCOME            0 |         C       D       |    C+D
+                      - - - + - - - - - - - - - - - + - - - - -
+                            |      A+C     B+D      | A+B+C+D
+
+have not tried running experiments without lled-in missing values. We do not discuss the method for lling
+in missing values because we are patenting it.
+
+[Page 60]
+CHAPTER 2. DOES IT WORK?                                                                  60
+
+
+                   Accuracy       = (A+D) / (A+B+C+D)
+                   Positive PV = A / (A+C)
+                   Negative PV = D / (B+D)
+                   Sensitivity = A / (A+B)
+                   Specificity = D / (C+D)
+
+    Accuracy is the usual measure of the fraction of cases properly predicted. In this domain
+we do not expect to achieve accuracies signi cantly better than the default accuracy achieved
+by predicting all patients to be in the most frequent class, DireOutcome = 0. Positive
+Predictive Value is the accuracy with which cases with true outcome 1 are predicted. It is a
+measure of how often the model misses cases that have true outcome 1. Negative Predictive
+Value is the accuracy with which cases with true outcome 0 are predicted. It is a measure
+of how often the model misses cases that have true outcome 0. Sensitivity is the fraction
+of cases predicted to be outcome 1 that actually are outcome 1. It is a measure of how
+reliable the prediction is when it predicts an outcome of 1. Speci city is the fraction of
+cases predicted to be outcome 0 that actually are outcome 0. It is a measure of how reliable
+the prediction is when it predicts an outcome of 0.
+    An ROC curve is a graph of Sensitivity vs. 1-Speci city as the threshold for the boundary
+between high and low risk is sweeped from one limit to the other. (See Figure 2.12 for
+examples of ROC curves.) If there is no relationship between the model prediction and
+the true outcome, the ROC curve is a (possibly noisy) diagonal line and the area under
+the curve is about 0.5. If the model's predictions strongly predict the true outcome, the
+ROC curve rises quickly and has area near 1.0. If the model prediction strongly predicts
+anti-truth, the ROC area is less than 0.5. In summary, good models have ROC areas greater
+than 0.5, with better models having ROC areas closer to 1.0.
+
+2.4.4 Extra Tasks In Port
+The PORT database indicates how long each patient was hospitalized, the total cost of the
+hospitalization, whether the patient was in intensive care, whether the patient developed
+any severe complications, the predictions of a logistic regression model developed by medical

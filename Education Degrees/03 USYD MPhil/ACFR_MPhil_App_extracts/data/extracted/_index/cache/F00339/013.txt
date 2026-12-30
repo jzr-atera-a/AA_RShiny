@@ -1,0 +1,1003 @@
+[Page 241]
+224   4. LINEAR MODELS FOR CLASSIFICATION
+
+
+       4.26 ( ) In this exercise, we prove the relation (4.152) for the convolution of a probit
+            function with a Gaussian distribution. To do this, show that the derivative of the left-
+            hand side with respect to µ is equal to the derivative of the right-hand side, and then
+            integrate both sides with respect to µ and then show that the constant of integration
+            vanishes. Note that before differentiating the left-hand side, it is convenient ﬁrst
+            to introduce a change of variable given by a = µ + σz so that the integral over a
+            is replaced by an integral over z. When we differentiate the left-hand side of the
+            relation (4.152), we will then obtain a Gaussian integral over z that can be evaluated
+            analytically.
+
+[Page 242]
+5
+                         Neural
+                        Networks
+
+
+In Chapters 3 and 4 we considered models for regression and classiﬁcation that com-
+prised linear combinations of ﬁxed basis functions. We saw that such models have
+useful analytical and computational properties but that their practical applicability
+was limited by the curse of dimensionality. In order to apply such models to large-
+scale problems, it is necessary to adapt the basis functions to the data.
+     Support vector machines (SVMs), discussed in Chapter 7, address this by ﬁrst
+deﬁning basis functions that are centred on the training data points and then selecting
+a subset of these during training. One advantage of SVMs is that, although the
+training involves nonlinear optimization, the objective function is convex, and so the
+solution of the optimization problem is relatively straightforward. The number of
+basis functions in the resulting models is generally much smaller than the number of
+training points, although it is often still relatively large and typically increases with
+the size of the training set. The relevance vector machine, discussed in Section 7.2,
+also chooses a subset from a ﬁxed set of basis functions and typically results in much
+
+
+                                                                                    225
+[Visual content - page 242: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 243]
+226   5. NEURAL NETWORKS
+
+
+           sparser models. Unlike the SVM it also produces probabilistic outputs, although this
+           is at the expense of a nonconvex optimization during training.
+                An alternative approach is to ﬁx the number of basis functions in advance but
+           allow them to be adaptive, in other words to use parametric forms for the basis func-
+           tions in which the parameter values are adapted during training. The most successful
+           model of this type in the context of pattern recognition is the feed-forward neural
+           network, also known as the multilayer perceptron, discussed in this chapter. In fact,
+           ‘multilayer perceptron’ is really a misnomer, because the model comprises multi-
+           ple layers of logistic regression models (with continuous nonlinearities) rather than
+           multiple perceptrons (with discontinuous nonlinearities). For many applications, the
+           resulting model can be signiﬁcantly more compact, and hence faster to evaluate, than
+           a support vector machine having the same generalization performance. The price to
+           be paid for this compactness, as with the relevance vector machine, is that the like-
+           lihood function, which forms the basis for network training, is no longer a convex
+           function of the model parameters. In practice, however, it is often worth investing
+           substantial computational resources during the training phase in order to obtain a
+           compact model that is fast at processing new data.
+                The term ‘neural network’ has its origins in attempts to ﬁnd mathematical rep-
+           resentations of information processing in biological systems (McCulloch and Pitts,
+           1943; Widrow and Hoff, 1960; Rosenblatt, 1962; Rumelhart et al., 1986). Indeed,
+           it has been used very broadly to cover a wide range of different models, many of
+           which have been the subject of exaggerated claims regarding their biological plau-
+           sibility. From the perspective of practical applications of pattern recognition, how-
+           ever, biological realism would impose entirely unnecessary constraints. Our focus in
+           this chapter is therefore on neural networks as efﬁcient models for statistical pattern
+           recognition. In particular, we shall restrict our attention to the speciﬁc class of neu-
+           ral networks that have proven to be of greatest practical value, namely the multilayer
+           perceptron.
+                We begin by considering the functional form of the network model, including
+           the speciﬁc parameterization of the basis functions, and we then discuss the prob-
+           lem of determining the network parameters within a maximum likelihood frame-
+           work, which involves the solution of a nonlinear optimization problem. This requires
+           the evaluation of derivatives of the log likelihood function with respect to the net-
+           work parameters, and we shall see how these can be obtained efﬁciently using the
+           technique of error backpropagation. We shall also show how the backpropagation
+           framework can be extended to allow other derivatives to be evaluated, such as the
+           Jacobian and Hessian matrices. Next we discuss various approaches to regulariza-
+           tion of neural network training and the relationships between them. We also consider
+           some extensions to the neural network model, and in particular we describe a gen-
+           eral framework for modelling conditional probability distributions known as mixture
+           density networks. Finally, we discuss the use of Bayesian treatments of neural net-
+           works. Additional background on neural network models can be found in Bishop
+           (1995a).
+
+[Page 244]
+5.1. Feed-forward Network Functions                227
+
+
+               5.1. Feed-forward Network Functions
+                   The linear models for regression and classiﬁcation discussed in Chapters 3 and 4, re-
+                   spectively, are based on linear combinations of ﬁxed nonlinear basis functions φj (x)
+                   and take the form                        M             
+                                                             
+                                               y(x, w) = f        wj φj (x)                        (5.1)
+                                                                  j =1
+
+                   where f (·) is a nonlinear activation function in the case of classiﬁcation and is the
+                   identity in the case of regression. Our goal is to extend this model by making the
+                   basis functions φj (x) depend on parameters and then to allow these parameters to
+                   be adjusted, along with the coefﬁcients {wj }, during training. There are, of course,
+                   many ways to construct parametric nonlinear basis functions. Neural networks use
+                   basis functions that follow the same form as (5.1), so that each basis function is itself
+                   a nonlinear function of a linear combination of the inputs, where the coefﬁcients in
+                   the linear combination are adaptive parameters.
+                        This leads to the basic neural network model, which can be described a series
+                   of functional transformations. First we construct M linear combinations of the input
+                   variables x1 , . . . , xD in the form
+
+                                                         
+                                                         D
+                                                                 (1)       (1)
+                                                  aj =          wji xi + wj 0                         (5.2)
+                                                         i=1
+
+                   where j = 1, . . . , M , and the superscript (1) indicates that the corresponding param-
+                                                                                                      (1)
+                   eters are in the ﬁrst ‘layer’ of the network. We shall refer to the parameters wji as
+                                                  (1)
+                   weights and the parameters wj 0 as biases, following the nomenclature of Chapter 3.
+                   The quantities aj are known as activations. Each of them is then transformed using
+                   a differentiable, nonlinear activation function h(·) to give
+
+                                                         zj = h(aj ).                                 (5.3)
+
+                   These quantities correspond to the outputs of the basis functions in (5.1) that, in the
+                   context of neural networks, are called hidden units. The nonlinear functions h(·) are
+                   generally chosen to be sigmoidal functions such as the logistic sigmoid or the ‘tanh’
+Exercise 5.1       function. Following (5.1), these values are again linearly combined to give output
+                   unit activations
+                                                        
+                                                        M
+                                                             (2)        (2)
+                                                 ak =       wkj zj + wk0                             (5.4)
+                                                         j =1
+
+                   where k = 1, . . . , K, and K is the total number of outputs. This transformation cor-
+                                                                                  (2)
+                   responds to the second layer of the network, and again the wk0 are bias parameters.
+                   Finally, the output unit activations are transformed using an appropriate activation
+                   function to give a set of network outputs yk . The choice of activation function is
+                   determined by the nature of the data and the assumed distribution of target variables
+
+[Page 245]
+228      5. NEURAL NETWORKS
+
+      Figure 5.1   Network diagram for the two-                            hidden units
+                   layer neural network corre-                               zM
+                   sponding to (5.7). The input,                     (1)
+                   hidden, and output variables
+                                                                  wM D                     (2)
+                                                                                          wKM
+                   are represented by nodes, and    xD
+                   the weight parameters are rep-                                                 yK
+                   resented by links between the
+                   nodes, in which the bias pa-
+                   rameters are denoted by links inputs                                           outputs
+                   coming from additional input
+                   and hidden variables x0 and                                                    y1
+                   z0 . Arrows denote the direc-    x1
+                   tion of information ﬂow through
+                   the network during forward
+                   propagation.                                              z1            (2)
+                                                                                          w10
+                                                        x0
+
+                                                                             z0
+
+
+                   and follows the same considerations as for linear models discussed in Chapters 3 and
+                   4. Thus for standard regression problems, the activation function is the identity so
+                   that yk = ak . Similarly, for multiple binary classiﬁcation problems, each output unit
+                   activation is transformed using a logistic sigmoid function so that
+
+                                                        yk = σ(ak )                                    (5.5)
+
+                   where
+                                                                  1
+                                                  σ(a) =                 .                             (5.6)
+                                                             1 + exp(−a)
+                   Finally, for multiclass problems, a softmax activation function of the form (4.62)
+                   is used. The choice of output unit activation function is discussed in detail in Sec-
+                   tion 5.2.
+                        We can combine these various stages to give the overall network function that,
+                   for sigmoidal output unit activation functions, takes the form
+                                              M           D                            
+                                                  (2)         (1)           (1)     (2)
+                                yk (x, w) = σ        wkj h        wji xi + wj 0 + wk0               (5.7)
+                                                 j =1          i=1
+
+                   where the set of all weight and bias parameters have been grouped together into a
+                   vector w. Thus the neural network model is simply a nonlinear function from a set
+                   of input variables {xi } to a set of output variables {yk } controlled by a vector w of
+                   adjustable parameters.
+                        This function can be represented in the form of a network diagram as shown
+                   in Figure 5.1. The process of evaluating (5.7) can then be interpreted as a forward
+                   propagation of information through the network. It should be emphasized that these
+                   diagrams do not represent probabilistic graphical models of the kind to be consid-
+                   ered in Chapter 8 because the internal nodes represent deterministic variables rather
+                   than stochastic ones. For this reason, we have adopted a slightly different graphical
+
+[Page 246]
+5.1. Feed-forward Network Functions              229
+
+
+notation for the two kinds of model. We shall see later how to give a probabilistic
+interpretation to a neural network.
+     As discussed in Section 3.1, the bias parameters in (5.2) can be absorbed into
+the set of weight parameters by deﬁning an additional input variable x0 whose value
+is clamped at x0 = 1, so that (5.2) takes the form
+                                         
+                                         D
+                                                 (1)
+                                  aj =         wji xi .                          (5.8)
+                                         i=0
+
+We can similarly absorb the second-layer biases into the second-layer weights, so
+that the overall network function becomes
+                                  M         D           
+                                     (2)      (1)
+                    yk (x, w) = σ      wkj h       wji xi    .              (5.9)
+                                    j =0               i=0
+
+     As can be seen from Figure 5.1, the neural network model comprises two stages
+of processing, each of which resembles the perceptron model of Section 4.1.7, and
+for this reason the neural network is also known as the multilayer perceptron, or
+MLP. A key difference compared to the perceptron, however, is that the neural net-
+work uses continuous sigmoidal nonlinearities in the hidden units, whereas the per-
+ceptron uses step-function nonlinearities. This means that the neural network func-
+tion is differentiable with respect to the network parameters, and this property will
+play a central role in network training.
+     If the activation functions of all the hidden units in a network are taken to be
+linear, then for any such network we can always ﬁnd an equivalent network without
+hidden units. This follows from the fact that the composition of successive linear
+transformations is itself a linear transformation. However, if the number of hidden
+units is smaller than either the number of input or output units, then the transforma-
+tions that the network can generate are not the most general possible linear trans-
+formations from inputs to outputs because information is lost in the dimensionality
+reduction at the hidden units. In Section 12.4.2, we show that networks of linear
+units give rise to principal component analysis. In general, however, there is little
+interest in multilayer networks of linear units.
+     The network architecture shown in Figure 5.1 is the most commonly used one
+in practice. However, it is easily generalized, for instance by considering additional
+layers of processing each consisting of a weighted linear combination of the form
+(5.4) followed by an element-wise transformation using a nonlinear activation func-
+tion. Note that there is some confusion in the literature regarding the terminology
+for counting the number of layers in such networks. Thus the network in Figure 5.1
+may be described as a 3-layer network (which counts the number of layers of units,
+and treats the inputs as units) or sometimes as a single-hidden-layer network (which
+counts the number of layers of hidden units). We recommend a terminology in which
+Figure 5.1 is called a two-layer network, because it is the number of layers of adap-
+tive weights that is important for determining the network properties.
+     Another generalization of the network architecture is to include skip-layer con-
+nections, each of which is associated with a corresponding adaptive parameter. For
+
+[Page 247]
+230      5. NEURAL NETWORKS
+
+      Figure 5.2   Example of a neural network having a
+                   general feed-forward topology. Note that                           z2
+                   each hidden and output unit has an
+                   associated bias parameter (omitted for          x2                              y2
+                   clarity).
+                                                              inputs             z1                outputs
+
+                                                                   x1                              y1
+
+                                                                                      z3
+
+
+                   instance, in a two-layer network these would go directly from inputs to outputs. In
+                   principle, a network with sigmoidal hidden units can always mimic skip layer con-
+                   nections (for bounded input values) by using a sufﬁciently small ﬁrst-layer weight
+                   that, over its operating range, the hidden unit is effectively linear, and then com-
+                   pensating with a large weight value from the hidden unit to the output. In practice,
+                   however, it may be advantageous to include skip-layer connections explicitly.
+                        Furthermore, the network can be sparse, with not all possible connections within
+                   a layer being present. We shall see an example of a sparse network architecture when
+                   we consider convolutional neural networks in Section 5.5.6.
+                        Because there is a direct correspondence between a network diagram and its
+                   mathematical function, we can develop more general network mappings by con-
+                   sidering more complex network diagrams. However, these must be restricted to a
+                   feed-forward architecture, in other words to one having no closed directed cycles, to
+                   ensure that the outputs are deterministic functions of the inputs. This is illustrated
+                   with a simple example in Figure 5.2. Each (hidden or output) unit in such a network
+                   computes a function given by
+                                                                      
+                                                             
+                                                   zk = h       wkj zj                             (5.10)
+                                                               j
+
+                   where the sum runs over all units that send connections to unit k (and a bias param-
+                   eter is included in the summation). For a given set of values applied to the inputs of
+                   the network, successive application of (5.10) allows the activations of all units in the
+                   network to be evaluated including those of the output units.
+                        The approximation properties of feed-forward networks have been widely stud-
+                   ied (Funahashi, 1989; Cybenko, 1989; Hornik et al., 1989; Stinchecombe and White,
+                   1989; Cotter, 1990; Ito, 1991; Hornik, 1991; Kreinovich, 1991; Ripley, 1996) and
+                   found to be very general. Neural networks are therefore said to be universal ap-
+                   proximators. For example, a two-layer network with linear outputs can uniformly
+                   approximate any continuous function on a compact input domain to arbitrary accu-
+                   racy provided the network has a sufﬁciently large number of hidden units. This result
+                   holds for a wide range of hidden unit activation functions, but excluding polynomi-
+                   als. Although such theorems are reassuring, the key problem is how to ﬁnd suitable
+                   parameter values given a set of training data, and in later sections of this chapter we
+
+[Page 248]
+5.1. Feed-forward Network Functions                231
+
+Figure 5.3 Illustration of the ca-
+pability of a multilayer perceptron
+to approximate four different func-
+tions comprising (a) f (x) = x2 , (b)
+f (x) = sin(x), (c), f (x) = |x|,
+and (d) f (x) = H(x) where H(x)
+is the Heaviside step function. In
+each case, N = 50 data points,
+shown as blue dots, have been sam-
+pled uniformly in x over the interval
+(−1, 1) and the corresponding val-
+ues of f (x) evaluated. These data
+points are then used to train a two-                  (a)                                  (b)
+layer network having 3 hidden units
+with ‘tanh’ activation functions and
+linear output units. The resulting
+network functions are shown by the
+red curves, and the outputs of the
+three hidden units are shown by the
+three dashed curves.
+
+
+                                                      (c)                                  (d)
+
+
+                       will show that there exist effective solutions to this problem based on both maximum
+                       likelihood and Bayesian approaches.
+                            The capability of a two-layer network to model a broad range of functions is
+                       illustrated in Figure 5.3. This ﬁgure also shows how individual hidden units work
+                       collaboratively to approximate the ﬁnal function. The role of hidden units in a simple
+                       classiﬁcation problem is illustrated in Figure 5.4 using the synthetic classiﬁcation
+                       data set described in Appendix A.
+
+                           5.1.1 Weight-space symmetries
+                            One property of feed-forward networks, which will play a role when we consider
+                       Bayesian model comparison, is that multiple distinct choices for the weight vector
+                       w can all give rise to the same mapping function from inputs to outputs (Chen et al.,
+                       1993). Consider a two-layer network of the form shown in Figure 5.1 with M hidden
+                       units having ‘tanh’ activation functions and full connectivity in both layers. If we
+                       change the sign of all of the weights and the bias feeding into a particular hidden
+                       unit, then, for a given input pattern, the sign of the activation of the hidden unit will
+                       be reversed, because ‘tanh’ is an odd function, so that tanh(−a) = − tanh(a). This
+                       transformation can be exactly compensated by changing the sign of all of the weights
+                       leading out of that hidden unit. Thus, by changing the signs of a particular group of
+                       weights (and a bias), the input–output mapping function represented by the network
+                       is unchanged, and so we have found two different weight vectors that give rise to
+                       the same mapping function. For M hidden units, there will be M such ‘sign-ﬂip’
+
+[Page 249]
+232      5. NEURAL NETWORKS
+
+      Figure 5.4   Example of the solution of a simple two- 3
+                   class classiﬁcation problem involving
+                   synthetic data using a neural network
+                   having two inputs, two hidden units with 2
+                   ‘tanh’ activation functions, and a single
+                   output having a logistic sigmoid activa- 1
+                   tion function. The dashed blue lines
+                   show the z = 0.5 contours for each of 0
+                   the hidden units, and the red line shows
+                   the y = 0.5 decision surface for the net- −1
+                   work. For comparison, the green line
+                   denotes the optimal decision boundary −2
+                   computed from the distributions used to
+                   generate the data.
+                                                                  −2     −1        0        1       2
+
+
+                   symmetries, and thus any given weight vector will be one of a set 2M equivalent
+                   weight vectors .
+                        Similarly, imagine that we interchange the values of all of the weights (and the
+                   bias) leading both into and out of a particular hidden unit with the corresponding
+                   values of the weights (and bias) associated with a different hidden unit. Again, this
+                   clearly leaves the network input–output mapping function unchanged, but it corre-
+                   sponds to a different choice of weight vector. For M hidden units, any given weight
+                   vector will belong to a set of M ! equivalent weight vectors associated with this inter-
+                   change symmetry, corresponding to the M ! different orderings of the hidden units.
+                   The network will therefore have an overall weight-space symmetry factor of M !2M .
+                   For networks with more than two layers of weights, the total level of symmetry will
+                   be given by the product of such factors, one for each layer of hidden units.
+                        It turns out that these factors account for all of the symmetries in weight space
+                   (except for possible accidental symmetries due to speciﬁc choices for the weight val-
+                   ues). Furthermore, the existence of these symmetries is not a particular property of
+                   the ‘tanh’ function but applies to a wide range of activation functions (Ku̇rková and
+                   Kainen, 1994). In many cases, these symmetries in weight space are of little practi-
+                   cal consequence, although in Section 5.7 we shall encounter a situation in which we
+                   need to take them into account.
+
+
+          5.2. Network Training
+                   So far, we have viewed neural networks as a general class of parametric nonlinear
+                   functions from a vector x of input variables to a vector y of output variables. A
+                   simple approach to the problem of determining the network parameters is to make an
+                   analogy with the discussion of polynomial curve ﬁtting in Section 1.1, and therefore
+                   to minimize a sum-of-squares error function. Given a training set comprising a set
+                   of input vectors {xn }, where n = 1, . . . , N , together with a corresponding set of
+
+[Page 250]
+5.2. Network Training         233
+
+
+target vectors {tn }, we minimize the error function
+
+                                    1
+                                       N
+                           E(w) =      y(xn , w) − tn 2 .                       (5.11)
+                                    2
+                                      n=1
+
+    However, we can provide a much more general view of network training by ﬁrst
+giving a probabilistic interpretation to the network outputs. We have already seen
+many advantages of using probabilistic predictions in Section 1.5.4. Here it will also
+provide us with a clearer motivation both for the choice of output unit nonlinearity
+and the choice of error function.
+    We start by discussing regression problems, and for the moment we consider
+a single target variable t that can take any real value. Following the discussions
+in Section 1.2.5 and 3.1, we assume that t has a Gaussian distribution with an x-
+dependent mean, which is given by the output of the neural network, so that
+
+                           p(t|x, w) = N t|y(x, w), β −1                          (5.12)
+
+where β is the precision (inverse variance) of the Gaussian noise. Of course this
+is a somewhat restrictive assumption, and in Section 5.6 we shall see how to extend
+this approach to allow for more general conditional distributions. For the conditional
+distribution given by (5.12), it is sufﬁcient to take the output unit activation function
+to be the identity, because such a network can approximate any continuous function
+from x to y. Given a data set of N independent, identically distributed observations
+X = {x1 , . . . , xN }, along with corresponding target values t = {t1 , . . . , tN }, we
+can construct the corresponding likelihood function
+
+                                            
+                                            N
+                          p(t|X, w, β) =          p(tn |xn , w, β).
+                                            n=1
+
+Taking the negative logarithm, we obtain the error function
+
+                   β
+                      N
+                                           N        N
+                      {y(xn , w) − tn }2 −   ln β +   ln(2π)                      (5.13)
+                   2                       2        2
+                     n=1
+
+which can be used to learn the parameters w and β. In Section 5.7, we shall dis-
+cuss the Bayesian treatment of neural networks, while here we consider a maximum
+likelihood approach. Note that in the neural networks literature, it is usual to con-
+sider the minimization of an error function rather than the maximization of the (log)
+likelihood, and so here we shall follow this convention. Consider ﬁrst the determi-
+nation of w. Maximizing the likelihood function is equivalent to minimizing the
+sum-of-squares error function given by
+
+                                    1
+                                        N
+                           E(w) =      {y(xn , w) − tn }2                         (5.14)
+                                    2
+                                       n=1
+
+[Page 251]
+234        5. NEURAL NETWORKS
+
+
+                where we have discarded additive and multiplicative constants. The value of w found
+                by minimizing E(w) will be denoted wML because it corresponds to the maximum
+                likelihood solution. In practice, the nonlinearity of the network function y(xn , w)
+                causes the error E(w) to be nonconvex, and so in practice local maxima of the
+                likelihood may be found, corresponding to local minima of the error function, as
+                discussed in Section 5.2.1.
+                     Having found wML , the value of β can be found by minimizing the negative log
+                likelihood to give
+                                                 1 
+                                                     N
+                                         1
+                                             =         {y(xn , wML ) − tn }2 .                (5.15)
+                                        βML     N
+                                                   n=1
+                Note that this can be evaluated once the iterative optimization required to ﬁnd wML
+                is completed. If we have multiple target variables, and we assume that they are inde-
+                pendent conditional on x and w with shared noise precision β, then the conditional
+                distribution of the target values is given by
+                                        p(t|x, w) = N t|y(x, w), β −1 I .                      (5.16)
+                Following the same argument as for a single target variable, we see that the maximum
+                likelihood weights are determined by minimizing the sum-of-squares error function
+Exercise 5.2    (5.11). The noise precision is then given by
+
+                                                 1 
+                                                     N
+                                        1
+                                            =        y(xn , wML ) − tn 2                     (5.17)
+                                      βML       NK
+                                                    n=1
+
+                where K is the number of target variables. The assumption of independence can be
+Exercise 5.3    dropped at the expense of a slightly more complex optimization problem.
+                     Recall from Section 4.3.6 that there is a natural pairing of the error function
+                (given by the negative log likelihood) and the output unit activation function. In the
+                regression case, we can view the network as having an output activation function that
+                is the identity, so that yk = ak . The corresponding sum-of-squares error function
+                has the property
+                                                    ∂E
+                                                        = yk − tk                               (5.18)
+                                                   ∂ak
+                which we shall make use of when discussing error backpropagation in Section 5.3.
+                     Now consider the case of binary classiﬁcation in which we have a single target
+                variable t such that t = 1 denotes class C1 and t = 0 denotes class C2 . Following
+                the discussion of canonical link functions in Section 4.3.6, we consider a network
+                having a single output whose activation function is a logistic sigmoid
+                                                               1
+                                             y = σ(a) ≡                                        (5.19)
+                                                          1 + exp(−a)
+                so that 0 ⩽ y(x, w) ⩽ 1. We can interpret y(x, w) as the conditional probability
+                p(C1 |x), with p(C2 |x) given by 1 − y(x, w). The conditional distribution of targets
+                given inputs is then a Bernoulli distribution of the form
+                                                                           1−t
+                                     p(t|x, w) = y(x, w)t {1 − y(x, w)}          .             (5.20)
+
+[Page 252]
+5.2. Network Training            235
+
+
+               If we consider a training set of independent observations, then the error function,
+               which is given by the negative log likelihood, is then a cross-entropy error function
+               of the form
+                                            N
+                                E(w) = −         {tn ln yn + (1 − tn ) ln(1 − yn )}           (5.21)
+                                             n=1
+
+               where yn denotes y(xn , w). Note that there is no analogue of the noise precision β
+               because the target values are assumed to be correctly labelled. However, the model
+Exercise 5.4   is easily extended to allow for labelling errors. Simard et al. (2003) found that using
+               the cross-entropy error function instead of the sum-of-squares for a classiﬁcation
+               problem leads to faster training as well as improved generalization.
+                    If we have K separate binary classiﬁcations to perform, then we can use a net-
+               work having K outputs each of which has a logistic sigmoid activation function.
+               Associated with each output is a binary class label tk ∈ {0, 1}, where k = 1, . . . , K.
+               If we assume that the class labels are independent, given the input vector, then the
+               conditional distribution of the targets is
+                                               
+                                               K
+                                                                               1−tk
+                                 p(t|x, w) =         yk (x, w)tk [1 − yk (x, w)]      .          (5.22)
+                                               k=1
+
+               Taking the negative logarithm of the corresponding likelihood function then gives
+Exercise 5.5   the following error function
+                                         N 
+                                          K
+                            E(w) = −               {tnk ln ynk + (1 − tnk ) ln(1 − ynk )}        (5.23)
+                                         n=1 k=1
+
+               where ynk denotes yk (xn , w). Again, the derivative of the error function with re-
+Exercise 5.6   spect to the activation for a particular output unit takes the form (5.18) just as in the
+               regression case.
+                   It is interesting to contrast the neural network solution to this problem with the
+               corresponding approach based on a linear classiﬁcation model of the kind discussed
+               in Chapter 4. Suppose that we are using a standard two-layer network of the kind
+               shown in Figure 5.1. We see that the weight parameters in the ﬁrst layer of the
+               network are shared between the various outputs, whereas in the linear model each
+               classiﬁcation problem is solved independently. The ﬁrst layer of the network can
+               be viewed as performing a nonlinear feature extraction, and the sharing of features
+               between the different outputs can save on computation and can also lead to improved
+               generalization.
+                   Finally, we consider the standard multiclass classiﬁcation problem in which each
+               input is assigned to one of K mutually exclusive classes. The binary target variables
+               tk ∈ {0, 1} have a 1-of-K coding scheme indicating the class, and the network
+               outputs are interpreted as yk (x, w) = p(tk = 1|x), leading to the following error
+               function
+                                                     N  K
+                                        E(w) = −             tkn ln yk (xn , w).                 (5.24)
+                                                     n=1 k=1
+
+[Page 253]
+236        5. NEURAL NETWORKS
+
+        Figure 5.5   Geometrical view of the error function E(w) as           E(w)
+                     a surface sitting over weight space. Point wA is
+                     a local minimum and wB is the global minimum.
+                     At any point wC , the local gradient of the error
+                     surface is given by the vector ∇E.
+
+
+                                                                                                          w1
+                                                                                wA      wB       wC
+
+                                                                         w2                        ∇E
+
+
+                     Following the discussion of Section 4.3.4, we see that the output unit activation
+                     function, which corresponds to the canonical link, is given by the softmax function
+
+                                                             exp(ak (x, w))
+                                                yk (x, w) =                                           (5.25)
+                                                               exp(aj (x, w))
+                                                               j
+                                                       
+                     which satisﬁes 0 ⩽ yk ⩽ 1 and k yk = 1. Note that the yk (x, w) are unchanged
+                     if a constant is added to all of the ak (x, w), causing the error function to be constant
+                     for some directions in weight space. This degeneracy is removed if an appropriate
+                     regularization term (Section 5.5) is added to the error function.
+                          Once again, the derivative of the error function with respect to the activation for
+Exercise 5.7         a particular output unit takes the familiar form (5.18).
+                          In summary, there is a natural choice of both output unit activation function
+                     and matching error function, according to the type of problem being solved. For re-
+                     gression we use linear outputs and a sum-of-squares error, for (multiple independent)
+                     binary classiﬁcations we use logistic sigmoid outputs and a cross-entropy error func-
+                     tion, and for multiclass classiﬁcation we use softmax outputs with the corresponding
+                     multiclass cross-entropy error function. For classiﬁcation problems involving two
+                     classes, we can use a single logistic sigmoid output, or alternatively we can use a
+                     network with two outputs having a softmax output activation function.
+
+                         5.2.1 Parameter optimization
+                         We turn next to the task of ﬁnding a weight vector w which minimizes the
+                     chosen function E(w). At this point, it is useful to have a geometrical picture of the
+                     error function, which we can view as a surface sitting over weight space as shown in
+                     Figure 5.5. First note that if we make a small step in weight space from w to w + δw
+                     then the change in the error function is δE  δwT ∇E(w), where the vector ∇E(w)
+                     points in the direction of greatest rate of increase of the error function. Because the
+                     error E(w) is a smooth continuous function of w, its smallest value will occur at a
+
+[Page 254]
+5.2. Network Training            237
+
+
+                point in weight space such that the gradient of the error function vanishes, so that
+
+                                                    ∇E(w) = 0                                   (5.26)
+
+                as otherwise we could make a small step in the direction of −∇E(w) and thereby
+                further reduce the error. Points at which the gradient vanishes are called stationary
+                points, and may be further classiﬁed into minima, maxima, and saddle points.
+                     Our goal is to ﬁnd a vector w such that E(w) takes its smallest value. How-
+                ever, the error function typically has a highly nonlinear dependence on the weights
+                and bias parameters, and so there will be many points in weight space at which the
+                gradient vanishes (or is numerically very small). Indeed, from the discussion in Sec-
+                tion 5.1.1 we see that for any point w that is a local minimum, there will be other
+                points in weight space that are equivalent minima. For instance, in a two-layer net-
+                work of the kind shown in Figure 5.1, with M hidden units, each point in weight
+Section 5.1.1   space is a member of a family of M !2M equivalent points.
+                     Furthermore, there will typically be multiple inequivalent stationary points and
+                in particular multiple inequivalent minima. A minimum that corresponds to the
+                smallest value of the error function for any weight vector is said to be a global
+                minimum. Any other minima corresponding to higher values of the error function
+                are said to be local minima. For a successful application of neural networks, it may
+                not be necessary to ﬁnd the global minimum (and in general it will not be known
+                whether the global minimum has been found) but it may be necessary to compare
+                several local minima in order to ﬁnd a sufﬁciently good solution.
+                     Because there is clearly no hope of ﬁnding an analytical solution to the equa-
+                tion ∇E(w) = 0 we resort to iterative numerical procedures. The optimization of
+                continuous nonlinear functions is a widely studied problem and there exists an ex-
+                tensive literature on how to solve it efﬁciently. Most techniques involve choosing
+                some initial value w(0) for the weight vector and then moving through weight space
+                in a succession of steps of the form
+
+                                              w(τ +1) = w(τ ) + ∆w(τ )                          (5.27)
+
+                where τ labels the iteration step. Different algorithms involve different choices for
+                the weight vector update ∆w(τ ) . Many algorithms make use of gradient information
+                and therefore require that, after each update, the value of ∇E(w) is evaluated at
+                the new weight vector w(τ +1) . In order to understand the importance of gradient
+                information, it is useful to consider a local approximation to the error function based
+                on a Taylor expansion.
+
+                    5.2.2 Local quadratic approximation
+                    Insight into the optimization problem, and into the various techniques for solv-
+                ing it, can be obtained by considering a local quadratic approximation to the error
+                function.
+                    Consider the Taylor expansion of E(w) around some point w     in weight space
+                                                      1
+                                                T b + (w − w)
+                                       + (w − w)
+                             E(w)  E(w)                              
+                                                             T H(w − w)                        (5.28)
+                                                      2
+
+[Page 255]
+238   5. NEURAL NETWORKS
+
+
+           where cubic and higher terms have been omitted. Here b is deﬁned to be the gradient
+                             
+           of E evaluated at w
+                                            b ≡ ∇E|w=w   b                              (5.29)
+           and the Hessian matrix H = ∇∇E has elements
+                                                      
+                                                ∂E 
+                                      (H)ij ≡              .                               (5.30)
+                                              ∂wi ∂wj w=w
+                                                         b
+
+           From (5.28), the corresponding local approximation to the gradient is given by
+
+                                                        
+                                         ∇E  b + H(w − w).                                (5.31)
+
+                                                       these expressions will give reasonable
+           For points w that are sufﬁciently close to w,
+           approximations for the error and its gradient.
+               Consider the particular case of a local quadratic approximation around a point
+           w that is a minimum of the error function. In this case there is no linear term,
+           because ∇E = 0 at w , and (5.28) becomes
+                                             1
+                              E(w) = E(w ) + (w − w )T H(w − w )                        (5.32)
+                                             2
+           where the Hessian H is evaluated at w . In order to interpret this geometrically,
+           consider the eigenvalue equation for the Hessian matrix
+
+                                               Hui = λi ui                                 (5.33)
+
+           where the eigenvectors ui form a complete orthonormal set (Appendix C) so that
+
+                                                i uj = δij .
+                                               uT                                          (5.34)
+
+           We now expand (w − w ) as a linear combination of the eigenvectors in the form
+                                                  
+                                       w − w =       αi u i .                         (5.35)
+                                                         i
+
+           This can be regarded as a transformation of the coordinate system in which the origin
+           is translated to the point w , and the axes are rotated to align with the eigenvectors
+           (through the orthogonal matrix whose columns are the ui ), and is discussed in more
+           detail in Appendix C. Substituting (5.35) into (5.32), and using (5.33) and (5.34),
+           allows the error function to be written in the form
+                                                           1
+                                       E(w) = E(w ) +            λi αi2 .                  (5.36)
+                                                           2
+                                                                 i
+
+               A matrix H is said to be positive deﬁnite if, and only if,
+
+                                         vT Hv > 0           for all v.                    (5.37)
+
+[Page 256]
+5.2. Network Training           239
+
+        Figure 5.6   In the neighbourhood of a min- w2
+                     imum w , the error function
+                     can be approximated by a                                   u2
+                     quadratic. Contours of con-                                                       u1
+                     stant error are then ellipses
+                     whose axes are aligned with
+                     the eigenvectors ui of the Hes-                                 w
+                                                        −1/2
+                     sian matrix, with lengths that    λ2
+                     are inversely proportional to the                                          −1/2
+                     square roots of the correspond-                                           λ1
+                     ing eigenvectors λi .
+                                                                                                          w1
+
+
+                     Because the eigenvectors {ui } form a complete set, an arbitrary vector v can be
+                     written in the form                  
+                                                      v=      ci ui .                           (5.38)
+                                                               i
+
+                     From (5.33) and (5.34), we then have
+                                                                   
+                                                      vT Hv =          c2i λi                          (5.39)
+                                                                   i
+
+Exercise 5.10        and so H will be positive deﬁnite if, and only if, all of its eigenvalues are positive.
+                     In the new coordinate system, whose basis vectors are given by the eigenvectors
+Exercise 5.11        {ui }, the contours of constant E are ellipses centred on the origin, as illustrated
+                     in Figure 5.6. For a one-dimensional weight space, a stationary point w will be a
+                     minimum if                                
+                                                        ∂ 2 E 
+                                                                 > 0.                                (5.40)
+                                                        ∂w2 w
+                     The corresponding result in D-dimensions is that the Hessian matrix, evaluated at
+Exercise 5.12        w , should be positive deﬁnite.
+
+                         5.2.3 Use of gradient information
+                         As we shall see in Section 5.3, it is possible to evaluate the gradient of an error
+                     function efﬁciently by means of the backpropagation procedure. The use of this
+                     gradient information can lead to signiﬁcant improvements in the speed with which
+                     the minima of the error function can be located. We can see why this is so, as follows.
+                         In the quadratic approximation to the error function, given in (5.28), the error
+                     surface is speciﬁed by the quantities b and H, which contain a total of W (W +
+Exercise 5.13        3)/2 independent elements (because the matrix H is symmetric), where W is the
+                     dimensionality of w (i.e., the total number of adaptive parameters in the network).
+                     The location of the minimum of this quadratic approximation therefore depends on
+                     O(W 2 ) parameters, and we should not expect to be able to locate the minimum until
+                     we have gathered O(W 2 ) independent pieces of information. If we do not make
+                     use of gradient information, we would expect to have to perform O(W 2 ) function
+
+[Page 257]
+240   5. NEURAL NETWORKS
+
+
+           evaluations, each of which would require O(W ) steps. Thus, the computational
+           effort needed to ﬁnd the minimum using such an approach would be O(W 3 ).
+               Now compare this with an algorithm that makes use of the gradient information.
+           Because each evaluation of ∇E brings W items of information, we might hope to
+           ﬁnd the minimum of the function in O(W ) gradient evaluations. As we shall see,
+           by using error backpropagation, each such evaluation takes only O(W ) steps and so
+           the minimum can now be found in O(W 2 ) steps. For this reason, the use of gradient
+           information forms the basis of practical algorithms for training neural networks.
+
+               5.2.4 Gradient descent optimization
+                The simplest approach to using gradient information is to choose the weight
+           update in (5.27) to comprise a small step in the direction of the negative gradient, so
+           that
+                                     w(τ +1) = w(τ ) − η∇E(w(τ ) )                         (5.41)
+           where the parameter η > 0 is known as the learning rate. After each such update, the
+           gradient is re-evaluated for the new weight vector and the process repeated. Note that
+           the error function is deﬁned with respect to a training set, and so each step requires
+           that the entire training set be processed in order to evaluate ∇E. Techniques that
+           use the whole data set at once are called batch methods. At each step the weight
+           vector is moved in the direction of the greatest rate of decrease of the error function,
+           and so this approach is known as gradient descent or steepest descent. Although
+           such an approach might intuitively seem reasonable, in fact it turns out to be a poor
+           algorithm, for reasons discussed in Bishop and Nabney (2008).
+                For batch optimization, there are more efﬁcient methods, such as conjugate gra-
+           dients and quasi-Newton methods, which are much more robust and much faster
+           than simple gradient descent (Gill et al., 1981; Fletcher, 1987; Nocedal and Wright,
+           1999). Unlike gradient descent, these algorithms have the property that the error
+           function always decreases at each iteration unless the weight vector has arrived at a
+           local or global minimum.
+                In order to ﬁnd a sufﬁciently good minimum, it may be necessary to run a
+           gradient-based algorithm multiple times, each time using a different randomly cho-
+           sen starting point, and comparing the resulting performance on an independent vali-
+           dation set.
+                There is, however, an on-line version of gradient descent that has proved useful
+           in practice for training neural networks on large data sets (Le Cun et al., 1989).
+           Error functions based on maximum likelihood for a set of independent observations
+           comprise a sum of terms, one for each data point
+
+                                                     
+                                                     N
+                                           E(w) =          En (w).                          (5.42)
+                                                     n=1
+
+           On-line gradient descent, also known as sequential gradient descent or stochastic
+           gradient descent, makes an update to the weight vector based on one data point at a
+           time, so that
+                                    w(τ +1) = w(τ ) − η∇En (w(τ ) ).                   (5.43)
+
+[Page 258]
+5.3. Error Backpropagation             241
+
+
+    This update is repeated by cycling through the data either in sequence or by selecting
+    points at random with replacement. There are of course intermediate scenarios in
+    which the updates are based on batches of data points.
+         One advantage of on-line methods compared to batch methods is that the former
+    handle redundancy in the data much more efﬁciently. To see, this consider an ex-
+    treme example in which we take a data set and double its size by duplicating every
+    data point. Note that this simply multiplies the error function by a factor of 2 and so
+    is equivalent to using the original error function. Batch methods will require double
+    the computational effort to evaluate the batch error function gradient, whereas on-
+    line methods will be unaffected. Another property of on-line gradient descent is the
+    possibility of escaping from local minima, since a stationary point with respect to
+    the error function for the whole data set will generally not be a stationary point for
+    each data point individually.
+         Nonlinear optimization algorithms, and their practical application to neural net-
+    work training, are discussed in detail in Bishop and Nabney (2008).
+
+
+5.3. Error Backpropagation
+
+    Our goal in this section is to ﬁnd an efﬁcient technique for evaluating the gradient
+    of an error function E(w) for a feed-forward neural network. We shall see that
+    this can be achieved using a local message passing scheme in which information is
+    sent alternately forwards and backwards through the network and is known as error
+    backpropagation, or sometimes simply as backprop.
+          It should be noted that the term backpropagation is used in the neural com-
+    puting literature to mean a variety of different things. For instance, the multilayer
+    perceptron architecture is sometimes called a backpropagation network. The term
+    backpropagation is also used to describe the training of a multilayer perceptron us-
+    ing gradient descent applied to a sum-of-squares error function. In order to clarify
+    the terminology, it is useful to consider the nature of the training process more care-
+    fully. Most training algorithms involve an iterative procedure for minimization of an
+    error function, with adjustments to the weights being made in a sequence of steps. At
+    each such step, we can distinguish between two distinct stages. In the ﬁrst stage, the
+    derivatives of the error function with respect to the weights must be evaluated. As
+    we shall see, the important contribution of the backpropagation technique is in pro-
+    viding a computationally efﬁcient method for evaluating such derivatives. Because
+    it is at this stage that errors are propagated backwards through the network, we shall
+    use the term backpropagation speciﬁcally to describe the evaluation of derivatives.
+    In the second stage, the derivatives are then used to compute the adjustments to be
+    made to the weights. The simplest such technique, and the one originally considered
+    by Rumelhart et al. (1986), involves gradient descent. It is important to recognize
+    that the two stages are distinct. Thus, the ﬁrst stage, namely the propagation of er-
+    rors backwards through the network in order to evaluate derivatives, can be applied
+    to many other kinds of network and not just the multilayer perceptron. It can also be
+    applied to error functions other that just the simple sum-of-squares, and to the eval-
+
+[Page 259]
+242   5. NEURAL NETWORKS
+
+
+           uation of other derivatives such as the Jacobian and Hessian matrices, as we shall
+           see later in this chapter. Similarly, the second stage of weight adjustment using the
+           calculated derivatives can be tackled using a variety of optimization schemes, many
+           of which are substantially more powerful than simple gradient descent.
+               5.3.1 Evaluation of error-function derivatives
+                We now derive the backpropagation algorithm for a general network having ar-
+           bitrary feed-forward topology, arbitrary differentiable nonlinear activation functions,
+           and a broad class of error function. The resulting formulae will then be illustrated
+           using a simple layered network structure having a single layer of sigmoidal hidden
+           units together with a sum-of-squares error.
+                Many error functions of practical interest, for instance those deﬁned by maxi-
+           mum likelihood for a set of i.i.d. data, comprise a sum of terms, one for each data
+           point in the training set, so that
+                                                        
+                                                        N
+                                            E(w) =            En (w).                        (5.44)
+                                                        n=1
+
+           Here we shall consider the problem of evaluating ∇En (w) for one such term in the
+           error function. This may be used directly for sequential optimization, or the results
+           can be accumulated over the training set in the case of batch methods.
+               Consider ﬁrst a simple linear model in which the outputs yk are linear combina-
+           tions of the input variables xi so that
+                                                    
+                                               yk =     wki xi                            (5.45)
+                                                        i
+
+           together with an error function that, for a particular input pattern n, takes the form
+                                                1
+                                         En =          (ynk − tnk )2                          (5.46)
+                                                2
+                                                    k
+
+           where ynk = yk (xn , w). The gradient of this error function with respect to a weight
+           wji is given by
+                                          ∂En
+                                                = (ynj − tnj )xni                         (5.47)
+                                          ∂wji
+           which can be interpreted as a ‘local’ computation involving the product of an ‘error
+           signal’ ynj − tnj associated with the output end of the link wji and the variable xni
+           associated with the input end of the link. In Section 4.3.2, we saw how a similar
+           formula arises with the logistic sigmoid activation function together with the cross
+           entropy error function, and similarly for the softmax activation function together
+           with its matching cross-entropy error function. We shall now see how this simple
+           result extends to the more complex setting of multilayer feed-forward networks.
+               In a general feed-forward network, each unit computes a weighted sum of its
+           inputs of the form                      
+                                              aj =     wji zi                             (5.48)
+                                                        i
+
+[Page 260]
+5.3. Error Backpropagation             243
+
+
+where zi is the activation of a unit, or input, that sends a connection to unit j, and wji
+is the weight associated with that connection. In Section 5.1, we saw that biases can
+be included in this sum by introducing an extra unit, or input, with activation ﬁxed
+at +1. We therefore do not need to deal with biases explicitly. The sum in (5.48) is
+transformed by a nonlinear activation function h(·) to give the activation zj of unit j
+in the form
+                                       zj = h(aj ).                                 (5.49)
+Note that one or more of the variables zi in the sum in (5.48) could be an input, and
+similarly, the unit j in (5.49) could be an output.
+     For each pattern in the training set, we shall suppose that we have supplied the
+corresponding input vector to the network and calculated the activations of all of
+the hidden and output units in the network by successive application of (5.48) and
+(5.49). This process is often called forward propagation because it can be regarded
+as a forward ﬂow of information through the network.
+     Now consider the evaluation of the derivative of En with respect to a weight
+wji . The outputs of the various units will depend on the particular input pattern n.
+However, in order to keep the notation uncluttered, we shall omit the subscript n
+from the network variables. First we note that En depends on the weight wji only
+via the summed input aj to unit j. We can therefore apply the chain rule for partial
+derivatives to give
+                                  ∂En      ∂En ∂aj
+                                        =             .                        (5.50)
+                                  ∂wji      ∂aj ∂wji
+We now introduce a useful notation
+                                              ∂En
+                                       δj ≡                                        (5.51)
+                                              ∂aj
+
+where the δ’s are often referred to as errors for reasons we shall see shortly. Using
+(5.48), we can write
+                                      ∂aj
+                                           = zi .                               (5.52)
+                                     ∂wji
+Substituting (5.51) and (5.52) into (5.50), we then obtain
+                                     ∂En
+                                          = δ j zi .                               (5.53)
+                                     ∂wji
+
+Equation (5.53) tells us that the required derivative is obtained simply by multiplying
+the value of δ for the unit at the output end of the weight by the value of z for the unit
+at the input end of the weight (where z = 1 in the case of a bias). Note that this takes
+the same form as for the simple linear model considered at the start of this section.
+Thus, in order to evaluate the derivatives, we need only to calculate the value of δj
+for each hidden and output unit in the network, and then apply (5.53).
+     As we have seen already, for the output units, we have
+
+                                     δ k = yk − tk                                 (5.54)

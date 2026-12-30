@@ -1,0 +1,609 @@
+[Page 1]
+Policy Search via the Signed Derivative
+                                                 J. Zico Kolter and Andrew Y. Ng
+                                         Computer Science Department, Stanford University
+                                                  {kolter,ang}@cs.stanford.edu
+
+
+   Abstract— We consider policy search for reinforcement learn-        fact quite obvious: turning more to the left typically results
+ing: learning policy parameters, for some fixed policy class, that     in a lateral deviation that is also more to the left. While such
+optimize performance of a system. In this paper, we propose            “obvious” derivative signs clearly don’t apply to all control
+a novel policy gradient method based on an approximation we
+call the Signed Derivative; the approximation is based on the          tasks, we demonstrate in this paper that they do apply in
+intuition that it is often very easy to guess the direction in which   many interesting domains; in such situations, we show that
+control inputs affect future state variables, even if we do not        we can drastically improve the performance of policy gradient
+have an accurate model of the system. The resulting algorithm          methods by using these signed derivatives. Indeed, we show
+is very simple, requires no model of the environment, and we           that in many cases, the Signed Derivative method not only
+show that it can outperform standard stochastic estimators of
+the gradient; indeed we show that Signed Derivative algorithm          outperforms standard stochastic policy gradient algorithms
+can in fact perform as well as the true (model-based) policy           (such as the REINFORCE [15] family of algorithm), but
+gradient, but without knowledge of the model. We evaluate the          actually performs as well as the true (model-based) policy
+algorithm’s performance on both a simulated task and two real-         gradient algorithm, but without any knowledge of the model,
+world tasks — driving an RC car along a specified trajectory,          only the ability to simulate a single trace.
+and jumping onto obstacles with an quadruped robot — and in
+all cases achieve good performance after very little training.            The remainder of this paper is organized as follows. In
+                                                                       Section II we present preliminary material and describe the
+                       I. I NTRODUCTION                                general Signed Derivative algorithm more formally. In Section
+   In this paper we consider policy search for reinforcement           III we present theoretical results. In Section IV we present
+learning. In this setting, one considers a parametrized control        empirical results for the algorithm on a number of different
+policy and then, by interacting with the environment, modifies         domains, both simulated and real-world. Finally, in Section V
+the parameters to optimize some cost function. For example,            we discuss related work, and conclude the paper in Section
+if our control task was to drive a car along a desired trajectory,     VI.
+the cost function could penalize deviations from the trajectory,
+                                                                                II. T HE S IGNED D ERIVATIVE A LGORITHM
+and the control policy could determine the steering and throttle
+as a simple (say, linear) function of current state features; in       A. Preliminaries and Notation
+this domain, the policy search task would involve learning                We consider control in a Markov Decision Process (MDP),
+the coefficients on the state features to obtain a low cost (i.e.,     which is a tuple M = (S, A, T, H, C), where S is a set of
+follow the trajectory well). We focus in particular on the policy      states, A is a set of actions, T is the (unknown, but temporarily
+gradient approach, where we optimize the cost function using           assumed to be deterministic) system dynamics T : S ×A → S,
+gradient descent with respect to the policy parameters.                H is a time horizon and C is a known (one-step) cost function
+   While there exist many different methods for approximating          C : S × A → R. Since we are concerned with general,
+the policy gradients, in this paper we propose a new algorithm         continuous state and action domains, we let S ⊆ Rn and
+that makes use of what we call the Signed Derivative approx-           A ⊆ Rm . We can capture time-varying dynamics and costs by
+imation. This method allows us to compute an approximation             including time as a state variable, though for the remainder of
+to the policy gradient without a model of the system. Our              this paper we will make any time dependence explicit. Finally,
+algorithm is based on the following simple insight: the only           although our algorithm is extendable to general cost functions,
+term in the policy gradient that depends on the dynamics               for the sake of concreteness we will here assume a common
+model is the derivative of future state elements with respect          quadratic form of the reward function
+to the control inputs. However, while these true derivatives
+                                                                              Ct (st , ut ) = (st − s⋆t )T Qt (st − s⋆t ) + uTt Rt ut
+are difficult to compute, we claim that often it is very easy to
+estimate the sign of many of these derivatives; that is, we only       where s⋆t denotes the desired state of system at time t, and
+want to know the general direction of how control adjustments          Qt and Rt are diagonal positive semidefinite matrices that
+will affect the state. Consider again the example of the car           penalize state deviation and control respectively.
+mentioned earlier, where for instance one of the state variables          A (time-dependent) policy π : S × R → A is a mapping
+is lateral deviation from the desired trajectory, and one of the       from states and times to actions. As we are focused on the
+controls is the steering angle. While it may be very difficult         policy-search setting in this paper, here we consider policies
+to know the true derivative of future lateral deviations with          parametrized by some set of parameters θ — we use the
+respect to the steering angle, the sign of the derivative is in        notation u = π(s, t; θ) to denote the policy π, parametrized
+[Visual content - page 1: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 2]
+by θ, evaluated at state s and time t. For example, a common           In general, the elements of these Jacobians are quite difficult
+class of policies that we will consider in this paper is policies   to compute, as they depend on the true dynamics model
+that are linear in the state features                               of the environment and the policy parameters θ. However,
+                                                                    the signed derivative approximation is based on the insight
+                   u = π(s; θ) = θT φ(s, t)
+                                                                    that often times it is fairly easy to guess the signs of the
+where φ : S × R → Rk is a mapping from states and times             dominant entries of these matrices: this only requires knowing
+to features and θ ∈ Rm×k is a set of parameters that linearly       the general direction of how previous control inputs will affect
+map these features into controls.                                   future states. Returning to the example of driving a car, it may
+   Given a policy, we define the multi-step cost function (also     be very difficult to determine the derivative of a future state
+called the value function, or just the cost function, as opposed    with respect to the steering wheel, but the direction of the
+to the one-step cost function defined above above) as the sum       gradient seems fairly obvious: turning the wheel more to the
+of all one-step costs over the horizon H,                           left will likely result in future states also more to the left.
+                               H
+                                                                       Furthermore, there is another property of these Jacobians
+                               X
+                 J(s0 , θ) =         Ct (st , ut−1 )                that allows us to come up with a reasonable approximation:
+                               t=1
+                                                                    in many control settings, each state is primarily affected by
+                                                                    only one control input. For example, if we are driving our
+where ut = θT φ(st , t) and where st+1 = T (st , ut ). We           car along a straight line, one state variable (for example, the
+can now more formally define the policy gradient algorithm          distance traveled along the line), would be primarily affected
+as a gradient descent method that repeatedly updates the            by only one control (in this case, the gas pedal). Indeed, many
+parameters according to                                             control tasks seem to be expressly designed such that this is the
+                    θ ← θ − α∇θ J(s0 , θ)                           case. For example, imagine trying to drive a car where both
+                                                                    the steering wheel and gas pedal controlled some different
+where α is a step size and ∇θ J(s0 , θ) is the gradient of the      combinations of both the wheel angle and the throttle; while
+cost function with respect to the policy parameters. Although,      such a control system is technically “equivalent” to a standard
+computing this gradient term can be quite complicated without       car, it would take much more work to learn. This suggests,
+a model of the system, in the next section we describe a simple     at least anecdotally, that humans also exploit these orthogonal
+approximation method.                                               control effects, and so we can expect many control tasks to
+B. The Signed Derivative Approximation                              be designed in this way. In other words, we can expect one
+                                                                    element in each row of the Jacobians to be larger than the
+   In this section we derive a simple approximation to the          others, corresponding to the “dominant” control element, and
+policy gradient, using an approximation we called the signed        these are precisely those elements where we can guess their
+derivative. We want to emphasize that the final form of the         sign.
+algorithm, shown in Algorithm 1, is quite simple, even though          Given this discussion, the signed derivative approximation is
+the derivation is somewhat involved.                                quite straightforward. We approximate all the Jacobian terms
+   To motivate the signed derivative method, we first consider      with a single matrix S ∈ Rn×m , called the signed derivative,
+the basic question of why ones needs a model of the system          where entries in S correspond to the signs of the dominant
+to compute the policy gradient ∇θ J(s, θ). We will derive this      entries in the Jacobians (which, by our discussion above,
+result shortly, but it turns out that the policy gradient depends   means that S has only one non-zero entry per row). Consider
+on the model only through terms of the form                         one last time the driving example, and suppose that the car
+                                    
+                                ∂st                                 is facing primarily along the x axis. If we represent the state
+                                ∂ut′                                of the car as its position and orientation (x, y, θ), and let u1
+                                                                    and u2 be the throttle and steering angle respectively. Then a
+for t > t′ . These terms are the Jacobians of future states
+                                                                    reasonable estimate for the signed derivative would be
+with respect to previous inputs. They provide the critical                                                 
+motivation for the signed derivative approximation, so it is                                         1 0
+worth looking
+               at them more closely. These Jacobians   are                               S =  0 1 .
+            ∂st
+matrices ∂u ′ ∈ R     n×m                                ∂st
+                           where the i, j element of the ∂u                                          0 1
+              t                                             t′
+denotes the derivative of the ith element of the state st with      For instance, S11 = 1 means that the first state variable (x) is
+respect to the jth element of ut′ , i.e.,                           primarily controlled by the first control input (throttle). This
+                          
+                       ∂st          ∂(st )i                         makes sense, since the car is mostly aligned with the x axis,
+                               ≡            .                       so throttle will primarily affect this state. Similarly, y and θ
+                       ∂ut′ ij     ∂(ut′ )j
+                                                                    are primarily affected by the second control (steering), which
+                  ∂st
+In other words ( ∂u    )ij indicates how the ith element of st      also makes sense, because the steering wheel can cause the
+                    t′
+would change if we made a small adjustment to the j element         car to both turn and veer to the side.
+of the control at a previous time t′ (and assuming we are              Finally recall, from the beginning of this section, that the
+following the policy θ).                                            Jacobians were the only terms in the policy gradient that
+[Visual content - page 2: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 3]
+Algorithm 1 Policy Gradient w/ Signed Derivative (PGSD)              on θt . Furthermore, using the definition of J,
+Input:                                                                                      H
+                                                                                            X
+  S ∈ Rm×n : signed derivative matrix                                ∇ut J(s, Θ) = ∇ut           (st′ − s⋆t′ )T Qt′ (st′ − s⋆t′ ) + uTt Rt ut
+  H ∈ Z+ : horizon                                                                          t′ =1
+  Qt ∈ Rn×n , Rt ∈ Rm×m : diagonal cost function matrices                               H
+                                                                                        X       T
+                                                                                            ∂st′
+  α ∈ R+ : learning rate                                                           =                         Qt′ (st′ − s⋆t′ ) + Rt ut
+  φ : Rn × R → Rk : feature vector function                                                         ∂ut
+                                                                                       t′ =t+1
+  θ0 ∈ Rk×m : initial policy parameters                              This gives a gradient with respect to each θi (where,as stated,
+                                                                                                                                         T
+Repeat:
+                                                                     the only model-dependent terms are the Jacobians ∂s        t′
+                                                                                                                              ∂ut    ).
+  1. Execute policy for H steps to obtain
+     u0 , s1 , . . . , uH−1 , uH .                                   Therefore, the gradient of the cost with respect to a single θ
+  2. Compute approximate gradients w.r.t. controls:                  is equivalent to taking a step in the direction of all these θi ’s
+                                   H                                 then projecting onto the space where θ0 = θ1 = . . . = θH−1 .
+                                   X
+            e u J(s0 , Θ) ←
+            ∇                        S T Qt′ (st′ − s⋆t′ ) + Rt ut   This is accomplished by updating each θt according to
+                  t
+                              t′ =t+1                                                                     H−1
+                                                                                                     α X
+  3. Update parameters:                                                              θt ← θt −           ∇θt′ J(s, Θ),
+                                                                                                     H ′
+                          H−1                                                                             t =0
+                 α X             e u J(s0 , Θ))T
+            θ←θ−       φ(st , t)(∇                                   i.e., the policy gradient with respect to a single parameter θ
+                 H t=0              t
+
+                                                                     is also given by
+                                                                                                           H−1
+                                                                                                      1 X
+                                                                                    ∇θ J(s, θ) =            ∇θt J(s, Θ).
+                                                                                                      H t=0
+required a model. Therefore, after making such the signed
+derivative approximation we can now perform (approximate)            As stated, the only terms that depend on the model in this sum
+policy gradient without the need for any model of the system.        are the Jacobians. This derivation should make it apparent that
+This is precisely the method that we show in Algorithm 1.            Algorithm 1 is simply approximating the policy gradient by
+The precise form of the gradient updates is derived in the           substituting the signed derivative for all the Jacobian terms.
+next section, but the basic idea of the algorithm is simple:
+we are just performing policy gradient, replacing the Jacobian                         III. T HEORETICAL R ESULTS
+terms with the signed derivative approximation S. It may seem           Given that the signed derivative is admittedly a rather
+surprising that the method would perform well, given that the        crude approximation to the true Jacobians, there remains some
+signed derivative is a very crude approximation to the true          question as to why we might expect such an approach to work.
+Jacobians; but, we will show, from both a theoretical and            While the ultimate test of the algorithm’s usefulness is, of
+empirical perspective, that we can expect the algorithm to           course, its empirical performance, the results we present here
+perform well in many situations.                                     can give insight and intuition into why we obtain the positive
+                                                                     results shown in latter sections. We first describe the basic
+C. Formal Derivation of the Policy Gradient                          intuition behind the analysis.
+                                                                        There are many possible sources of error for any policy
+   Here we prove the claim made in the previous section,             gradient algorithm, but here we analyze the two types of
+that the policy gradient depends only on the dynamics model          error introduced by the signed gradient approximation itself.
+through the Jacobian terms, and we derive the precise form of        First, the signed gradient allows only one control variable
+the gradient given in Algorithm 1. The derivation is slightly        to influence a given state variable; even if a state element
+technical, but the algorithm itself can be understood just from      is primarily affected by one control, there most likely exist
+the discussion above.                                                smaller influences from the other controls as well. Second,
+   To avoid certain dependencies, we have to initially consider      the signed gradient makes no attempt to capture the relative
+the gradient of the cost function with respect to H different        magnitudes (or the magnitudes of any kind) of the entries in
+sets of policy parameters for each time, Θ = {θ0 , . . . , θH−1 }.   the Jacobian. Formally, these approximations are represented
+We will then take a gradient step in terms of these parameters,      as
+projected back into the space where they are all equal. The                                ∂st
+                                                                                                = D(S + Et,t′ )                 (1)
+gradients are given by                                                                    ∂ut′
+                                      T                            for the signed derivative S and matrices Et,t′ ∈ Rm×n and
+                                 ∂ut                                 positive diagonal D ∈ Rn×n . The D matrix scales the entries
+            ∇θt J(s, Θ) =                   ∇ut J(s, Θ)
+                                 ∂θt                                 in the signed derivative, accounting for the second type of
+                                                      T
+                          = φ(st , t) (∇ut J(s, Θ)) .                error mentioned above. As we will see more formally below,
+                                                                     this type of error isn’t overly costly, since it has the effect
+using the fact that ut = θtT φ(st , t) and that st doesn’t depend    of simple scaling the entries of the cost functions. Especially
+[Visual content - page 3: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 4]
+in the extreme case where policy gradient finds a solution                                                    1
+
+
+that obtains near-zero cost, the actual entries of Qt become                                                 0.8
+
+
+                                                                                                             0.6
+
+
+unimportant.                                                                                                 0.4
+
+
+   The Et,t′ terms capture other errors: they add arbitrary
+                                                                                                             0.2
+
+
+                                                                                                              0
+
+
+constants to the entries in the signed derivative, accounting                                               −0.2
+
+
+                                                                                                            −0.4
+
+
+for the effects of additional control inputs on the states and                                              −0.6
+
+
+                                                                                                            −0.8
+
+
+for time-dependent variation in the relative scaling of the                                                  −1
+
+
+Jacobian. In the worst case, there is little that can be done                                                      −1   −0.8   −0.6   −0.4   −0.2   0   0.2   0.4   0.6   0.8   1
+
+
+about such errors: if the entries of Et,t′ are large, then the                                 Fig. 1.   Two-link pendulum trajectory following task.
+gradient approximation using the signed derivative can be very
+far from the true gradient. However, there is a great deal
+of reason to believe that, in many situations Et,t′ won’t be                          on a simulated two-link arm, in order to rigorously com-
+too large: time-varying scaling should be relatively small over                       pare to previous policy gradient approaches, and to pro-
+short horizons, and from the discussion in the previous section,                      vide a readily available implementation of our approach.
+we expect cross-terms in the Jacobian to be relatively small                          Code for the all the results in this section is available at
+in magnitude. And as formalized below, if the Et,t′ are small,                        http://cs.stanford.edu/˜kolter/rss09sd. We
+then we expect the signed derivative to perform well.                                 emphasize that the purpose of this section is to specifically
+   Theorem 1: Using the notation from (1), suppose                                    compare PGSD with other policy gradient approaches. The
+kEt,t′ k2 ≤ ǫ for all t, t′ .1 Define the modified cost function                      control task itself is fairly straightforward, and many other
+Q̃t = DQt . Then, given additional technical assumptions                              approaches such as adaptive control or iterative learning con-
+(described fully in the appendix), PGSD will converge with                            trol could also be applied, though this is beyond the scope of
+probability one to some solution θ̃ that is “close” to a local                        this paper; we will discuss these related works more in Section
+minimum of the cost function JQ̃ (θ), the cost function that                          V.
+uses Q̃t (but the same Rt ) as the cost matrices:                                        The two-link pendulum is a well-known control task in
+                                                                                      robotics and control. The system, shown in Figure 1 consists
+                           k∇θ JQ̃ (θ̃)k ≤ O(ǫ).                                      of two planar links; the state consists of the joint angles
+Furthermore, if performing gradient descent with respect to the                       and velocities of both joints and the control specifies a
+true gradient (of the actual cost function) results in η-optimal                      torque at each of the joints. The equations of motion can be
+policy parameters — i.e., JQ (θ⋆ ) ≤ η — then PGSD also                               easily derived from Lagrangian dynamics, and we introduce
+obtains an order η-optimal solution2                                                  stochasticity to the system by adding Gaussian noise to the
+                                                                                      torques before integrating the equations of motion. The task
+                        JQ (θ̃) ≤ κ(D)η + O(ǫ).                                       we consider here, also shown in the figure, is to move the
+                                                                                      end effector along some desired trajectory. When the model
+     Proof: (sketch) The full proof is given in the appendix3 ,
+                                                                                      of the system is known, it is fairly easy to apply classical
+but we provide a very brief sketch. The proof proceeds in three
+                                                                                      control methodologies such as inverse dynamics or LQR to
+steps. First, we show that the gradient approximated using the
+                                                                                      find an optimal controller, but of course we don’t provide this
+signed derivative is equivalent to the true gradient using the
+                                                                                      model to PGSD or other comparable algorithms. We feel that
+Q̃ costs, plus a bounded error term
+                                                                                      this is a particularly demonstrative example for the Signed
+                       e θ JQ (θ) = ∇θ J (θ) + Ẽ
+                       ∇                                                              Derivative algorithm, since it is well-known that there are
+                                        Q̃
+                                                                                      cross terms that cause all joints to be affected by all the control
+for kẼk ≤ O(ǫ). Second, we show that following this                                  inputs — for instance, a common (more challenging) task is to
+approximate gradient using a stochastic gradient method will                          swing the pendulum upright and balance by applying torques
+converge, with probability one, to a point that is close to                           only to the elbow — yet we claim that the Signed Derivative
+a minimum of JQ̃ (θ). Finally, we show that given suitable                            approximation is still reasonable, since joints are primarily
+assumptions about the region of convergence, a policy that is                         affected by their own control.
+close to locally optimal for JQ̃ (θ) will also be close to locally                       The cost function for this domain penalizes deviations from
+optimal for JQ (θ).                                                                   the desired joint angles (we first computed the trajectory in
+                    IV. E XPERIMENTAL R ESULTS                                        joint space), and we use a time horizon of H = 5. Note that
+                                                                                      this doesn’t mean that the controller only needs to follow the
+A. Simulated Two-Link Arm                                                             trajectory for 5 steps, but rather that at each time the controller
+  While we will present experiments on real systems shortly,                          should ideally act optimally with respect to a receding horizon
+we begin by presenting an evaluation of our proposed method                           of H = 5; since the cost function itself “guides” the arm
+  1 The k · k norm of a matrix is equivalent to its maximum singular value.
+                                                                                      along the trajectory, such a horizon is suitable. We use a linear
+             2
+  2 κ(·) denotes the condition number of a matrix.                                    control policy ut = θT φ(st , t) where φ contains 1) deviations
+   3 Additional material, including the full appendix with this proof, is available   from desired joint angles, 2) deviations from desired joint
+at http://cs.stanford.edu/∼kolter/rss09sd.                                            velocities, 3) desired joint accelerations, and 4) sin(2πt/ttotal )
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+1.5                           Desired Position
+                                                                                              0.16
+                                                                                                                                    PGSD
+                                       Initial PD Controller                                                Episodic REINFORCE (w/ resets)
+                                                                                              0.14
+                1                                                                                                 Non-episodic REINFORCE
+                                                                                              0.12
+              0.5
+                                                                                               0.1
+         y
+
+
+                                                                                       Cost
+                0                                                                             0.08
+
+              -0.5
+                                                                                              0.06
+
+                                                                                              0.04
+               -1
+                                                                                              0.02
+                     -1       -0.5       0            0.5       1
+                                         x                                                      0
+                                                                                                     0    2000       4000      6000      8000     10000
+Fig. 2. (top) Trajectory from initial PD controller. (bottom) Trajectories from
+controller learned using PGSD.                                                                                          Timestep
+                                                                                  Fig. 4. Average cost versus time for different policy gradient methods. Costs
+                                                                                  are averaged over 20 runs, and shown with 95% confidence intervals. (Best
+              1.5                            Desired Position
+                                                                                  viewed in color).
+                                               PGSD Policy
+                1                                                                              0.1
+                                                                                                                  True Gradient (from model)
+                                                                                                                     Optimal LQR controller
+              0.5
+                                                                                                                                      PGSD
+                                                                                              0.08
+         y
+
+
+                0
+                                                                                              0.06
+              -0.5
+
+
+                                                                                       Cost
+               -1                                                                             0.04
+
+                     -1       -0.5       0            0.5       1
+                                         x                                                    0.02
+Fig. 3. (top) Trajectory from initial PD controller. (bottom) Trajectories from
+controller learned using PGSD.                                                                  0
+                                                                                                     0     400       800      1200       1600     2000
+                                                                                                                       Timestep
+
+where ttotal is total time for the complete trajectory (this last                 Fig. 5. Average cost versus time for PGSD versus model-based methods.
+                                                                                  Costs are averaged over 20 runs, and shown with 95% confidence intervals.
+term was added to account for a visible periodic pattern in
+the controls). This leads to s total of 14 parameters for the
+policy. For algorithms that require a stochastic policy, we                       by the PGSD algorithm after 2000 time steps (4 times through
+added Gaussian noise to the parameters: ut = (θ+ǫt )T φ(st , t),                  the trajectory), along with the trajectory achieved by the initial
+(ǫt )ij ∼ N (0, σ).                                                               PD controller (used to initialize all the learning algorithms).
+   Figure 4 compares the performance versus time of PGSD,                            We also compare, in Figure 5, the performance of the
+and a well-known policy gradient RL algorithm, the REIN-                          PGSD algorithm, policy gradient using the true gradient from
+FORCE algorithm.4 All free parameters of the learning algo-                       the model, and an optimal LQR controller. Not surprisingly,
+rithms (gradient step sizes, policy noise, number of episodes)                    the LQR controller performs best: this controller is built by
+were hand-optimized to give that fastest convergence that                         linearizing around the (known) dynamics at each operating
+didn’t cause any divergence issues. As the figure shows, PGSD                     point, then computing a series of non-stationary policies for
+drastically outperform the other methods, converging much                         each point (in total, the LQR controller has 9000 parameters).
+faster to a low-cost policy. This improvement is especially                       However, using only 14 parameters, the true policy gradient
+notable given that the REINFORCE algorithm is actually                            and PGSD algorithm are able to obtain a controller that per-
+given an advantage: since the task we’re considering is not                       forms relatively close to this full LQR controller. Furthermore,
+episodic (at least not at the time-scale of the horizon), episodic                the most important result is that the learning curve for PGSD
+algorithms don’t immediately apply, and so we instead allow                       is virtually indistinguishable from the true policy gradient
+the algorithm the ability to reset to previous states observed                    learning curve; despite the rather crude approximation made
+along the trajectory. The REINFORCE without resets in the                         by the signed derivative, this resulting algorithm performs just
+fiture does not have such an advantage, but also performs much                    as well on this task, and requires no model of the system (and
+worse. Figures 3 and 2 show the resulting controller learned                      therefore also less computation time, since there is no need
+                                                                                  for time-consuming finite difference computations).
+   4 We intentionally scaled the parameters of this control task to be the same
+order of magnitude, so more advanced techniques such as natural gradients[6,      B. Autonomous RC Driving
+11] didn’t improve performance significantly. In preliminary experiments we
+also evaluated a variety of finite difference and weight perturbation methods,      In this section we apply the PGSD algorithm to the task
+but didn’t notice a substantial improvement over REINFORCE for this task.         of learning to drive an autonomous RC car along a desired
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+2
+                                                                                                                                            Desired Position
+                                                                                                                                              PGSD Policy
+                                                                                                     1.5
+
+                                                                                                      1
+
+                                                                                                     0.5
+
+
+                                                                                           y
+                                                                                                      0
+
+                                                                                                 -0.5
+
+                                                                                                      -1
+
+                                                                                                           -2   -1.5   -1        -0.5   0      0.5     1       1.5    2
+             Fig. 6.     RC car used for the driving experiments.                                                                       x
+                                                                               Fig. 8.    Desired trajectory for the autonomous RC driving experiments,
+               2
+                                                                               with typical trajectory learned using PGSD after approximately 20 seconds
+                                                  Desired Position             of learning.
+                                             Initial PD Controller
+              1.5
+
+               1                                                                               0.5
+                                                                                                                                                       PGSD
+              0.5
+         y
+
+
+                                                                                               0.4
+               0
+                                                                                               0.3
+             -0.5
+
+
+                                                                                    Cost
+               -1
+                                                                                               0.2
+                    -2    -1.5   -1   -0.5     0     0.5    1        1.5   2
+                                               x
+                                                                                               0.1
+Fig. 7. Desired trajectory for the autonomous RC driving experiments, with
+trajectory for initial PD controller
+                                                                                                0
+                                                                                                     0          10          20         30       40               50       60
+                                                                                                                                 Time (seconds)
+trajectory. Figure 6 shows the car, a Tamiya TRF415, which                     Fig. 9. Average cost versus time for the PGSD algorithm on the RC car task.
+is about 40cm long and 20cm wide. A pattern of LED lights                      Costs are averaged over 10 runs, and shown with 95% confidence intervals.
+is attached to the car, and tracked by an external PhaseSpace
+motion capture system for pose estimation. All processing is
+done on a workstation PC, with controls transmitted to the car                    Figures 8 and 7 show the control task we consider: driving
+at 50hz.                                                                       the car in an irregular figure-eight pattern at varying speeds
+   The simplest representation of the car’s state is as six                    (2.0 m/s along the larger loop, 1.5 m/s along the smaller loop).
+dimensional vector representing the 2D position x, y, the                      The figure also shows the trajectory followed by an initial PD
+orientation θ, and the time derivatives ẋ, ẏ, θ̇. However, a more            controller: while the PD controller follows the overall pattern
+natural representation for the signed derivative approach is                   of the trajectory, it clearly does not perform very well. Figure
+to represent the car’s state relative to some desired trajectory               9 shows the learning curve of the PGSD algorithm. As the
+— here the trajectory is specified as a continuous spline that                 figure shows, PGSD is able to very quickly — within an
+gives the desired state as a function of time. In this alternate               average of 20 seconds, about 3 times around the trajectory
+representation, the state consists of the longitudinal, lateral,               — obtain a policy that performs far better than the initial PD
+and angular deviation (and their derivatives) from the desired                 controller. We show a typical trajectory from one of these
+trajectory. The control is two dimensional, consisting of a                    learned controllers in Figure 8. The learned policies do not
+commanded throttle and steering angle.                                         perform flawlessly — the car still sometimes veers off the
+   We use the same form of linear controller as in the previous                desired path — but we feel this is largely due to the limited
+sections, but where φ(s, t) now contains 1) the full state                     policy class itself; to perform better, one might need more
+(represented as the deviation terms), 3) the desired velocities,               complex, time-varying policies, to capture the fact that the car
+relative to the car frame, 3) the deviations for a target state                needs to behave differently at different points along the path.
+0.5 seconds and 4) a constant term. Some of the θ parameters                   Nonetheless, PGSD converges to a very reasonable policy —
+are forced to be zero (so that, for instance, the throttle doesn’t             in fact, better than any we were able to hand tune in the same
+depend on the lateral deviation), for a total of 16 parameters                 policy class — in just 20 seconds of learning.
+in the policy. The cost function penalizes the longitudinal,
+lateral, and angular deviation, any control outside a specified                C. LittleDog Jumping
+valid range, and control that changes more that some amount                       In this section we present results on applying PGSD to
+between two time steps (to minimize oscillations). We used a                   the task of “jumping” the front legs of a quadruped robot to
+time horizon of H = 25.                                                        quickly climb up large steps. The “LittleDog” robot that we
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+Fig. 12.   A properly executed jump.
+
+                      Fig. 10.   The LittleDog robot.
+                                                                                  Although full state space for the LittleDog is 36 dimensional
+                                                                               (12 joints and twelve joint velocities plus a 6D pose and
+                                                                               6D pose velocities), we don’t need to take into account
+                                                                               the complete state. Rather, the only state element that is
+                                                                               particularly crucial for the jumping maneuver is the pitch of
+                                                                               the body: if the pitch is too small, the dog won’t clear the step,
+                                                                               but if it is too large, the dog will flip backward. Therefore, the
+                                                                               cost function can depend only on the pitch of the dog. The
+                                                                               control is a number that indicates how far back to shift the
+                                                                               weight before pushing forward; we determine the control as
+                                                                               a linear function of three features: 1) the current shift of the
+Fig. 11.   The desired task for the LittleDog: climb over three large steps.   center of mass, 2) the forward velocity of the dog and 3) a
+                                                                               constant term.
+                                                                                  There is one straightforward generalization of the PGSD
+                                                                               algorithm, as presented so far, that we make for this task.
+use for this task, shown in Figure 10, is designed and built by
+                                                                               Although the cost function depends only on the pitch of the
+Boston Dynamics, Inc. The task we are concerned with here is
+                                                                               robot, it is difficult to know the “optimal” pitch — unlike
+shown in Figure 11: we want to quickly climb up three steps,
+                                                                               previous tasks where the optimal state value was clearly
+whose height is approximately equal to the robot’s ground
+                                                                               defined. Instead, the readily observable quantity is simply
+clearance. Because the steps are so large, the most efficient
+                                                                               whether the jump succeeded, or whether the robot either didn’t
+motion to climb up is to jump the two front legs on a step,
+                                                                               clear the step or flipped over. Therefore, if we define the one-
+then pull the rest of the body up.
+                                                                               step cost as the ℓ1 error between the pitch and optimal pitch,
+   However, jumping the front legs on the LittleDog robot is
+                                                                               then the gradient is just the sign of the direction we should
+not a trivial task. The LittleDog’s legs are not powerful enough
+                                                                               move our control in. When H = 1, the PGSD update then
+to force its body off the ground, so the only means of jumping
+                                                                               takes on a very simple form:
+is to lean the body backwards until the virtually all the mass                                
+rests on the hind legs, then quickly raise the front legs and                                  θ − αφ(s) robot didn’t clear step
+push forward before the robot falls over. Figure 12 shows a                             θ←       θ             jump succeeded
+                                                                                              
+properly executed front leg jump. However, if the weight is                                      θ + αφ(s) robot flipped backwards
+not shifted properly, the robot will either plant it’s feet into                  Despite the simplicity of this update rule, it works well in
+the step, or flip over backward. It’s very difficult to correct                practice. We evaluated this PGSD variant on the LittleDog
+such failures, because usually by the time it is apparent that                 robot, attempting to climb the three steps as shown in Figure
+the robot has failed to jump properly, the robot does not have                 11. After 28 failures (either flipping backwards or failing
+the power to correct itself. Therefore, jumping is a “one-off”                 to clear the step), the robot successfully jumped all three
+maneuver: we guess an amount to shift backward, then apply                     steps for the first time. After 59 failures, the learning process
+an open-loop sequence of joint commands, hoping to jump                        had converged on a stable controller: the robot succeeded in
+successfully. The situation is made complicated because the                    climbing all three steps for 13 out of the next 20 trials. This is
+“correct”amount to shift the weight depends, for example, on                   far better than any policy we had been able to code by hand.5
+the state of the robot, namely the current position of the COG                 A video of the learning process on the dog is available at the
+relative to the back feet, and the forward velocity of the robot.              website mentioned previously.
+Because we want a policy that can jump regardless of the
+                                                                                  5 While it is possible to increase the reliability of the system by adding extra
+initial conditions, we applied the PGSD algorithm to learn a
+                                                                               steps to ensure that the robot always enters a similar configuration before each
+jumping policy that predicts the correct amount to shift given                 jump, in these experiments we wanted to test precisely how well a controller
+features of the current state.                                                 could perform under many different circumstances.
+[Visual content - page 7: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 8]
+V. R ELATED W ORK                              derives completely from the Reinforcement Learning setting of
+                                                                    long time horizons and general cost functions, plus the Signed
+   As mentioned in the introduction, there is a great deal of       Derivative approximation of the model derivatives. derivatives.
+work on policy gradient methods for reinforcement learning.         Generally speaking however, PGSD could be viewed some-
+If a model of the system is known, then we can compute the          what as an instance of MRAC or ILC, with a very particular
+gradient using simple finite difference methods — this holds        form for the update rule.
+even in stochastic domains if we are allowed to fix the random
+seeds which lead to this stochasticity, an approach known as                                   VI. C ONCLUSION
+the PEGASUS algorithm [10]. These model-based methods                  In this paper, we proposed the Signed Derivative method, a
+have been applied to many robotics domains. However, such           method for approximating policy gradients, using the insight
+a model might not always be available, or might be difficult to     that often times it is very easy to guess the direction in
+learn from data. Additionally, as we have shown, our PGSD           which control inputs will affect future states. We show that
+method can sometimes perform as well as the model-based             this algorithm, Policy Gradient with the Signed Derivative
+methods without any model other than the signed derivative          (PGSD) can perform very well compared to stochastic gradient
+approximation.                                                      estimators, and in fact can perform as well as the true gradient,
+   In situations where we have no model, we can still apply         even though it has no knowledge of the true environment’s
+finite difference methods or weight perturbation, so long as        model. We further evaluated our algorithm on two real-world
+the step sizes are large enough to overcome noise. Such an          control tasks — driving an RC car and jumping with a
+approach was successfully applied to the task of learning a         quadruped robot — and demonstrated very good performance
+quadruped trotting gait in [8]. Recently, [13] investigated the     on both domains. While we stress that the PGSD approach
+effect of sampling distributions on the signal-to-noise ratio of    is not suitable for all situations (for instance, if the effects of
+these and similar gradient updates.                                 controls on the system is entirely unknown), we feel that in
+   A related but different approach uses a likelihood ratio         many situations the approach applies quite easily, and offers
+trick to obtain an estimate of the gradient using a number          very substantial performance benefits.
+of episodes run under the system and policy of interest: the
+                                                                                                  R EFERENCES
+REINFORCE [15] algorithm was the first of such methods,
+but many extensions and generalization have been proposed            [1] Pieter Abbeel, Morgan Quigley, and Andrew Y. Ng. Using innaccurate
+                                                                         models in reinforcement learning. In Proceedings of the International
+[4, 5, 11, 7]. There has also been work on estimating and                Conference on Machine Learning, 2006.
+using the natural gradient, a gradient that is invariant to          [2] Karl Johan Astrom and Bjorn Wittenmark. Adaptive Control. Prentice
+reparameterizations of the policy [6, 3, 12]. However, most              Hall, 1994.
+                                                                     [3] J. Andrew Bagnell and Jeff Schneider. Covariant policy search. In Pro-
+of these algorithms require running multiple episodes in order           ceedings of the International Joint Conference on Artificial Intelligence,
+to obtain a reasonable estimate of the gradient (or natural              2003.
+gradient), which is difficult for non-episodic tasks such as         [4] Jonathan Baxter and Peter L. Bartlett. Infinite-horizon gradient-based
+                                                                         policy search. Journal of Artificial Intelligence Research, 15:319–350,
+those we consider. In these domains, PGSD has the strong                 2001.
+advantage of only requiring a single episode to obtain an            [5] Evan Greensmith, Peter L. Bartlett, and Jonathan Baxter. Variance
+estimate of the gradient.                                                reduction techniques for gradient estimates in reinforcement learning.
+                                                                         Journal of Machine Learning Research, 5:1471–1530, 2004.
+   Our work also shares a strong connection to [1]. This             [6] Sham Kakade. A natural policy gradient. In Neural Information
+paper proposes a method for using inaccurate simulation                  Processing Systems 14, 2001.
+models by using only the local gradient information implied          [7] Jens Kober and Jan Peters. Policy search for motor primitives in robotics.
+                                                                         In Neural Information Processing Systems 21, 2009.
+by these models. This is quite similar in spirit to our approach,    [8] Nate Kohl and Peter Stone. Machine learning for fast quadrupedal
+except we discard any need for even an inaccurate simulator,             locomotion. In Proceedings of the AAAI, pages 611–616, July 2004.
+and encode all necessary information directly in the signed          [9] Kevin L. Moore. Iterative learning control: an expository overview.
+                                                                         Applied and Computational Controls, Signal Processing, and Circuits,
+gradient: the approximation may be rougher, but unlike this              1(1):151–214, 1999.
+past approach PGSD does not require performing any local            [10] Andrew Y. Ng and Michael Jordan. Pegasus: A policy search method
+policy search in a simulator.                                            for large mdps and pomdps. In Proceedings of the Conference on
+                                                                         Uncertainty in Artificial Intelligence, 2000.
+   Finally, we want to note the connection between the al-          [11] Jan Peters and Stefan Schaal. Policy gradient methods for robotics. In
+gorithm we propose here and the field of adaptive control                Proceedings of the IEEE Conference on Intelligent Robotics Systems,
+                                                                         2006.
+[14, 2] — in particular the subtopics of Model Reference            [12] Jan Peters, Sethu Vijayakumar, and Stefan Schaal. Natural actor-critic.
+Adaptive Control (MRAC) and Self-Tuning Regulators — and                 In Proceedings of the European Conference on Machine Learning, 2005.
+Iterative Learning Control (ILC) [9]. The general philosophy        [13] John W. Roberts and Russ Tedrake. Signal-to-noise ratio analysis of
+                                                                         policy gradient algorithms. In Neural Information Processing Systems
+of these approaches is similar to PGSD: they use an error                21, 2009.
+signal (i.e., between the actual and desired state) to directly     [14] Shankar Sastry and Marc Bodson. Adaptive Control: Stability, Conver-
+adapt the parameters. However, typical formulations of MRAC              gence, and Robustness. Prentice-Hall, 1994.
+                                                                    [15] Ronald J. Williams. Simple statistical gradient-following algorithms for
+or ILC use hand-crafted update rules to modify the controller,           connectionist reinforcement learning. Machine Learning, 8:229–256,
+with the focus on analyzing stability properties of the resulting        1992.
+controllers. In contrast, PGSD uses a general update rule that
+[Visual content - page 8: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]

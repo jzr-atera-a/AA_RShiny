@@ -1,0 +1,1028 @@
+[Page 141]
+2.5. Nonparametric Methods            123
+
+
+     We can exploit the result (2.246) in two different ways. Either we can ﬁx K and
+determine the value of V from the data, which gives rise to the K-nearest-neighbour
+technique discussed shortly, or we can ﬁx V and determine K from the data, giv-
+ing rise to the kernel approach. It can be shown that both the K-nearest-neighbour
+density estimator and the kernel density estimator converge to the true probability
+density in the limit N → ∞ provided V shrinks suitably with N , and K grows with
+N (Duda and Hart, 1973).
+     We begin by discussing the kernel method in detail, and to start with we take
+the region R to be a small hypercube centred on the point x at which we wish to
+determine the probability density. In order to count the number K of points falling
+within this region, it is convenient to deﬁne the following function
+
+                               1, |ui | ⩽ 1/2,      i = 1, . . . , D,
+                   k(u) =                                                      (2.247)
+                               0, otherwise
+
+which represents a unit cube centred on the origin. The function k(u) is an example
+of a kernel function, and in this context is also called a Parzen window. From (2.247),
+the quantity k((x − xn )/h) will be one if the data point xn lies inside a cube of side
+h centred on x, and zero otherwise. The total number of data points lying inside this
+cube will therefore be
+                                      N      x − x 
+                                                      n
+                                 K=        k              .                     (2.248)
+                                                   h
+                                     n=1
+
+Substituting this expression into (2.246) then gives the following result for the esti-
+mated density at x
+                                    1  1  x − xn 
+                                       N
+                          p(x) =              k                                (2.249)
+                                   N       hD        h
+                                      n=1
+                               D
+where we have used V = h for the volume of a hypercube of side h in D di-
+mensions. Using the symmetry of the function k(u), we can now re-interpret this
+equation, not as a single cube centred on x but as the sum over N cubes centred on
+the N data points xn .
+    As it stands, the kernel density estimator (2.249) will suffer from one of the same
+problems that the histogram method suffered from, namely the presence of artiﬁcial
+discontinuities, in this case at the boundaries of the cubes. We can obtain a smoother
+density model if we choose a smoother kernel function, and a common choice is the
+Gaussian, which gives rise to the following kernel density model
+
+                            1 
+                               N
+                                    1            x − xn 2
+                  p(x) =                   exp −                               (2.250)
+                            N   (2πh2 )1/2          2h2
+                              n=1
+
+where h represents the standard deviation of the Gaussian components. Thus our
+density model is obtained by placing a Gaussian over each data point and then adding
+up the contributions over the whole data set, and then dividing by N so that the den-
+sity is correctly normalized. In Figure 2.25, we apply the model (2.250) to the data
+
+[Page 142]
+124       2. PROBABILITY DISTRIBUTIONS
+
+      Figure 2.25   Illustration of the kernel density model      5
+                    (2.250) applied to the same data set used             h = 0.005
+                    to demonstrate the histogram approach in
+                    Figure 2.24. We see that h acts as a
+                    smoothing parameter and that if it is set     0
+                                                                      0               0.5             1
+                    too small (top panel), the result is a very   5
+                    noisy density model, whereas if it is set             h = 0.07
+                    too large (bottom panel), then the bimodal
+                    nature of the underlying distribution from
+                                                                  0
+                    which the data is generated (shown by the         0               0.5             1
+                    green curve) is washed out. The best den-     5
+                    sity model is obtained for some intermedi-            h = 0.2
+                    ate value of h (middle panel).
+                                                                  0
+                                                                      0               0.5             1
+
+
+                    set used earlier to demonstrate the histogram technique. We see that, as expected,
+                    the parameter h plays the role of a smoothing parameter, and there is a trade-off
+                    between sensitivity to noise at small h and over-smoothing at large h. Again, the
+                    optimization of h is a problem in model complexity, analogous to the choice of bin
+                    width in histogram density estimation, or the degree of the polynomial used in curve
+                    ﬁtting.
+                         We can choose any other kernel function k(u) in (2.249) subject to the condi-
+                    tions
+                                                             k(u) ⩾ 0,                           (2.251)
+                                                      
+                                                          k(u) du = 1                            (2.252)
+
+                    which ensure that the resulting probability distribution is nonnegative everywhere
+                    and integrates to one. The class of density model given by (2.249) is called a kernel
+                    density estimator, or Parzen estimator. It has a great merit that there is no compu-
+                    tation involved in the ‘training’ phase because this simply requires storage of the
+                    training set. However, this is also one of its great weaknesses because the computa-
+                    tional cost of evaluating the density grows linearly with the size of the data set.
+
+                        2.5.2 Nearest-neighbour methods
+                        One of the difﬁculties with the kernel approach to density estimation is that the
+                    parameter h governing the kernel width is ﬁxed for all kernels. In regions of high
+                    data density, a large value of h may lead to over-smoothing and a washing out of
+                    structure that might otherwise be extracted from the data. However, reducing h may
+                    lead to noisy estimates elsewhere in data space where the density is smaller. Thus
+                    the optimal choice for h may be dependent on location within the data space. This
+                    issue is addressed by nearest-neighbour methods for density estimation.
+                        We therefore return to our general result (2.246) for local density estimation,
+                    and instead of ﬁxing V and determining the value of K from the data, we consider
+                    a ﬁxed value of K and use the data to ﬁnd an appropriate value for V . To do this,
+                    we consider a small sphere centred on the point x at which we wish to estimate the
+
+[Page 143]
+2.5. Nonparametric Methods          125
+
+       Figure 2.26   Illustration of K-nearest-neighbour den-      5
+                     sity estimation using the same data set               K =1
+                     as in Figures 2.25 and 2.24. We see
+                     that the parameter K governs the degree
+                     of smoothing, so that a small value of        0
+                                                                       0             0.5                 1
+                     K leads to a very noisy density model         5
+                     (top panel), whereas a large value (bot-              K =5
+                     tom panel) smoothes out the bimodal na-
+                     ture of the true distribution (shown by the
+                                                                   0
+                     green curve) from which the data set was          0             0.5                 1
+                     generated.                                    5
+                                                                           K = 30
+
+                                                                   0
+                                                                       0             0.5                 1
+
+
+                     density p(x), and we allow the radius of the sphere to grow until it contains precisely
+                     K data points. The estimate of the density p(x) is then given by (2.246) with V set to
+                     the volume of the resulting sphere. This technique is known as K nearest neighbours
+                     and is illustrated in Figure 2.26, for various choices of the parameter K, using the
+                     same data set as used in Figure 2.24 and Figure 2.25. We see that the value of K
+                     now governs the degree of smoothing and that again there is an optimum choice for
+                     K that is neither too large nor too small. Note that the model produced by K nearest
+Exercise 2.61        neighbours is not a true density model because the integral over all space diverges.
+                          We close this chapter by showing how the K-nearest-neighbour technique for
+                     density estimation can be extended to the problem of classiﬁcation. To do this, we
+                     apply the K-nearest-neighbour density estimation technique to each class separately
+                     and then make use of Bayes’ theorem. Let us suppose that we     have a data set com-
+                     prising Nk points in class Ck with N points in total, so that k Nk = N . If we
+                     wish to classify a new point x, we draw a sphere centred on x containing precisely
+                     K points irrespective of their class. Suppose this sphere has volume V and contains
+                     Kk points from class Ck . Then (2.246) provides an estimate of the density associated
+                     with each class
+                                                                    Kk
+                                                        p(x|Ck ) =       .                           (2.253)
+                                                                   Nk V
+                     Similarly, the unconditional density is given by
+                                                                           K
+                                                           p(x) =                                   (2.254)
+                                                                           NV
+                     while the class priors are given by
+                                                                           Nk
+                                                           p(Ck ) =           .                     (2.255)
+                                                                           N
+                     We can now combine (2.253), (2.254), and (2.255) using Bayes’ theorem to obtain
+                     the posterior probability of class membership
+                                                             p(x|Ck )p(Ck )   Kk
+                                                p(Ck |x) =                  =    .                  (2.256)
+                                                                 p(x)         K
+
+[Page 144]
+126          2. PROBABILITY DISTRIBUTIONS
+
+Figure 2.27 (a) In the K-nearest-       x2                                   x2
+neighbour classiﬁer, a new point,
+shown by the black diamond, is clas-
+siﬁed according to the majority class
+membership of the K closest train-
+ing data points, in this case K =
+3.   (b) In the nearest-neighbour
+(K = 1) approach to classiﬁcation,
+the resulting decision boundary is
+composed of hyperplanes that form
+perpendicular bisectors of pairs of
+points from different classes.
+
+                                                                        x1                                   x1
+                                                       (a)                                  (b)
+
+
+                        If we wish to minimize the probability of misclassiﬁcation, this is done by assigning
+                        the test point x to the class having the largest posterior probability, corresponding to
+                        the largest value of Kk /K. Thus to classify a new point, we identify the K nearest
+                        points from the training data set and then assign the new point to the class having the
+                        largest number of representatives amongst this set. Ties can be broken at random.
+                        The particular case of K = 1 is called the nearest-neighbour rule, because a test
+                        point is simply assigned to the same class as the nearest point from the training set.
+                        These concepts are illustrated in Figure 2.27.
+                             In Figure 2.28, we show the results of applying the K-nearest-neighbour algo-
+                        rithm to the oil ﬂow data, introduced in Chapter 1, for various values of K. As
+                        expected, we see that K controls the degree of smoothing, so that small K produces
+                        many small regions of each class, whereas large K leads to fewer larger regions.
+
+
+                  K =1                                 K =3                                 K = 31
+     2                                       2                                    2
+
+
+x7                                      x7                                   x7
+
+
+     1                                       1                                    1
+
+
+     0                                       0                                    0
+         0          1        x6     2            0        1       x6     2            0        1       x6     2
+
+Figure 2.28 Plot of 200 data points from the oil data set showing values of x6 plotted against x7 , where the
+red, green, and blue points correspond to the ‘laminar’, ‘annular’, and ‘homogeneous’ classes, respectively. Also
+shown are the classiﬁcations of the input space given by the K-nearest-neighbour algorithm for various values
+of K.
+[Visual content - page 144: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 145]
+Exercises          127
+
+
+                      An interesting property of the nearest-neighbour (K = 1) classiﬁer is that, in the
+                 limit N → ∞, the error rate is never more than twice the minimum achievable error
+                 rate of an optimal classiﬁer, i.e., one that uses the true class distributions (Cover and
+                 Hart, 1967) .
+                      As discussed so far, both the K-nearest-neighbour method, and the kernel den-
+                 sity estimator, require the entire training data set to be stored, leading to expensive
+                 computation if the data set is large. This effect can be offset, at the expense of some
+                 additional one-off computation, by constructing tree-based search structures to allow
+                 (approximate) near neighbours to be found efﬁciently without doing an exhaustive
+                 search of the data set. Nevertheless, these nonparametric methods are still severely
+                 limited. On the other hand, we have seen that simple parametric models are very
+                 restricted in terms of the forms of distribution that they can represent. We therefore
+                 need to ﬁnd density models that are very ﬂexible and yet for which the complexity
+                 of the models can be controlled independently of the size of the training set, and we
+                 shall see in subsequent chapters how to achieve this.
+
+
+Exercises
+            2.1 ( ) www       Verify that the Bernoulli distribution (2.2) satisﬁes the following prop-
+                erties
+                                              
+                                              1
+                                                    p(x|µ) = 1                                    (2.257)
+                                              x=0
+                                                     E[x] = µ                                     (2.258)
+                                                    var[x] = µ(1 − µ).                            (2.259)
+                 Show that the entropy H[x] of a Bernoulli distributed random binary variable x is
+                 given by
+                                       H[x] = −µ ln µ − (1 − µ) ln(1 − µ).                (2.260)
+
+            2.2 ( ) The form of the Bernoulli distribution given by (2.2) is not symmetric be-
+                tween the two values of x. In some situations, it will be more convenient to use an
+                equivalent formulation for which x ∈ {−1, 1}, in which case the distribution can be
+                written                            (1−x)/2           (1+x)/2
+                                               1−µ                1+µ
+                                   p(x|µ) =                                                 (2.261)
+                                                 2                 2
+                 where µ ∈ [−1, 1]. Show that the distribution (2.261) is normalized, and evaluate its
+                 mean, variance, and entropy.
+            2.3 ( ) www In this exercise, we prove that the binomial distribution (2.9) is nor-
+                malized. First use the deﬁnition (2.10) of the number of combinations of m identical
+                objects chosen from a total of N to show that
+                                                                    
+                                           N           N          N +1
+                                                +              =           .                 (2.262)
+                                           m         m−1            m
+
+[Page 146]
+128   2. PROBABILITY DISTRIBUTIONS
+
+
+             Use this result to prove by induction the following result
+                                                    N  
+                                                    
+                                                  N    N m
+                                          (1 + x) =      x                                  (2.263)
+                                                       m
+                                                       m=0
+
+             which is known as the binomial theorem, and which is valid for all real values of x.
+             Finally, show that the binomial distribution is normalized, so that
+                                         N  
+                                           N m
+                                              µ (1 − µ)N −m = 1                             (2.264)
+                                            m
+                                         m=0
+
+             which can be done by ﬁrst pulling out a factor (1 − µ)N out of the summation and
+             then making use of the binomial theorem.
+        2.4 ( ) Show that the mean of the binomial distribution is given by (2.11). To do this,
+            differentiate both sides of the normalization condition (2.264) with respect to µ and
+            then rearrange to obtain an expression for the mean of n. Similarly, by differentiating
+            (2.264) twice with respect to µ and making use of the result (2.11) for the mean of
+            the binomial distribution prove the result (2.12) for the variance of the binomial.
+        2.5 ( ) www In this exercise, we prove that the beta distribution, given by (2.13), is
+            correctly normalized, so that (2.14) holds. This is equivalent to showing that
+                                    1
+                                                                Γ(a)Γ(b)
+                                       µa−1 (1 − µ)b−1 dµ =               .                (2.265)
+                                    0                            Γ(a + b)
+
+             From the deﬁnition (1.141) of the gamma function, we have
+                                   ∞                    ∞
+                                                 a−1
+                     Γ(a)Γ(b) =        exp(−x)x      dx      exp(−y)y b−1 dy.               (2.266)
+                                     0                       0
+
+             Use this expression to prove (2.265) as follows. First bring the integral over y inside
+             the integrand of the integral over x, next make the change of variable t = y + x
+             where x is ﬁxed, then interchange the order of the x and t integrations, and ﬁnally
+             make the change of variable x = tµ where t is ﬁxed.
+        2.6 ( ) Make use of the result (2.265) to show that the mean, variance, and mode of the
+            beta distribution (2.13) are given respectively by
+                                                       a
+                                          E[µ] =                                            (2.267)
+                                                      a+b
+                                                                 ab
+                                         var[µ] =                                           (2.268)
+                                                      (a + b)2 (a + b + 1)
+                                                       a−1
+                                     mode[µ] =              .                               (2.269)
+                                                      a+b−2
+
+[Page 147]
+Exercises     129
+
+
+ 2.7 ( ) Consider a binomial random variable x given by (2.9), with prior distribution
+     for µ given by the beta distribution (2.13), and suppose we have observed m occur-
+     rences of x = 1 and l occurrences of x = 0. Show that the posterior mean value of x
+     lies between the prior mean and the maximum likelihood estimate for µ. To do this,
+     show that the posterior mean can be written as λ times the prior mean plus (1 − λ)
+     times the maximum likelihood estimate, where 0 ⩽ λ ⩽ 1. This illustrates the con-
+     cept of the posterior distribution being a compromise between the prior distribution
+     and the maximum likelihood solution.
+ 2.8 ( ) Consider two variables x and y with joint distribution p(x, y). Prove the follow-
+     ing two results
+
+                           E[x] = Ey [Ex [x|y]]                                             (2.270)
+                          var[x] = Ey [varx [x|y]] + vary [Ex [x|y]] .                      (2.271)
+
+       Here Ex [x|y] denotes the expectation of x under the conditional distribution p(x|y),
+       with a similar notation for the conditional variance.
+ 2.9 (     ) www . In this exercise, we prove the normalization of the Dirichlet dis-
+     tribution (2.38) using induction. We have already shown in Exercise 2.5 that the
+     beta distribution, which is a special case of the Dirichlet for M = 2, is normalized.
+     We now assume that the Dirichlet distribution is normalized for M − 1 variables
+     and prove that it is normalized for M variables. To do this, consider the Dirichlet
+                                                                        M
+     distribution over M variables, and take account of the constraint k=1 µk = 1 by
+     eliminating µM , so that the Dirichlet is written
+                                                                               αM −1
+                                              
+                                              M −1                  
+                                                                    M −1
+              pM (µ1 , . . . , µM −1 ) = CM          µα
+                                                      k
+                                                        k −1
+                                                               1−          µj               (2.272)
+                                              k=1                   j =1
+
+       and our goal is to ﬁnd an expression for CM . To do this, integrate over µM −1 , taking
+       care over the limits of integration, and then make a change of variable so that this
+       integral has limits 0 and 1. By assuming the correct result for CM −1 and making use
+       of (2.265), derive the expression for CM .
+2.10 ( ) Using the property Γ(x + 1) = xΓ(x) of the gamma function, derive the
+     following results for the mean, variance, and covariance of the Dirichlet distribution
+     given by (2.38)
+                                         αj
+                                E[µj ] =                                                    (2.273)
+                                         α0
+                                         αj (α0 − αj )
+                             var[µj ] =                                                     (2.274)
+                                         α02 (α0 + 1)
+                                               αj α l
+                           cov[µj µl ] = − 2           ,                   j=l              (2.275)
+                                          α0 (α0 + 1)
+       where α0 is deﬁned by (2.39).
+
+[Page 148]
+130   2. PROBABILITY DISTRIBUTIONS
+
+
+       2.11 ( ) www By expressing the expectation of ln µj under the Dirichlet distribution
+            (2.38) as a derivative with respect to αj , show that
+
+                                         E[ln µj ] = ψ(αj ) − ψ(α0 )                     (2.276)
+
+             where α0 is given by (2.39) and
+                                                         d
+                                               ψ(a) ≡      ln Γ(a)                       (2.277)
+                                                        da
+             is the digamma function.
+       2.12 ( ) The uniform distribution for a continuous variable x is deﬁned by
+                                                    1
+                                    U(x|a, b) =        ,        a ⩽ x ⩽ b.               (2.278)
+                                                   b−a
+             Verify that this distribution is normalized, and ﬁnd expressions for its mean and
+             variance.
+       2.13 ( ) Evaluate the Kullback-Leibler divergence (1.113) between two Gaussians
+            p(x) = N (x|µ, Σ) and q(x) = N (x|m, L).
+       2.14 ( ) www This exercise demonstrates that the multivariate distribution with max-
+            imum entropy, for a given covariance, is a Gaussian. The entropy of a distribution
+            p(x) is given by                    
+                                      H[x] = − p(x) ln p(x) dx.                        (2.279)
+
+             We wish to maximize H[x] over all distributions p(x) subject to the constraints that
+             p(x) be normalized and that it have a speciﬁc mean and covariance, so that
+                                      
+                                          p(x) dx = 1                                    (2.280)
+                                      
+                                          p(x)x dx = µ                                   (2.281)
+                                      
+                                          p(x)(x − µ)(x − µ)T dx = Σ.                    (2.282)
+
+             By performing a variational maximization of (2.279) and using Lagrange multipliers
+             to enforce the constraints (2.280), (2.281), and (2.282), show that the maximum
+             likelihood distribution is given by the Gaussian (2.43).
+       2.15 (    ) Show that the entropy of the multivariate Gaussian N (x|µ, Σ) is given by
+                                               1         D
+                                     H[x] =      ln |Σ| + (1 + ln(2π))                   (2.283)
+                                               2         2
+             where D is the dimensionality of x.
+
+[Page 149]
+Exercises         131
+
+
+2.16 (     ) www Consider two random variables x1 and x2 having Gaussian distri-
+     butions with means µ1 , µ2 and precisions τ1 , τ2 respectively. Derive an expression
+     for the differential entropy of the variable x = x1 + x2 . To do this, ﬁrst ﬁnd the
+     distribution of x by using the relation
+                                          ∞
+                                p(x) =        p(x|x2 )p(x2 ) dx2                  (2.284)
+                                          −∞
+
+      and completing the square in the exponent. Then observe that this represents the
+      convolution of two Gaussian distributions, which itself will be Gaussian, and ﬁnally
+      make use of the result (1.110) for the entropy of the univariate Gaussian.
+2.17 ( ) www Consider the multivariate Gaussian distribution given by (2.43). By
+     writing the precision matrix (inverse covariance matrix) Σ−1 as the sum of a sym-
+     metric and an anti-symmetric matrix, show that the anti-symmetric term does not
+     appear in the exponent of the Gaussian, and hence that the precision matrix may be
+     taken to be symmetric without loss of generality. Because the inverse of a symmetric
+     matrix is also symmetric (see Exercise 2.22), it follows that the covariance matrix
+     may also be chosen to be symmetric without loss of generality.
+2.18 (     ) Consider a real, symmetric matrix Σ whose eigenvalue equation is given
+     by (2.45). By taking the complex conjugate of this equation and subtracting the
+     original equation, and then forming the inner product with eigenvector ui , show that
+     the eigenvalues λi are real. Similarly, use the symmetry property of Σ to show that
+     two eigenvectors ui and uj will be orthogonal provided λj = λi . Finally, show that
+     without loss of generality, the set of eigenvectors can be chosen to be orthonormal,
+     so that they satisfy (2.46), even if some of the eigenvalues are zero.
+2.19 ( ) Show that a real, symmetric matrix Σ having the eigenvector equation (2.45)
+     can be expressed as an expansion in the eigenvectors, with coefﬁcients given by the
+     eigenvalues, of the form (2.48). Similarly, show that the inverse matrix Σ−1 has a
+     representation of the form (2.49).
+2.20 ( ) www A positive deﬁnite matrix Σ can be deﬁned as one for which the
+     quadratic form
+                                  aT Σa                             (2.285)
+      is positive for any real value of the vector a. Show that a necessary and sufﬁcient
+      condition for Σ to be positive deﬁnite is that all of the eigenvalues λi of Σ, deﬁned
+      by (2.45), are positive.
+2.21 ( ) Show that a real, symmetric matrix of size D × D has D(D + 1)/2 independent
+     parameters.
+2.22 ( ) www       Show that the inverse of a symmetric matrix is itself symmetric.
+2.23 ( ) By diagonalizing the coordinate system using the eigenvector expansion (2.45),
+     show that the volume contained within the hyperellipsoid corresponding to a constant
+
+[Page 150]
+132   2. PROBABILITY DISTRIBUTIONS
+
+
+              Mahalanobis distance ∆ is given by
+
+                                                 VD |Σ|1/2 ∆D                              (2.286)
+
+              where VD is the volume of the unit sphere in D dimensions, and the Mahalanobis
+              distance is deﬁned by (2.44).
+       2.24 (    ) www      Prove the identity (2.76) by multiplying both sides by the matrix
+                                                          
+                                                     A B
+                                                                                           (2.287)
+                                                     C D
+
+              and making use of the deﬁnition (2.77).
+       2.25 ( ) In Sections 2.3.1 and 2.3.2, we considered the conditional and marginal distri-
+            butions for a multivariate Gaussian. More generally, we can consider a partitioning
+            of the components of x into three groups xa , xb , and xc , with a corresponding par-
+            titioning of the mean vector µ and of the covariance matrix Σ in the form
+                                                                          
+                                     µa                   Σaa Σab Σac
+                              µ = µb ,             Σ = Σba Σbb Σbc .                      (2.288)
+                                      µc                  Σca Σcb Σcc
+
+              By making use of the results of Section 2.3, ﬁnd an expression for the conditional
+              distribution p(xa |xb ) in which xc has been marginalized out.
+       2.26 ( ) A very useful result from linear algebra is the Woodbury matrix inversion
+            formula given by
+
+                    (A + BCD)−1 = A−1 − A−1 B(C−1 + DA−1 B)−1 DA−1 .                       (2.289)
+
+              By multiplying both sides by (A + BCD) prove the correctness of this result.
+       2.27 ( ) Let x and z be two independent random vectors, so that p(x, z) = p(x)p(z).
+            Show that the mean of their sum y = x + z is given by the sum of the means of each
+            of the variable separately. Similarly, show that the covariance matrix of y is given by
+            the sum of the covariance matrices of x and z. Conﬁrm that this result agrees with
+            that of Exercise 1.10.
+       2.28 (      ) www      Consider a joint distribution over the variable
+                                                          
+                                                           x
+                                                    z=                                     (2.290)
+                                                           y
+
+              whose mean and covariance are given by (2.108) and (2.105) respectively. By mak-
+              ing use of the results (2.92) and (2.93) show that the marginal distribution p(x) is
+              given (2.99). Similarly, by making use of the results (2.81) and (2.82) show that the
+              conditional distribution p(y|x) is given by (2.100).
+
+[Page 151]
+Exercises         133
+
+
+2.29 ( ) Using the partitioned matrix inversion formula (2.76), show that the inverse of
+     the precision matrix (2.104) is given by the covariance matrix (2.105).
+2.30 ( ) By starting from (2.107) and making use of the result (2.105), verify the result
+     (2.108).
+2.31 ( ) Consider two multidimensional random vectors x and z having Gaussian
+     distributions p(x) = N (x|µx , Σx ) and p(z) = N (z|µz , Σz ) respectively, together
+     with their sum y = x+z. Use the results (2.109) and (2.110) to ﬁnd an expression for
+     the marginal distribution p(y) by considering the linear-Gaussian model comprising
+     the product of the marginal distribution p(x) and the conditional distribution p(y|x).
+2.32 (     ) www        This exercise and the next provide practice at manipulating the
+     quadratic forms that arise in linear-Gaussian models, as well as giving an indepen-
+     dent check of results derived in the main text. Consider a joint distribution p(x, y)
+     deﬁned by the marginal and conditional distributions given by (2.99) and (2.100).
+     By examining the quadratic form in the exponent of the joint distribution, and using
+     the technique of ‘completing the square’ discussed in Section 2.3, ﬁnd expressions
+     for the mean and covariance of the marginal distribution p(y) in which the variable
+     x has been integrated out. To do this, make use of the Woodbury matrix inversion
+     formula (2.289). Verify that these results agree with (2.109) and (2.110) obtained
+     using the results of Chapter 2.
+2.33 (     ) Consider the same joint distribution as in Exercise 2.32, but now use the
+     technique of completing the square to ﬁnd expressions for the mean and covariance
+     of the conditional distribution p(x|y). Again, verify that these agree with the corre-
+     sponding expressions (2.111) and (2.112).
+2.34 ( ) www To ﬁnd the maximum likelihood solution for the covariance matrix
+     of a multivariate Gaussian, we need to maximize the log likelihood function (2.118)
+     with respect to Σ, noting that the covariance matrix must be symmetric and positive
+     deﬁnite. Here we proceed by ignoring these constraints and doing a straightforward
+     maximization. Using the results (C.21), (C.26), and (C.28) from Appendix C, show
+     that the covariance matrix Σ that maximizes the log likelihood function (2.118) is
+     given by the sample covariance (2.122). We note that the ﬁnal result is necessarily
+     symmetric and positive deﬁnite (provided the sample covariance is nonsingular).
+2.35 ( ) Use the result (2.59) to prove (2.62). Now, using the results (2.59), and (2.62),
+     show that
+                                E[xn xm ] = µµT + Inm Σ                           (2.291)
+       where xn denotes a data point sampled from a Gaussian distribution with mean µ
+       and covariance Σ, and Inm denotes the (n, m) element of the identity matrix. Hence
+       prove the result (2.124).
+2.36 ( ) www Using an analogous procedure to that used to obtain (2.126), derive
+     an expression for the sequential estimation of the variance of a univariate Gaussian
+
+[Page 152]
+134   2. PROBABILITY DISTRIBUTIONS
+
+
+              distribution, by starting with the maximum likelihood expression
+
+                                                      1 
+                                                          N
+                                             2
+                                            σML =        (xn − µ)2 .                          (2.292)
+                                                      N
+                                                         n=1
+
+              Verify that substituting the expression for a Gaussian distribution into the Robbins-
+              Monro sequential estimation formula (2.135) gives a result of the same form, and
+              hence obtain an expression for the corresponding coefﬁcients aN .
+       2.37 ( ) Using an analogous procedure to that used to obtain (2.126), derive an ex-
+            pression for the sequential estimation of the covariance of a multivariate Gaussian
+            distribution, by starting with the maximum likelihood expression (2.122). Verify that
+            substituting the expression for a Gaussian distribution into the Robbins-Monro se-
+            quential estimation formula (2.135) gives a result of the same form, and hence obtain
+            an expression for the corresponding coefﬁcients aN .
+       2.38 ( ) Use the technique of completing the square for the quadratic form in the expo-
+            nent to derive the results (2.141) and (2.142).
+       2.39 ( ) Starting from the results (2.141) and (2.142) for the posterior distribution
+            of the mean of a Gaussian random variable, dissect out the contributions from the
+            ﬁrst N − 1 data points and hence obtain expressions for the sequential update of
+                         2
+            µN and σN       . Now derive the same results starting from the posterior distribution
+            p(µ|x1 , . . . , xN −1 ) = N (µ|µN −1 , σN
+                                                     2
+                                                       −1 ) and multiplying by the likelihood func-
+            tion p(xN |µ) = N (xN |µ, σ ) and then completing the square and normalizing to
+                                            2
+
+            obtain the posterior distribution after N observations.
+       2.40 ( ) www Consider a D-dimensional Gaussian random variable x with distribu-
+            tion N (x|µ, Σ) in which the covariance Σ is known and for which we wish to infer
+            the mean µ from a set of observations X = {x1 , . . . , xN }. Given a prior distribution
+            p(µ) = N (µ|µ0 , Σ0 ), ﬁnd the corresponding posterior distribution p(µ|X).
+       2.41 ( ) Use the deﬁnition of the gamma function (1.141) to show that the gamma dis-
+            tribution (2.146) is normalized.
+       2.42 (     ) Evaluate the mean, variance, and mode of the gamma distribution (2.146).
+       2.43 ( ) The following distribution
+                                                                                
+                                                          q                 |x|q
+                                 p(x|σ 2 , q) =                      exp  −                   (2.293)
+                                                  2(2σ 2 )1/q Γ(1/q)        2σ 2
+              is a generalization of the univariate Gaussian distribution. Show that this distribution
+              is normalized so that            ∞
+                                                     p(x|σ 2 , q) dx = 1                      (2.294)
+                                               −∞
+              and that it reduces to the Gaussian when q = 2. Consider a regression model in
+              which the target variable is given by t = y(x, w) +  and  is a random noise
+
+[Page 153]
+Exercises           135
+
+
+       variable drawn from the distribution (2.293). Show that the log likelihood function
+       over w and σ 2 , for an observed data set of input vectors X = {x1 , . . . , xN } and
+       corresponding target variables t = (t1 , . . . , tN )T , is given by
+
+                               1 
+                                      N
+                                                        N
+          ln p(t|X, w, σ ) = − 2
+                         2
+                                   |y(xn , w) − tn |q −   ln(2σ 2 ) + const            (2.295)
+                              2σ                        q
+                                     n=1
+
+       where ‘const’ denotes terms independent of both w and σ 2 . Note that, as a function
+       of w, this is the Lq error function considered in Section 1.5.5.
+2.44 ( ) Consider a univariate Gaussian distribution N (x|µ, τ −1 ) having conjugate
+     Gaussian-gamma prior given by (2.154), and a data set x = {x1 , . . . , xN } of i.i.d.
+     observations. Show that the posterior distribution is also a Gaussian-gamma distri-
+     bution of the same functional form as the prior, and write down expressions for the
+     parameters of this posterior distribution.
+2.45 ( ) Verify that the Wishart distribution deﬁned by (2.155) is indeed a conjugate
+     prior for the precision matrix of a multivariate Gaussian.
+2.46 ( ) www        Verify that evaluating the integral in (2.158) leads to the result (2.159).
+2.47 ( ) www Show that in the limit ν → ∞, the t-distribution (2.159) becomes a
+     Gaussian. Hint: ignore the normalization coefﬁcient, and simply look at the depen-
+     dence on x.
+2.48 ( ) By following analogous steps to those used to derive the univariate Student’s
+     t-distribution (2.159), verify the result (2.162) for the multivariate form of the Stu-
+     dent’s t-distribution, by marginalizing over the variable η in (2.161). Using the
+     deﬁnition (2.161), show by exchanging integration variables that the multivariate
+     t-distribution is correctly normalized.
+2.49 ( ) By using the deﬁnition (2.161) of the multivariate Student’s t-distribution as a
+     convolution of a Gaussian with a gamma distribution, verify the properties (2.164),
+     (2.165), and (2.166) for the multivariate t-distribution deﬁned by (2.162).
+2.50 ( ) Show that in the limit ν → ∞, the multivariate Student’s t-distribution (2.162)
+     reduces to a Gaussian with mean µ and precision Λ.
+2.51 ( ) www The various trigonometric identities used in the discussion of periodic
+     variables in this chapter can be proven easily from the relation
+                                    exp(iA) = cos A + i sin A                          (2.296)
+       in which i is the square root of minus one. By considering the identity
+                                      exp(iA) exp(−iA) = 1                             (2.297)
+       prove the result (2.177). Similarly, using the identity
+                                 cos(A − B) =      exp{i(A − B)}                       (2.298)
+
+[Page 154]
+136   2. PROBABILITY DISTRIBUTIONS
+
+
+             where  denotes the real part, prove (2.178). Finally, by using sin(A − B) =
+              exp{i(A − B)}, where denotes the imaginary part, prove the result (2.183).
+       2.52 ( ) For large m, the von Mises distribution (2.179) becomes sharply peaked
+            around the mode θ0 . By deﬁning ξ = m1/2 (θ − θ0 ) and making the Taylor ex-
+            pansion of the cosine function given by
+                                                     α2
+                                          cos α = 1 −   + O(α4 )                         (2.299)
+                                                     2
+             show that as m → ∞, the von Mises distribution tends to a Gaussian.
+       2.53 ( ) Using the trigonometric identity (2.183), show that solution of (2.182) for θ0 is
+            given by (2.184).
+       2.54 ( ) By computing ﬁrst and second derivatives of the von Mises distribution (2.179),
+            and using I0 (m) > 0 for m > 0, show that the maximum of the distribution occurs
+            when θ = θ0 and that the minimum occurs when θ = θ0 + π (mod 2π).
+       2.55 ( ) By making use of the result (2.168), together with (2.184) and the trigonometric
+            identity (2.178), show that the maximum likelihood solution mML for the concentra-
+            tion of the von Mises distribution satisﬁes A(mML ) = r where r is the radius of the
+            mean of the observations viewed as unit vectors in the two-dimensional Euclidean
+            plane, as illustrated in Figure 2.17.
+       2.56 ( ) www Express the beta distribution (2.13), the gamma distribution (2.146),
+            and the von Mises distribution (2.179) as members of the exponential family (2.194)
+            and thereby identify their natural parameters.
+       2.57 ( ) Verify that the multivariate Gaussian distribution can be cast in exponential
+            family form (2.194) and derive expressions for η, u(x), h(x) and g(η) analogous to
+            (2.220)–(2.223).
+       2.58 ( ) The result (2.226) showed that the negative gradient of ln g(η) for the exponen-
+            tial family is given by the expectation of u(x). By taking the second derivatives of
+            (2.195), show that
+                  −∇∇ ln g(η) = E[u(x)u(x)T ] − E[u(x)]E[u(x)T ] = cov[u(x)].            (2.300)
+
+       2.59 ( ) By changing variables using y = x/σ, show that the density (2.236) will be
+            correctly normalized, provided f (x) is correctly normalized.
+       2.60 ( ) www Consider a histogram-like density model in which the space x is di-
+            vided into ﬁxed regions for which the density p(x) takes the constant value hi over
+            the ith region, and that the volume of region i is denoted ∆i . Suppose we have a set
+            of N observations of x such that ni of these observations fall in region i. Using a
+            Lagrange multiplier to enforce the normalization constraint on the density, derive an
+            expression for the maximum likelihood estimator for the {hi }.
+       2.61 ( ) Show that the K-nearest-neighbour density model deﬁnes an improper distribu-
+            tion whose integral over all space is divergent.
+
+[Page 155]
+3
+                      Linear
+                    Models for
+                    Regression
+
+
+The focus so far in this book has been on unsupervised learning, including topics
+such as density estimation and data clustering. We turn now to a discussion of super-
+vised learning, starting with regression. The goal of regression is to predict the value
+of one or more continuous target variables t given the value of a D-dimensional vec-
+tor x of input variables. We have already encountered an example of a regression
+problem when we considered polynomial curve ﬁtting in Chapter 1. The polynomial
+is a speciﬁc example of a broad class of functions called linear regression models,
+which share the property of being linear functions of the adjustable parameters, and
+which will form the focus of this chapter. The simplest form of linear regression
+models are also linear functions of the input variables. However, we can obtain a
+much more useful class of functions by taking linear combinations of a ﬁxed set of
+nonlinear functions of the input variables, known as basis functions. Such models
+are linear functions of the parameters, which gives them simple analytical properties,
+and yet can be nonlinear with respect to the input variables.
+
+
+                                                                                   137
+[Visual content - page 155: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 156]
+138   3. LINEAR MODELS FOR REGRESSION
+
+
+                 Given a training data set comprising N observations {xn }, where n = 1, . . . , N ,
+            together with corresponding target values {tn }, the goal is to predict the value of t
+            for a new value of x. In the simplest approach, this can be done by directly con-
+            structing an appropriate function y(x) whose values for new inputs x constitute the
+            predictions for the corresponding values of t. More generally, from a probabilistic
+            perspective, we aim to model the predictive distribution p(t|x) because this expresses
+            our uncertainty about the value of t for each value of x. From this conditional dis-
+            tribution we can make predictions of t, for any new value of x, in such a way as to
+            minimize the expected value of a suitably chosen loss function. As discussed in Sec-
+            tion 1.5.5, a common choice of loss function for real-valued variables is the squared
+            loss, for which the optimal solution is given by the conditional expectation of t.
+                 Although linear models have signiﬁcant limitations as practical techniques for
+            pattern recognition, particularly for problems involving input spaces of high dimen-
+            sionality, they have nice analytical properties and form the foundation for more so-
+            phisticated models to be discussed in later chapters.
+
+
+       3.1. Linear Basis Function Models
+            The simplest linear model for regression is one that involves a linear combination of
+            the input variables
+
+                                     y(x, w) = w0 + w1 x1 + . . . + wD xD                             (3.1)
+
+            where x = (x1 , . . . , xD )T . This is often simply known as linear regression. The key
+            property of this model is that it is a linear function of the parameters w0 , . . . , wD . It is
+            also, however, a linear function of the input variables xi , and this imposes signiﬁcant
+            limitations on the model. We therefore extend the class of models by considering
+            linear combinations of ﬁxed nonlinear functions of the input variables, of the form
+
+                                                              
+                                                              M −1
+                                          y(x, w) = w0 +              wj φj (x)                       (3.2)
+                                                               j =1
+
+            where φj (x) are known as basis functions. By denoting the maximum value of the
+            index j by M − 1, the total number of parameters in this model will be M .
+                The parameter w0 allows for any ﬁxed offset in the data and is sometimes called
+            a bias parameter (not to be confused with ‘bias’ in a statistical sense). It is often
+            convenient to deﬁne an additional dummy ‘basis function’ φ0 (x) = 1 so that
+
+                                                   
+                                                   M −1
+                                      y(x, w) =            wj φj (x) = wT φ(x)                        (3.3)
+                                                    j =0
+
+
+            where w = (w0 , . . . , wM −1 )T and φ = (φ0 , . . . , φM −1 )T . In many practical ap-
+            plications of pattern recognition, we will apply some form of ﬁxed pre-processing,
+
+[Page 157]
+3.1. Linear Basis Function Models              139
+
+
+or feature extraction, to the original data variables. If the original variables com-
+prise the vector x, then the features can be expressed in terms of the basis functions
+{φj (x)}.
+     By using nonlinear basis functions, we allow the function y(x, w) to be a non-
+linear function of the input vector x. Functions of the form (3.2) are called linear
+models, however, because this function is linear in w. It is this linearity in the pa-
+rameters that will greatly simplify the analysis of this class of models. However, it
+also leads to some signiﬁcant limitations, as we discuss in Section 3.6.
+     The example of polynomial regression considered in Chapter 1 is a particular
+example of this model in which there is a single input variable x, and the basis func-
+tions take the form of powers of x so that φj (x) = xj . One limitation of polynomial
+basis functions is that they are global functions of the input variable, so that changes
+in one region of input space affect all other regions. This can be resolved by dividing
+the input space up into regions and ﬁt a different polynomial in each region, leading
+to spline functions (Hastie et al., 2001).
+     There are many other possible choices for the basis functions, for example
+
+                                              (x − µj )2
+                            φj (x) = exp −                                        (3.4)
+                                                 2s2
+
+where the µj govern the locations of the basis functions in input space, and the pa-
+rameter s governs their spatial scale. These are usually referred to as ‘Gaussian’
+basis functions, although it should be noted that they are not required to have a prob-
+abilistic interpretation, and in particular the normalization coefﬁcient is unimportant
+because these basis functions will be multiplied by adaptive parameters wj .
+     Another possibility is the sigmoidal basis function of the form
+                                              x − µ 
+                                                     j
+                                  φj (x) = σ                                      (3.5)
+                                                   s
+where σ(a) is the logistic sigmoid function deﬁned by
+                                              1
+                                σ(a) =               .                            (3.6)
+                                         1 + exp(−a)
+Equivalently, we can use the ‘tanh’ function because this is related to the logistic
+sigmoid by tanh(a) = 2σ(a) − 1, and so a general linear combination of logistic
+sigmoid functions is equivalent to a general linear combination of ‘tanh’ functions.
+These various choices of basis function are illustrated in Figure 3.1.
+     Yet another possible choice of basis function is the Fourier basis, which leads to
+an expansion in sinusoidal functions. Each basis function represents a speciﬁc fre-
+quency and has inﬁnite spatial extent. By contrast, basis functions that are localized
+to ﬁnite regions of input space necessarily comprise a spectrum of different spatial
+frequencies. In many signal processing applications, it is of interest to consider ba-
+sis functions that are localized in both space and frequency, leading to a class of
+functions known as wavelets. These are also deﬁned to be mutually orthogonal, to
+simplify their application. Wavelets are most applicable when the input values live
+
+[Page 158]
+140         3. LINEAR MODELS FOR REGRESSION
+
+
+      1                                 1                                        1
+
+   0.5                                 0.75                                    0.75
+
+      0                                 0.5                                     0.5
+
+  −0.5                                 0.25                                    0.25
+
+    −1                                  0                                        0
+     −1            0            1           −1           0            1          −1         0            1
+Figure 3.1 Examples of basis functions, showing polynomials on the left, Gaussians of the form (3.4) in the
+centre, and sigmoidal of the form (3.5) on the right.
+
+
+                       on a regular lattice, such as the successive time points in a temporal sequence, or the
+                       pixels in an image. Useful texts on wavelets include Ogden (1997), Mallat (1999),
+                       and Vidakovic (1999).
+                            Most of the discussion in this chapter, however, is independent of the particular
+                       choice of basis function set, and so for most of our discussion we shall not specify
+                       the particular form of the basis functions, except for the purposes of numerical il-
+                       lustration. Indeed, much of our discussion will be equally applicable to the situation
+                       in which the vector φ(x) of basis functions is simply the identity φ(x) = x. Fur-
+                       thermore, in order to keep the notation simple, we shall focus on the case of a single
+                       target variable t. However, in Section 3.1.5, we consider brieﬂy the modiﬁcations
+                       needed to deal with multiple target variables.
+
+                           3.1.1 Maximum likelihood and least squares
+                            In Chapter 1, we ﬁtted polynomial functions to data sets by minimizing a sum-
+                       of-squares error function. We also showed that this error function could be motivated
+                       as the maximum likelihood solution under an assumed Gaussian noise model. Let
+                       us return to this discussion and consider the least squares approach, and its relation
+                       to maximum likelihood, in more detail.
+                            As before, we assume that the target variable t is given by a deterministic func-
+                       tion y(x, w) with additive Gaussian noise so that
+
+                                                             t = y(x, w) +                              (3.7)
+
+                       where  is a zero mean Gaussian random variable with precision (inverse variance)
+                       β. Thus we can write
+
+                                                 p(t|x, w, β) = N (t|y(x, w), β −1 ).                    (3.8)
+
+                       Recall that, if we assume a squared loss function, then the optimal prediction, for a
+Section 1.5.5          new value of x, will be given by the conditional mean of the target variable. In the
+                       case of a Gaussian conditional distribution of the form (3.8), the conditional mean
+[Visual content - page 158: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 159]
+3.1. Linear Basis Function Models              141
+
+
+will be simply                       
+                          E[t|x] =       tp(t|x) dt = y(x, w).                     (3.9)
+
+Note that the Gaussian noise assumption implies that the conditional distribution of
+t given x is unimodal, which may be inappropriate for some applications. An ex-
+tension to mixtures of conditional Gaussian distributions, which permit multimodal
+conditional distributions, will be discussed in Section 14.5.1.
+     Now consider a data set of inputs X = {x1 , . . . , xN } with corresponding target
+values t1 , . . . , tN . We group the target variables {tn } into a column vector that we
+denote by t where the typeface is chosen to distinguish it from a single observation
+of a multivariate target, which would be denoted t. Making the assumption that
+these data points are drawn independently from the distribution (3.8), we obtain the
+following expression for the likelihood function, which is a function of the adjustable
+parameters w and β, in the form
+
+                                         
+                                         N
+                     p(t|X, w, β) =            N (tn |wT φ(xn ), β −1 )           (3.10)
+                                         n=1
+
+where we have used (3.3). Note that in supervised learning problems such as regres-
+sion (and classiﬁcation), we are not seeking to model the distribution of the input
+variables. Thus x will always appear in the set of conditioning variables, and so
+from now on we will drop the explicit x from expressions such as p(t|x, w, β) in or-
+der to keep the notation uncluttered. Taking the logarithm of the likelihood function,
+and making use of the standard form (1.46) for the univariate Gaussian, we have
+
+                                     
+                                     N
+                 ln p(t|w, β) =            ln N (tn |wT φ(xn ), β −1 )
+                                     n=1
+                                     N        N
+                                =      ln β −   ln(2π) − βED (w)                  (3.11)
+                                     2        2
+where the sum-of-squares error function is deﬁned by
+
+                                 1
+                                          N
+                        ED (w) =    {tn − wT φ(xn )}2 .                           (3.12)
+                                 2
+                                         n=1
+
+    Having written down the likelihood function, we can use maximum likelihood to
+determine w and β. Consider ﬁrst the maximization with respect to w. As observed
+already in Section 1.2.5, we see that maximization of the likelihood function under a
+conditional Gaussian noise distribution for a linear model is equivalent to minimizing
+a sum-of-squares error function given by ED (w). The gradient of the log likelihood
+function (3.11) takes the form
+
+                                     
+                                     N
+                                                            
+                  ∇ ln p(t|w, β) =             tn − wT φ(xn ) φ(xn )T .           (3.13)
+                                     n=1
+
+[Page 160]
+142   3. LINEAR MODELS FOR REGRESSION
+
+
+            Setting this gradient to zero gives
+                                                                    N                          
+                                  
+                                  N                                  
+                             0=         tn φ(xn ) − w   T       T
+                                                                                φ(xn )φ(xn )T
+                                                                                                    .   (3.14)
+                                  n=1                                  n=1
+
+            Solving for w we obtain
+                                                                           −1
+                                                wML = ΦT Φ                      ΦT t                    (3.15)
+            which are known as the normal equations for the least squares problem. Here Φ is an
+            N ×M matrix, called the design matrix, whose elements are given by Φnj = φj (xn ),
+            so that              ⎛                                          ⎞
+                                     φ0 (x1 ) φ1 (x1 ) · · · φM −1 (x1 )
+                                 ⎜ φ0 (x2 ) φ1 (x2 ) · · · φM −1 (x2 ) ⎟
+                          Φ=⎜    ⎝       ..       ..     ..          ..     ⎟.
+                                                                            ⎠            (3.16)
+                                          .        .        .         .
+                                        φ0 (xN ) φ1 (xN ) · · ·                   φM −1 (xN )
+            The quantity
+                                                                           −1
+                                                 Φ† ≡ ΦT Φ                      ΦT                      (3.17)
+            is known as the Moore-Penrose pseudo-inverse of the matrix Φ (Rao and Mitra,
+            1971; Golub and Van Loan, 1996). It can be regarded as a generalization of the
+            notion of matrix inverse to nonsquare matrices. Indeed, if Φ is square and invertible,
+            then using the property (AB)−1 = B−1 A−1 we see that Φ† ≡ Φ−1 .
+                At this point, we can gain some insight into the role of the bias parameter w0 . If
+            we make the bias parameter explicit, then the error function (3.12) becomes
+
+                                                1           
+                                                    N                       M −1
+                              ED (w) =            {tn − w0 −   wj φj (xn )}2 .                          (3.18)
+                                                2
+                                                 n=1                        j =1
+
+            Setting the derivative with respect to w0 equal to zero, and solving for w0 , we obtain
+                                                                
+                                                                M −1
+                                                    w0 = t −               wj φj                        (3.19)
+                                                                    j =1
+
+            where we have deﬁned
+                                  1                                      1 
+                                            N                                          N
+                               t=     tn ,                           φj =     φj (xn ).                 (3.20)
+                                  N                                       N
+                                         n=1                                         n=1
+
+            Thus the bias w0 compensates for the difference between the averages (over the
+            training set) of the target values and the weighted sum of the averages of the basis
+            function values.
+                 We can also maximize the log likelihood function (3.11) with respect to the noise
+            precision parameter β, giving
+
+                                                    1 
+                                                            N
+                                        1
+                                                =       {tn − wML
+                                                               T
+                                                                  φ(xn )}2                              (3.21)
+                                     βML            N
+                                                        n=1

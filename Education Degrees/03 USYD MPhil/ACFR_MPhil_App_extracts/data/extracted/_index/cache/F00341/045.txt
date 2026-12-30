@@ -1,0 +1,850 @@
+[Page 881]
+852                                                   Chapter    23.     Probabilistic Language Processing
+
+               signs use the identical word to convey different meanings. In German, on the other hand, the
+               sign on the door would be "Offen" while the banner would read "Neu Eroffnet."
+                     The problem is that different languages categorize the world differently. For example,
+               the French word "doux" covers a wide range of meanings corresponding approximately to
+               the English words "soft," "sweet," and "gentle." Similarly, the English word " hard covers
+               virtually all uses of the German word "hart" (physically recalcitrant, cruel) and some uses
+               of the word "schwierig" (difficult). The German verb "heilen" covers the medical uses of
+               the English word "cure," as well as the transitive and intransitive uses of "heal." There-
+              fore, representing the meaning of a sentence is more difficult for translation than it is for
+              single-language understanding. A single-language parsing system could use predicates like
+               Open(x),but for translation, the representation language would have to make more distinc-
+              tions, perhaps with Openl (x) representing the "Offen" sense and Opena(x) representing the
+              "Neu Eroffnet" sense. A representation language that makes all the distinctions necessary for
+INTERLINGUA   a set of languages is called an interlingua.
+                     To do fluent translation, a translator (human or machine) must read the original text,
+              understand the situation to which it is referring, and find a corresponding text in the target
+              language that does a good job of describing the same or a similar situation. Often, this
+              involves a choice. For example, the English word "you," when referring to a single person,
+              can be translated into French as either the formal "vous" or the informal "tu." There is just
+              no way that one can refer to the concept of "you" in French without also making a choice of
+              formal or informal. Translators (both machine and human) sometimes find it difficult to make
+              this choice.
+
+
+              Machine translation systems
+
+              Machine translation systems vary in the level to which they analyze the text. Some systems
+              attempt to analyze the input text all the way into an interlingua representation (as we did in
+              Chapter 22) and then generate sentences in the target language from that representation. This
+              is difficult because it includes the complete language understanding problem as a subproblem,
+              to which is added the difficulty of dealing with an interlingua. It is brittle because if the
+              analysis fails, there is no output. It does have the advantage that there is no part of the
+              system that relies on knowledge of two languages at once. That means that one can build an
+              interlingua system to translate among n languages with 0(n)work instead of O(n 2 ).
+TRANSFER             Other systems are based on a transfer. They keep a data base of translation rules (or
+              examples), and whenever the rule (or example) matches, they translate directly. Transfer can
+              occur at the lexical, syntactic, or semantic level. For example, a strictly syntactic rule maps
+              English [Adjective Noun] to French [Noun Adjective]. A mixed syntactic and lexical rule
+              maps French [S1"et puis" Sz]to English [S1"and then" S2].         A transfer that goes directly
+TRANSLATION   from one sentence to another is called a memory-based translation method, because it relies
+              on memorizing a large set of (English, French) pairs. The transfer method is robust in that
+              it will always generate some output, and at least some of the words are bound to be right.
+              Figure 23.5 diagrams the various transfer points.
+
+[Page 882]
+Section 23.4.         Machine Translation                                                                                    853
+
+
+                                                               Interlingua Semantics
+                                                    Attraction(NarnedJohn, NarnedMary, ~ Y i g h )  1
+                                          English Semantics                  -
+                                                               - - - - - -- - - - --
+                                          Loves(John, Mary)
+
+
+                                         English Syntax
+                               S(NP(John), VP(loves,NP(Mary)))                         S'(NP(Jean), VP(airne, NP(Marie)))
+                                     /
+
+
+                1        Figure 23.5      A schematic diagram of the choices for a machine translation system. We                  I
+                         start with English text at the top. An interlingua-based system follows the solid lines, parsing
+                         English first into a syntactic form, then into a s e m a ~ ~ trepresentation
+                                                                                       ic             and an interlingua
+                /        representation, and then through generation to a semantic, syntactic, and lexical form in                 I
+                /        French. A transfer-based system uses the dashed lines as a shortcut. Different systems make               1
+                I        the transfer at different points; some make it at multiple points.                                        I
+                Statistical machine translation
+                In the early 1960s, there was great hope that computers would be able to translate from one
+                natural language to another, just as Turing's project "translated coded German messages into
+                intelligible German. By 1966, it became clear that fluent translation requires an understanding
+                of the meaning of the message, whereas code breaking does not.
+                       In the last decade, there has been a move towar~dsstattistically based machine transla-
+                tion systems. Of course, any of the steps in Figure 23.5 could benefit from the application
+                of statistical data and from a clear probabilistic model of wh~atconstitutes a good analysis or
+                transfer. But "statistical machine translation" has come to denote an approach to the whole
+                translation problem that is based on finding the most probable translation of a sentence, using
+HANSARD         data gathered from a bilingual corpus. As an example of a bilingual corpus, ~ a n s a r dis~
+                a record of parliamentary debate. Canada, Hong Kong, an'd other countries produce bilin-
+                gual Hansards, the European Union publishes its official d.ocuments i n 11 languages, and
+                the United Nations publishes multilingual documents. These have proven to be invaluable
+                resources for statistical machine translation.
+                       We can express the problem of translating an English sentence E into, say, a ~ r e n c h ~
+                sentence F by the following application of Bayes' rule::
+
+
+                       Warned after William Hansard, who first published the British parliamentary debates in 1811.
+                       Throughout this section we consider the problem of translating from English to French. Do not be confused
+                    by the fact that Bayes' rule leads us to consider P ( E F ) rather than P ( F J E )making
+                                                                                                       ,      it seem as if we were
+                    translating French to English.
+
+[Page 883]
+854                                                                Chapter 23.            Probabilistic Language Processing
+
+                  This rule says we should consider all possible French sentences F and choose the one that
+                  maximizes the product P ( E I F ) P ( F ) . The factor P ( E ) can be ignored because it is the same
+LANGUAGE MODEL   for every F . The factor P ( F ) is the language model for French; it says how probable a given
+TRANSLATION
+MODEL            sentence is in French. P ( E 1 F ) is the translation model; it says how probable an English
+                 sentence is as a translation, given a French sentence.
+                         The astute reader will wonder what we have gained from defining P ( F I E) in terms of
+                 P ( E I F).In other applications of Bayes' rule, we made this reversal because we wanted to use
+                 a causal model. For example, we use the causal model P(Symptoms(Disease) to compute
+                 P(Disease I Symptoms). With translation, however, neither direction is more causal than the
+                 other. The reason for applying Bayes' rule in this case is that we believe we will be able to
+                 learn a language model P ( F ) that is more accurate than the translation model P(EIF ) (and
+                 more accurate than estimating P ( F I E ) directly). Essentially, we have divided the problem
+                 into two parts: first we use the translation model P(FI E) to find candidate French sentences
+                 that mention the right concepts from the English sentence, but that might not be fluent French;
+                 then we use the language model P ( F ) (for which we have much better probability estimates)
+                 to pick out the best candidate.
+                        The language model P ( F ) can be any model that gives a probability to a sentence.
+                 With a very large corpus, we could estimate P ( F ) directly by counting how many times each
+                 sentence appears in the corpus. For example, we use the Web to collect 100 million French
+                 sentences, and if the sentence "Clique ici" appears 50,000 times, then P(C1ique ici) is .0005.
+                 But even with 100 million examples, most sentence counts will be zero.7 Therefore, we
+                 will use the familiar bigram language model, in which the probability of a French sentence
+                 consisting of the words f l . . . f , is
+
+
+                 We will need to know bigram probabilities such as P(Eiffel1tour) = .02. This captures only
+                 a very local notion of syntax, where a word depends on just the previous word. However, for
+                 rough translation that is often sufficient.'
+                       The translation model, P ( E I F ) , is more difficult to come by. For one thing, we don't
+                 have a ready collection of (English, French) sentence pairs from which to train. For another,
+                 the complexity of the model is greater, because it considers the cross product of sentences
+                 rather than just individual sentences. We will start with an overly simplistic translation model
+                 and build up to something approximating the "IBM Model 3" (Brown et al., 1993) which
+                 might still seem overly simplistic, but has proven to generate acceptable translations roughly
+                 half the time.
+                       The overly simplistic model is "to translate a sentence, just translate each word indi-
+                 vidually and independently, in left-to-right order." This is a unigram word choice model. It
+
+                    If there are just 100,000 words in the lexicon, then 99.99999% of the three-word sentences have a count of
+                 zero in the 100 million sentence corpus. It gets worse for longer sentences.
+                    For the finer points of translation, P(fi1fi-l) is clearly not enough. As a famous example, Marcel Proust's
+                 3500 page novel A la rkcherclte du temps perdu begins and ends with the same word, so some translators have
+                 decided to do the same, thus basing the translation of a word on one that appeared roughly 2 million words earlier.
+
+[Page 884]
+Section 23.4.      Machine Translation                                                                      855
+
+                makes it easy to compute the probability of a translation:
+                      P ( E ( F )=       P(EilFi) .
+                In a few cases this model works fine. For example, consider
+                      P(the doglle chien) = P(the1le) x P(dog1chien) .
+                Under any reasonable set of probability values, "the dog" would be the maximum likelihood
+                translation of "le chien." In most cases, however, the model fails. One problem is word order.
+                In French, "dog" is "chien" and "brown" is "brun," but "brovdn dog" is "chien brun." Another
+                problem is that word choice is not a one-to-one mapping. The English word "home" is often
+                translated as "a la maison," a one-to-three mapping (or three-to-one in the other direction).
+                Despite these problems, IBM Model 3 stubbornly sticks to a basically unigram model, but
+                adds a few complications to patch it up.
+                        To handle the fact that words are not translated one for one, the model introduces the
+FERTILITY       notion of the fertility of a word. A word with fertility n, gets copied over n times, and
+                then each of those n copies gets translated independently. The model contains parameters
+                for P(Fertility = n Jword) for each French word. To translate "a la maison" to "home," the
+                model would choose fertility 0 for "a" and "la" and fertility 1 for "maison" and then use the
+                unigram translation model to translate "maison" to "home." This seems reasonable enough:
+                 ''2'and "la" are low-content words that could reasonably trzmslate to nothing. Translating in
+                the other direction is inore dubious. The word "home" would be assigned fertility 3, giving
+                                                           7
+                 us "home home home." The first "home ' would translate to "8," the second to "la" and the
+                third to "maison." In terms of the translation model, "a la maison" would get the exact same
+                 probability as "maison la a." (That's the dubious part.) It would be up to the language model
+                 to decide which is better. It might seem to make more sense tcs make "home" translate directly
+                 to "8 la maison," rather than indirectly via "home h0m.e home," but that would require many
+                 more parameters, and they would be hard to obtain from the available corpus.
+                        The final part of the translation model is to permute th~ewords into the right positions.
+                 This is done by a model of the offsets by which a word moves from its original position to
+                 its final position. For example, in translating "chien brim" to "brown dog," the word "brown"
+                 gets an offset of +1 (it is moved one position to the right) and "dog" gets an offset of -1.
+                 You might imagine that the offset should be dependent on the word: adjectives like "brown"
+                 would tend to have a positive offset because French tentds to put the adjectives after the noun.
+                 But IBM Model 3 decided that making offsets dependant on the word would require too many
+                 parameters, so the offset is independent of the word and dependent only on the position within
+                 the sentence, and the length of the sentences in both languages. That is, the model estimates
+                 the parameters
+                       P ( 0 f f s e t= 01 Position = p, EngLen = m, FrLen = n) .
+                So to determine the offset for "brown" in "brown dog," we consult P(0flset J 1 , 2 , 2 )which
+                                                                                                        ,
+                might give us, say, +1 with probability .3 and 0 with probability .7. The offset model seems
+                even more dubious, as if it had been concocted by someone more familiar with moving mag-
+                netic words around on a refrigerator than with actually speaking a natural language. We will
+                see shortly that it was designed that way not because it is a good model of language, but be-
+
+[Page 885]
+856                                            Chapter 23.        Probabilistic Language Processing
+
+      cause it makes reasonable use of the available data. In any case, it serves to remind us vividly
+      that a mediocre translation model can be saved by a good French language model. Here is an
+      example showing all the steps in translating a sentence:
+             Source French:      Le chien brun n' est pas all6 B la maison
+             Fertility model:    1   1     1    . I 1 0 1 0 0 1
+             Transformed French: Le chien brun n' est     all6      maison
+             Word choice model: The dog    brown not did  go        home
+             Offset model:       0   +1    -1     +1 -1   0         0
+             Target English:     The brown dog    did not go        home
+      Now, we know how to compute the probability P(F1E)for any pair of (French, English)
+      sentences. But what we really want to do is, given an English sentence, find the French
+      sentence which maximizes that probability. We can't just enumerate sentences; with lo5
+      words in French, there are        sentences of length n, and many alignments for each one.
+      Even if we consider only the 10 most frequent word-to-word translations for each word, and
+      only consider offsets of 0 or hl, we still get about 2n/210n sentences, which means that we
+      could enumerate them all for n = 5, but not for n = 10. Instead, we need to search for the
+      best solution. A version of A* search has proven effective; see Gel-mann et al. (2001).
+
+      Learning probabilities for machine translation
+      We have outlined a model for P(FIE) that involves four sets of parameters:
+            Language model: P(wordi I wordipl)
+            Fertility model: P(Ferti1ity = n(wordF)
+            Word choice model: P(wordE I wordF)
+            Offset model: P(O8set = olpos, lenE, lenF)
+      Even with a modest vocabulary of 1,000 words, this model requires millions of parameters.
+      Obviously, we will have to learn them from data. We will assume that the only data available
+      to us is a bilingual corpus. Here is how to use it:
+             Segment into sentences: The unit of translation is a sentence, so we will have to break
+      the corpus into sentences. Periods are strong indicators of the end of a sentence, but consider
+      "Dr. J. R. Smith of Rodeo Dr. arrived."; only the final period ends a sentence. Sentence
+      segmentation can be done with about 98% accuracy.
+             Estimate the French language model P( wordi ( wordi- 1): Considering just the French
+      half of the corpus, count the frequencies of word pairs and do smoothing to give an estimate
+      of P(wordil wordipl). For example we might have P(Eiffel1tour) = .02.
+             Align sentences: For each sentence in the English version, determine what sentence(s)
+      it corresponds to in the French version. Usually, the next sentence of English corresponds to
+      the next sentence of French in a 1:1 match, but sometimes there is variation: one sentence in
+      one language will be split into a 2:l match, or the order of two sentences will be swapped,
+      resulting in a 2:2 match. By looking at the sentence lengths alone, it is possible to align
+      them (1:1, 1:2, or 2:2, etc.) with accuracy in the 90% to 99% range using a variation on
+      the Viterbi segmentation algorithm (Figure 23.1). Even better alignment can be achieved by
+
+[Page 886]
+Section 23.5.       Summary                                                                                857
+
+                 using landmarks that are common to both languages, such as numbers or proper names, or
+                 words that we know have an unambiguous translation from a bilingual dictionary.
+                        Now we are ready to estimate the parameters of the translation model. We will do that
+                 by first making a poor initial guess and then improving it.
+                        Estimate the initial fertility model P(Ferti1ity = nluiordF): Given a French sentence
+                 of length m that is aligned to an English sentence of length n, consider this as evidence that
+                 each French word has fertility n/m. Consider all the evidence over all sentences to get a
+                 fertility probability distribution for each word.
+                        Estimate the initial word choice model P(word 1 wordF): Look at all the French
+                 sentences that contain, say, "brun." The words that appear most frequently in the English
+                 sentences aligned with these sentences are the likely word-to-word translations of "brun."
+                        Estimate the initial offset model P(O#set = olpos, lenE, lenF): Now that we have
+                 the word choice model, use it to estimate the offset moldel. For an English sentence of length
+                 n that is aligned to a French sentence of length m, look at each French word in the sentence
+                 (at position i) and at each English word in the sentence (at position j ) that is a likely word
+                 choice for the French word, and consider that as evidence for PI Ofset = i - j li, n, m).
+                         Improve all the estimates: Use EM (expectation-maximization) to improve the es-
+WORD ALIGNMENT
+VECTOR           timates. The hidden variable will be a word alignmlent vector between sentence-aligned
+                 sentence pairs. The vector gives, for each English word, the position in the French sentence
+                 of the corresponding French word. For example, we might have the following:
+                        Source French: Le chien brun n' est pas all6 a la maison
+                        Target English: The brown dog did not   go        home
+                        Word alignment: 1   3     2   5 4       7         10
+                 First, using the current estimates of the parameters, cr~eatea word alignment vector for each
+                 sentence pair. This will allow us to make better estirniates. The fertility model is estimated
+                 by counting how many times a member of the word alignment vector goes to multiple words
+                 or to zero words. The word choice model now can llook only at words that are aligned to
+                 each other, rather than at all words in the sentence, and the offset model can look at each
+                 position in the sentence to see how often it moves according to the word alignment vector.
+                 Unfortunately, we don't know for sure what the correct alignment is, and there are too many
+                 of them to enumerate. So we are forced to search for a few .high-probability alignments and
+                 weight them by their probabilities when we collect evidence :for the new parameter estimates.
+                 That is all we need for the EM algorithm. From the initial parameters we compute alignments
+                 and from the alignments we improve the parameter estimates. Repeat until convergence.
+
+
+                 The main points of this chapter are:
+                    1. Probabilistic language models based on n-grams recover a surprising amount of infor-
+                       mation about a language.
+
+[Page 887]
+858                                                 Chapter 23.         Probabilistic Language Processing
+
+             2. CFGs can be extended to probabilistic CFGs, making it easier to learn them from data
+                and easier to do disambiguation.
+             3. Information retrieval systems use a very simple language model based on bags of
+                words, yet still manage to perform well in terms of recall and precision on very large
+                corpora of text.
+             4. Information extraction systems use a more complex model that includes limited no-
+                tions of syntax and semantics. They are often implemented using a cascade of finite
+                state automata.
+             5. Machine translation systems have been implemented using a range of techniques,
+                from full syntactic and semantic analysis to statistical techniques based on word fre-
+                quencies.
+             6. In building a statistical language system, it is best to devise a model that can make good
+                use of available data, even if the model seems overly simplistic.
+
+
+             AND H I S T O RI C AL NOTES
+BIBLIOGRAPHICAL
+
+          n-gram letter models for language modeling were proposed by Markov (1913). Claude
+          Shannon (Shannon and Weaver, 1949) was the first to generate n-gram word models of En-
+          glish. Chomsky (1956, 1957) pointed out the limitations of finite-state models compared with
+          context-free models, concluding "Probabilistic models give no particular insight into some of
+          the basic problems of syntactic structure." This is true, but it ignores the fact that probabilis-
+          tic models do provide insight into some other basic problems-problems that CFGs do not
+          address. Chomsky's remarks had the unfortunate effect of scaring many people away from
+          statistical model for two decades, until these models reemerged for use in speech recognition
+          (Jelinek, 1976).
+                 Add-one smoothing is due to Jeffreys (1948)' and deleted interpolation smoothing is due
+          to Jelinek and Mercer (1980), who used it for speech recognition. Other techniques include
+          Witten-Bell smoothing (1991) and Good-Turing smoothing (Church and Gale, 1991). The
+          later also arises frequently in bioinformatics problems. Biostatistics and probabilistic NLP
+          are coming closer together, as each deals with long, structured sequences chosen from an
+          alphabet of constituents.
+                 Simple n-gram letter and word models are not the only possible probabilistic models.
+          Blei et al. (2001) describe a probabilistic text model called latent Dirichlet allocation that
+          views a document as a mixture of topics, each with its own distribution of words. This model
+          can be seen as an extension and rationalization of the latent semantic indexing model of
+          (Deerwester et al., 1990) (see also Papadimitriou et al. (1998)) and is also related to the
+          multiple cause mixture model of (Sahami et al., 1996).
+                Probabilistic context-free grammars (PCFGs) answer all of Chomsky's objections
+          about probabilistic models, and have advantages over CFGs. PCFGs were investigated by
+          Booth (1969) and Salomaa (1969). Jelinek (1969) presents the stack decoding algorithm, a
+          variation of Viterbi search that can be used to find the most probable parse with a PCFG.
+
+[Page 888]
+Section 23.5.      Summary                                                                                   859
+
+                Baker (1979) introduced the inside-outside algorithm, and 1,ari and Young (1990) described
+                its uses and limitations. Charniak (1996) and Klein and Manning (2001) discuss parsing with
+                treebank grammars. Stolcke and Omohundro (1994) show lhow to learn grammar rules with
+                Bayesian model merging. Other algorithms for PCFGs are presented by Charniak (1993) and
+                by Manning and Schiitze (1999). Collins (1999) offers a survey of the field and an explanation
+                of one of the most successful programs for statistical p~arsing.
+                        Unfortunately, PCFGs perform worse than simple n-gram models on a variety of tasks,
+                because PCFGs cannot represent information associated w ~ t hindividual words. To correct
+                for that deficiency, several authors (Collins, 1996; Charniak, 1997; Hwa, 1998) have in-
+                troduced versions of lexicalized probabilistic gramn~ars,,which combine context-free and
+                word-based statistics.
+                        The Brown Corpus (Francis and Kucera, 1967) was the first effort to collect a balanced
+                 corpus of text for empirical linguistics. It contained about a million words, tagged with part
+                 of speech. It was originally stored on 100,000 punched cards. The Penn treebank (Marcus
+                 et al., 1993) is a collection of about 1.6 million words. hand-parsed into trees. It is stored on
+                 a CD. The British National Corpus (Leech et al., 2001) extends that to 100 million words.
+                 The World Wide Web has over a trillion words. It is stored on over 10 million servers.
+                        The field of information retrieval is experiencing a regrowth in interest, sparked by the
+                 wide usage of Internet searching. Robertson (1977) gives an early overview, and introduces
+                 the probability ranking principle. Manning and Schiitze (1999) give a short introduction to
+                 IR in the context of statistical approaches to NLP. Baeza-Yates and Ribeiro-Neto (1999) is
+                 a general-purpose overview, replacing older classics by Salton and McGill (1983) and by
+                 Frakes and Baeza-Yates (1992). The book Managing Gigabytes (Witten et al., 1999) does
+                 just what the title says: explains how to efficiently index, compress, and make queries on
+                 corpora in the gigabyte range. The TREC conference, organized by the U.S. government's
+                 National Institute of Standards and Technology (NIST), hosts an annual competition for IR
+                 systems and publishes proceedings with results. In the first seven years of the competition
+                 performance roughly doubled.
+                         The most popular model for IR is the vector space model (Salton et al., 1975). Salton's
+                 work dominated the early years of the field. There are two alternative probabilistic models.
+                 The one we presented is based on the work of Ponte and Croft (1998). It models the joint
+                 probability distribution P ( D ,Q) in terms of P(Q1D). An alternative model (Maron and
+                 Kuhns, 1960; Robertson and Sparck Jones, 1976) uses P ( D ( Q ) . Lafferty and Zhai (2001)
+                 show that the models are based on the same joint probability distribution, but that the choice
+                 of model has implications for training the parameters. Our presentation is derived from theirs.
+                 Turtle and Croft (1992) compare the various IR models.
+                         Brin and Page (1998) describe the implementation of a search engine for the World
+                 Wide Web, including the PAGERANK          algorithm, a query-independent measure of document
+                 quality based on an analysis of Web links. Kleinberg (1999) describes how to find au-
+                 thoritative sources on the Web using link analysis. Silverstein et al. (1998) investigate a
+                 log of a billion Web searches. Kukich (1992) surveys the literature on spelling correction.
+                 Porter (1980) describes the classic rule-based stemming algorithm, and Krovetz (1993) de-
+                 scribes a dictionary-based version.
+
+[Page 889]
+860                                            Chapter 23.         Probabilistic Language Processing
+
+            Manning and Schiitze (1999) provide a good overview of document classification and
+      clustering. Joachims (2001) uses statistical learning theory and support vector machines to
+      give a theoretical analysis of when classification will be successful. Apt6 et al. (1994) report
+      an accuracy of 96% in classifying Reuters news articles into the "Earnings" category. Koller
+      and Sahami (1997) report accuracy up to 95% using a naive Bayes classifier, and up to 98.6%
+      using a Bayes classifier that accounts for some dependencies among features. Lewis (1998)
+      surveys forty years of application of naive Bayes techniques to text classification and retrieval.
+            The journal Information Retrieval and the proceedings of the annual SIGIR conference
+      cover recent developments in the field.
+            Early information extraction programs include GUS (Bobrow et al., 1977) and F RUMP
+      (DeJong, 1982). Some of the design of modern information extraction systems can be traced
+      to work on semantic grammars in the 1970s and 1980s. For example, an interface to an
+      airline reservation system with a semantic grammar would have categories like Location and
+      Fly To instead of NP and VP. See Birnbaum and Selfridge (1981) for an implementation of
+      a system based on semantic grammars.
+            Recent information extraction has been pushed forward by the annual Message Un-
+      derstand Conferences (MUC), sponsored by the U.S. government. The FASTUS system was
+      done by Hobbs et al. (1997); the collection of papers in which it appears (Roche and Schabes,
+      1997) lists other systems using finite state models.
+             In the 1930s Petr Troyanskii applied for a patent for a "translating machine," but there
+       were no computers available to implement his ideas. In March 1947, the Rockefeller Foun-
+      dation's Warren Weaver wrote to Norbert Weiner, suggesting machine translation might be
+       possible. Drawing on work in cryptography and information theory, Weaver wrote, "When I
+      look at an article in Russian, I say: 'This is really written in English, but it has been coded
+      in strange symbols. I will now proceed to decode."' For the next decade, the community
+      tried to decode in this way. IBM exhibited a rudimentary system in 1954. Bar-Hillel (1960)
+      and Locke and Booth (1955) describe the enthusiasm of this period. Later disillusionment
+      with machine translation is described by Lindsay (1963), who also points out some of the
+      obstacles to machine translation having to do with the interaction between syntax and se-
+      mantics and with the need for world knowledge. The U.S. government became disappointed
+      in the lack of progress, and a report (ALPAC, 1966) concluded "there is no immediate or
+      predictable prospect of useful machine translation." However, limited work continued, and
+      the SYSTRANsystem was deployed by the U.S. Air Force in 1970 and by the European
+      Community in 1976. the TAUM-METEO weather translation system was also deployed in
+      1976 (Quinlan and O'Brien, 1992). Starting in the 1980s, computer power had increased
+      to the point where the ALPAC findings were no longer correct. Voorhees (1993) reports
+      some recent translation applications based on Wordnet. A textbook introduction is given by
+      Hutchins and Somers (1992).
+            Statistical machine translation harkens back to Weaver's 1947 note, but it was only in
+      the 1980s that it became practical. Our presentation was based on the work of Brown and his
+      colleagues at IBM (Brown et al., 1988, 1993). It is very mathematical, so the accompany-
+      ing tutorial by Kevin Knight (1999) is a breath of fresh air. More recent work on statistical
+
+[Page 890]
+Section 23.5.      Summan,
+
+                machine translation goes beyond the bigram model to models that include some syntax (Ya-
+                mada and Knight, 2001). Early work on sentence segmentation was done by Palmer and
+                Hearst (1994). Michel and Plamondon (1996) cover bilingual sentence alignment.
+                       There are two excellent books on probabilistic language processing: Charniak (1993)
+                is brief and to the point while Manning and Schiitze (1999) 1s comprehensive and up to date.
+                Work on practical language processing is presented at the biennial Applied Natural Language
+                Processing conference (ANLP), the conference on Empirical Methods in Natural Language
+                Processing (EMNLP), and the journal Natural Language Engineering. SIGIR sponsors a
+                newsletter and an annual conference on information retrieval.
+
+
+1pfjSJqp        23.1 (Adapted from Jurafsky and Martin (2000).) In this exercise we will develop a classi-
+                fier for authorship: given a text, it will try to determine whiclh of two candidate authors wrote
+                the text. Obtain samples of text from two different authors. Separate them into training and
+                test sets. Now train a unigram word model for each author on the training set. Finally, for
+                each test set, calculate its probability according to each unigram model and assign it to the
+                most probable model. Assess the accuracy of this technique. Can you improve its accuracy
+STYLOMETRY      with additional features? This subfield of linguistics is called stylometry; its successes in-
+                clude the identification of the author of the Federalist Papers (Mosteller and Wallace, 1964)
+                and some disputed works of Shakespeare (Foster, 1989).
+                23.2 This exercise explores the quality of the n-gram model of language. Find or create
+F1-             a monolingual corpus of about 100,000 words. Segment it into words, and compute the fre-
+                quency of each word. How many distinct words are there? Plot the frequency of words versus
+                their rank (first, second, third, .. . ) on a log-log scale. Also, count frequencies of bigrams
+                (two consecutive words) and trigrams (three consecuti.ve words). Now use those frequencies
+                to generate language: Erom the unigram, bigram, and trigram models, in turn, generate a 100-
+                word text by making random choices according to the frequency counts. Compare the three
+                generated texts with actual language. Finally, calculate the p~erplexityof each model.
+                23.3 This exercise concerns the detection of spam email. Spam is defined as unsolicited
+a1l-            bulk commercial email messages. Dealing with spam is an annoying problem for many email
+                users, so a reliable way of eliminating it would be a boon. Create a corpus of spam email and
+                one of non-spam mail. Examine each corpus and decide what features appear to be useful
+                for classification: unigram words? bigrams? message lengtlh, sender, time of arrival? Then
+                train a classification algorithm (decision tree, naive Bayes, or some other algorithm of your
+                choosing) on a training set and report its accuracy on a test set.
+                23.4 Create a test set of five queries, and pose them to three major Web search engines.
+                Evaluate each one for precision at 1, 3, and 10 documents returned and for mean reciprocal
+                rank. Try to explain the differences.
+
+[Page 891]
+862                                            Chapter 23.        Probabilistic Language Processing
+
+      23.5 Try to ascertain which of the search engines from the previous exercise are using case
+      folding, stemming, synonyms, and spelling correction.
+      23.6 Estimate how much storage space is necessary for the index to a billion-page corpus
+      of Web pages. Show the assumptions you made.
+      23.7 Write a regular expression or a short program to extract company names. Test it on a
+      corpus of business news articles. Report your recall and precision.
+      23.8 Select five sentences and submit them to an online translation service. Translate them
+      from English to another language and back to English. Rate the resulting sentences for gram-
+      maticality and preservation of meaning. Repeat the process; does the second round of itera-
+      tion give worse results or the same results? Does the choice of intermediate language make a
+      difference to the quality of the results?
+      23.9 Collect some examples of time expressions, such as "two o'clock," "midnight," and
+      "12:46." Also think up some examples that are ungrammatical, such as "thirteen o'clock or
+      "half past two fifteen." Write a grammar for the time language.
+      23.10 (Adapted from Knight (1999).) The IBM Model 3 machine translation model as-
+      sumes that, after the word choice model proposes a list of words and the offset proposes
+      possible permutations of the words, the language model can choose the best permutation.
+      This exercise investigates how sensible that assumption is. Try to unscramble these proposed
+      sentences into the correct order:
+            have programming a seen never I language better
+            loves john mary
+            is the communication exchange of intentional information brought by about the produc-
+            tion perception of and signs from drawn a of system signs conventional shared
+      Which ones could you do? What type of knowledge did you draw upon? Train a bigram
+      model from a training corpus, and use it to find the highest-probability permutation of some
+      sentences from a test corpus. Report on the accuracy of this model.
+      23.11 If you look in an English-French dictionary, the translation for "hear" is the verb
+      "entendre." But if you train the IBM Model 3 on the Canadian Hansard, the most probable
+      translation for "hear" is "Bravo." Explain why that is, and estimate what the fertility distri-
+      bution for "hear" might be. (Hint: you might want to look at some Hansard text. Try a web
+      search for [Hansard hear].)
+
+[Page 892]
+In which we connect the computer to the raw, uni/vashed world.
+
+
+PERCEPTION          Perception provides agents with information about the world they inhabit. Perception
+SENSORS      is initiated by sensors. A sensor is anything that can record some aspect of the environment
+             and pass it as input to an agent program. The sensor could be as simple as a one-bit sensor
+             that detects whether a switch is on or off or as complex as the retina of the human eye, which
+             contains more than a hundred million photosensitive elements. In this chapter, our focus will
+             be on vision, because that is by far the most useful sense for dealing with the physical world.
+
+
+             There are a variety of sensory modalities that are available to artificial agents. Those they
+             share with humans include vision, hearing, and touclh. Hearing, at least for speech, was
+             covered in Section 15.6. Touch, or tactile sensing, is discussed in Chapter 25, where we
+             examine its use in dexterous manipulation by robots, and the rest of this chapter will cover
+             vision. Some robots can perceive modalities that are not available to the unaided human, such
+             as radio, infrared, GPS, and wireless signals. Some robots do active sensing, meaning they
+             send out a signal, such as radar or ultrasound, and sense the reflection of this signal off of the
+             environment.
+                   There are two ways that an agent can use its percepts. In the feature extraction ap-
+             proach, agents detect some small number of features in their sensory input and pass them
+             directly to their agent program, which can act reactively to the features, or can combine them
+             with other information. The wumpus agent worked in this mode, with five sensors each ex-
+             tracting a one-bit feature. It is now known that a fly extracts features from the optical flow
+             and feeds them directly to muscles that help it steer, alll~owingit to react and change direction
+             within 30 milliseconds.
+                   The alternative is a model-based approach, wherein the sensory stimulus is used to
+             reconstruct a model of the world. In this approach we start with a function f that maps from
+             the state of the world, W, to the stimulus, S , that the wlorld will produce:
+                    s = f(W) .
+
+[Page 893]
+864                                                                           Chapter 24.        Perception
+
+           The function f is defined by physics and optics, and is fairly well understood. Generating S
+COMPUTER
+GRAPHICS   from f and a real or imaginary world W is the problem addressed by computer graphics.
+           Computer vision is in some sense the inverse of computer graphics: given f and S, we try to
+           compute W with
+                  W = f-ys).
+           Unfortunately, f does not have a proper inverse. For one thing, we cannot see around corners,
+           so we cannot recover all aspects of the world from the stimulus. Moreover, even the part we
+           can see is enormously ambiguous: without additional information we can not tell if S is an
+           image of a toy Godzilla destroying a two-foot tall model building, or a real monster destroying
+           a two-hundred foot building. We can address some of these issues by building a probability
+           distribution over worlds, rather than trying to find a unique world:
+                  P ( W )= P(WIS)P(S).
+            A more important drawback with this type of modeling is that it is solving too difficult a prob-
+            lem. Consider that in computer graphics it can take several hours of computation to render
+            a single frame of a movie, that 24 frames are needed per second, and that computing f is
+            more difficult than computing f . Clearly this is too much computation for a supercomputer,
+           let alone a fly, to react in real time. Fortunately, the agent does not need a model of the level
+            of detail used in photorealistic computer graphics. The agent need only know whether there
+           is a tiger hiding in the brush, not the precise location and orientation of every hair on the
+           tiger's back.
+                  For most of this chapter, we will see how to recognize objects, such as tigers, and we
+           will see ways to do this without representing every last detail of the tiger. In Section 24.2 we
+           study the process of image formation, defining some aspects of the f (W) function. First we
+           look at the geometry of the process. We will see that light reflects off objects in the world,
+           and onto points in the image plane in the sensor of an agent. The geometry explains why a
+           large Godzilla far away looks like a small Godzilla up close. Then we look at the photometry
+           of the process, which describes how light in the scene determines the brightness of points in
+           the image. Together, geometry and photometry give us a model of how objects in the world
+           will map into a two-dimensional array of pixels.
+                  With an understanding of how images are formed, we then turn to how they are pro-
+           cessed. The flow of information in visual processing in both humans and computers can
+           be divided into three phases. In early or low-level vision (Section 24.3) the raw image is
+           smoothed to eliminate noise, and features of the two-dimensional image are extracted, partic-
+           ularly edges between regions. In mid-level vision these edges are grouped together to form
+           two-dimensional regions. In high-level vision (Section 24.4), the two-dimensional regions are
+           recognized as actual objects in the world (Section 24.5). We study various cues in the image
+           that can be harnessed to this end, including motion, stereopsis, texture, shading, and contour.
+           Object recognition is important to an agent in the wild to detect tigers, and it is important
+           for industrial robots to distinguish nuts from bolts. Finally, Section 24.6 describes how the
+           recognition of objects can help us perform useful tasks, such as manipulation and navigation.
+           Manipulation means being able to grab and use tools and other objects, and navigation means
+           being able to move from place to place without bumping into anything. By keeping these
+
+[Page 894]
+Section 24.2.        Image Formation                                                                            865
+
+                  tasks in mind we can make sure that an agent builds only as much of a model as it needs to
+                  achieve its goals.
+
+
+SCENE             Vision gathers light scattered from objects in a scene and creates a two-dimensional image
+IMAGE             on an image plane. The image plane is coated with photosensitive material: Rhodopsin
+                  molecules in the retina, silver halides on photographic film, and a charge-coupled device
+                  (CCD) array in a digital camera. Each site in a CCD integrates the electrons released by
+                  photon absorption for a fixed time period. In a digital camera the image plane is subdivided
+PIXELS            into a rectangular grid of a few million pixels. The eye has a similar array of pixels consisting
+                  of about 100 million rods and 5 million cones, arranged in a hexagonal array.
+                        The scene is very large and the image plane is quite small, so there needs to be some
+                  way of focusing the light onto the image plane. This can lbe done with or without a lens.
+                  Either way, the key is to define the geometry so that we can tell where each point in the scene
+                  will end up in the image plane.
+
+                  Images without lenses: the pinhole camera
+PINHOLECAMEM      The simplest way to form an image is with a pinhole camr:ra, which consists of a pinhole
+                  opening, 0:at the front of a box, and an image plane at the back of the box (Figure 24.1). We
+                  will use a three-dimensional coordinate system with the origin at 0, and will consider a point
+                  P in the scene, with coordinates (X, Y, 2).P gets projected to the point P' in the image
+                  plane with coordinates (x, y, 2 ) . If f is the distance fro:m the pinhole to the image plane, then
+                  by similar triangles, we can derive the following equations:
+
+
+                  These equations define an image formation process known as perspective projection. Note
+                  that the Z in the denominator means that the farther away arl object is, the smaller its image
+                  will be. Also, note that the minus signs mean that the image is inverted, both left-right and
+                  uppdown, compared with the scene.
+                        Under perspective projection, parallel lines converge to a point on the horizon. (Think
+                  of railway tracks.) Let us see why this must be so. A line in the scene passing through the
+                  point (Xo, YO, 2 0 ) in the direction (U, V, W ) can be described as the set of points (Xo t
+                          +          +
+                  XU, Yo XV, Zo XW), with X varying between -oo and +m. The projection of a point
+                  PAfrom this line onto the image plane is given by
+
+
+                  As X + oo or X + -m, this becomes p, = (f U/W, f V / W )if W # 0. We call p, the
+VANISHING POINT   vanishing point associated with the family of straight lines with direction (U, V, W). Lines
+                  with the same direction share the same vanishing point.
+
+[Page 895]
+866                                                                                Chapter 24.         Perception
+
+
+                      Figure 24.1    Geometry of image formation in the pinhole camera.
+
+
+                       If the object is relatively shallow compared with its distance from the camera, we can
+                 approximate perspective projection by scaled orthographic projection. The idea is as fol-
+                 lows: If the depth Z of points on the object varies within some range Zo f L I Z , with
+                 A Z << Zo, then the perspective scaling factor f /Zcan be approximated by a constant
+                 s = f /Zo. The equations for projection from the scene coordinates (X, Y,Z)to the im-
+                 age plane become x = sX and y = s Y . Note that scaled orthographic projection is an
+                 approximation that is valid only for those parts of the scene with not much internal depth
+                 variation; it should not be used to study properties "in the large." An example to convince
+                 you of the need for caution: under orthographic projection, parallel lines stay parallel instead
+                 of converging to a vanishing point!
+
+                 Lens systems
+LENS             Vertebrate eyes and modern cameras use a lens. A lens is much wider than a pinhole, enabling
+                 it to let in more light. This is paid for by the fact that not all the scene can be in sharp focus
+                 at the same time. The image of an object at distance Z in the scene is produced at a fixed
+                 distance from the lens Z', where the relation between Z and Z' is given by the lens equation
+
+                             =- 1
+                       -1+ - 1
+                       z zr          f'
+                                                                                                         ,
+                 in which f is the focal length of the lens. Given a certain choice of image distance Z,!between
+                 the nodal point of the lens and the image plane, scene points with depths in a range around
+                 Zo,where Zo is the corresponding object distance, will be imaged in reasonably sharp focus.
+DEPTH OF FIELD   This range of d.epths in the scene is referred to as the depth of field.
+                       Note that, because the object distance Z is typically much greater than the image dis-
+                 tance 2'or f , we often make the following approximation:
+
+[Page 896]
+Section 24.2.     Image Formation                                                                         867
+
+
+                                     Iris
+                                  Cornea
+
+
+                    Figure 24.2                                               1
+                                      Horizontal cross-section of the human eye.
+
+
+                Thus, the image distance 2' FZ f . We can therefore continue to use the pinhole camera per-
+                spective projection equations to describe the geometry of image formation in a lens system.
+                      In order to focus objects that are at different distances 2,the lens in the eye (see Fig-
+                ure 24.2) changes shape, whereas the lens in a camera moves in the 2-direction.
+
+                Light: the photometry of image formation
+                Light is a crucial prerequisite for vision; without light, all irnages would be uniformly dark,
+PHOTOMETRY      no matter how interesting the scene. Photometry is the study of light. For our purposes, we
+                will model how the light in the scene maps into the int~ensityof light in the image plane over
+                time, which we denote as I ( z ,y).l A vision system uses this model backwards, going from
+                the intensity of images to properties of the world. Figure 24.3 shows a digitized image of
+                a stapler on a desk, and a close-up of a 12 x 12 block of pixels extracted from the stapler
+                image. A computer program trying to interpret the image would have to start from a matrix
+                of intensity values like this.
+                      The brightness of a pixel in the image is proportional to the amount of light directed
+                toward the camera by the surface patch in the scene that projects to the pixel. This in turn
+                depends on the reflectance properties of the surface patch and on the position and distribution
+                of the light sources in the scene. There is also a dependence on the reflectance properties
+                of the rest of the scene, because other scene surfaces can se:rve as indirect light sources by
+                reflecting light.
+SPECULAR
+REFLECTION             We can model two different kinds of reflection. Specular reflection means that light
+                is reflected from the outer surface of the object, and obeys the constraint that the angle of
+                reflection is equal to the angle of incidence. This is the behavior of a perfect mirror. Diffuse
+ DIFFUSE
+REFLECTION      reflection means that the light penetrates the surface of the object, is absorbed by the object,
+                  When we are concerned with changes over time we will use I(x,y, t ) .
+
+[Page 897]
+868                                                                       Chapter     24.      Perception
+
+      and is then re-emitted. For a perfectly diffusing (or Lambertian) surface the light scatters
+      with equal intensity in all directions. The intensity depends only on the angle of incidence
+      of the light source: a light source directly overhead will reflect the most light, and a light
+      source that is almost parallel to the surface will reflect almost no light. In between those two
+      extremes the reflected intensity, I , obeys Lambert's cosine law,
+            I = krocose,
+      where I. is the intensity of the light source, B is the angle between the light source and
+      the surface normal, and k is a constant called the albedo, which depends on the reflective
+      properties of the surface. It varies from 0 (for perfectly black surfaces) to 1 (for pure white
+      surfaces).
+            In real life, surfaces exhibit a combination of diffuse and specular properties. Modeling
+      this combination on the computer is the bread and butter of computer graphics. Rendering
+      realistic images is usually done by ray tracing, which aims to simulate the physical process
+      of light originating from light sources and being reflected and re-reflected multiple times.
+
+      Color: the spectrophotometry of image formation
+      In Figure 24.3 we showed a black-and-white picture, merrily ignoring the fact that visible
+      light comes in a range of wavelengths-ranging from 400 nm on the violet end of the spec-
+      trum to 700 nm on the red end. Some light consists of a single wavelength, corresponding to
+      a color of the rainbow. But other light is a mixture of different wavelengths. Does that mean
+      we need a mixture of values for our I(%,  y) measure, rather than a single value? If we wanted
+      to represent the physics of light exactly, we would indeed. But if we want only to duplicate
+      the perception of light by humans (and many other vertebrates) we can compromise. Exper-
+      iments (going back to Thomas Young in 1801) have shown that any mixture of wavelengths,
+      no matter how complex, can be duplicated by a mixture of just three primary colors. That is, if
+      you have a light generator that can linearly combine three wavelengths (typically, we choose
+      red (700 nm), green (546 nrn) and blue (436 nm)), then by adjusting knobs to give more of
+
+
+                    (a>                                 (b)                            (c)
+
+          Figure 24.3 (a) A photograph of a stapler on a desk. (b) Magnified view of a 12 x 12
+          block of pixels from (a). (c) The associated image brightness values on a scale of 0 to 255.
+
+[Page 898]
+Section 24.3.        Early Image Processing Operations                                                        869
+
+                  one color and less of another you can match any combination of wavelengths, as far as human
+                  visual perception is concerned. This experimental fact imeans that images can be represented
+                  with a vector of just three intensity numbers per pixel: one for each of the three primary wave-
+                  lengths. In practice, one byte each results in a high-fid'elityreproduction of the image. This
+                  trichromatic perception of color is related to the fact th~atthe retina has three types of cones
+                  with receptivity peaks at 650 nm, 530 nm, and 430 nm, respectively, but the exact details of
+                  the relationship is more complex than a one-to-one mapping.
+
+
+                  We have seen how light reflects off objects in the scene to form an image consisting of, say,
+                  five million three-byte pixels. As with all sensors there will be noise in the image, and in any
+                  case there is a lot of data to deal with. In this section we see what can be done to the image
+                  data to make it easier to deal with. We will first look at tlhe operations of smoothing the image
+                  to reduce noise, and of detecting edges in the image. These are called "early" or "low-level"
+                  operations because they are the first in a pipeline of operations. Early vision operations are
+                  characterized by their local nature (they can be carried out in one part of the image without
+                  regard for anything more than a few pixels away) and by their lack of knowledge: we can
+                  smooth images and detect edges without having any idea what objects are in the images. This
+                  makes the low-level operations good candidates for implenlentation in parallel hardware,
+                  either in vivo or in silicon. We will then look at one mid-level operation, segmenting the
+                  image into regions. This phase of operations is still operating on the image, not the scene, but
+                  it includes non-local processing.
+                         In Section 15.2, smoothing meant predicting the value of a state variable at some time
+                  t in the past, given evidence froin t and from other times up to the present. Now we apply
+                  the same idea to the spatial domain rather than the temporal: smoothing means predicting
+                  the value of a pixel given the surrounding pixels. Notice t,hat we must keep straight the
+                  difference between the observed value measured at a pixel, and the true value that should
+                  have been measured at that pixel. These can be different because of random measurement
+                  terrors or because of a systematic failure-the receptor in the CCD may have gone dead.
+                         One way to smooth an image is to assign to each pixel the average of its neighbors. This
+                   will tend to cancel out extreme values. But how many neighbors should we consider--one
+                  pixel away, or two, or more? One answer that works well for canceling out Gaussian noise is
+GAUSSIAN FILTER   a weighted average using a Gaussian filter. Recall that the Gaussian function with standard
+                  deviation a is
+                          Gdx) =           e-x2/202       in one dimension, or
+                          Gu(x, y) = 1 e - ( x 2 + ~ 2 ) / 2 u 2 in two dimensions.
+                  Applying a Gaussian filter means replacing the intensity I ( x O yo) , with the sum, over all
+                  (x, y) pixels, of I ( z , y) G, (d), where d is the distance from (zo,yo) to (x, y). This kind of
+                  weighted sum is so common that there is a special name and notation for it. We say that the
+CONVOLUTION       function h is the convolution of two functions f and g (denoted as h = f * g) if we have
+
+[Page 899]
+870                                                                          Chapter 24.          Perception
+
+                         +oo
+               h(x) =           f (u)
+                                    g(x - U )      in one dimension, or
+                        u=-00
+
+
+               h(x,y) =     xx
+                            +m
+
+
+                          u=-m
+                                   +00
+
+
+                                  01-00
+                                          f(u,v)g(x - u,y - v)         in two dimensions.
+
+        So the smoothing function is achieved by convolving the image with the Gaussian, I * G,. A
+        o of 1 pixel is enough to smooth over a small amount of noise, whereas 2 pixels will smooth
+        a larger amount, but at the loss of some detail. Because the Gaussian's influence fades at a
+        distance, in practice we can replace the foo in the sums with something like f30.
+
+        Edge detection
+EDGES   The next step in early vision is to detect edges in the image plane. Edges are straight lines or
+        curves in the image plane across which there is a "significant" change in image brightness.
+        The goal of edge detection is to abstract away from the messy, multi-megabyte image and
+        towards a more compact, abstract representation, as in Figure 24.4. The motivation is that
+        edge contours in the image correspond to important scene contours. In the figure we have
+        three examples of depth discontinuity, labelled 1; two surface-orientation discontinuities,
+        labelled 2; a reflectance discontinuity, labelled 3; and an illumination discontinuity (shadow),
+        labelled 4. Edge detection is concerned only with the image, and thus does not distinguish
+        between these different types of discontinuities in the scene, but later processing will.
+               Figure 24.5(a) shows an image of a scene containing a stapler resting on a desk, and
+        (b) shows the output of an edge detection algorithm on this image. As you can see, there is a
+        difference between the output and an ideal line drawing. The small components edges do not
+        all align with each other, there are gaps where no edge appears, and there are "noise" edges
+
+
+            Figure 24.4 Different kinds of edges: (1) depth discontinuities; (2) surface orientation
+            discontinuities; (3) reflectance discontinuities; (4) illumination discontinuities (shadows).
+
+[Page 900]
+Section 24.3.       Early Image Processing Operations                                                        871
+
+
+                I    Figure 24.5    (a) Photograph of a stapler (b) Edges computed from (a).                       1
+                that do not correspond to anything of significance in the scene. Later stages of processing will
+                have to correct for these errors. How do we detect edges in an image? Consider the profile
+                of image brightness along a one-dimensional cross-section perpendicular to an edge-for
+                example, the one between the left edge of the desk and the wall. It looks something like what
+                is shown in Figure 24.6(a). The location of the edge coirresponds to x = 50.
+                       Because edges correspond to locations in images where the brightness undergoes a
+                sharp change, a naive idea would be to differentiate the image and look for places where the
+                magnitude of the derivative If(x)is large. Well, that allrnost works. In Figure 24.6(b), we see
+                that, although there is a peak at x = 50, there are also subsidiary peaks at other locations (e.g.,
+                x = 75) that could be mistaken for true edges. These arise because of the presence of noise in
+                the image. If we smooth the image first, the spurious peaks are diminished, as we see in (c).
+                       We have a chance to make an optimization here: we can combine the smoothing and
+                the edge finding into a single operation. It is a theorem that Eor any functions f and g,
+                the derivative of the convolution, ( f * g)', is equal to the convolution with the derivative,
+                  f * (g)'. So rather than smoothing the image and then differ~entiating,we can just convolve
+                 the image with the derivative of the Gaussian smoothing function, G&.So in one dimension
+                 the algorithm for edge finding is:
+                    1, Convolve the image 1 with GI, to obtain R.
+                    2. Mark as edges those peaks in I I R(x)I I that are above some prespecified threshold T.
+                       The threshold is chosen to eliminate spurious peaks due to noise.
+                In two dimensions edges may be at any angle 0. To detect vertical edges, we have an obvious
+                strategy: convolve with GL(x)G,(y). In the y direction, the effect is just to smooth (be-
+                cause of the Gaussian convolution), and in the x direction, the effect is that of differentiation
+                accompanied with smoothing. The algorithm for detecting vertical edges then is as follows:
+                    1. Convolve the image I ( x , y) with fv (x, y) = GL (x)G,(y) to obtain Rv (x, y).
+                    2. Mark those peaks in 1 (Rv(x, y) ( ( that are above some prespecified threshold T.

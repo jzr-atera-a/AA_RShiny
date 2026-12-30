@@ -1,0 +1,1161 @@
+[Page 101]
+2.3. The Gaussian Distribution         83
+
+
+                where again we have changed variables using z = x − µ. Note that the cross-terms
+                involving µzT and µT z will again vanish by symmetry. The term µµT is constant
+                and can be taken outside the integral, which itself is unity because the Gaussian
+                distribution is normalized. Consider the term involving zzT . Again, we can make
+                use of the eigenvector expansion of the covariance matrix given by (2.45), together
+                with the completeness of the set of eigenvectors, to write
+
+                                                           
+                                                           D
+                                                    z=            y j uj                      (2.60)
+                                                           j =1
+
+
+                            j z, which gives
+                where yj = uT
+                                          
+                           1       1            1
+                            D/
+                                          exp − zT Σ−1 z zzT dz
+                        (2π)   2 |Σ|1/2         2
+                                                             D     
+                                         1                     y2
+                                              D D
+                                  1                                k
+                          =                       ui uT
+                                                      j   exp −        yi yj dy
+                               (2π)D/2 |Σ|1/2                    2λk
+                                                i=1 j =1                   k=1
+
+                              
+                              D
+                          =              i λi = Σ
+                                     ui uT                                                    (2.61)
+                               i=1
+
+                where we have made use of the eigenvector equation (2.45), together with the fact
+                that the integral on the right-hand side of the middle line vanishes by symmetry
+                unless i = j, and in the ﬁnal line we have made use of the results (1.50) and (2.55),
+                together with (2.48). Thus we have
+
+                                                E[xxT ] = µµT + Σ.                            (2.62)
+
+                    For single random variables, we subtracted the mean before taking second mo-
+                ments in order to deﬁne a variance. Similarly, in the multivariate case it is again
+                convenient to subtract off the mean, giving rise to the covariance of a random vector
+                x deﬁned by                        
+                                       cov[x] = E (x − E[x])(x − E[x])T .                      (2.63)
+                For the speciﬁc case of a Gaussian distribution, we can make use of E[x] = µ,
+                together with the result (2.62), to give
+
+                                                    cov[x] = Σ.                               (2.64)
+
+                Because the parameter matrix Σ governs the covariance of x under the Gaussian
+                distribution, it is called the covariance matrix.
+                     Although the Gaussian distribution (2.43) is widely used as a density model, it
+                suffers from some signiﬁcant limitations. Consider the number of free parameters in
+                the distribution. A general symmetric covariance matrix Σ will have D(D + 1)/2
+Exercise 2.21   independent parameters, and there are another D independent parameters in µ, giv-
+                ing D(D + 3)/2 parameters in total. For large D, the total number of parameters
+
+[Page 102]
+84         2. PROBABILITY DISTRIBUTIONS
+
+Figure 2.8 Contours of constant x2                             x2                       x2
+probability density for a Gaussian
+distribution in two dimensions in
+which the covariance matrix is (a) of
+general form, (b) diagonal, in which
+the elliptical contours are aligned
+with the coordinate axes, and (c)                         x1                       x1                       x1
+proportional to the identity matrix, in
+which the contours are concentric              (a)                     (b)                      (c)
+circles.
+
+
+                     therefore grows quadratically with D, and the computational task of manipulating
+                     and inverting large matrices can become prohibitive. One way to address this prob-
+                     lem is to use restricted forms of the covariance matrix. If we consider covariance
+                     matrices that are diagonal, so that Σ = diag(σi2 ), we then have a total of 2D inde-
+                     pendent parameters in the density model. The corresponding contours of constant
+                     density are given by axis-aligned ellipsoids. We could further restrict the covariance
+                     matrix to be proportional to the identity matrix, Σ = σ 2 I, known as an isotropic co-
+                     variance, giving D + 1 independent parameters in the model and spherical surfaces
+                     of constant density. The three possibilities of general, diagonal, and isotropic covari-
+                     ance matrices are illustrated in Figure 2.8. Unfortunately, whereas such approaches
+                     limit the number of degrees of freedom in the distribution and make inversion of the
+                     covariance matrix a much faster operation, they also greatly restrict the form of the
+                     probability density and limit its ability to capture interesting correlations in the data.
+                          A further limitation of the Gaussian distribution is that it is intrinsically uni-
+                     modal (i.e., has a single maximum) and so is unable to provide a good approximation
+                     to multimodal distributions. Thus the Gaussian distribution can be both too ﬂexible,
+                     in the sense of having too many parameters, while also being too limited in the range
+                     of distributions that it can adequately represent. We will see later that the introduc-
+                     tion of latent variables, also called hidden variables or unobserved variables, allows
+                     both of these problems to be addressed. In particular, a rich family of multimodal
+                     distributions is obtained by introducing discrete latent variables leading to mixtures
+                     of Gaussians, as discussed in Section 2.3.9. Similarly, the introduction of continuous
+                     latent variables, as described in Chapter 12, leads to models in which the number of
+                     free parameters can be controlled independently of the dimensionality D of the data
+                     space while still allowing the model to capture the dominant correlations in the data
+                     set. Indeed, these two approaches can be combined and further extended to derive
+                     a very rich set of hierarchical models that can be adapted to a broad range of prac-
+Section 8.3          tical applications. For instance, the Gaussian version of the Markov random ﬁeld,
+                     which is widely used as a probabilistic model of images, is a Gaussian distribution
+                     over the joint space of pixel intensities but rendered tractable through the imposition
+                     of considerable structure reﬂecting the spatial organization of the pixels. Similarly,
+Section 13.3         the linear dynamical system, used to model time series data for applications such
+                     as tracking, is also a joint Gaussian distribution over a potentially large number of
+                     observed and latent variables and again is tractable due to the structure imposed on
+                     the distribution. A powerful framework for expressing the form and properties of
+
+[Page 103]
+2.3. The Gaussian Distribution            85
+
+
+                such complex distributions is that of probabilistic graphical models, which will form
+                the subject of Chapter 8.
+
+                    2.3.1 Conditional Gaussian distributions
+                     An important property of the multivariate Gaussian distribution is that if two
+                sets of variables are jointly Gaussian, then the conditional distribution of one set
+                conditioned on the other is again Gaussian. Similarly, the marginal distribution of
+                either set is also Gaussian.
+                     Consider ﬁrst the case of conditional distributions. Suppose x is a D-dimensional
+                vector with Gaussian distribution N (x|µ, Σ) and that we partition x into two dis-
+                joint subsets xa and xb . Without loss of generality, we can take xa to form the ﬁrst
+                M components of x, with xb comprising the remaining D − M components, so that
+                                                            
+                                                             xa
+                                                      x=          .                             (2.65)
+                                                             xb
+
+                We also deﬁne corresponding partitions of the mean vector µ given by
+                                                         
+                                                          µa
+                                                   µ=                                          (2.66)
+                                                          µb
+
+                and of the covariance matrix Σ given by
+                                                             
+                                                      Σaa Σab
+                                              Σ=                .                              (2.67)
+                                                      Σba Σbb
+
+                Note that the symmetry ΣT = Σ of the covariance matrix implies that Σaa and Σbb
+                are symmetric, while Σba = ΣT    ab .
+                     In many situations, it will be convenient to work with the inverse of the covari-
+                ance matrix
+                                                       Λ ≡ Σ−1                                  (2.68)
+                which is known as the precision matrix. In fact, we shall see that some properties
+                of Gaussian distributions are most naturally expressed in terms of the covariance,
+                whereas others take a simpler form when viewed in terms of the precision. We
+                therefore also introduce the partitioned form of the precision matrix
+                                                                  
+                                                         Λaa Λab
+                                                 Λ=                                         (2.69)
+                                                         Λba Λbb
+
+                corresponding to the partitioning (2.65) of the vector x. Because the inverse of a
+Exercise 2.22   symmetric matrix is also symmetric, we see that Λaa and Λbb are symmetric, while
+                ΛTab = Λba . It should be stressed at this point that, for instance, Λaa is not simply
+                given by the inverse of Σaa . In fact, we shall shortly examine the relation between
+                the inverse of a partitioned matrix and the inverses of its partitions.
+                     Let us begin by ﬁnding an expression for the conditional distribution p(xa |xb ).
+                From the product rule of probability, we see that this conditional distribution can be
+
+[Page 104]
+86   2. PROBABILITY DISTRIBUTIONS
+
+
+            evaluated from the joint distribution p(x) = p(xa , xb ) simply by ﬁxing xb to the
+            observed value and normalizing the resulting expression to obtain a valid probability
+            distribution over xa . Instead of performing this normalization explicitly, we can
+            obtain the solution more efﬁciently by considering the quadratic form in the exponent
+            of the Gaussian distribution given by (2.44) and then reinstating the normalization
+            coefﬁcient at the end of the calculation. If we make use of the partitioning (2.65),
+            (2.66), and (2.69), we obtain
+                     1
+                    − (x − µ)T Σ−1 (x − µ) =
+                     2
+                         1                           1
+                       − (xa − µa )T Λaa (xa − µa ) − (xa − µa )T Λab (xb − µb )
+                         2                           2
+                         1                           1
+                       − (xb − µb ) Λba (xa − µa ) − (xb − µb )T Λbb (xb − µb ). (2.70)
+                                    T
+                         2                           2
+            We see that as a function of xa , this is again a quadratic form, and hence the cor-
+            responding conditional distribution p(xa |xb ) will be Gaussian. Because this distri-
+            bution is completely characterized by its mean and its covariance, our goal will be
+            to identify expressions for the mean and covariance of p(xa |xb ) by inspection of
+            (2.70).
+                 This is an example of a rather common operation associated with Gaussian
+            distributions, sometimes called ‘completing the square’, in which we are given a
+            quadratic form deﬁning the exponent terms in a Gaussian distribution, and we need
+            to determine the corresponding mean and covariance. Such problems can be solved
+            straightforwardly by noting that the exponent in a general Gaussian distribution
+            N (x|µ, Σ) can be written
+                    1                        1
+                   − (x − µ)T Σ−1 (x − µ) = − xT Σ−1 x + xT Σ−1 µ + const                    (2.71)
+                    2                        2
+            where ‘const’ denotes terms which are independent of x, and we have made use of
+            the symmetry of Σ. Thus if we take our general quadratic form and express it in
+            the form given by the right-hand side of (2.71), then we can immediately equate the
+            matrix of coefﬁcients entering the second order term in x to the inverse covariance
+            matrix Σ−1 and the coefﬁcient of the linear term in x to Σ−1 µ, from which we can
+            obtain µ.
+                 Now let us apply this procedure to the conditional Gaussian distribution p(xa |xb )
+            for which the quadratic form in the exponent is given by (2.70). We will denote the
+            mean and covariance of this distribution by µa|b and Σa|b , respectively. Consider
+            the functional dependence of (2.70) on xa in which xb is regarded as a constant. If
+            we pick out all terms that are second order in xa , we have
+                                                 1
+                                                − xT Λaa xa                                  (2.72)
+                                                 2 a
+            from which we can immediately conclude that the covariance (inverse precision) of
+            p(xa |xb ) is given by
+                                            Σa|b = Λ−  1
+                                                     aa .                              (2.73)
+
+[Page 105]
+2.3. The Gaussian Distribution              87
+
+
+                Now consider all of the terms in (2.70) that are linear in xa
+
+                                              a {Λaa µa − Λab (xb − µb )}
+                                             xT                                                   (2.74)
+
+                where we have used ΛT   ba = Λab . From our discussion of the general form (2.71),
+                the coefﬁcient of xa in this expression must equal Σ−
+                                                                    a|b µa|b and hence
+                                                                      1
+
+
+                                      µa|b   = Σa|b {Λaa µa − Λab (xb − µb )}
+                                             = µa − Λ −
+                                                      aa Λab (xb − µb )
+                                                       1
+                                                                                                  (2.75)
+
+                where we have made use of (2.73).
+                     The results (2.73) and (2.75) are expressed in terms of the partitioned precision
+                matrix of the original joint distribution p(xa , xb ). We can also express these results
+                in terms of the corresponding partitioned covariance matrix. To do this, we make use
+Exercise 2.24   of the following identity for the inverse of a partitioned matrix
+                                     −1                                              
+                               A B                    M                −MBD−1
+                                            =                                                     (2.76)
+                                C D              −D−1 CM D−1 + D−1 CMBD−1
+
+                where we have deﬁned
+                                                M = (A − BD−1 C)−1 .                              (2.77)
+                                 −1
+                The quantity M is known as the Schur complement of the matrix on the left-hand
+                side of (2.76) with respect to the submatrix D. Using the deﬁnition
+                                                     −1                
+                                           Σaa Σab              Λaa Λab
+                                                           =                             (2.78)
+                                           Σba Σbb              Λba Λbb
+
+                and making use of (2.76), we have
+
+                                   Λaa = (Σaa − Σab Σ−
+                                                     bb Σba )
+                                                       1     −1
+                                                                                                  (2.79)
+                                   Λab =        −(Σaa − Σab Σ−
+                                                             bb Σba )
+                                                               1     −1
+                                                                        Σab Σ− 1
+                                                                             bb .                 (2.80)
+
+                From these we obtain the following expressions for the mean and covariance of the
+                conditional distribution p(xa |xb )
+
+                                         µa|b    = µa + Σab Σ−
+                                                             bb (xb − µb )
+                                                               1
+                                                                                                  (2.81)
+                                         Σa|b    = Σaa − Σab Σ−
+                                                              bb Σba .
+                                                                1
+                                                                                                  (2.82)
+
+                Comparing (2.73) and (2.82), we see that the conditional distribution p(xa |xb ) takes
+                a simpler form when expressed in terms of the partitioned precision matrix than
+                when it is expressed in terms of the partitioned covariance matrix. Note that the
+                mean of the conditional distribution p(xa |xb ), given by (2.81), is a linear function of
+                xb and that the covariance, given by (2.82), is independent of xa . This represents an
+Section 8.1.4   example of a linear-Gaussian model.
+
+[Page 106]
+88   2. PROBABILITY DISTRIBUTIONS
+
+
+                2.3.2 Marginal Gaussian distributions
+                We have seen that if a joint distribution p(xa , xb ) is Gaussian, then the condi-
+            tional distribution p(xa |xb ) will again be Gaussian. Now we turn to a discussion of
+            the marginal distribution given by
+                                                     
+                                           p(xa ) = p(xa , xb ) dxb                         (2.83)
+
+            which, as we shall see, is also Gaussian. Once again, our strategy for evaluating this
+            distribution efﬁciently will be to focus on the quadratic form in the exponent of the
+            joint distribution and thereby to identify the mean and covariance of the marginal
+            distribution p(xa ).
+                  The quadratic form for the joint distribution can be expressed, using the par-
+            titioned precision matrix, in the form (2.70). Because our goal is to integrate out
+            xb , this is most easily achieved by ﬁrst considering the terms involving xb and then
+            completing the square in order to facilitate integration. Picking out just those terms
+            that involve xb , we have
+              1            T      1      −1              −1    1 T −1
+                b Λbb xb +xb m = − (xb −Λbb m) Λbb (xb −Λbb m)+ m Λbb m (2.84)
+             − xT                             T
+              2                   2                            2
+            where we have deﬁned
+
+                                       m = Λbb µb − Λba (xa − µa ).                        (2.85)
+
+            We see that the dependence on xb has been cast into the standard quadratic form of a
+            Gaussian distribution corresponding to the ﬁrst term on the right-hand side of (2.84),
+            plus a term that does not depend on xb (but that does depend on xa ). Thus, when
+            we take the exponential of this quadratic form, we see that the integration over xb
+            required by (2.83) will take the form
+                           
+                                       1
+                              exp − (xb − Λ−                         −1
+                                                 bb m) Λbb (xb − Λbb m)
+                                                   1  T
+                                                                              dxb .         (2.86)
+                                       2
+
+            This integration is easily performed by noting that it is the integral over an unnor-
+            malized Gaussian, and so the result will be the reciprocal of the normalization co-
+            efﬁcient. We know from the form of the normalized Gaussian given by (2.43), that
+            this coefﬁcient is independent of the mean and depends only on the determinant of
+            the covariance matrix. Thus, by completing the square with respect to xb , we can
+            integrate out xb and the only term remaining from the contributions on the left-hand
+            side of (2.84) that depends on xa is the last term on the right-hand side of (2.84) in
+            which m is given by (2.85). Combining this term with the remaining terms from
+
+[Page 107]
+2.3. The Gaussian Distribution            89
+
+
+(2.70) that depend on xa , we obtain
+               1
+                 [Λbb µb − Λba (xa − µa )] Λ−
+                                          T
+                                              bb [Λbb µb − Λba (xa − µa )]
+                                                1
+               2
+                       1
+                     − xT             a (Λaa µa + Λab µb ) + const
+                            Λaa xa + xT
+                       2 a
+                       1
+                 = − xT     (Λaa − Λab Λ− bb Λba )xa
+                                            1
+                       2 a
+                                       −1       −1
+                     +xT a (Λaa − Λab Λbb Λba )    µa + const              (2.87)
+where ‘const’ denotes quantities independent of xa . Again, by comparison with
+(2.71), we see that the covariance of the marginal distribution of p(xa ) is given by
+                          Σa = (Λaa − Λab Λ−
+                                           bb Λba )
+                                             1     −1
+                                                      .                        (2.88)
+Similarly, the mean is given by
+                         Σa (Λaa − Λab Λ−
+                                        bb Λba )µa = µa
+                                          1
+                                                                               (2.89)
+where we have used (2.88). The covariance in (2.88) is expressed in terms of the
+partitioned precision matrix given by (2.69). We can rewrite this in terms of the
+corresponding partitioning of the covariance matrix given by (2.67), as we did for
+the conditional distribution. These partitioned matrices are related by
+                                     −1                 
+                            Λaa Λab             Σaa Σab
+                                            =                               (2.90)
+                            Λba Λbb             Σba Σbb
+Making use of (2.76), we then have
+                                                −1
+                          Λaa − Λab Λ−
+                                     bb Λba
+                                       1
+                                                     = Σaa .                   (2.91)
+Thus we obtain the intuitively satisfying result that the marginal distribution p(xa )
+has mean and covariance given by
+                                    E[xa ] = µa                                (2.92)
+                                  cov[xa ] = Σaa .                             (2.93)
+We see that for a marginal distribution, the mean and covariance are most simply ex-
+pressed in terms of the partitioned covariance matrix, in contrast to the conditional
+distribution for which the partitioned precision matrix gives rise to simpler expres-
+sions.
+     Our results for the marginal and conditional distributions of a partitioned Gaus-
+sian are summarized below.
+    Partitioned Gaussians
+
+    Given a joint Gaussian distribution N (x|µ, Σ) with Λ ≡ Σ−1 and
+                                                 
+                                     xa             µa
+                             x=          ,    µ=                               (2.94)
+                                     xb             µb
+
+[Page 108]
+90                2. PROBABILITY DISTRIBUTIONS
+
+
+          1                                                         10
+
+     xb
+                     xb = 0.7                                                      p(xa |xb = 0.7)
+
+
+     0.5                                                             5
+
+
+                                      p(xa , xb )
+                                                                                  p(xa )
+
+
+          0                                                          0
+              0                 0.5        xa            1               0                      0.5        xa    1
+
+Figure 2.9 The plot on the left shows the contours of a Gaussian distribution p(xa , xb ) over two variables, and
+the plot on the right shows the marginal distribution p(xa ) (blue curve) and the conditional distribution p(xa |xb )
+for xb = 0.7 (red curve).
+
+                                                                                                  
+                                                             Σaa Σab                        Λaa Λab
+                                                    Σ=                 ,           Λ=                  .        (2.95)
+                                                             Σba Σbb                         Λba Λbb
+                                Conditional distribution:
+
+                                                    p(xa |xb ) = N (x|µa|b , Λ−1
+                                                                              aa )                              (2.96)
+                                                             µa|b   =        µa − Λ−
+                                                                                   aa Λab (xb − µb ).
+                                                                                    1
+                                                                                                                (2.97)
+
+                                Marginal distribution:
+
+                                                               p(xa ) = N (xa |µa , Σaa ).                      (2.98)
+
+
+                              We illustrate the idea of conditional and marginal distributions associated with
+                           a multivariate Gaussian using an example involving two variables in Figure 2.9.
+
+                                2.3.3 Bayes’ theorem for Gaussian variables
+                                In Sections 2.3.1 and 2.3.2, we considered a Gaussian p(x) in which we parti-
+                           tioned the vector x into two subvectors x = (xa , xb ) and then found expressions for
+                           the conditional distribution p(xa |xb ) and the marginal distribution p(xa ). We noted
+                           that the mean of the conditional distribution p(xa |xb ) was a linear function of xb .
+                           Here we shall suppose that we are given a Gaussian marginal distribution p(x) and a
+                           Gaussian conditional distribution p(y|x) in which p(y|x) has a mean that is a linear
+                           function of x, and a covariance which is independent of x. This is an example of
+
+[Page 109]
+2.3. The Gaussian Distribution             91
+
+
+                a linear Gaussian model (Roweis and Ghahramani, 1999), which we shall study in
+                greater generality in Section 8.1.4. We wish to ﬁnd the marginal distribution p(y)
+                and the conditional distribution p(x|y). This is a problem that will arise frequently
+                in subsequent chapters, and it will prove convenient to derive the general results here.
+                     We shall take the marginal and conditional distributions to be
+
+                                            p(x) = N x|µ, Λ−1                                    (2.99)
+                                                                          −1
+                                         p(y|x) = N y|Ax + b, L                                 (2.100)
+
+                where µ, A, and b are parameters governing the means, and Λ and L are precision
+                matrices. If x has dimensionality M and y has dimensionality D, then the matrix A
+                has size D × M .
+                    First we ﬁnd an expression for the joint distribution over x and y. To do this, we
+                deﬁne                                      
+                                                            x
+                                                     z=                                        (2.101)
+                                                            y
+                and then consider the log of the joint distribution
+
+                            ln p(z) = ln p(x) + ln p(y|x)
+                                        1
+                                    = − (x − µ)T Λ(x − µ)
+                                        2
+                                        1
+                                      − (y − Ax − b)T L(y − Ax − b) + const                     (2.102)
+                                        2
+                where ‘const’ denotes terms independent of x and y. As before, we see that this is a
+                quadratic function of the components of z, and hence p(z) is Gaussian distribution.
+                To ﬁnd the precision of this Gaussian, we consider the second order terms in (2.102),
+                which can be written as
+                           1                  1      1        1
+                          − xT (Λ + AT LA)x − yT Ly + yT LAx + xT AT Ly
+                           2                  2      2        2
+                                    T                  
+                                 1 x      Λ + AT LA −AT L   x     1
+                           = −                                = − zT Rz                         (2.103)
+                                 2  y       −LA       L     y     2
+
+                and so the Gaussian distribution over z has precision (inverse covariance) matrix
+                given by                                            
+                                                Λ + AT LA −AT L
+                                        R=                              .                 (2.104)
+                                                   −LA           L
+                The covariance matrix is found by taking the inverse of the precision, which can be
+Exercise 2.29   done using the matrix inversion formula (2.76) to give
+                                                    −1                        
+                                             −1      Λ             Λ−1 AT
+                                cov[z] = R =                                      .         (2.105)
+                                                    AΛ−1 L−1 + AΛ−1 AT
+
+[Page 110]
+92        2. PROBABILITY DISTRIBUTIONS
+
+
+                      Similarly, we can ﬁnd the mean of the Gaussian distribution over z by identify-
+                 ing the linear terms in (2.102), which are given by
+                                                             T                
+                                                              x      Λµ − AT Lb
+                           x Λµ − x A Lb + y Lb =
+                            T         T T          T
+                                                                                   .          (2.106)
+                                                              y         Lb
+
+                 Using our earlier result (2.71) obtained by completing the square over the quadratic
+                 form of a multivariate Gaussian, we ﬁnd that the mean of z is given by
+                                                                       
+                                                      −1 Λµ − A Lb
+                                                                   T
+                                            E[z] = R                      .                   (2.107)
+                                                               Lb
+
+Exercise 2.30    Making use of (2.105), we then obtain
+                                                                    
+                                                                µ
+                                                 E[z] =                .                        (2.108)
+                                                              Aµ + b
+
+                     Next we ﬁnd an expression for the marginal distribution p(y) in which we have
+                 marginalized over x. Recall that the marginal distribution over a subset of the com-
+                 ponents of a Gaussian random vector takes a particularly simple form when ex-
+Section 2.3      pressed in terms of the partitioned covariance matrix. Speciﬁcally, its mean and
+                 covariance are given by (2.92) and (2.93), respectively. Making use of (2.105) and
+                 (2.108) we see that the mean and covariance of the marginal distribution p(y) are
+                 given by
+                                             E[y] = Aµ + b                                      (2.109)
+                                           cov[y] = L−1 + AΛ−1 AT .                             (2.110)
+                 A special case of this result is when A = I, in which case it reduces to the convolu-
+                 tion of two Gaussians, for which we see that the mean of the convolution is the sum
+                 of the mean of the two Gaussians, and the covariance of the convolution is the sum
+                 of their covariances.
+                      Finally, we seek an expression for the conditional p(x|y). Recall that the results
+                 for the conditional distribution are most easily expressed in terms of the partitioned
+Section 2.3      precision matrix, using (2.73) and (2.75). Applying these results to (2.105) and
+                 (2.108) we see that the conditional distribution p(x|y) has mean and covariance
+                 given by
+                                                                                      
+                                 E[x|y] = (Λ + AT LA)−1 AT L(y − b) + Λµ                        (2.111)
+                              cov[x|y] = (Λ + AT LA)−1 .                                        (2.112)
+                      The evaluation of this conditional can be seen as an example of Bayes’ theorem.
+                 We can interpret the distribution p(x) as a prior distribution over x. If the variable
+                 y is observed, then the conditional distribution p(x|y) represents the corresponding
+                 posterior distribution over x. Having found the marginal and conditional distribu-
+                 tions, we effectively expressed the joint distribution p(z) = p(x)p(y|x) in the form
+                 p(x|y)p(y). These results are summarized below.
+
+[Page 111]
+2.3. The Gaussian Distribution          93
+
+
+                 Marginal and Conditional Gaussians
+
+                 Given a marginal Gaussian distribution for x and a conditional Gaussian distri-
+                 bution for y given x in the form
+
+                                          p(x) = N (x|µ, Λ−1 )                             (2.113)
+                                        p(y|x) = N (y|Ax + b, L−1 )                        (2.114)
+
+                 the marginal distribution of y and the conditional distribution of x given y are
+                 given by
+
+                                   p(y) = N (y|Aµ + b, L−1 + AΛ−1 AT )                     (2.115)
+                                 p(x|y) = N (x|Σ{AT L(y − b) + Λµ}, Σ)                     (2.116)
+
+                 where
+                                               Σ = (Λ + AT LA)−1 .                         (2.117)
+
+
+                 2.3.4 Maximum likelihood for the Gaussian
+                 Given a data set X = (x1 , . . . , xN )T in which the observations {xn } are as-
+             sumed to be drawn independently from a multivariate Gaussian distribution, we can
+             estimate the parameters of the distribution by maximum likelihood. The log likeli-
+             hood function is given by
+
+                                                    1
+                                                                 N
+                                 ND        N
+              ln p(X|µ, Σ) = −      ln(2π)− ln |Σ|−    (xn −µ)T Σ−1 (xn −µ). (2.118)
+                                  2        2        2
+                                                                n=1
+
+             By simple rearrangement, we see that the likelihood function depends on the data set
+             only through the two quantities
+
+                                       
+                                       N                        
+                                                                N
+                                             xn ,                     xn xT
+                                                                          n.               (2.119)
+                                       n=1                      n=1
+
+             These are known as the sufﬁcient statistics for the Gaussian distribution. Using
+Appendix C   (C.19), the derivative of the log likelihood with respect to µ is given by
+
+                                    ∂                     N
+                                      ln p(X|µ, Σ) =   Σ−1 (xn − µ)                        (2.120)
+                                   ∂µ
+                                                          n=1
+
+             and setting this derivative to zero, we obtain the solution for the maximum likelihood
+             estimate of the mean given by
+
+                                                        1 
+                                                            N
+                                                µML =       xn                             (2.121)
+                                                        N
+                                                           n=1
+
+[Page 112]
+94        2. PROBABILITY DISTRIBUTIONS
+
+
+                 which is the mean of the observed set of data points. The maximization of (2.118)
+                 with respect to Σ is rather more involved. The simplest approach is to ignore the
+Exercise 2.34    symmetry constraint and show that the resulting solution is symmetric as required.
+                 Alternative derivations of this result, which impose the symmetry and positive deﬁ-
+                 niteness constraints explicitly, can be found in Magnus and Neudecker (1999). The
+                 result is as expected and takes the form
+
+                                            1 
+                                                     N
+                                      ΣML =     (xn − µML )(xn − µML )T                         (2.122)
+                                            N
+                                                  n=1
+
+                 which involves µML because this is the result of a joint maximization with respect
+                 to µ and Σ. Note that the solution (2.121) for µML does not depend on ΣML , and so
+                 we can ﬁrst evaluate µML and then use this to evaluate ΣML .
+                      If we evaluate the expectations of the maximum likelihood solutions under the
+Exercise 2.35    true distribution, we obtain the following results
+
+                                               E[µML ] = µ                                      (2.123)
+                                                         N −1
+                                               E[ΣML ] =      Σ.                                (2.124)
+                                                           N
+                 We see that the expectation of the maximum likelihood estimate for the mean is equal
+                 to the true mean. However, the maximum likelihood estimate for the covariance has
+                 an expectation that is less than the true value, and hence it is biased. We can correct
+                 this bias by deﬁning a different estimator Σ given by
+
+                                          1 
+                                                 N
+                                   =
+                                   Σ          (xn − µML )(xn − µML )T .                         (2.125)
+                                        N −1
+                                                n=1
+
+                                                                       is equal to Σ.
+                 Clearly from (2.122) and (2.124), the expectation of Σ
+
+                     2.3.5 Sequential estimation
+                      Our discussion of the maximum likelihood solution for the parameters of a Gaus-
+                 sian distribution provides a convenient opportunity to give a more general discussion
+                 of the topic of sequential estimation for maximum likelihood. Sequential methods
+                 allow data points to be processed one at a time and then discarded and are important
+                 for on-line applications, and also where large data sets are involved so that batch
+                 processing of all data points at once is infeasible.
+                      Consider the result (2.121) for the maximum likelihood estimator of the mean
+                                                     (N )
+                 µML , which we will denote by µML when it is based on N observations. If we
+
+[Page 113]
+2.3. The Gaussian Distribution              95
+
+Figure 2.10   A schematic illustration of two correlated ran-     z
+              dom variables z and θ, together with the
+              regression function f (θ) given by the con-
+              ditional expectation E[z|θ]. The Robbins-                                     f (θ)
+              Monro algorithm provides a general sequen-
+              tial procedure for ﬁnding the root θ of such
+              functions.                                                                                 θ
+                                                                                        
+                                                                                    θ
+
+
+              dissect out the contribution from the ﬁnal data point xN , we obtain
+
+                                                  1 
+                                                       N
+                                       (N )
+                                     µML      =       xn
+                                                  N
+                                                      n=1
+
+                                                         1 
+                                                                N −1
+                                                  1
+                                              =     xN +     xn
+                                                  N      N
+                                                                n=1
+                                                1       N − 1 (N −1)
+                                              =   xN +       µML
+                                                N        N
+                                                 (N −1)  1        (N −1)
+                                              = µML + (xN − µML ).                                  (2.126)
+                                                         N
+              This result has a nice interpretation, as follows. After observing N − 1 data points
+                                          (N −1)
+              we have estimated µ by µML . We now observe data point xN , and we obtain our
+                                  (N )
+              revised estimate µML by moving the old estimate a small amount, proportional to
+                                                                  (N −1)
+              1/N , in the direction of the ‘error signal’ (xN − µML ). Note that, as N increases,
+              so the contribution from successive data points gets smaller.
+                   The result (2.126) will clearly give the same answer as the batch result (2.121)
+              because the two formulae are equivalent. However, we will not always be able to de-
+              rive a sequential algorithm by this route, and so we seek a more general formulation
+              of sequential learning, which leads us to the Robbins-Monro algorithm. Consider a
+              pair of random variables θ and z governed by a joint distribution p(z, θ). The con-
+              ditional expectation of z given θ deﬁnes a deterministic function f (θ) that is given
+              by                                             
+                                          f (θ) ≡ E[z|θ] = zp(z|θ) dz                       (2.127)
+
+              and is illustrated schematically in Figure 2.10. Functions deﬁned in this way are
+              called regression functions.
+                   Our goal is to ﬁnd the root θ at which f (θ ) = 0. If we had a large data set
+              of observations of z and θ, then we could model the regression function directly and
+              then obtain an estimate of its root. Suppose, however, that we observe values of
+              z one at a time and we wish to ﬁnd a corresponding sequential estimation scheme
+              for θ . The following general procedure for solving such problems was given by
+
+[Page 114]
+96   2. PROBABILITY DISTRIBUTIONS
+
+
+            Robbins and Monro (1951). We shall assume that the conditional variance of z is
+            ﬁnite so that               
+                                       E (z − f )2 | θ < ∞                         (2.128)
+            and we shall also, without loss of generality, consider the case where f (θ) > 0 for
+            θ > θ and f (θ) < 0 for θ < θ , as is the case in Figure 2.10. The Robbins-Monro
+            procedure then deﬁnes a sequence of successive estimates of the root θ given by
+
+                                      θ(N ) = θ(N −1) + aN −1 z(θ(N −1) )                   (2.129)
+
+            where z(θ(N ) ) is an observed value of z when θ takes the value θ(N ) . The coefﬁcients
+            {aN } represent a sequence of positive numbers that satisfy the conditions
+
+                                               lim aN       = 0                             (2.130)
+                                             N →∞
+                                               
+                                               ∞
+                                                      aN    = ∞                             (2.131)
+                                               N =1
+                                               ∞
+                                                      a2N   < ∞.                            (2.132)
+                                               N =1
+
+            It can then be shown (Robbins and Monro, 1951; Fukunaga, 1990) that the sequence
+            of estimates given by (2.129) does indeed converge to the root with probability one.
+            Note that the ﬁrst condition (2.130) ensures that the successive corrections decrease
+            in magnitude so that the process can converge to a limiting value. The second con-
+            dition (2.131) is required to ensure that the algorithm does not converge short of the
+            root, and the third condition (2.132) is needed to ensure that the accumulated noise
+            has ﬁnite variance and hence does not spoil convergence.
+                 Now let us consider how a general maximum likelihood problem can be solved
+            sequentially using the Robbins-Monro algorithm. By deﬁnition, the maximum like-
+            lihood solution θML is a stationary point of the log likelihood function and hence
+            satisﬁes                                         
+                                            1 
+                                                N                
+                                      ∂                          
+                                                   ln p(xn |θ)      = 0.                 (2.133)
+                                     ∂θ N
+                                               n=1
+                                                                 
+                                                                  θML
+
+            Exchanging the derivative and the summation, and taking the limit N → ∞ we have
+                                                                       
+                                  1  ∂
+                                    N
+                                                            ∂
+                              lim        ln p(xn |θ) = Ex      ln p(x|θ)                    (2.134)
+                             N →∞ N   ∂θ                    ∂θ
+                                       n=1
+
+            and so we see that ﬁnding the maximum likelihood solution corresponds to ﬁnd-
+            ing the root of a regression function. We can therefore apply the Robbins-Monro
+            procedure, which now takes the form
+                                                           ∂
+                             θ(N ) = θ(N −1) + aN −1             ln p(xN |θ(N −1) ).        (2.135)
+                                                        ∂θ(N −1)
+
+[Page 115]
+2.3. The Gaussian Distribution             97
+
+Figure 2.11   In the case of a Gaussian distribution, with θ z
+              corresponding to the mean µ, the regression
+              function illustrated in Figure 2.10 takes the form                               p(z|µ)
+              of a straight line, as shown in red. In this
+              case, the random variable z corresponds to the
+              derivative of the log likelihood function and is      µML
+              given by (x − µML )/σ 2 , and its expectation that
+              deﬁnes the regression function is a straight line
+              given by (µ − µML )/σ 2 . The root of the regres-
+              sion function corresponds to the maximum like-                                       µ
+              lihood estimator µML .
+
+
+                  As a speciﬁc example, we consider once again the sequential estimation of the
+              mean of a Gaussian distribution, in which case the parameter θ(N ) is the estimate
+               (N )
+              µML of the mean of the Gaussian, and the random variable z is given by
+                                          ∂                       1
+                                   z=        ln p(x|µML , σ 2 ) = 2 (x − µML ).               (2.136)
+                                        ∂µML                     σ
+              Thus the distribution of z is Gaussian with mean µ − µML , as illustrated in Fig-
+              ure 2.11. Substituting (2.136) into (2.135), we obtain the univariate form of (2.126),
+              provided we choose the coefﬁcients aN to have the form aN = σ 2 /N . Note that
+              although we have focussed on the case of a single variable, the same technique,
+              together with the same restrictions (2.130)–(2.132) on the coefﬁcients aN , apply
+              equally to the multivariate case (Blum, 1965).
+
+                  2.3.6 Bayesian inference for the Gaussian
+                  The maximum likelihood framework gave point estimates for the parameters µ
+              and Σ. Now we develop a Bayesian treatment by introducing prior distributions
+              over these parameters. Let us begin with a simple example in which we consider a
+              single Gaussian random variable x. We shall suppose that the variance σ 2 is known,
+              and we consider the task of inferring the mean µ given a set of N observations
+              X = {x1 , . . . , xN }. The likelihood function, that is the probability of the observed
+              data given µ, viewed as a function of µ, is given by
+                                                                                       
+                                
+                                N
+                                                    1                 1 
+                                                                           N
+                  p(X|µ) =         p(xn |µ) =               exp − 2          (xn − µ)2 .       (2.137)
+                                                (2πσ 2 )N/2         2σ
+                             n=1                                        n=1
+
+              Again we emphasize that the likelihood function p(X|µ) is not a probability distri-
+              bution over µ and is not normalized.
+                   We see that the likelihood function takes the form of the exponential of a quad-
+              ratic form in µ. Thus if we choose a prior p(µ) given by a Gaussian, it will be a
+
+[Page 116]
+98        2. PROBABILITY DISTRIBUTIONS
+
+
+                 conjugate distribution for this likelihood function because the corresponding poste-
+                 rior will be a product of two exponentials of quadratic functions of µ and hence will
+                 also be Gaussian. We therefore take our prior distribution to be
+
+                                                  p(µ) = N µ|µ0 , σ02                            (2.138)
+
+                 and the posterior distribution is given by
+
+                                                 p(µ|X) ∝ p(X|µ)p(µ).                            (2.139)
+
+Exercise 2.38    Simple manipulation involving completing the square in the exponent shows that the
+                 posterior distribution is given by
+
+                                                 p(µ|X) = N µ|µN , σN
+                                                                    2
+                                                                                                 (2.140)
+
+                 where
+                                                       σ2             N σ02
+                                       µN    =                 µ0 +             µML              (2.141)
+                                                   N σ02 + σ 2      N σ02 + σ 2
+                                       1           1     N
+                                       2
+                                             =      2
+                                                      + 2                                        (2.142)
+                                      σN           σ0    σ
+                 in which µML is the maximum likelihood solution for µ given by the sample mean
+
+                                                              1 
+                                                                N
+                                                    µML =         xn .                           (2.143)
+                                                              N
+                                                                n=1
+
+                      It is worth spending a moment studying the form of the posterior mean and
+                 variance. First of all, we note that the mean of the posterior distribution given by
+                 (2.141) is a compromise between the prior mean µ0 and the maximum likelihood
+                 solution µML . If the number of observed data points N = 0, then (2.141) reduces
+                 to the prior mean as expected. For N → ∞, the posterior mean is given by the
+                 maximum likelihood solution. Similarly, consider the result (2.142) for the variance
+                 of the posterior distribution. We see that this is most naturally expressed in terms
+                 of the inverse variance, which is called the precision. Furthermore, the precisions
+                 are additive, so that the precision of the posterior is given by the precision of the
+                 prior plus one contribution of the data precision from each of the observed data
+                 points. As we increase the number of observed data points, the precision steadily
+                 increases, corresponding to a posterior distribution with steadily decreasing variance.
+                 With no observed data points, we have the prior variance, whereas if the number of
+                 data points N → ∞, the variance σN      2
+                                                           goes to zero and the posterior distribution
+                 becomes inﬁnitely peaked around the maximum likelihood solution. We therefore
+                 see that the maximum likelihood result of a point estimate for µ given by (2.143) is
+                 recovered precisely from the Bayesian formalism in the limit of an inﬁnite number
+                 of observations. Note also that for ﬁnite N , if we take the limit σ02 → ∞ in which the
+                 prior has inﬁnite variance then the posterior mean (2.141) reduces to the maximum
+                                                                                             2
+                 likelihood result, while from (2.142) the posterior variance is given by σN   = σ 2 /N .
+
+[Page 117]
+2.3. The Gaussian Distribution       99
+
+        Figure 2.12   Illustration of Bayesian inference for
+                                                             5
+                      the mean µ of a Gaussian distri-
+                      bution, in which the variance is as-
+                      sumed to be known. The curves
+                      show the prior distribution over µ                                    N = 10
+                      (the curve labelled N = 0), which
+                      in this case is itself Gaussian, along
+                      with the posterior distribution given                                 N =2
+                      by (2.140) for increasing numbers N
+                                                                                          N =1
+                      of data points. The data points are
+                      generated from a Gaussian of mean                  N =0
+                      0.8 and variance 0.1, and the prior is
+                      chosen to have mean 0. In both the
+                      prior and the likelihood function, the 0−1                      0                  1
+                      variance is set to the true value.
+
+
+                           We illustrate our analysis of Bayesian inference for the mean of a Gaussian
+                      distribution in Figure 2.12. The generalization of this result to the case of a D-
+                      dimensional Gaussian random variable x with known covariance and unknown mean
+Exercise 2.40         is straightforward.
+                           We have already seen how the maximum likelihood expression for the mean of
+Section 2.3.5         a Gaussian can be re-cast as a sequential update formula in which the mean after
+                      observing N data points was expressed in terms of the mean after observing N − 1
+                      data points together with the contribution from data point xN . In fact, the Bayesian
+                      paradigm leads very naturally to a sequential view of the inference problem. To see
+                      this in the context of the inference of the mean of a Gaussian, we write the posterior
+                      distribution with the contribution from the ﬁnal data point xN separated out so that
+                                                              N−1
+                                            p(µ|D) ∝ p(µ)           p(xn |µ) p(xN |µ).              (2.144)
+                                                                   n=1
+
+                      The term in square brackets is (up to a normalization coefﬁcient) just the posterior
+                      distribution after observing N − 1 data points. We see that this can be viewed as
+                      a prior distribution, which is combined using Bayes’ theorem with the likelihood
+                      function associated with data point xN to arrive at the posterior distribution after
+                      observing N data points. This sequential view of Bayesian inference is very general
+                      and applies to any problem in which the observed data are assumed to be independent
+                      and identically distributed.
+                           So far, we have assumed that the variance of the Gaussian distribution over the
+                      data is known and our goal is to infer the mean. Now let us suppose that the mean
+                      is known and we wish to infer the variance. Again, our calculations will be greatly
+                      simpliﬁed if we choose a conjugate form for the prior distribution. It turns out to be
+                      most convenient to work with the precision λ ≡ 1/σ 2 . The likelihood function for λ
+                      takes the form
+                                                                                           
+                                       N
+                                                                          λ
+                                                                             N
+                                                      −1      N/2
+                            p(X|λ) =       N (xn |µ, λ ) ∝ λ      exp −          (xn − µ) .
+                                                                                          2
+                                                                                                    (2.145)
+                                                                          2
+                                       n=1                                      n=1
+
+[Page 118]
+100           2. PROBABILITY DISTRIBUTIONS
+
+
+ 2                                      2                                                  2
+                      a = 0.1                                    a=1                                          a=4
+                      b = 0.1                                    b=1                                          b=6
+ 1                                      1                                                  1
+
+
+ 0                                      0                                                  0
+     0        λ   1               2         0            λ   1                  2              0     λ    1            2
+
+Figure 2.13   Plot of the gamma distribution Gam(λ|a, b) deﬁned by (2.146) for various values of the parameters
+a and b.
+
+
+                        The corresponding conjugate prior should therefore be proportional to the product
+                        of a power of λ and the exponential of a linear function of λ. This corresponds to
+                        the gamma distribution which is deﬁned by
+                                                                        1 a a−1
+                                                     Gam(λ|a, b) =          b λ exp(−bλ).                           (2.146)
+                                                                       Γ(a)
+
+                        Here Γ(a) is the gamma function that is deﬁned by (1.141) and that ensures that
+Exercise 2.41           (2.146) is correctly normalized. The gamma distribution has a ﬁnite integral if a > 0,
+                        and the distribution itself is ﬁnite if a ⩾ 1. It is plotted, for various values of a and
+Exercise 2.42           b, in Figure 2.13. The mean and variance of the gamma distribution are given by
+                                                                                    a
+                                                                     E[λ] =                                         (2.147)
+                                                                                    b
+                                                                                    a
+                                                                 var[λ] =              .                            (2.148)
+                                                                                    b2
+                            Consider a prior distribution Gam(λ|a0 , b0 ). If we multiply by the likelihood
+                        function (2.145), then we obtain a posterior distribution
+                                                                                         
+                                                                         λ
+                                                                             N
+                                               a0 −1 N/2
+                                  p(λ|X) ∝ λ        λ    exp −b0 λ −            (xn − µ)2
+                                                                                                    (2.149)
+                                                                         2
+                                                                                           n=1
+
+                        which we recognize as a gamma distribution of the form Gam(λ|aN , bN ) where
+                                                                 N
+                                                aN    = a0 +                                                        (2.150)
+                                                                 2
+                                                                 1
+                                                                   N
+                                                                                                   N 2
+                                                bN    = b0 +               (xn − µ)2 = b0 +         σ               (2.151)
+                                                                 2                                 2 ML
+                                                                     n=1
+
+                                 2
+                        where σML   is the maximum likelihood estimator of the variance. Note that in (2.149)
+                        there is no need to keep track of the normalization constants in the prior and the
+                        likelihood function because, if required, the correct coefﬁcient can be found at the
+                        end using the normalized form (2.146) for the gamma distribution.
+
+[Page 119]
+2.3. The Gaussian Distribution            101
+
+
+                   From (2.150), we see that the effect of observing N data points is to increase
+              the value of the coefﬁcient a by N/2. Thus we can interpret the parameter a0 in
+              the prior in terms of 2a0 ‘effective’ prior observations. Similarly, from (2.151) we
+                                                          2                                   2
+              see that the N data points contribute N σML    /2 to the parameter b, where σML      is
+              the variance, and so we can interpret the parameter b0 in the prior as arising from
+              the 2a0 ‘effective’ prior observations having variance 2b0 /(2a0 ) = b0 /a0 . Recall
+Section 2.2   that we made an analogous interpretation for the Dirichlet prior. These distributions
+              are examples of the exponential family, and we shall see that the interpretation of
+              a conjugate prior in terms of effective ﬁctitious data points is a general one for the
+              exponential family of distributions.
+                   Instead of working with the precision, we can consider the variance itself. The
+              conjugate prior in this case is called the inverse gamma distribution, although we
+              shall not discuss this further because we will ﬁnd it more convenient to work with
+              the precision.
+                   Now suppose that both the mean and the precision are unknown. To ﬁnd a
+              conjugate prior, we consider the dependence of the likelihood function on µ and λ
+                                      N 
+                                           1/2
+                                          λ          λ
+                        p(X|µ, λ) =           exp − (xn − µ)2
+                                            2π       2
+                                  n=1
+                                           N                     
+                                        λµ 2            
+                                                        N
+                                                               λ 
+                                                                 N
+                          ∝  λ1/2 exp −          exp λµ   xn −     x2n .                     (2.152)
+                                         2                     2
+                                                                   n=1          n=1
+
+              We now wish to identify a prior distribution p(µ, λ) that has the same functional
+              dependence on µ and λ as the likelihood function and that should therefore take the
+              form
+                                                    β
+                                    1 /2          λµ2
+                        p(µ, λ) ∝ λ exp −                 exp {cλµ − dλ}
+                                                   2
+                                                                               
+                                       βλ                β/2                 c2
+                          = exp − (µ − c/β) λ exp − d −
+                                                     2
+                                                                                  λ       (2.153)
+                                        2                                   2β
+              where c, d, and β are constants. Since we can always write p(µ, λ) = p(µ|λ)p(λ),
+              we can ﬁnd p(µ|λ) and p(λ) by inspection. In particular, we see that p(µ|λ) is a
+              Gaussian whose precision is a linear function of λ and that p(λ) is a gamma distri-
+              bution, so that the normalized prior takes the form
+                                    p(µ, λ) = N (µ|µ0 , (βλ)−1 )Gam(λ|a, b)                  (2.154)
+              where we have deﬁned new constants given by µ0 = c/β, a = 1 + β/2, b =
+              d−c2 /2β. The distribution (2.154) is called the normal-gamma or Gaussian-gamma
+              distribution and is plotted in Figure 2.14. Note that this is not simply the product
+              of an independent Gaussian prior over µ and a gamma prior over λ, because the
+              precision of µ is a linear function of λ. Even if we chose a prior in which µ and λ
+              were independent, the posterior distribution would exhibit a coupling between the
+              precision of µ and the value of λ.
+
+[Page 120]
+102         2. PROBABILITY DISTRIBUTIONS
+
+        Figure 2.14   Contour plot of the normal-gamma
+                                                             2
+                      distribution (2.154) for parameter
+                      values µ0 = 0, β = 2, a = 5 and
+                      b = 6.
+
+
+                                                           λ 1
+
+
+                                                             0
+                                                             −2                      0                     2
+                                                                                     µ
+
+
+                           In the case of the multivariate Gaussian distribution N x|µ, Λ−1 for a D-
+                      dimensional variable x, the conjugate prior distribution for the mean µ, assuming
+                      the precision is known, is again a Gaussian. For known mean and unknown precision
+Exercise 2.45         matrix Λ, the conjugate prior is the Wishart distribution given by
+                                                                                       
+                                                       (ν−D−1)/2          1       −1
+                                 W(Λ|W, ν) = B|Λ|                 exp − Tr(W Λ)                  (2.155)
+                                                                          2
+
+                      where ν is called the number of degrees of freedom of the distribution, W is a D ×D
+                      scale matrix, and Tr(·) denotes the trace. The normalization constant B is given by
+                                                                                   −1
+                                                                     
+                                                                     D
+                                                                           ν + 1 − i
+                          B(W, ν) = |W|−ν/2         2νD/2 π D(D−1)/4   Γ                  .           (2.156)
+                                                                               2
+                                                                       i=1
+
+                      Again, it is also possible to deﬁne a conjugate prior over the covariance matrix itself,
+                      rather than over the precision matrix, which leads to the inverse Wishart distribu-
+                      tion, although we shall not discuss this further. If both the mean and the precision
+                      are unknown, then, following a similar line of reasoning to the univariate case, the
+                      conjugate prior is given by
+
+                                p(µ, Λ|µ0 , β, W, ν) = N (µ|µ0 , (βΛ)−1 ) W(Λ|W, ν)                   (2.157)
+
+                      which is known as the normal-Wishart or Gaussian-Wishart distribution.
+
+                          2.3.7 Student’s t-distribution
+                          We have seen that the conjugate prior for the precision of a Gaussian is given
+Section 2.3.6         by a gamma distribution. If we have a univariate Gaussian N (x|µ, τ −1 ) together
+                      with a Gamma prior Gam(τ |a, b) and we integrate out the precision, we obtain the
+Exercise 2.46         marginal distribution of x in the form

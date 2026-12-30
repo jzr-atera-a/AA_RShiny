@@ -1,0 +1,1097 @@
+[Document properties] Title: Sparse Bayesian Learning and the Relevance Vector Machine
+
+[Page 1]
+J ourn al of Ma chin e Lea rn ing R esea rch 1 (2001) 211 244                       Subm it t ed 5/ 00; P u blished 6/ 01
+
+
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+Michael E. Tipping                                                                  mtipping@microsoft.com
+Microsoft Research
+St George House, 1 Guildhall Street
+Cambridge CB2 3NH, U.K.
+
+
+Editor: Alex Smola
+
+
+                                                       Abstract
+      This paper introduces a general Bayesian framework for obtaining sparse solutions to re-
+     gression and classi­ cation tasks utilising models linear in the parameters. Although this
+     framework is fully general, we illustrate our approach with a particular specialisation that
+     we denote the `relevance vector machine’ (RVM), a model of identical functional form to
+     the popular and state-of-the-art `support vector machine’ (SVM). We demonstrate that by
+     exploiting a probabilistic Bayesian learning framework, we can derive accurate prediction
+     models which typically utilise dramatically fewer basis functions than a comparable SVM
+     while o¬ering a number of additional advantages. These include the bene­ ts of probabilis-
+     tic predictions, automatic estimation of `nuisance’ parameters, and the facility to utilise
+     arbitrary basis functions (e.g. non-`Mercer’ kernels).
+         We detail the Bayesian framework and associated learning algorithm for the RVM, and
+     give some illustrative examples of its application along with some comparative benchmarks.
+     We o¬er some explanation for the exceptional degree of sparsity obtained, and discuss
+     and demonstrate some of the advantageous features, and potential extensions, of Bayesian
+     relevance learning.
+
+
+1. Introduction
+In supervised learning we are given a set of examples of input vectors fxn gNn= 1 along with
+corresponding targets ftn gNn= 1 , the latter of which might be real values (in regression)
+or class labels (classi¯cation). From this `training’ set we wish to learn a model of the
+dependency of the targets on the inputs with the objective of making accurate predictions
+of t for previously unseen values of x. In real-world data, the presence of noise (in regression)
+and class overlap (in classi­ cation) implies that the principal modelling challenge is to avoid
+`over-­ tting’ of the training set.
+     Typically, we base our predictions upon some function y(x) de­ ned over the input space,
+and `learning’ is the process of inferring (perhaps the parameters of) this function. A ®exible
+and popular set of candidates for y(x) is that of the form:
+
+                                                      M
+                                                      X
+                                        y(x; w) =            wi Ái (x) = w T (x);                                   (1)
+                                                      i= 1
+
+where the output is a linearly-weighte d sum of M , generally nonlinear and ­ xed, basis func-
+tions (x) = (Á1 (x); Á2 (x); . . . ; ÁM (x))T . Analysis of functions of the type (1) is facilitated
+
+c
+*2001 Mich a el E . T ipp ing.
+
+[Page 2]
+Tipping
+
+
+since the adjustable parameters (or `weights’) w = (w1 ; w2 ; . . . ; wM )T appear linearly, and
+the objective is to estimate `good’ values for those parameters.
+    In this paper, we detail a Bayesian probabilistic framework for learning in general models
+of the form (1). The key feature of this approach is that as well as o¬ering good gener-
+alisation performance, the inferred predictors are exceedingly sparse in that they contain
+relatively few non-zero wi parameters. The majority of parameters are automaticall y set to
+zero during the learning process, giving a procedure that is extremely e¬ective at discerning
+those basis functions which are `relevant’ for making good predictions.
+    While the range of models of the type (1) that we can address is extremely broad, we
+concentrate here on a specialisation that we denote the `relevance vector machine’ (RVM),
+originally introduced by Tipping (2000). We consider functions of a type corresponding
+to those implemented by another sparse linearly-parameterise d model, the support vector
+machine (SVM) (Boser et al., 1992; Vapnik, 1998; Scholkopf et al., 1999a). The SVM makes
+predictions based on the function:
+                                                  N
+                                                  X
+                                    y(x; w) =            wi K(x; xi ) + w0 ;                                  (2)
+                                                  i= 1
+
+where K(x; xi ) is a kernel function, e¬ectively de­ ning one basis function for each example
+in the training set.1 The key feature of the SVM is that, in the classi­ cation case, its target
+function attempts to minimise a measure of error on the training set while simultaneously
+maximising the `margin’ between the two classes (in the feature space implicitly de­ ned
+by the kernel). This is a highly e¬ective mechanism for avoiding over-­ tting, which leads
+to good generalisation , and which furthermore results in a sparse model dependent only
+on a subset of kernel functions: those associated with training examples xn (the \support
+vectors") that lie either on the margin or on the `wrong’ side of it. State-of-the-art results
+have been reported on many tasks where the SVM has been applied.
+    However, despite its success, we can identify a number of signi­ cant and practical dis-
+advantages of the support vector learning methodology:
+
+    Although relatively sparse, SVMs make unnecessarily liberal use of basis functions
+     since the number of support vectors required typically grows linearly with the size of
+     the training set. Some form of post-processing is often required to reduce computa-
+     tional complexity (Burges, 1996; Burges and Scholkopf, 1997).
+
+    Predictions are not probabilistic. In regression the SVM outputs a point estimate, and
+     in classi­ cation, a `hard’ binary decision. Ideally, we desire to estimate the conditional
+     distribution p(tjx) in order to capture uncertainty in our prediction. In regression this
+     may take the form of `error-bars’, but it is particularly crucial in classi­ cation where
+     posterior probabilities of class membership are necessary to adapt to varying class
+     priors and asymmetric misclassi­ cation costs. Posterior probability estimates have
+     been coerced from SVMs via post-processing (Platt, 2000), although we argue that
+     these estimates are unreliable (Appendix D.2).
+1. Note that the SVM pred³ ctor ³ s not de¯ned expl³ c³ tly ³ n th³ s form — rather (2) emerges ³ mpl³ c³ tly as a
+   consequence of the use of the kernel funct³ on to de¯ne a dot-product ³ n some not³ onal feature space.
+
+
+                                                         212
+
+[Page 3]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+    It is necessary to estimate the error/margin trade-o¬ parameter `C’ (and in regression,
+     the insensitivity parameter `° ’ too). This generally entails a cross-validation procedure,
+     which is wasteful both of data and computation.
+
+    The kernel function K(x; xi ) must satisfy Mercer’s condition. That is, it must be the
+     continuous symmetric kernel of a positive integral operator.2
+
+    The `relevance vector machine’ (RVM) is a Bayesian treatment3 of (2) which does not
+su¬er from any of the above limitations. Speci­ cally, we adopt a fully probabilisti c frame-
+work and introduce a prior over the model weights governed by a set of hyperparameters,
+one associated with each weight, whose most probable values are iterativel y estimated from
+the data. Sparsity is achieved because in practice we ­ nd that the posterior distributions
+of many of the weights are sharply (indeed in­ nitely) peaked around zero. We term those
+training vectors associated with the remaining non-zero weights `relevance’ vectors, in def-
+erence to the principle of automatic relevance determination which motivates the presented
+approach (MacKay, 1994; Neal, 1996). The most compelling feature of the RVM is that,
+while capable of generalisatio n performance comparable to an equivalent SVM, it typically
+utilises dramatically fewer kernel functions.
+    In the next section, we introduce the Bayesian model, initially for regression, and de­ ne
+the procedure for obtaining hyperparameter values, and from them, the weights. The
+framework is then extended straightforwardl y to the classi­ cation case in Section 3. In
+Section 4, we give some visualisable examples of application of the RVM in both scenarios,
+along with an illustratio n of some potentially powerful extensions to the basic model, before
+o¬ering some benchmark comparisons with the SVM. We o¬er some theoretical insight into
+the reasons behind the observed sparsity of the technique in Section 5 before summarising
+in Section 6. To streamline the presentation within the main text, considerable theoretical
+and implementational details are reserved for the appendices.
+
+2. Sparse Bayesian Learning for Regression
+We now detail the sparse Bayesian regression model and associated inference procedures.
+The classi­ cation counterpart is considered in Section 3.
+
+2.1 Model Speci¯cation
+Given a data set of input-target pairs fxn ; tn gNn= 1 , considering scalar-valued target functions
+only, we follow the standard probabilistic formulation and assume that the targets are
+samples from the model with additive noise:
+                                           tn = y(xn ; w) + ° n ;
+where ° n are independent samples from some noise process which is further assumed to be
+mean-zero Gaussian with variance ¼ 2 . Thus p(tn jx) = N (tn jy(xn ); ¼ 2 ), where the notation
+2. Th³ s restr³ ct³ on can be relaxed sl³ ghtly to ³ nclude conditionally pos³ t³ ve kernels (Smola et al., 1998;
+   Sch¨olkopf, 2001).
+3. Note that our approach ³ s not a Bayes³ an treatment of the SVM methodology per se, an area wh³ ch has
+   seen much recent ³ nterest (Soll³ ch, 2000; Seeger, 2000; Kwok, 2000) — here we treat the kernel funct³ on
+   as s³ mply de¯n³ ng a set of bas³ s funct³ ons, rather than as a de¯n³ t³ on of a dot-product ³ n some space.
+
+
+                                                      213
+
+[Page 4]
+Tipping
+
+
+speci­ es a Gaussian distribution over tn with mean y(xn ) and variance ¼ 2 . The function
+y(x) is as de­ ned in (2) for the SVM where we identify our general basis functions with the
+kernel as parameterised by the training vectors: Ái (x) º K(x; xi ). Due to the assumption
+of independence of the tn , the likelihoo d of the complete data set can be written as
+                                                                         1
+                          p(tjw; ¼ 2 ) = (2º ¼ 2 ) N / 2 exp ¡              kt ¡   wk2 ;                            (4)
+                                                                       2¼ 2
+where t = (t1 . . . tN )T , w = (w0 . . . wN )T and is the N × (N + 1) `design’ matrix with =
+[ (x1 ); (x2 ); . . . ; (xN )]T , wherein (xn ) = [1; K(xn ; x1 ); K(xn ; x2 ); . . . ; K(xn ; xN )]T . For
+clarity, we omit to notate the implicit conditioning upon the set of input vectors fxn g in
+(4) and subsequent expressions.
+    With as many parameters in the model as training examples, we would expect maximum-
+likelihoo d estimation of w and ¼ 2 from (4) to lead to severe over-­ tting. To avoid this, a
+common approach is to impose some additional constraint on the parameters, for example,
+through the addition of a `complexity’ penalty term to the likelihoo d or error function. This
+is implicitly e¬ected by the inclusion of the `margin’ term in the SVM. Here, though, we
+adopt a Bayesian perspective, and `constrain’ the parameters by de­ ning an explicit prior
+probability distribution over them.
+    We encode a preference for smoother (less complex) functions by making the popular
+choice of a zero-mean Gaussian prior distribution over w:
+                                                       N
+                                                       Y
+                                         p(wj ) =             N (wi j0; ¬ i 1 );                                    (5)
+                                                       i= 0
+
+with    a vector of N + 1 hyperparameters. Importantly, there is an individual hyperpa-
+rameter associated independently with every weight, moderating the strength of the prior
+thereon. 4
+    To complete the speci­ cation of this hierarchical prior, we must de­ ne hyperpriors
+over , as well as over the ­ nal remaining parameter in the model, the noise variance ¼ 2 .
+These quantities are examples of scale parameters, and suitable priors thereover are Gamma
+distributions (see, e.g., Berger, 1985):
+                                                   N
+                                                   Y
+                                         p( ) =           Gamma(¬ i ja; b);
+                                                   i= 0
+                                         p(­ ) = Gamma(­ jc; d);
+               2
+with ­ º   ¼       and where
+
+                                  Gamma(¬ ja; b) = (a) 1 ba ¬ a 1 e b ;                                             (6)
+            R
+with (a) = 0 ta 1 e t dt, the `gamma function’. To make these priors non-informative (i.e.
+®at), we might ­ x their parameters to small values: e.g. a = b = c = d = 10 4 . However, by
+4. Note that although ³ t ³ s not a character³ st³ c of th³ s parameter pr³ or ³ n general, for the case of the RVM
+   that we cons³ der here, the overall ³ mpl³ ed pr³ or over funct³ ons ³ s data dependent due to the appearance
+   of x n ³ n the bas³ s funct³ ons K(x ; x n ). Th³ s presents no pract³ cal d³ ± culty, although we must take care ³ n
+   ³ nterpret³ ng the \error-bars" ³ mpl³ ed by the model. In Append³ x D.1 we cons³ der th³ s ³ n further deta³ l.
+
+
+                                                           214
+
+[Page 5]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+setting these parameters to zero, we obtain uniform hyperpriors (over a logarithmic scale).
+Since all scales are equally likely, a pleasing consequence of the use of such `improper’
+hyperpriors here is that of scale-invariance: predictions are independent of linear scaling of
+both t and the basis function outputs so, for example, results do not depend on the unit
+of measurement of the targets. For completeness, the more detailed derivations o¬ered in
+Appendix A will consider the case of general Gamma priors for and ­ , but in the main
+body of the paper, all further analysis and presented results will assume uniform scale priors
+with a = b = c = d = 0.
+     This formulation of prior distributions is a type of automatic relevance determination
+(ARD) prior (MacKay, 1994; Neal, 1996). Using such priors in a neural network, individual
+hyperparameters would typically control groups of weights | those associated with each
+input dimension x (this idea has also been applied to the input variables in `Gaussian
+process’ models). Should the evidence from the data support such a hypothesis, using a
+broad prior over the hyperparameters allows the posterior probability mass to concentrate
+at very large values of some of these ¬ variables, with the consequence that the posterior
+probability of the associated weights will be concentrated at zero, thus e¬ectively `switching
+o¬’ the corresponding inputs, and so deeming them to be `irrelevant’ .
+     Here, the assignment of an individual hyperparameter to each weight, or basis function,
+is the key feature of the relevance vector machine, and is responsible ultimately for its
+sparsity properties. To introduce an additional N + 1 parameters to the model may seem
+counter-intuitive , since we have already conceded that we have too many parameters, but
+from a Bayesian perspective, if we correctly `integrate out’ all such `nuisance’ parameters
+(or can approximate such a procedure su¯ ciently accurately), then this presents no problem
+from a methodological perspective (see Neal, 1996, pp. 16{17). Any subsequently observed
+`failure’ in learning is attributable to the form, not the parameterisation , of the prior over
+functions.
+
+2.2 Inference
+Having de­ ned the prior, Bayesian inference proceeds by computing, from Bayes’ rule, the
+posterior over all unknowns given the data:
+                                             p(tjw; ; ¼ 2 )p(w; ; ¼ 2 )
+                          p(w; ; ¼ 2 jt) =                              .                  (7)
+                                                       p(t)
+Then, given a new test point, x , predictions are made for the corresponding target t , in
+terms of the predictive distribution:
+                              Z
+                    p(t jt) = p(t jw; ; ¼ 2 ) p(w; ; ¼ 2 jt) dw d d¼ 2 .               (8)
+
+To those familiar, or even not-so-familiar, with Bayesian methods, it may come as no surprise
+to learn that we cannot perform these computations in full analytically, and must seek an
+e¬ective approximation.
+    We cannot compute the posterior p(w; ; ¼ 2 jt) in R(7) directly since we cannot perform
+the normalising integral on the right-hand-side, p(t) = p(tjw; ; ¼ 2 )p(w; ; ¼ 2 ) dw d d¼ 2 .
+Instead, we decompose the posterior as:
+                           p(w; ; ¼ 2 jt) = p(wjt; ; ¼ 2 )p( ; ¼ 2 jt);                    (9)
+
+                                                215
+
+[Page 6]
+Tipping
+
+
+                                      R y the 2posterior distribution over the weights since
+and note that we can compute analyticall
+                                   2
+its normalising integral, p(tj ; ¼ ) = p(tjw; ¼ ) p(wj ) dw, is a convolution of Gaussians.
+The posterior distribution over the weights is thus given by:5
+
+                                 p(tjw; ¼ 2 )p(wj )
+            p(wjt; ; ¼ 2 ) =                        ;                                                            (10)
+                                     p(tj ; ¼ 2 )
+                                                                         1
+                             = (2º ) (N + 1)/ 2 j j 1/ 2 exp ¡             (w ¡   )T     1
+                                                                                             (w ¡   ) ;          (11)
+                                                                         2
+
+where the posterior covariance and mean are respectively:
+                                                         2
+                                              = (¼            T
+                                                                    + A) 1 ;                                     (12)
+                                                     2         T
+                                              =¼                   t;                                            (13)
+
+with A = diag(¬ 0 ; ¬ 1 ; . . . ; ¬ N ).
+    We are now forced to adopt some approximation, and do so by representing the second
+term on the right-hand-side in (9), the hyperparameter posterior p( ; ¼ 2 jt), by a delta-
+                                                                 2
+function at its mode6 , i.e. at its most-probable values MP ; ¼ MP   . We do so on the basis that
+this point-estimate is representative of the posterior in the sense that functions generated
+utilising the posterior mode values are near-identical to those obtained by sampling from
+the full posterior distribution. It is important to realise that this does not necessitate that
+the entire mass of the posterior be accurately approximated by the delta-function. For
+                                                                       2
+predictive purposes, rather than requiring p( ; ¼ 2 jt) º ¯ ( M P ; ¼ MP  ), we only desire
+            Z                                        Z
+               p(t j ; ¼ 2 )¯ ( MP ; ¼ MP2
+                                           ) d d¼ 2 º p(t j ; ¼ 2 )p( ; ¼ 2 jt) d d¼ 2 ;     (14)
+
+to be a good approximation . This notion may be visualised by a thought experiment where
+we consider that we are utilising two identical basis functions Ái (x) and Áj (x). It follows
+from (15) shortly that the mode of p( ; ¼ 2 jt) will not be unique, but will comprise an in­ nite
+`ridge’ where ¬ i 1 + ¬ j 1 is some constant value. No delta-function can be considered to
+reasonably approximate the probability mass associated with this ridge, yet any point along
+it implies an identical predictive distribution and so (14) holds. All the evidence from the
+experiments presented in this paper suggests that this predictive approximation is very
+e¬ective in general.
+    Relevance vector `learning’ thus becomes the search for the hyperparameter posterior
+mode, i.e. the maximisation of p( ; ¼ 2 jt) / p(tj ; ¼ 2 )p( )p(¼ 2 ) with respect to     and ­ .
+5. Rather than evaluat³ ng (10) expl³ c³ tly, there ³ s a qu³ cker way to obta³ n both the we³ ght poster³ or (11)
+   and the marg³ nal l³ kel³ hood (15) together. From Bayes rule s³ mply wr³ te p(w |t ; ; 2 )p(t | ; 2 ) =
+   p(t |w ; 2 )p(w | ). Then, expand³ ng the known r³ ght-hand-s³ de quant³ t³ es, gather together all terms ³ n
+   w that appear w³ th³ n the exponent³ al, and complete the square, ³ ntroduc³ ng some new terms ³ n t , to
+   g³ ve by ³ nspect³ on the poster³ or Gauss³ an d³ str³ but³ on p(w |t ; ; 2 ). Comb³ n³ ng all the rema³ n³ ng terms
+   ³ n t then g³ ves p(t | ; 2 ) (15).
+6. An alternat³ ve approach ³ s to ³ terat³ vely max³ m³ se a variational lower bound on p(t ), v³ a a factor³ sed
+    approx³ mat³ on to p(w ; ; 2 |t ), the ´o³ nt poster³ or d³ str³ but³ on over all the model parameters (B³ shop
+    and T³ pp³ ng, 2000). Th³ s ³ s a computat³ onally ³ ntens³ ve techn³ que and ³ n pract³ ce g³ ves expected values
+    for the hyperparameters wh³ ch are ³ dent³ cal to the po³ nt-est³ mates obta³ ned by the method descr³ bed
+    here.
+
+
+                                                             216
+
+[Page 7]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+For the case of uniform hyperpriors (we consider the general case in Appendix A), we need
+only maximise the term p(tj ; ¼ 2 ), which is computable and given by:
+                 Z
+             2
+    p(tj ; ¼ ) = p(tjw; ¼ 2 )p(wj ) dw;
+
+                                                                       1 T 2
+                 = (2º ) N / 2 j¼ 2 I +   A 1     T
+                                                      j 1/ 2 exp ¡       t (¼ I +   A 1    T
+                                                                                               ) 1t .     (15)
+                                                                       2
+In related Bayesian models, this quantity is known as the marginal likelihood, and its max-
+imisation known as the type-II maximum likelihood method (Berger, 1985). The marginal
+likelihoo d is also referred to as the \evidence for the hyperparameters" by MacKay (1992a),
+and its maximisation as the \evidence procedure".
+
+2.3 Optimising the Hyperparameters
+Values of   and ¼ 2 which maximise (15) cannot be obtained in closed form, and here we
+summarise formulae for their iterative re-estimation. Further details concerning hyperpa-
+rameter estimation, including alternative expectation-maximisation-base d re-estimates, are
+given in Appendix A.
+    For , di¬erentiation of (15), equating to zero and rearranging, following the approach
+of MacKay (1992a), gives:
+                                                 ® i
+                                        ¬ new
+                                          i   = 2;                                    (16)
+                                                · i
+where · i is the i-th posterior mean weight from (13) and we have de­ ned the quantities ® i
+by:
+                                      ® i º 1 ¡ ¬ i Nii ;
+with Nii the i-th diagonal element of the posterior weight covariance from (12) computed
+with the current and ¼ 2 values. Each ® i 2 [0; 1] can be interpreted as a measure of how
+`well-determined’ its corresponding parameter wi is by the data (MacKay, 1992a). For ¬ i
+large, where wi is highly constrained by the prior, Nii º ¬ i 1 and it follows that ® i º 0.
+Conversely, when ¬ i is small and wi ­ ts the data, ® i º 1.
+    For the noise variance ¼ 2 , di¬erentiation leads to the re-estimate:
+                                                        kt ¡        k2
+                                          (¼ 2 )new =          P        .                                 (18)
+                                                        N¡         i® i
+Note that the `N ’ in the denominator refers to the number of data examples and not the
+number of basis functions.
+     The learning algorithm thus proceeds by repeated application of (16) and (18), con-
+current with updating of the posterior statistic s      and from (12) and (13), until some
+suitable convergence criteria have been satis­ ed (see Appendix A for some further imple-
+mentation details). In practice, during re-estimation, we generally ­ nd that many of the
+¬ i tend to in­ nity (or, in fact, become numerically indistinguishabl e from in­ nity given the
+ machine accuracy)7 . From (11), this implies that p(wi jt; ; ¼ 2 ) becomes highly (in princi-
+7. Th³ s ³ s true only for the case of the un³ form hyperparameter pr³ ors adopted here. The use of more general
+   Gamma pr³ ors, deta³ led ³ n the append³ x, would typ³ cally lead to some ’s tak³ ng on large, but ¯n³ te,
+   values, and so ³ mply³ ng some small, but non-zero, we³ ghts. Spars³ ty would then be real³ sed through
+   threshold³ ng of the we³ ghts.
+
+
+                                                       217
+
+[Page 8]
+Tipping
+
+
+ple, in­ nitely) peaked at zero | i.e. we are a posteriori `certain’ that those wi are zero.
+The corresponding basis functions can thus be `pruned’, and sparsity is realised.
+
+2.4 Making Predictions
+At convergence of the hyperparameter estimation procedure, we make predictions based on
+the posterior distribution over the weights, conditioned on the maximising values M P and
+  2
+¼ MP . We can then compute the predictive distribution , from (8), for a new datum x using
+ (11):                                Z
+                                   2                       2                        2
+                 p(t jt;   M P ; ¼ MP ) =        p(t jw; ¼ MP )p(wjt;       M P ; ¼ MP ) dw.   (19)
+
+Since both terms in the integrand are Gaussian, this is readily computed, giving:
+                                                    2
+                               p(t jt;      M P ; ¼ MP ) = N    (t jy ; ¼ 2 );
+
+with
+                                             T
+                                   y =            (x );                                        (21)
+                                           2
+                                   ¼ 2 = ¼ MP + (x )T               (x ).                      (22)
+
+So the predictive mean is intuitively y(x ; ), or the basis functions weighted by the pos-
+terior mean weights, many of which will typically be zero. The predictive variance (or
+`error-bars’) comprises the sum of two variance components: the estimated noise on the
+data and that due to the uncertainty in the prediction of the weights. In practice, then,
+we may thus choose to set our parameters w to ­ xed values         for the purposes of point
+prediction, and retain    if required for computation of error bars (see Appendix D.1).
+
+3. Sparse Bayesian Classi! cation
+Relevance vector classi­ cation follows an essentially identical framework as detailed for
+regression in the previous section. We simply adapt the target conditional distribution
+(likelihoo d function) and the link function to account for the change in the target quantities.
+As a consequence, we must introduce an additional approximation step in the algorithm.
+    For two-class classi­ cation, it is desired to predict the posterior probability of member-
+ship of one of the classes given the input x. We follow statistical convention and generalise
+the linear model by applying the logistic sigmoid link function ¼ (y) = 1=(1 + e y ) to y(x)
+and, adopting the Bernoulli distribution for P (tjx), we write the likelihoo d as:
+                                 N
+                                 Y
+                     P (tjw) =          ¼ fy(xn ; w)gt n [1 ¡    ¼ fy(xn ; w)g]1 t n ;         (23)
+                                 n= 1
+
+where, following from the probabilistic speci­ cation, the targets tn 2 f0; 1g. Note that there
+is no `noise’ variance here.
+    However, unlike the regression case, we cannot integrate out the weights analytically,
+and so are denied closed-form expressions for either the weight posterior p(wjt; ) or the
+marginal likelihoo d P (tj ). We thus choose to utilise the following approximation proce-
+dure, as used by MacKay (1992b), which is based on Laplace’s method:
+
+                                                     218
+
+[Page 9]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+  1. For the current, ­ xed, values of , the `most probable’ weights wM P are found, giving
+     the location of the mode of the posterior distribution .
+      Since p(wjt; ) / P (tjw)p(wj ), this is equivalent to ­ nding the maximum, over w,
+      of
+                                          N
+                                          X                                                     1 T
+             log fP (tjw)p(wj )g =               [tn log yn + (1 ¡    tn ) log(1 ¡    yn )] ¡     w Aw;        (24)
+                                                                                                2
+                                          n= 1
+
+      with yn = ¼ fy(xn ; w)g. This is a standard procedure, since (24) is a penalised
+      (regularised) logistic log-likelihoo d function, and necessitates iterative maximisation.
+      Second-order Newton methods may be e¬ectively applied, since the Hessian of (24),
+      required next in step 2, is explicitly computed. We adapted the e¯ cient `iteratively -
+      reweighted least-squares’ algorithm (e.g. Nabney, 1999) to ­ nd w MP .
+
+  2. Laplace’s method is simply a quadratic approximation to the log-posterior around its
+     mode. The quantity (24) is di¬erentiated twice to give:
+
+                                  w    w log p(wjt;        )w       =¡ (     T
+                                                                                 B   + A);                     (25)
+                                                               MP
+
+
+      where B = diag (­ 1 ; ­ 2 ; . . . ; ­ N ) is a diagonal matrix with ­ n = ¼ fy(xn )g [1 ¡ ¼ fy(xn )g].
+      This is then negated and inverted to give the covariance                 for a Gaussian approxi-
+      mation to the posterior over weights centred at w MP .
+
+  3. Using the statistics and wM P (in place of ) of the Gaussian approximation , the
+     hyperparameters are updated using (16) in identical fashion to the regression case.
+
+   At the mode of p(wjt; ), using (25) and the fact that                         w log p(wjt;   )w      = 0, we can
+                                                                                                   MP
+write:
+
+                                                 =(    T
+                                                           B      + A) 1 ;                                     (26)
+                                                        T
+                                        w MP =              Bt.                                                (27)
+
+These equations are equivalent to the solution to a `generalised least squares’ problem
+(e.g. Mardia et al., 1979, p.172). Compared with (12) and (13), it can be seen that the
+Laplace approximation e¬ectively maps the classi­ cation problem to a regression one with
+data-dependent (heteroscedastic) noise, with the inverse noise variance for ° n given by
+­ n = ¼ fy(xn )g [1 ¡ ¼ fy(xn )g].
+    How accurate is the Laplace approximation? In the Bayesian treatment of multilayer
+neural networks, the Gaussian approximation is considered a weakness of the method as
+the single mode of p(wjt; ) at w MP can often be unrepresentative of the overall posterior
+mass, particularly when there are multiple such modes (as is often the case). Here in
+this linearly-parameterise d model, we know that p(wjt; ) is log-concave (as the Hessian is
+negative-de­ nite everywhere). Not only is the posterior thus unimodal, log-concavity also
+implies that its tails are no heavier than exp(¡ jwj), and so we expect much better accuracy.8
+8. An alternat³ ve Gauss³ an approx³ mat³ on ³ s real³ sable us³ ng the var³ at³ onal bound of Jaakkola and Jordan
+   (1997), explo³ ted ³ n the var³ at³ onal RVM (B³ shop and T³ pp³ ng, 2000).
+
+
+                                                        219
+
+[Page 10]
+Tipping
+
+
+    For polychotomous classi­ cation, where the number of classes K is greater than two,
+the likelihoo d (23) is generalised to the standard multinomial form:
+
+                                            K
+                                          N Y
+                                          Y
+                              P (tjw) =               ¼ fyk (xn ; w k )gt nk ;                  (28)
+                                          n= 1 k= 1
+
+where a conventional \one-of-K" target coding for t is used and the classi­ er has multiple
+outputs yk (x; w k ), each with its own parameter vector w k and associated hyperparameters
+   k (although the hyperparameters could be shared amongst outputs if desired). The mod-
+i­ ed Hessian is computed from this (see Nabney, 1999) and inference proceeds as shown
+above. There is no need to heuristically combine multiple classi­ ers as is the case with, for
+example, the SVM. However, the size of scales with K, which is a highly disadvantageous
+consequence from a computational perspective.
+
+4. Relevance Vector Examples
+In this section we ­ rst present some visualisation s of the relevance vector machine applied
+to simple example synthetic data sets in both regression (Section 4.1) and classi­ cation
+(Section 4.2), followed by another synthetic regression example to demonstrate some poten-
+tial extensions of the approach (Section 4.3). We then o¬er some illustrative `benchmark’
+results in Section 4.4.
+
+4.1 Relevance Vector Regression: the `sinc’ function
+The function sinc(x) = sin(x)=x has been a popular choice to illustrate support vector
+regression (Vapnik et al., 1997; Vapnik, 1998), where in place of the classi­ cation margin,
+the ° -insensitive region is introduced, a `tube’ of §° around the function within which errors
+are not penalised. In this case, the support vectors lie on the edge of, or outside, this region.
+For example, using a univariate `linear spline’ kernel:
+
+                                                       xm + xn                  min(xm ; xn )3
+ K(xm ; xn ) = 1 + xm xn + xm xn min(xm ; xn ) ¡               min(xm ; xn )2 +                ; (29)
+                                                          2                          3
+
+and with ° = 0.01, the approximation of sinc(x) based on 100 uniformly-spaced noise-free
+samples in [¡ 10; 10] utilises 36 support vectors as shown in Figure 1 (left).
+    In the RVM, we model the same data with the same kernel (29), which is utilised to
+de­ ne a set of basis functions Án (x) = K(x; xn ), n = 1 . . . N . Typically, we will be tackling
+problems where the target function has some additive noise component, the variance of
+which we attempt to estimate with ¼ 2 . However, for the purposes of comparison with
+this `function approximation ’ SVM example, we model the `sinc’ function with a relevance
+vector machine but ¯x the noise variance in this case at 0.012 and then re-estimate
+alone. This setting of the noise standard deviation to 0.01 is intended to be analogous,
+in an approximate sense, to the setting the ° -insensitivity to the same value in the SVM.
+Using this ­ xed ¼ , the RVM approximator is plotted in Figure 1 (right), and requires only
+9 relevance vectors. The largest error is 0.0070, compared to 0.0100 in the support vector
+case, and we have obtained the dual bene­ t of both increased accuracy and sparsity.
+
+                                                 220
+
+[Page 11]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+    More representative of `real’ problems, Figure 2 illustrates the case where uniform noise
+(i.e. not corresponding to the RVM noise model) in [¡ 0.2; 0.2] is added to the targets. Again,
+a linear spline kernel was used. The trained RVM uses 6 relevance vectors, compared to 29
+for the SVM. The root-mean-square (RMS) deviation from the true function for the RVM
+is 0.0245, while for the SVM it is 0.0291. Note that for the latter model, it was necessary to
+tune the parameters C and ° , in this case using 5-fold cross-validation. For the RVM, the
+analogues of these parameters (the ¬ ’s and ¼ 2 ) are automatically estimated by the learning
+procedure.
+ 1.2                                                 1.2
+
+   1                                                   1
+
+ 0.8                                                 0.8
+
+ 0.6                                                 0.6
+
+ 0.4                                                 0.4
+
+ 0.2                                                 0.2
+
+   0                                                   0
+
+ 0.2                                                0.2
+
+   10     5         0        5        10             10      5        0        5        10
+
+
+Figure 1: Support (left) and relevance (right) vector approximations to sinc(x) from 100
+          noise-free examples using `linear spline’ basis functions. The estimated functions
+          are drawn as solid lines with support/relevance vectors shown circled.
+
+
+   1                                                   1
+
+ 0.8                                                 0.8
+
+ 0.6                                                 0.6
+
+ 0.4                                                 0.4
+
+ 0.2                                                 0.2
+
+   0                                                   0
+
+ 0.2                                                0.2
+
+ 0.4                                                0.4
+    10    5         0        5        10              10     5        0        5        10
+
+
+Figure 2: Support (left) and relevance (right) vector approximation s to sinc(x), based on
+          100 noisy samples. The estimated functions are drawn as solid lines, the true
+          function in grey, and support/relevance vectors are again shown circled.
+
+
+                                             221
+
+[Page 12]
+Tipping
+
+
+4.2 Relevance Vector Classi¯ cation: Ripley’s synthetic data
+We utilise arti­ cially-generate d data in two dimensions in order to illustrate graphically
+the selection of relevance vectors for classi­ cation. Both class 1 (denoted by `× ’) and class
+2 (` ’) were generated from mixtures of two Gaussians by Ripley (1996), with the classes
+overlapping to the extent that the Bayes error is around 8%.
+    A relevance vector classi­ er is compared to its support vector counterpart, using a
+`Gaussian’ kernel which we de­ ne as
+
+                            K(xm ; xn ) = exp(¡ r 2 kxm ¡   xn k2 );                      (30)
+
+with r the `width’ parameter, chosen here to be 0.5. A value of C for the SVM was selected
+using 5-fold cross-validatio n on the training set. The results for a 100-example training set
+(randomly chosen from Ripley’s original 250) are given in Figure 3. The test error (from
+the associated 1000-example test set) for the RVM (9.3%) is slightly superior to the SVM
+(10.6%), but the remarkable feature of contrast is the complexity of the classi­ ers. The
+support vector machine utilises 38 kernel functions compared to just 4 for the relevance
+vector method. This considerable di¬erence in sparsity between the two methods is typical,
+as the later results on benchmark data sets support.
+
+
+Figure 3: SVM (left) and RVM (right) classi­ ers on 100 examples from Ripley’s Gaussian-
+          mixture data set. The decision boundary is shown dashed, and relevance/support
+          vectors are shown circled to emphasise the dramatic reduction in complexity of
+          the RVM model.
+
+
+    Of interest also is the fact that, unlike for the SVM, the relevance vectors are some
+distance from the decision boundary (in x-space), appearing more `prototypical’ or even
+`anti-boundary’ in character. Given further analysis, this observation can be seen to be
+consistent with the hyperparameter update equations given the form of the posterior in-
+duced by the Laplace approximation of Section 3. A more qualitative explanation is that
+the output of a basis function centred on or near the decision boundary is an unreliable
+
+                                             222
+
+[Page 13]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+indicator of class membership (i.e. its output is poorly-aligned with the data set in t-space
+| see Section 5.2 for an illustratio n of this concept), and such basis functions are naturally
+penalised (deemed `irrelevant’ ) under the Bayesian framework. Of course, there is no im-
+plication that the utilisatio n of either boundary-located or prototypically-locate d functions
+is `correct’ in any sense.
+
+4.3 Extensions
+Before giving some example results on benchmark data sets, we use another synthetic ex-
+ample to demonstrate the potential of two advantageous features of the sparse Bayesian
+approach: the ability to utilise arbitrary basis functions, and the facility to directly `opti-
+mise’ parameters within the kernel speci­ cation, such as those which moderate the input
+scales.
+    This latter feature is of considerable importance: in both the SVM and RVM, it is
+necessary to choose the type of kernel function, and also to determine appropriate values
+for any associated parameters | e.g. the input scale (width) parameter9 ² = r 2 of the
+Gaussian kernel (30). In the examples of Section 4.4 which follow, ² is estimated by cross-
+validation for both the SVM and the RVM. This is a sensible and practical approach for a
+single such parameter, but is inapplicable if it is desired to associate an individual ² i with
+each input variable. Use of such multiple input scale parameters within kernels (or other
+basis functions) is inherently sensible, and as will be seen, can be an e¬ective way of dealing
+with irrelevant input variables.
+    Consider now the problem of estimating the following, quite simple, two-dimensional
+function
+                                 y(x1 ; x2 ) = sinc(x1 ) + 0.1x2 ;
+based on 100 examples with additive Gaussian noise of standard deviation 0.1. There are
+two evident problems with direct application of a support or relevance vector model to this
+data:
+
+    The function is linear in x2 , but this will be modelled rather unsatisfactoril y by a
+     superposition of nonlinear functions.
+
+    The nonlinear element, sinc(x1 ), is a function of x1 alone, and so x2 will simply add
+     irrelevant `noise’ to the input, and thus output, of the basis functions and this will be
+     re®ected in the overall approximator.
+
+These two features make the function di¯ cult to learn accurately, and the function along
+with its SVM approximation (the RVM gives similar, only marginally superior, results here)
+is shown in Figure 4.
+    To improve upon the results shown in Figure 4 (right), we implement two modi­ cations.
+We emphasised earlier that the RVM is really a specialisatio n of a Bayesian procedure
+de­ ned for arbitrary basis sets and as such we are free to modify the type and number of
+9. In the Gauss³ an kernel, th³ s ³ nput scale parameter ³ s expl³ c³ t, but all non-tr³ v³ al kernel funct³ ons, even
+   those wh³ ch do not typ³ cally ³ ncorporate such a parameter, are sens³ t³ ve to the scal³ ng of the ³ nput
+   var³ ables. As such, there may be cons³ dered to be an ³ nput scale parameter i assoc³ ated w³ th each ³ nput
+   d³ mens³ on, even ³ f these are all ³ mpl³ c³ tly assumed to be equal to un³ ty.
+
+
+                                                        223
+
+[Page 14]
+Tipping
+
+
+                                                                           2
+            2
+                                                                         1.5
+          1.5
+                                                                           1
+            1
+
+          0.5                                                            0.5
+
+            0                                                              0
+
+          0.5                                                           0.5
+
+           1                                                             1
+
+          1.5                                                           1.5
+           10                                                             10
+                     x                                                                   x
+                 5       2                           x             10            5           2                              x               10
+                                                     1                                                                          1       5
+                     0                                       5                           0
+                                                         0                                                                          0
+                             5                                                                   5
+                                                5                                                                     5
+                                   10    10                                                           10    10
+
+
+Figure 4: LEFT: the function sinc(x1 ) + 0.1x2 along with the training data, and RIGHT:
+          its approximation by a support vector model with a Gaussian kernel (r = 3).
+
+
+basis functions that we feel might be useful in a given problem. Here, mirroring the general
+approach sometimes taken in Gaussian process regression (Rasmussen, 1996), we introduce
+the input variables as two extra `functions’. This is achieved by simply appending two
+extra columns to the design matrix         containing the x1 and x2 values, and introducing
+corresponding weights and hyperparameters which are updated identically to all others.
+We would hope that the weight associated with x1 would be zero (and indeed, would be
+pruned), while that corresponding to x2 should be approximately 0.1. In fact, to complicate
+the problem further here, we also introduced three additional quadratic terms x21 , x22 and
+x1 x2 which we hope to similarly prune.
+     A second modi­ cation is to directly optimise the marginal likelihoo d with respect to the
+kernel input scale parameters. For this problem we thus introduce the parameters ² 1 and
+² 2 such that the kernel function becomes
+
+                     K(xm ; xn ) = exp ¡ ² 1 (xm 1 ¡                        xn 1 ) 2 ¡           ² 2 (xm 2 ¡         xn 2 ) 2 .                  (31)
+
+To estimate these parameters, at each iteration of the hyperparameter updates (16) a cycle
+of maximisation of the marginal likelihoo d (15) with respect to ² 1 and ² 2 was performed
+(using a gradient-based method). We give further implementation details in Appendix C.
+    Given these two modi­ cations then, the ­ nal, and much more accurate, RVM approx-
+imating function is shown in Figure 5. The error and sparsity of this modi­ ed model is
+compared with the SVM in Table 1 and the estimates of the `interesting ’ RVM parameters
+are shown in Table 2.
+    While Figure 4 and Table 1 indicate both qualitativel y and quantitativel y the improve-
+ment obtained with the modi­ ed RVM, Table 2 con­ rms that this is as a result of the
+model learning the `correct’ values of the newly introduced parameters. First, w2 is a good
+approximation of the true function’s value while all other candidates have been pruned.
+Second, ² 2    ² 1 , such that K(xm ; xn ) º exp ¡ ² 1 (xm 1 ¡ xn 1 )2 and the basis functions
+depend approximately on input variable x1 alone. One might fear that this procedure could
+
+                                                                   224
+
+[Page 15]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+                               3
+
+
+                               2
+
+
+                               1
+
+
+                               0
+
+
+                              1
+
+
+                              2
+                              10
+                                    5                                                  10
+                                         0                                    5
+                                                                      0
+                                             5
+                                                                 5
+                                                    10    10
+
+
+Figure 5: Approximation by a relevance vector model, with additional linear inputs and
+          optimisation of the input scales. The noise estimate was ¼ = 0.101.
+
+
+                                   Model          error          # functions
+                                   SVM        0.0194                              75
+                                   RVM        0.0053                               8
+
+Table 1: Root-mean-square error and number of basis functions required in approximation
+         of the function sin(x1 )=x1 + 0.1x2 , using an SVM, and an RVM with additional
+         linear input functions and optimised input scale parameters.
+
+
+                   Parameter         estimate                    Parameter                  estimate
+                   wx 1                   0                      ² 1 × 104                    997
+                   wx 2                 0.102                     ² 2 × 104                    2
+                   wx 21                  0
+                   wx 22                  0
+                   wx 1 x 2               0
+
+Table 2: LEFT: RVM parameter estimates for the weights associated with the additional
+         basis functions. RIGHT: estimates of the two scale parameters.
+
+
+`over-­ t’ and set all the ² i to large values (i.e. shrink all the `widths’ in the Gaussian towards
+zero). We o¬er some schematic insight into why this does not occur in Section 5.2.
+    Finally, we underline that these additional parameters have been successfully estimated
+directly from the training set, of 100 noisy samples, at the same time as estimating all other
+model parameters, including the data noise level. No cross-validation was required.
+
+                                                          225
+
+[Page 16]
+Tipping
+
+
+   Although the above result is quite compelling, we must state some limitations to the
+approach:
+
+    The interleaved two-stage training procedure leaves open the question of how exactly
+     to combine optimisation over and (see Appendix C).
+
+    The optimisation is computationally complex. While we can generally apply it to a
+     single given data set, it was only practical to apply it to a single benchmark experiment
+     in the following subsection.
+
+4.4 Benchmark Comparisons
+The tables which follow summarise regression and classi­ cation performance of the relevance
+vector machine on some example `benchmark’ data sets, comparing results for illustrative
+purposes with equivalent support vector machines. The number of training examples (N )
+and the number of input variable s (d) are given for each data set, with further details
+regarding the data given in Appendix E. The prediction error obtained and the number
+of vectors (support or relevance) required, generally averaged over a number of repetitions,
+are given for both models. By way of summary, the RVM statistics were also normalised by
+those of the SVM and the overall average is displayed. A Gaussian kernel was utilised, and
+in all but a single case detailed shortly, its single input scale parameter chosen by 5-fold
+cross-validation.
+
+4.4.1 Regression
+                                                   errors                 vectors
+           Data set                 N      d     SVM RVM                SVM RVM
+           Sinc (Gaussian noise)    100    1      0.378         0.326    45.2          6.7
+           Sinc (Uniform noise)     100    1      0.215         0.187    44.3          7.0
+           Friedman #2              240    4      4140          3505    110.3          6.9
+           Friedman #3              240    4     0.0202        0.0164   106.5         11.5
+           Boston Housing           481    13      8.04          7.46   142.8         39.0
+           Normalised Mean                           1.00      0.86     1.00          0.15
+
+For the Friedman #1 data set, an additional benchmark result was obtained where the ten
+input scale parameters of the Gaussian kernel were optimised in the RVM: this is designated
+as ` -RVM’ below.
+
+                                          errors                           vectors
+     Data set        N     d    SVM       RVM          -RVM        SVM     RVM     -RVM
+     Friedman #1     240   10    2.92     2.80          0.27       116.6       59.4          11.5
+
+The dramatic improvement of -RVM is a consequence of the fact that the target function,
+as deliberately constructed by Friedman (1991), does not depend on input variables 6 to 10,
+and the in®uence of those distractor variables is suppressed by very low estimates for the
+corresponding ² k parameters. Unfortunately, computational resources limit the repetition
+of this extended -optimisation procedure for the complete set of benchmark experiments
+
+                                               226
+
+[Page 17]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+presented here. Typically, however, we do observe improvements in individual regression
+and classi­ cation experiments, although not generally as dramatic as that shown above.
+
+4.4.2 Classification
+
+Some examples of classi­ cation performance are given in the table below, and further details
+of the data are given in Appendix E. All problems are two-class, with the exception of the
+`U.S.P.S.’ handwritten digit set where, for computational reasons, we mirrored the SVM
+strategy of training ten separate dichotomous classi­ ers (rather than use the multinomial
+likelihood).
+
+
+                                                   errors             vectors
+             Data set              N      d      SVM RVM            SVM RVM
+             Pima Diabetes         200    8      20.1%      19.6%    109      4
+             U.S.P.S.             7291   256     4.4%        5.1%   2540    316
+             Banana                400    2      10.9%      10.8%   135.2   11.4
+             Breast Cancer         200    9      26.9%      29.9%   116.7    6.3
+             Titanic               150    3      22.1%      23.0%    93.7   65.3
+             Waveform              400   21      10.3%      10.9%   146.4   14.6
+             German                700   20      22.6%      22.2%   411.2   12.5
+             Image                1300   18      3.0%       3.9 %   166.6   34.6
+             Normalised Mean                         1.00   1.08    1.00    0.17
+
+
+5. Perspectives on Sparsity
+Both the illustrative and benchmark examples indicate that the presented Bayesian learning
+procedure is capable of producing highly sparse models. The purpose of this section is to
+o¬er further insight into the causes of this sparsity, and to this end we ­ rst look in more
+detail at the form of the weight prior distribution. Following that, we adopt a Gaussian
+process perspective in order to give a more graphical explanation.
+
+5.1 The Prior over the Weights
+From the Bayesian viewpoint, the relevance vector machine is sparse since most posterior
+probability mass is distributed over solutions with small numbers of basis functions, and
+the given learning algorithm ­ nds one such solution. That sparse solutions are likely a
+posteriori relies of course on the prior: there must also be signi­ cant probability on sparse
+models a priori. Given the Gaussian speci­ cation of p(wj ), though, it does not appear
+that we are utilising such a prior. However, the hierarchical nature of the prior disguises
+its overall character, and we need to integrate out the hyperparameters to discover the true
+identity of the prior over the weights.
+    In Section 2, the marginal likelihoo d (15) was obtained by marginalising over the weights.
+Alternatively, for a Gamma prior over the hyperparameters, it is also possible to integrate
+out ¬ instead, independently for each weight, to obtain the marginal, or what might be
+
+                                               227
+
+[Page 18]
+Tipping
+
+
+considered the `true’, weight prior:
+
+                                        Z
+                             p(wi ) =       p(wi j¬ i )p(¬ i ) d¬ i ;
+
+                                        ba (a + 12 )
+                                                           (b + wi2 =2) (a+ 2 ) ;
+                                                                               1
+                                   =            1                                                (32)
+                                        (2º )   2    (a)
+
+where (¢) is the gamma function as de­ ned earlier. Equation (32) corresponds to the
+density of a Student-t distribution, and so the overall marginal weight prior is a product
+of independent Student-t distributions over the wi . A visualisatio n of this Student-t prior,
+alongside a Gaussian, is given in Figure 6. For the case of the uniform hyperprior, with
+a = b = 0, we obtain the improper prior p(wi ) / 1=jwi j. Intuitively, this looks very
+much like a `sparse’ prior since it is sharply peaked at zero like the popular Laplace prior
+p(wi ) / exp (¡ jwi j), which has been utilised to obtain sparsity bothPin Bayesian contexts
+(Williams, 1995), and, taking the negative log, as the `L1 ’ regulariser i jwi j elsewhere (e.g.
+Chen et al., 1995; Grandvalet, 1998; Smola et al., 1999). The implication is that although
+super­ cially we appear to be utilising a non-sparse Gaussian prior over the weights, in truth
+the hierarchical formulation implies that the real weight prior is one which can be clearly
+recognised as encouraging sparsity.
+
+
+                                  Gaussian                                          Student t
+
+
+                         0                                                     0
+                                                0                                            0
+
+
+                     0                                                     0
+                                            0                                            0
+
+
+Figure 6: LEFT: an example Gaussian prior p(wj ) in two dimensions. RIGHT: the prior
+          p(w), where the hyperparameters have been integrated out to give a product of
+          Student-t distributions. Note that the probability mass is concentrated both at
+          the origin and along `spines’ where one of the two weights is zero.
+
+
+    Unfortunately, we cannot continue the Bayesian analysis down this route to compute
+p(wjt), since the marginal p(w) is no longer Gaussian. However, we might pose the question:
+why not integrate out explicitly and maximise over w | i.e. ­ nd the mode of p(wjt) |
+instead of vice-versa as detailed in Section 2? This alternative approach would be equivalent
+
+                                                      228
+[Visual content - page 18: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 19]
+Sparse Bayesian Learning and the Relevance Vector Machine
+
+
+to maximisation of a penalised likelihoo d function of the form:
+
+                                           N                           N
+                                     ­ X                          2
+                                                                       X
+                         L (w) = ¡        [tn ¡   w T (xn )] ¡                    log jwi j;       (33)
+                                     2 =1
+                                       n                                   i= 0
+
+where we note that the presence of the log di¬erentiates (33) from L1 regularisation . In
+fact, we must discount this alternative inference strategy since we typically ­ nd that L (w),
+and so p(wjt), is signi­ cantly multi-modal, often extremely so. These modes occur where
+the likelihood, which has the form of a Gaussian in w-space, overlaps the `spines’ (see
+Figure 6, right) of the prior. (We remind the reader here that the -conditional posterior,
+p(wjt; ), which we maximise in step 1 of the classi­ cation case in Section 3, is log concave
+and unimodal.) The implication therefore is that the marginalised weight posterior mode is
+highly unrepresentative of the distribution of posterior probability mass. A good illustration
+of this phenomenon is given by MacKay (1999) in the context of single-hyperparamete r
+models. Conversely, as discussed in Section 2.2, all the experimental evidence for relevance
+vector learning suggests that M P is representative of the posterior p( jt).
+    We ­ nally note here that a model with a single hyperparameter governing the inverse
+prior variance of all weights would place less probability on sparse models than the `rel-
+evance’ prior we use here. Such a prior does not specify independence over the weights,
+the magnitudes of which are therefore coupled to all other weights through the common
+hyperparameter (so, a priori, two large weights would be more probable than one large and
+one small, for example).
+
+5.2 A Gaussian Process View
+We ­ rst note that relevance vector learning in regression is maximising the probability of
+the N -dimensional vector of target values t under the model of (15). This is a Gaussian
+process model (Rasmussen, 1996; MacKay, 1998; Williams, 1999): i.e. p(t) = N (tj0; C)
+where we re-write C from (15) as:
+
+                                                   N
+                                                   X
+                                      C = ¼ 2I +          ¬ i 1 vi viT ;                           (34)
+                                                   i= 0
+
+and vi = (Ái (x1 ); Ái (x2 ); . . . ; Ái (xN ))T is an N -vector containing the output of basis function
+i evaluated at all the training examples (whereas (x) earlier denoted the vector of all the
+basis functions evaluated at a single datum). This implicit, `weightless’, formulation of the
+Bayesian model can be adopted explicitly in other contexts to realise sparsity, for example
+in `sparse kernel PCA’ (Tipping, 2001). In Figure 7 we illustrate schematically an idealised
+two-dimensional `projection’ of the Gaussian process.
+    The basis functions vi specify directions in t-space whose outer product contribution
+to the overall covariance is modulated by the inverse hyperparameters ¬ i 1 . Adjustment of
+each ¬ i thus changes both the size and shape of C, while adjusting ¼ 2 grows or shrinks it
+equally in all directions. The RVM learning procedure iteratively updates the noise level
+along with all the contributions of the vectors vi in order to make the observed data set t
+most probable.
+
+                                                  229
+
+[Page 20]
+Tipping
+
+
+Figure 7: A Gaussian process view of the regression RVM, showing a two-dimensional `pro-
+          jection’ of the N -dimensional data set space. The data set to be modelled is
+          marked with the cross, the weighted directions of some of the N basis vectors are
+          shown by grey arrows emanating from the origin, the noise component of the co-
+          variance is denoted by a dashed grey circle, and the form of the overall covariance
+          C is illustrated by the ellipse.
+
+
+    To see how sparsity can arise, consider, then, a trivial example with just a single basis
+function v1 , which is not well `aligned’ with t. In Figure 8 (left), one possible C is shown
+where v1 contributes signi­ cantly. In Figure 8 (right), t is explained by the noise alone. In
+both cases, the normalisation term jCj 1/ 2 is the same, but based on the unit Mahalanobis
+covariance ellipses, the noise explanation is more probable. Intuitively, this occurs since it
+`wastes’ less probability mass in the direction of v1 .
+    Of course, in practice there will be N +1 v-vectors all competing with each other and the
+noise to explain the data in an N -dimensional space. The general point though still holds: if
+we consider increasing the contribution of a given vi , and if the `spread’ in C orthogonal to t
+is greater than that in the direction of t, then the data can be better explained by increasing
+the noise variance ¼ 2 , as this increases C identically in all directions (and so increases jCj
+less). Thus, at convergence of the -optimisation, all the deleted basis functions are those
+for which the noise level (whether also optimised or set in advance) can better explain the
+data.
+    A further intuition that may be gleaned from this pictorial perspective is that we might
+expect vi that lie more `in the direction of’ t to be more relevant10 , and so in classi­ cation,
+
+10. Unfortunately, as ³ t would s³ mpl³ fy learn³ ng ³ f so, the R relevance vectors that are found do not correspond
+    to the R most closely al³ gned v i vectors.
+
+
+                                                        230

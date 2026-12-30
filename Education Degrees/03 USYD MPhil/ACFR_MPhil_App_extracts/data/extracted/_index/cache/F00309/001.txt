@@ -1,0 +1,354 @@
+[Document properties] Title: Smart neuro-fuzzy based control of a rotary hammer drill - Robotics and Automation, 2003. Proceedings. ICRA '03. IEEE International Conference on
+
+[Page 1]
+Proceedings of the 1003 IEEE
+      loternational Conference on Robotics & Automation
+            Taipei, Taiwan, September 14-19,1003
+
+
+                           Smart Neuro-Fuzzy Based Control of a Rotary Hammer Drill
+
+                                           Chr. W. Frey, A. Jacubasch, H.-B. Kuntze, R. Plietsch
+                                          Fraunhofer Institute for Information and Data Processing IITB
+                                               Fraunhoferstrane 1, D-7613 1 Karlsmhe, Germany
+                              Phone: +49-721-6091.332 / Fax +49-721-6091413 / email: kuntze@iitb.fraunhofer.de
+
+
+            Abstract - In order to reach optimal drill penetration using      envisages a self-learning neuro-fuzzy component which can
+         B rotary hammer, it is necessary to control the two variables,       identify the given parameters from the sensory signals of the
+         rotational speed and strike rate, of the rotary hammer in such a     integrated system of ‘ operatorrotary hammer-wall’ . The
+         way that by applying minimal guidance and recoil power, a            optimal strike and rotation parameters can then he read from
+         maximum drill penetration rate can be achieved in the rock.          a look-up table and adjusted automatically [9]. The multi-
+         An optimal drill penetration rate is attained through using a        sensor intelligent rotary hammer is thus capable of
+         given combmation of rotational speed and strike rate. Changes
+                                                                              determining the optimal operating parameters for each type
+         in the drill diameter andlor material hardness lead to a false
+         adjustment of the system which has to be re-optimized by an          of rock and tool and to adjust them automatically. In
+         intelligent re-adjustment of the two servo-ControUed drives. To      addition to maximizing the drill capability, other quality
+         achieve B flexible and automatic adaptation of rotational speed      requirements such as the minimization of energy
+         and strike rate of the rotary hammer to different material and       consumption of battery-driven tools can he integrated into
+         tool types, an adaptive multi-sensor drive control based on a        the optimization considerations. The adjustment of the drill
+         self-learning nenro-fuuy component has been developed by             and strike rate of the rotary hammer can he done using two
+         IITB in cooperation with an industrial partner.                      independently controllable drives or manually (using
+                                                                              guidance display).
+                               I. INTRODUCTION
+                                                                                               It. SOLUTION CONCEPT
+             Mechatronics is becoming ever more widely used in the
+          products on the consumer goods markets, where efficient                The neuro-adaptive concept is based on the following
+          control and guide processes can he implemented using very           steps (cf fig. I):
+          inexpensive sensors, processors, and actuators. This is                In the first step of the multi-sensoly real time process
+          particularly true for the market in semi-professional               diagnosis, drill diameters and rock types are diagnosed
+          products, where an increasing client base is prepared to            quickly and accurately from a variety of available sensor
+          spend money on products that combine novel, useful                  signals using self-learning neuro-fuzzy real time diagnostic
+          functions and characteristic features. The rotary hammer is         processes. It is assumed that the rotary drill is equipped with
+          representative of this product group.                               the suitable sensors to measure the strike rate, the rotation
+             To achieve optimum drill performance, it is necessary to         rate, the vertical and lateral acceleration as well as the
+          set the two variables ,rotational speed of the drill’ and ,strike   electrical output, the cost of which is acceptable in the semi-
+          rate of the hammer’ of the tool, whether guided by human            professional market. Information from the real time
+          hand or robot, in such a way that, with a minimum of                diagnosis, the process mode and the deviations from the
+          guidance and recoil power, maximal drill penetration can he         planned process, respectively, serves as input data for the
+          achieved in the rock. The ‘ mechanics’ of a system consisting       optimization of the rotary drill operating parameters. The
+          of the guiding human (or robot), the r o w hammer, and the          real time diagnostic process consists of two sequential steps:
+          rock create a complete multi- body system during the drilling       the generation of characteristic features and the
+          process, which, at any given combination of rotation rate and       interpretation of characteristic features. Similar neuro-kzzy
+          strike rate, delivers an optimal drill penetration rate.            based real time diagnostic processes have been used
+          Changes in the drill diameter, the type of rock, or the drilling    successfully at the IITB for the surveillance of other
+          pressure result in a false adjustment of the multi-body             mechatronic systems [3, 41 and operational processes in
+          system, which needs to he re-optimized by an intelligent re-        industry [I, 21.
+          adjustment of the two servo-controlled drives.                         In the second step, the optimal operating parameters are
+             To achieve a flexible and automatic adaptation of the            determined for the given drill diameter and rock type. The
+          strike and rotation rate of the rotary hammer to different          characteristic diagrams necessaly for the optimization of the
+          material and tool types, the IlTB in cooperation with an             operating parameters are determined through a series of tests
+          industq partner developed and built a prototype of an                and are then saved to look-up tables. The optimization
+          adaptive, multi sensor drive control. The proposed solution
+
+
+      0-7803-7736-2/03/$17.0002003 IEEE                                 2634
+
+
+Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 13,2010 at 08:30:33 EST from IEEE Xplore. Restrictions apply.
+
+[Page 2]
+includes the determination of the minimum or maximum                    rotation rates can he set automatically using conventional
+values of the characteristic curves on the basis of                     drive controls. On the traditional single-motor rotary
+optimization algorithms. This results in optimal strike and             hammers with multi-stage or continuous drives, the optimal
+rotation rates, i.e. the optimal performance of the rotary              operating parameters can be set manually, if necessary, using
+hammer. This optimization can he achieved in various ways               guidance displays.
+depending on the type of rotary hammer. On a system with
+two separately guided electrical drives, optimized strike and
+
+
+                                                                            r   r-rotary dnil-wall w t e m
+
+                                                                                                                  +-
+                                                                                                                          state variable
+                                                                                                                      x   m k e rate
+                                                                                                                          r O f l f l D n rate
+                                                                                                                          YerUCSl a<<e1erat,on
+
+                                                                                                                  ,
+                                                                                                                  +       honmnfal arteleration
+                                                                                                                          power output
+
+
+                                                                       contact prerrure
+
+                                                          measured values
+
+
+                                  Fig. 1: Schematic representation of the neuro-fwq based drill control concept
+
+
+                                                                         diameter, rock type, and contact pressure. If one of these
+ 111. ROTARY HAMMER SYSTEM CHARACTERISTICS                               parameters is altered, it can lead to considerable impairment
+                                                                         of the drill progress and the vibration action.
+   The characteristic movements of a rotary hammer, whose                  Numerous modeling suggestions have been published in
+percussion drill penetrates the rock guided by humans, is                an attempt to describe and simulate the movement
+extraordinarily complex. This complexity stems, on the one               characteristic. These can be divided into two groups
+hand, i?om the elastic interaction of numerous partial masses            according to the methods used
+consisting of the rotary hammer, the human arm, and the                       Elastic multi-body models, which specify above all the
+rock to he worked (cf. fig. 2). On the other hand, the                        simulation and optimization of the vibration
+movement characteristics of the elastically-coupled system                    characteristic features of the rotary hammer housing and
+"operator-rotary hammer-wall" is characterized by                             the human arm.[5,6]
+considerable non-linearities, particularly because of the                     Body shock models, based on Shock-Wave-Theory [ l l ]
+interplay and the friction of the tool parts hitting each other               , which focus on the description of the energy
+(floating piston, percussion piston, drive piston), the non-                  transmission during the impact of the drive piston from
+linear compression action of the electro-pneumatically                        the percussion and floating pistons to the drill bit [7,8].
+driven percussion piston, and above all because of the
+hammering-cutting action of the drill in the borehole.                      Both types of models are each suitable only for the analysis
+   The action of the complex, non-linear multi-body system                  of certain research questions and partial areas of the
+is especially sensitive to changes in the parameters drill                  complex overall system. Generic models, which
+
+
+                                                                  2635
+
+
+Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 13,2010 at 08:30:33 EST from IEEE Xplore. Restrictions apply.
+
+[Page 3]
+comprehensively describe and simulate the dynamic and                                                            (a)
+         stationary drill characteristics of the complete system
+         ,,operator-row hammer-wall" as a function of the drive
+         controlled strike rate BPS [Hz] and rotation rate RF'M
+         [ llsec], have not been published to date.
+             As the neuro-fuzzy-based adaptation concept introduced
+         in this paper is less concerned with the dynamic
+         characteristics but is primarily interested in the stationary
+         dependency of the drilling penetration p [cm31min] on BPS
+         and RF'M, this family of characteristic c w e s was
+                                                                                                                                                          I
+         determined experimentally through a systematic series of
+         tests. To this end, a test environment was created at the                                                                              .   RP*VRPYnu
+                                                                                                   drlll diameter 8 m m               drM dimMC 24 mm
+         IITB, in which exactly-replicable drilling experiments can he
+         carried out and measured using different BPS- and RF'M-
+         characteristic features with different drill diameters, rock                                                     @)
+          .. . and contact nressures.
+         tvues.
+            To determine the movement and power characteristic
+         features as well as other relevant process information, the
+         rotary hammer and rotary hammer guide were outfitted with
+         different sensors. The sensors registered in particular the
+         lateral and vertical acceleration, the strike rate BPM, the
+         rotation rate RPM, the motor capacity and power
+         requirements, the operating temperature and the bore
+         penetration rate p. The BPM-and RF'M- desired values were
+         programmed in.
+
+
+         wall       floating    impart        drive    i__,-J
+                                                                                        Tad 1 The mcrrurcd Jnll pmctrrcnm p. A o iu,ail.m .,lrrnkc m e . RPS.
+                     pirton     piston        pirlon     hand arm -grip                            and iouuon m e K P V . d m g diffrrenr la) dnll .IICI.
+                                                                                                         (b, r-k npcc mid t i l cd)nLI.t pmw.n.,
+          Fig. 2: Schemaiic representation of the complex multi-body apsrator-rotaly
+                                         hammer-wall system                               The timilies o f characteristic cun'cs shown in fig. 3
+                                                                                       indicate i h i t the drill pcnetmtion p has a strong non-linear
+           To describe the system performance for the most                             dzpendtnce on HPS and KPM. By varying the three
+         representative spectrum of process parameters, drilling                       dominant inlluencr. parameter5 of drill d~amctcr,rypc o f
+         experiments were carried out for all relevant rotation rate                   rock, 3nd conact pressures, the taniily of characteristic
+         and strike rate values by varying types of materials                          curves snd their marlma change considerably. The numinal
+         (concrete, granite, sandstone), drill diameters (8 to 30 mm),                 (rigid) paramctcrs (BPS, RPMj c3n vary considmbly from
+         and contact pressures (1 ION to 200N).                                        thc respeciivc optima. That is, a suiiablc optimication
+
+                                          I
+
+
+                                                                                 2636
+
+
+Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 13,2010 at 08:30:33 EST from IEEE Xplore. Restrictions apply.
+
+[Page 4]
+potential for a multi-sensor neuro-fuzzy adaptation of the            if                    (characteristic I = medium)                                       and
+working parameters exists. To effect a practical realization                                (characteristic 2 = large)                                       and ...
+of an adaptive real time optimization of the BPS- and RPM             then                  (drill diameter = I2 mm)
+nominal values for the drive guides, the controlling
+parameters must be determined through a sensor based                  Another advantage is the interpretability of the fuzzy
+neuro-fuzzy classification. (cf. fig. 5). Then the optimal          decision module; the characteristic features can he easily
+operating parameters are determined from the family of              modified by the developer; besides, it is possible to simply
+characteristic curves saved as a look-up table (cf. fig. 3) and     integrate existing expert knowledge in the form of linguistic
+transmitted to the drive control.                                   rules.
+                                                                                                                                            ~.
+         1V. NEURO-FUZZY-CLASSIFICATION
+                                                                             t ~ ~ ~ ~ ~ l ?r .pp,,,~171I~??Ye$" ~ ~ " ~ ? ~ ~ ~ .
+                                                                      6% .......................................
+                                                                    -em                                                 ........
+                                                                                                                                                   ...I ?I    .......................
+                                                                                                                                                                    ..............................
+                                                                                                                                                                                                   ....
+
+
+  For the real time determination of the desired parameters -
+drill diameter, rock type, contact pressure- fuzzy-based
+diagnostic methods are particularly well suited because of
+the inherent fuzziness of the sensor characteristic features.         P
+The measurement data shown in fig. 4 of various tests (the
+drill diameter was varied here) illush-ate this. A self-learning       6.s
+
+neuro-fuzzy method is used because the 'manual' linlang of           3,:
+the numerous sensor characteristic features using fuzzy rules
+can he very time-consuming, and because the required a                 :::
+priori information is not available.                                 - ,,*I
+                                                                        ,         0 MCLI.f169..1 1::+:        1qj:................:. .T.O..-',.;: 4
+                                                                                                            ............ .............
+                                                                                                                      1                0
+                                                                                                                                          ...........
+                                                                                ...................................................................
+                                                                                                                                                   .8V
+
+                                                                                                           1111.1 l 1o . . . . .
+                                                                     -p
+
+                                                                                              ??,$?pdlil PPL
+   The multi-sensor real time diagnostic process developed at
+the IITB. which is also used in the of observation of                     o'ak???!?7fl?'Tk?????~
+industrial operating processes [IO], is made up of two
+consecutive steps, the generation of characteristic features
+and the interpretation of those characteristic features.
+                                                                     ra,, o,5
+
+
+                                                                          0.2
+   The generation of characteristic features serves in the
+
+
+characteristic features vector of smaller dimensions. To                  I?                              ..................................................................................
+
+
+analyses), model-based processes (e.g. Kalman Filter) and
+                                                                                Fig. 4 Measured sensor parameters for different drill diameter
+knowledge-based processes (e.g. expert systems).
+   The second step, the evaluation of characteristic features,        To aid in the implementation of the fuzzy interpretation
+is a logical decision process which transforms quantitative         modules, the neuro-fuzzy formulation NEFCLASS (NEuro-
+knowledge into qualitative knowledge. The goal is to decide         Fuzzy-CLASSification) is used [IO, 21. This hybrid neuro-
+if and at what point a specific failure or a process phase          fuzzy model is based on the generic model of a three-layered
+occurred. To this end, static methods (e.g. generalized             FL Perceptran, permitting the interpretation of behavior in
+likelihood ratio test) andor characteristic features- based         the form of linguistic rules. The observed learning algorithm
+pattern recognition methods (e.g. Bayes-Classifiers, Fuzzy-         of the NEFCLASS model is capable of both learning the
+Logic or neural networks) can he used. Because of the               rules as well as adapting the parameters of the association
+inherent fuzziness of the sensor information used here,
+                                                                    functions p(.) underlying the rules. The formation of the rule
+neuro-fuzzy methods offer considerable advantages.                  hasis can be made on the one hand based on expert
+   On the one hand the association of a certain process phase       knowledge, but it can also be generated incrementally
+in the form of association functions p(x) is described fuzzily,     without prior knowledge. The result of the learning process
+on the other hand, the connection between the characteristic        is an interpretable fuzzy interpretation module (cf. fig. 5).
+features and the process phases to he classified in the form        For optimal transparency, only the identification of drill
+of linguistic rules is defined; i.e.:                               diameters is illustrated here.
+
+
+                                                               2637
+
+
+Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 13,2010 at 08:30:33 EST from IEEE Xplore. Restrictions apply.
+
+[Page 5]
+-
+              V. IMPLEMENTATION AND RESULTS OF THE                                        For the experimental testing and validation of the neuro-
+                                  PROTOTYPE                                            fuzzy software, which was developed in the IITB test
+                                                                                       environment on the basis of systematic, exactly-replicable
+            A prototype was built for the experimental testing and                     test series, numerous manual drilI test series were carried out
+          validation of the neuro-fuzzy based solution. The developed                  with a variety of users (cf. fig. 6 ) . Although the eight users
+          real time capable C-software was implemented on a PC-                        differed markedly in both weight and method of guiding the
+          based real time capable rotary hammer control. The neuro-                    drill, the nemo-fuzzy software developed under lab
+          fuzzy classification modules are based on the training data of               conditions achieved excellent classification results, as the
+          the three most important parameters: drill diameter, rock                    representative measurement in fig 8 illustrates. For
+          type, and contact pressure. The parameter-specific family of                 approximately 160 drill actions with four different drill
+          characteristic curves and their optima were realized in the                  diameters, only ver/ few mis-diagnoses occurred; these are
+          form of look-up tables. The strike and rotation values                       negligible as a diagnosis was made in each case only
+          (BPS*, RPM*) were plugged in as desired values to the                        between adjacent drill diameters.
+          conventional PID and rotation rate regulators (cf. fig. I).
+
+                                                                                              neuro-fuzzy interpretation module
+
+
+                                                            power hammer
+                                           --
+
+                                                            accelerationx
+
+
+                                                            acceleration v
+
+
+                                                           -accel. freq. x
+
+
+                                              L-            accel. freq. y
+                                                                                   /
+
+
+                                    Fig. 5: Self-learning neuro-fuuyinterpretation m d u l e for the classification of dnll diameters
+
+
+                                                                                       optimization of work parameters. The realization of the
+                                  VI. SWMARY                                           concept presupposes separately controllable smke and
+                                                                                       rotation drives with integrated sensors and a micro-
+            This paper introduces a novel concept for the self-                        controller. The efficiency and strength of the prototypically
+          optimizing movement control of a rotary hammer. The                          realized solution was successfully proven on the basis of
+          solution concept is based on a real time capable, multi-                     numerous manual drill experiments.
+          sensor nemo-fuzzy process diagnosis with resulting
+
+
+                                                                               2638
+
+
+Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 13,2010 at 08:30:33 EST from IEEE Xplore. Restrictions apply.
+
+[Page 6]
+I
+                            20           do
+                                                                                                                                    I
+                                                            m                80              lcm         $20           1.1
+                                                                        ten "0.
+
+                                              Fig. 6 Representative results in manual drilling tests
+
+
+                      VII. REFERENCES
+
+[I] FEY, C.; M. Sajidman and H.3. Kuntze: "A Neuro-Fuq                     [ 6 ] Riederer,    H.:     "Untersuchungen    NI      Dynamik
+    Supervisory Control System far Industrial Batch Processes".                   elektropneumatischerBohrhammer". Dissertation Universitgt
+    Proc. 9th IEEE Int. Conf. on Fuzzy Systems FUZZ'2000,                         Dortmund,, 1984
+    May 7-10,2000 San Antonio (USA), pp. 116-121                           [71    Vonnemann, G: "Energetische Betrachtungen zum
+121 Frey, C.; Kuntze, HB: :.  "A neuro-fuuy supervisory control                   schlagenden Bohren". Disseltation Universitgt Dortmund,
+    system for industrial batch processes". IEEE Transactions on                  1977
+    Fuuy Systems, Vol. 9 (2001) No. 4, August, pp. 570-577                 [XI Hecker, R.: "StoR und Schallprobleme beim schlagenden
+[3] Kuntze, H.-B.; Haffner, H.: "Experiences with the                             Bohren". DissertationUniversitat Dortmund, 1982
+    development of a robot for smart multisensoric pipe                    191    Frey, Chr.; Kuntze, H.-B.; Iacubasch, A.; Plietsch, R.:
+    inspection". In: Proc. 1998 IEEE International Conference                     "Optimienmgsvert?ihrefahrenZUI Regelung des Betriebszustandes
+    on Robotics and Automation, LeuvenlBelgium, May 16-20,                        einer gefihrten Werkzeugmaschine mit einem rotierenden
+    1998, Vol. 2, pp. 1773-1778                                                   und Schlag-beanfschlagten Werkeug wihrend cines
+141 Munser, R.; Kuntze, H.-B.; Hartrumpf, M.; Frey, Chr. w.:                      Bohmorganges". Patent der Fraunhofer-Gesellschaft und der
+    "Ein modulares Multisensorsystem Er Rohrinspektions- und                      Firma Black & Decker, h e l d e t a g : 30.08.01, Amtliches
+    Rohrsanierungsroboter". In: Proceedings lb. Fachgesprach                      Aktemeichen: PCT/EP01/10018
+    "Autonome Mobile Systeme" (AMs 20001, Karlsruhe, 20.-                  [IO] Nauck, D.; Klawonn, R.; Kruse, R.: "Neuronale Netze und
+      21.11.2000                                                                  Fuzzy Systeme. Vieweg Verlag, 1994
+[5l   Guzella, L.; Schaer, R.; Richter, M.: "Aktive Nachbildung            [I I ] Cremer, L.: "Krjrperschall". Springer-VerlagBerlin, 1967
+      des menschlichen Hand-Am-Systems". VDI-Berichte Nr.
+      1094, 1993, S.615-624
+
+
+                                                                    2639
+
+
+ Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on March 13,2010 at 08:30:33 EST from IEEE Xplore. Restrictions apply.

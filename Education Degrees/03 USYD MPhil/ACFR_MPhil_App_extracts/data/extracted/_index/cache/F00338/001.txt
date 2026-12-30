@@ -1,0 +1,382 @@
+[Bookmarks / table of contents]
+
+- Introduction
+
+- Related Work
+
+- Modelling the Ground
+
+  - Building an Elevation Map
+
+  - Cell-wise Semantic Classification of Ground Cells
+
+  - Propagating Ground Label Estimates
+
+- Modelling Objects
+
+  - Object Segmentation in the Elevation Map
+
+  - ROI Definition for Object Classification
+
+  - Feature-Based Object Classification
+
+- Results
+
+  - Ground Classification Results
+
+  - Object Classification
+
+  - Comparison With Other Techniques
+
+- Conclusion
+
+- Acknowledgement
+
+- References
+
+[Page 1]
+A 3D Laser and Vision Based Classifier
+                                      Bertrand Douillard, Alex Brooks, Fabio Ramos
+                                   Australian Centre for Field Robotics, Sydney, Australia
+                                  {b.douillard,a.brooks,f.ramos}@acfr.usyd.edu.edu
+
+
+   Abstract—This paper presents a method for modelling seman-         MRF. Note that object segmentation cannot be extracted from
+tic content in scenes, in order to facilitate urban driving. More     these models without further reasoning.
+specifically, it presents a 3D classifier based on Velodyne data         A combination of laser and vision sensors forms the most
+and monocular color imagery. The system contains two main
+components: a ground model and an object model. The ground            standard multi-modal setup for classification in robotics appli-
+model is a novel extension of elevation maps using Conditional        cations. The MRF framework mentioned above has also been
+Random Fields. It allows estimation of ground type (grass vs.         used with vision and 3D laser data [5]. Unlike the approach
+asphalt) in addition to modelling the geometry of the scene. The      described in this paper, this MRF-based approach does not
+object model involves two segmentation procedures. The first is       attempt to use geometry to segment objects in the scene.
+a novel extension of elevation maps to a hierarchical clustering
+algorithm. The second is a new algorithm for defining regions            A number of approaches have opted for a similar strategy
+of interest in images, which reasons jointly in the 3D Cartesian      to the one adopted in this work. For instance in [6], obstacles
+frame and the image plane. These two procedures provide a             are first extracted by analyzing the terrain surface scanned by
+segmentation of the objects in the 3D laser data and in the           a downward looking laser. Classification is then based on the
+images. Based on the resulting segmentation, object classification    combination of geometrical and color features. In [7], a trail
+is implemented using a rule based system to combine binary
+deterministic and probabilistic features. The overall 3D classifier   identification algorithm first exploits the laser information to
+is tested on logs acquired by the MIT Urban Grand Challenge           make a decision with respect to the sub-type of environment
+2007 vehicle. The classifier achieves an accuracy of 89% on a         the robot is in. It then knows what to look for in the vision
+set of 500 scenes involving 16 classes. The proposed approach is      data to complete the identification of a trail.
+evaluated against seven other standard classification algorithms,        The contributions of this work are the following: (1) it pro-
+and is shown to produce superior performance.
+                                                                      poses an extension of elevation maps by means of conditional
+                       I. I NTRODUCTION                               random fields (CRFs) which allow estimating the type of the
+   As formulated by the CMU team after it won the DARPA               ground in the vicinity of the robot in addition to modelling the
+Urban Challenge 2007 [1], next generation systems will re-            geometry of the scene; (2) it proposes an extension of elevation
+quire richer semantic representations: “[the vehicle] Boss has        maps to a hierarchical clustering technique; (3) it introduces an
+a very primitive notion of what is and is not a vehicle: if it is     approach for extracting regions of interest (ROIs) in an image,
+observed to move within some small time window and is in              based on joint reasoning in the 3D Cartesian frame and in the
+a lane or parking lot, then it is a vehicle; otherwise it is not.     image plane; (4) it experimentally demonstrates the benefit of
+Time and location are thus the only elements that Boss uses           the integration of logic in classification systems.
+to classify an object as a vehicle. This can cause unwanted
+                                                                                     III. M ODELLING THE G ROUND
+behavior; for example, Boss will wait equally long behind a
+stopped car (appearing reasonable) and a barrel (appearing               Building the ground model involves (i) separating the
+unreasonable), while trying to differentiate between them. A          ground from other objects, then (ii) estimating semantic labels
+richer representation including more semantic information will        for areas of the ground. The first step is achieved by using a
+enable future autonomous vehicles to behave more intelli-             laser scan (as shown in Fig. 1(a)) to build an elevation map [8]
+gently”.                                                              (as shown in Fig. 1(c)), then estimating unobserved data (as
+   This paper presents a method for providing a rich seman-           shown in Fig. 1(d)). The second step involves using vision data
+tic representation for outdoor urban environments, based on           (Fig. 1(b)) to estimate semantic labels for observed regions,
+monocular color imagery and 3D laser data (the output of the          and interpreting the grid as a probabilistic network in order to
+system is illustrated in Fig. 4 and 5). As highlighted by the         propagate label estimates to unobserved regions.
+CMU team, such representations are a necessity for enhancing
+                                                                      A. Building an Elevation Map
+the general level of autonomy of robotic systems. To the
+authors’ knowledge, this work represents the first attempt to            Elevation maps are 2 12 D grid-based terrain models. In our
+classify logs recorded by vehicles involved in the Urban Grand        implementation, each grid covers an area of 40 by 40 meters
+Challenge 2007.                                                       with a resolution of 40 centimeters, resulting in 10000 cells.
+                                                                      Ground and non-ground regions are segmented as follows.
+                      II. R ELATED W ORK                              First, cells which are directly observed by the laser are clas-
+   In the context of laser-based classification, the use of           sified [8]. It can be seen from Figure 1(c) that a large number
+Markov Random Fields (MRFs) have shown recent popular-                of cells do not receive enough returns to allow computation of
+ity [2], [3], [4]. Each laser return is represented by a node in a    the terrain elevation (cells left white). As a consequence, the
+
+[Page 2]
+(a) Input 3D Laser Data                      (b) Input Image                    (c) Under-Sampled Elevation Map                  (d) Interpolated Elevation Map
+
+Fig. 1. (a) A single Velodyne scan (colors mapped to height), and (b) an image of the same scene. (c) shows the elevation map built from the laser data.
+(d) shows the elevation map after interpolation. In the bottom two figures, yellow cells are identified as belonging to the ground, and dark green cells as
+occupied. The blue triangles indicate the position of the vehicle carrying the sensors. The units of the axes are meters.
+
+next step is to propagate ground labels to unobserved regions.                 over possible class labels. The estimated class label of a cell is
+This operation is implemented as an interpolation process [9].                 obtained as the label with the largest probability. The output of
+Its output is illustrated in Fig. 1(d).                                        the cell-wise classification process is illustrated in Figure 2(b).
+                                                                               In our tests, care is given to using balanced training sets, that
+B. Cell-wise Semantic Classification of Ground Cells                           is, training sets containing the same number of samples in
+   The map building process described above exploits the                       each class, which helps to obtain accurate Logitboost models.
+geometric information provided by the laser to reconstruct                     C. Propagating Ground Label Estimates
+the terrain surface. In order to go beyond a purely geometric
+                                                                                  As can be seen in Fig. 2(b), the majority of the ground
+representation, the next step is to infer a semantic label for
+                                                                               cells are left white since ROIs could not be generated and
+each ground cell. In our implementation, this involves the use
+                                                                               hence label estimates could not be computed. This section
+of color imagery to classify cells into one of two classes:
+                                                                               proposes a technique to propagate the label estimates to these
+asphalt or grass. These two classes were chosen because
+                                                                               unobserved cells. In particular, the terrain grid is interpreted
+they are the two main ground types in the dataset used for
+                                                                               as a probabilistic network modelled as a Conditional Random
+our experiments. Moving to a dataset which involves more
+                                                                               Field (CRF). In this network, one node represents one ground
+than two ground types does not imply any change from an
+                                                                               cell and is connected to the eight neighboring cells.
+algorithmic point of view.
+                                                                                  Conditional random fields are undirected graphs which
+   Classification of ground cells proceeds according to three
+                                                                               model the structure of the joint probability distribution on a
+main steps: (1) generation of Regions of Interest (ROIs) in
+                                                                               set of random variables [12]. In this work, the CRF is used
+the image, (2) feature extraction within each ROI, and (3)
+                                                                               to simultaneously account for the correlations between neigh-
+feature-based classification.
+                                                                               bouring cells and the direct observations of cell probabilities.
+   Each ROI is obtained by first projecting the 3D center of                      Learning and inference is this probabilistic model of the
+a cell into the image plane (the projection mechanisms are                     ground follow standard methods and are not described here
+detailed in [10]) and then defining a rectangular region around                due to space constaints but are detailed in [9]. The output of
+the projected point. The size of this region is adjusted as                    the inference process is illustrated in Fig. 2(c).
+a function of depth using a simple linear mapping between
+depth and ROI size. ROIs whose sizes are below a pre-defined                                        IV. M ODELLING O BJECTS
+threshold ([5x5] pixels in our implementation) are disregarded.                   Once the ground has been identified, non-ground objects
+Examples of ground ROIs are shown in Fig. 2(a).                                are segmented in the laser and vision data. Based on this
+   Feature extraction is then performed in each of the ROIs.                   segmentation, classification is performed using a rule-based
+Since in most cases asphalt and grass can be discriminated                     system.
+based on their colors (grey and green respectively) we use
+color features for classification. Specifically, we use nor-                   A. Object Segmentation in the Elevation Map
+malized HSV histograms in which each bin represents one                           The segmentation of the elevation map is performed as a
+channel. Note that due to perspective constraints, the ROIs of                 two-pass clustering process: a first pass in 2D and a second in
+the cells in the background are too small and are disregarded.                 3D. During the first pass, cells identified as occupied (dark
+As a consequence, vision features cannot be extracted for these                green cells in Fig. 1(d)) are clustered based on a simple
+ground cells. The ground cells left white in Fig. 2(b) are in                  neighbourhood criteria: occupied cells in contact with each
+this case.                                                                     other are defined to be in the same cluster. This operation
+   Having defined the ROIs and computed the features, the                      provides an initial set of clusters. During the second pass,
+next operation is classification. This is performed using Log-                 each cluster is treated independently. The laser returns in each
+itboost [11], implemented with decision stumps as weak                         cluster are processed to produce a new elevation map with a
+classifiers. This produces a probabilistic output: a distribution              finer resolution: 20cm instead of 40cm. This local elevation
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+(a) Cell-wise Semantic Classification of Ground Cells                     (b) Cell-wise Classification                                (c) Ground Labels Propagation
+
+    Fig. 2. Example of ground cell classification; same scene as in figure 1. (a) Estimates displayed in the image plane and indicated by the color of the ROI;
+    each ROI corresponds to a rectangle. In all the displays, grey refers to the class asphalt and green to the class grass. (b) Estimates displayed in the 3D scene
+    and indicated by the colors of the ground cells. In this scene, the estimates obtained by cell-wise classification are correct. (c) Estimate propagation with the
+    CRF ground model: the predicted class labels are correct.
+    map is then refined further: each grid cell is divided vertically,                then attempts to grow an axis-aligned rectangle which contains
+    creating a set of 3D voxels of size 20cm3 . Voxels containing                     only cells marked with a one. This results in a set of possible
+    no returns are disregarded. The remaining voxels are clustered                    rectangles. The rectangle which contains the largest number
+    as follows: voxels in contact with one another are clustered                      of returns is retained as a candidate ROI.
+    together. An example of 3D clusters obtained with this process                       The 3D clusters are processed in a near-to-far fashion. This
+    is displayed in Fig. 3.                                                           sequence provides a mechanism to reason about occlusions.
+                                                                                      In the 3D scene, objects in the foreground are less likely
+                                                                                      to be occluded than objects in the background. ROIs asso-
+                                                                                      ciated to forground objects are therefore constructed first, to
+                                                                                      allow incremental checking for occlusions. This is done by
+                                                                                      checking whether each newly-constructed ROI intersects with
+                                                                                      previously-constructed ROIs (that is, ROIs corresponding to
+                                                                                      clusters closer to the vehicle). If an intersection is detected,
+                                                                                      the size of the new ROI is decreased to ensure zero overlap
+                                                                                      with existing ROIs. This sequence of computations constitutes
+                                                                                      an approximate ray-tracing algorithm, detecting clusters which
+               (a)                                      (b)                           are on the same line of sight with respect to the vehicle.
+                                                                                         Due to perspective constraints, ROIs in the background
+    Fig. 3. Example output of the 3D segmentation process. These two figures
+    correspond to the left part of the scene presented in Fig. 2. In this instance,   of the image may be too small to allow the extraction of
+    the segmentation procedure is able to correctly separate a tree, a car and        meaningful vision features. As a consequence, ROIs which
+    a pedestrian, with the canopy of the tree reaching over the pedestrian and        cover an area inferior to 20x20cm are disregarded. In this
+    the car. This case demonstrates the ability of the segmentation algorithm to
+    represent overhanging structures.                                                 case, vision features cannot be extracted and the associated
+                                                                                      object is not classified. Such cases occur mostly for objects in
+    B. ROI Definition for Object Classification                                       the background of the scene, and do not prevent the system
+       To exploit the vision data, a ROI in the image is associated                   from processing objects in the immediate neighbourhood of
+    with each 3D cluster. This is performed by means of an                            the vehicle.
+    algorithm composed of two main parts: (1) ROI definition by
+                                                                                      C. Feature-Based Object Classification
+    point fitting, and (2) occlusion detection using approximate
+    ray-tracing. Examples of ROIs generated by the algorithm can                         We now describe how ROIs are classified into semantically
+    be seen in Fig. 4(b) and 5(b); the same figures also show                         meaningful object categories useful for autonomous urban
+    examples of laser returns projected into the image using the                      driving. The aim of this section is not to propose a new
+    procedure developed in [10].                                                      classification algorithm, but rather to experimentally compare
+       The initial definition of the ROI associated with a given                      a set of classifiers and suggest directions for improving their
+    3D cluster is obtained by first projecting the laser returns in                   performance. Specifically, this section explores ways to exploit
+    the cluster into the image. This produces a set of points in                      logical dependencies in the feature space. The motivation for
+    the image plane. A grid is defined on top of these points and                     doing so can be understood with an example. Consider the
+    the cells of this grid which contain more than Np points are                      class “tree”. According to the English dictionary, a tree is
+    marked with a one (Np is set to 20 in our implementation);                        defined as: “a woody plant that has a single main stem or
+    the other cells are marked with a zero. A greedy algorithm                        trunk, with a distinct elevated crown”. This definition can be
+[Visual content - page 3: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 4]
+Cell-wise Classification. Accuracy: 97.7%
+reformulated using a set of attributes connected by the logical
+                                                                          Truth \ Inferred Asphalt Grass        Precision Recall
+operand “and”:                                                            Asphalt          93823       145      99.8%       97.7%
+        ∀x if isWoody(x) ∧ hasTrunk(x)                                    Grass            2172        5105     70.2%       97.2%
+        ∧hasDistinctElevatedCrown(x) ⇒ isTree(x) (1)                                 Label Propagation. Accuracy: 99.4%
+                                                                          Truth \ Inferred Asphalt Grass        Precision Recall
+  The terms on the left hand side can be thought of as binary             Asphalt          16086       55       99.7%       99.7%
+features extracted from the data. Given such binary features,             Grass            46          84       65.1%       60.4%
+the formula defines a simple classifier. By means of logical
+                                                                                                        TABLE I
+reasoning, this classifier generates a mapping to class labels                               G ROUND C LASSIFIER P ERFORMANCE
+and the operator “∧” (logical “and”) provides a mechanism
+to exploit the logical dependencies in the feature space. This      about one million labeled laser returns). All performance
+section describes a system which reproduces such dictionary-        evaluations are computed using 5-fold cross-validation.
+like definitions of classes, and experimentally evaluates the
+effect on performance.
+                                                                    A. Ground Classification Results
+   The logical definition of a class requires a set of binary
+features. A set of twenty one binary features was defined based        Table I shows the ground classification results using the
+on the 3D point clouds. Each feature was designed to capture        Logitboost classifier described in Sec. III-B. The left part
+one particular aspect of a point cloud. For example, one feature    of the table provides the confusion matrix and the right
+has the name isTall and is equal to one when the maximum            part precision and recall values. For comparison purposes,
+height in the point cloud is above a pre-defined threshold (2.2     a KNN and SVM classifier are trained for the same task.
+meters in our implementation). This feature is deterministic        For each of these two classifiers, parameters are tuned to
+and tuned by hand, however others are probabilistic and trained     maximise classification performance. The best accuracy of a
+with labelled data, such as the outputs of Logiboost binary         KNN classifier is 91.3%. The best accuracy obtained with the
+classifiers. The feature isGreen, for example, is trained to        SVM classifier is 94.5%. The Logitboost classifier described
+detect image patches whose color matches the foliage of a           in this paper achieves the best performance: 97.7%. The output
+tree. Examples of the output of the system are dispayed in          of the classifier is illustrated in Fig. 2(b).
+Fig. 4 and 5. The full set of features is described in [9].            We now evaluate the propagation mechanism described in
+   Ideally the set of logical rules for combining the features      Section III-C. The evaluation is performed as follows. In each
+are learned from data, however this is a challenging task.          test scene, 80% of the hand-labeled ground cells are processed
+Two approaches for automated logical rule learning from data        with the ground classifier. This initialises the terrain grid with
+were evaluated. The first was based on interpreting a set of        an incomplete set of estimates, as displayed in Fig. 2(b). The
+rules as a decision tree [13] and learning the structure of the     propagation algorithm is then run and the remaining 20% of
+tree. The set of rules obtained with this approach did not          the labeled ground cells are used to compute the accuracy of
+reproduce intuitive definitions of object classes such as the one   that prediction. Table I provides the results of the evaluation.
+in Eq. 1. Consequently, the ability of these rules to generalize    The overall prediction accuracy is high (99.4% but is skewed
+was limited (as detailed in Sec. V-C).                              by predictions in the class “asphalt” which contains many
+   The second approach was the statistical structure learning       more samples. The prediction and recall values show that
+algorithm described in [14]. The output of this algorithm is        the performance for grass is lower. Grass is more difficult
+a graph in which the links encode the relationships between         because the data tend to be more sparse (asphalt tends to
+nodes representing features and nodes representing class la-        be densely sampled because there is always densely-sampled
+bels. The graphs obtained were sparse, with a number of class       asphalt near the car). When the data are sparsely sampled,
+labels not linked to any features. Hence, this second approach      predictions must be made based on fewer actual observations
+could not capture the logical structure of the problem either.      implying higher uncertainty in the estimates. The output of
+   By including human domain knowledge in the set of rules,         the prediction process is illustrated in Fig. 2(c).
+a more effective and intuitive set of rules can be generated.
+The full set of the rules is described in [9].                      B. Object Classification
+                         V. R ESULTS                                   Performance of the rule-based system described in sec-
+   The dataset used in the experimental analysis was ac-            tion IV-C is summarised in Table II which presents precision
+quired by the team representing MIT in the Urban Challenge          and recall values for the classification of 14 classes. The cor-
+2007 [10]. It corresponds to a 20 minute test run in the city       responding accuracy is 89.0%. This performance constitutes a
+of Boston, MA, USA. It contains 9077 images obtained with           central result in this work. Since the classifier is based on
+a monocular color camera, each image being associated with          logical rules, it can logically define when it cannot assess
+a set of 3D laser returns acquired with a Velodyne sensor. An       the precise class of an object, and can instead return a more
+image and the associated set of Velodyne scans form what we         general label such as “Large Object” or “Large Structure”.
+will refer to as a scene. A set of 500 scenes evenly spaced         This aspect of the system is presented in details in [9]. Sample
+across the dataset were manually labeled (which represents          outputs of the classification system are illustrated in Figure 4.
+
+[Page 5]
+(a)                                                                        (b)
+
+Fig. 4. Semantic representation of scene 22 (one of the 500 labeled scenes contained in the dataset). (a) 3D view of the inferred class labels.
+The blue triangle indicates the vehicle’s position. The ground model developed in Sec. III has been used to classify the ground cells. Note
+that the green patch in the 3D plot corresponds to the grass which can be seen on the right of the image, demonstrating correct ground
+classification in this scene. The object model developed in Sec. IV has been used to classify the objects above the ground. (b) displays the
+inferred labels as well as the ROIs and the projected laser returns. The colour of each ROI matches the colour of the associated object in the
+3D plot. All objects in the scene are correctly classified. Also, note that the segmentation algorithm has been able to detect the overhanging
+structure of the tree on the right. The objects plotted with a blue colour in the 3D representation correspond to objects for which a ROI
+could not be generated in the image due to perspective constraints, as discussed in Sec. IV-B.
+
+
+                                    (a)                                                                        (b)
+
+Fig. 5.   Semantic representation of scene 141, in which all classifications are correct. Note that the sets of projected returns are shifted
+slightly to the right with respect to the associated object, due to timestamping issues when acquiring the data. A number of pedestrians have
+not generated enough laser returns for a ROI large enough to be built, in particular, the pedestrians in the background. As a result, they
+do not appear in the model of the scene. The ground classification is correct. Note that the ground classifier has been trained to classify
+lane markings as part of the class “asphalt” by including training samples corresponding to road markings. In the 3D part of this display, a
+beige cube appears in the middle of the road. It was computed during the generation of the elevation map and corresponds to an incorrect
+minimum and maximum height measured in the cell. These spurious measurements are due to laser beams hitting road markings at grazing
+angle (this phenomenon was also observed in [10]). This cube obscures the cells behind it which are consequently evaluated as occluded
+during the interpolating of the ground height. The interpolation algorithm is, in the case of these cells, not able to evaluate a height and thus
+leaves a trail of white cells behind the cube.
+[Visual content - page 5: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+Precision (in %)       Recall (in %)   Number of instances
+        Car                96.7                 83.3               648                representing MIT during the Urban Grand Challenge 2007.
+    Tree Trunk             83.3                 100                 12                The classifier achieved an accuracy of 89% on a set of 500
+       Tree                92.0                 96.0               364
+       Bush                91.0                 57.4                89
+                                                                                      scenes involving 16 classes. The proposed approach outper-
+    Vegetation             96.3                 90.9               300                formed the seven other classifiers tested.
+       Sign                95.0                 94.4               300
+       Pole                75.9                 100                 29                                     VII. ACKNOWLEDGEMENT
+    Pedestrian             82.1                 92.7               123
+   Large Object            96.6                 98.6               354                   The authors would like to thank Albert Huang for providing
+  Large Structure          93.0                 100                100
+       Wall                89.8                 81.2               420
+                                                                                      software and data and sharing his expertise, and Roman Katz for
+     Building              92.5                 88.6               134                useful discussions. This work is supported by the ARC Center of
+      Truck                12.7                 93.3               110                Excellence programme, the Australian Research Council (ARC), the
+       Other               55.6                 60.3               134
+                                                                                      New South Wales (NSW) State Government.
+                                   TABLE II
+                       O BJECT C LASSIFIER P ERFORMANCE                                                             R EFERENCES
+   Classifier                    Features                   5-fold cross validation    [1] C. U. et al., “Autonomous driving in urban environments: Boss and the
+                                                               accuracy (in %)             urban challenge,” Journal of Field Robotics Special Issue on the 2007
+     KNN                     Spin Images [15]                        30.4                  DARPA Urban Challenge, Part I, vol. 25, no. 8, pp. 425–466, June 2008.
+     SVM                     Spin Images [15]                        32.0              [2] D. Anguelov and et al., “Discriminative learning of Markov random
+     KNN            Spherical Harmonic descriptor [16]               52.6                  fields for segmentation of 3D scan data,” in Proc. of the IEEE Com-
+     KNN                      Binary Features                        79.9
+                                                                                           puter Society Conference on Computer Vision and Pattern Recognition
+ Decision Trees               Binary Features                        80.2
+     SVM                      Binary Features                        80.7
+                                                                                           (CVPR), 2005.
+  Logitboost                  Binary Features                        81.9              [3] D. Munoz, N. Vandapel, and M. Hebert, “Directional associative markov
+  Rule-based                  Binary Features                        89.0                  network for 3-d point cloud classification,” in International Symposium
+                                                                                           on 3D Data Processing, Visualization and Transmission, 2008.
+                                   TABLE III                                           [4] R. Triebel, K. Kersting, and W. Burgard, “Robust 3D scan point
+                     O BJECT C LASSIFICATION C OMPARISONS                                  classification using associative Markov networks,” in Proc. of the IEEE
+                                                                                           International Conference on Robotics & Automation (ICRA), 2006.
+                                                                                       [5] I. Posner, M. Cummins, and P. Newman, “Fast probabilistic labeling of
+C. Comparison With Other Techniques                                                        city maps,” in Proc. of Robotics: Science and Systems, 2008.
+                                                                                       [6] A. Castano, A. Talukder, and L. Matthies, “Obstacle detection and terrain
+   Using identical features, the rule-based system is compared                             classification for autonomous off-road navigation,” Autonomous Robots,
+against the following standard classifiers: KNN, SVM, Logit-                               vol. 18, pp. 81–102, 2005.
+                                                                                       [7] C. Rasmussen, “A hybrid vision + ladar rural road follower,” in Proc. of
+boost, and Decision Trees; and also to classifiers based on 3D                             the IEEE International Conference on Robotics & Automation (ICRA),
+point cloud descriptors such as the Spin Image or the Spherical                            2006.
+Harmonic descriptor. The full analysis of these results is                             [8] S. T. et al., “Winning the darpa grand challenge,” Journal of Field
+                                                                                           Robotics, 2006.
+presented in [9]. Here, the main aspects of this comparison                            [9] B. Douillard, “Vision and laser based classification in urban envi-
+are summarized.                                                                            ronments,” Ph.D. dissertation, School of Aerospace and Mechanical
+   The superior performance of the rule-based system can be                                Engineering, The University of Sydney, 2009.
+                                                                                      [10] J. L. et al., “A perception-driven autonomous urban vehicle,” Journal of
+explained as follows. Introducing logical reasoning decreases                              Field Robotics, vol. 25, no. 10, pp. 727–774, October 2008.
+the number of admissible feature combinations. The view                               [11] J. Friedman, T. Hastie, and R. Tibshirani, “Additive logistic regression:
+of logic as a set of constraints in the feature space is also                              A statistical view of boosting,” The Annals of Statistics, vol. 28, no. 2,
+                                                                                           2000.
+developed in [17]. A total of 21 binary features generate                             [12] J. Lafferty, A. McCallum, and F. Pereira, “Conditional random fields:
+221 = 2, 097, 152 code words which classifiers such as KNN,                                Probabilistic models for segmenting and labeling sequence data,” in
+SVM or Logitboost have to separate. On the other hand, the set                             Proc. of the International Conference on Machine Learning (ICML),
+                                                                                           2001.
+of rules in the proposed system results in 45 possible feature                        [13] O. Duda, P. Hart, and D. Stork, Pattern Classification, 2nd ed. Wiley-
+combinations. The compression factor associated to the use of                              Interscience, 2001.
+logic can be approximated here as: 221 /45 ≈ 46000. In other                          [14] M. Schmidt, K. Murphy, G. Fung, and R. Rosales, “Structure learning in
+                                                                                           random fields for heart motion abnormality detection,” in Proc. of the
+words, human domain knowledge has been used to drastically                                 IEEE Computer Society Conference on Computer Vision and Pattern
+reduce the set of feature combinations which the classifier                                Recognition (CVPR), 2008.
+must consider.                                                                        [15] A. Johnson and M. Hebert, “Surface matching for object recognition
+                                                                                           in complex three-dimensional scenes,” Image and Vision Computing,
+   The poor results for the Spherical Harmonic Representation                              vol. 16, pp. 635–651, 1998.
+and the Spin Image suggest that the Velodyne data is insuf-                           [16] M. Kazhdan, T. Funkhouser, and S. Rusinkiewicz, “Rotation invariant
+                                                                                           spherical harmonic representation of 3d shape descriptors,” in Pro-
+ficiently dense to allow accurate object classification based                              ceedings of the 2003 Eurographics/ACM SIGGRAPH symposium on
+on laser data alone. The comparison with other approaches                                  Geometry processing, 2003.
+highlights the need to incorporate visual information and more                        [17] C. Kemp, “The acquisition of inductive constraints,” Ph.D. dissertation,
+                                                                                           Department of Brain and Cognitive Sciences, Massachusetts Institute of
+compact features such as the binary features used here.                                    Technology, 2007.
+
+                            VI. C ONCLUSION
+   This paper proposed a 3D classifier based on two main
+components: a ground model and an object model. The 3D
+classifier was tested on logged data acquired by the vehicle

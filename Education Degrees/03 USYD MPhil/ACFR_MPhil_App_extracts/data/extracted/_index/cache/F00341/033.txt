@@ -1,0 +1,842 @@
+[Page 641]
+612                                                     Chapter 16.        Making Simple Decisions
+
+        d. Calculate the optimal decisions given either a pass or a fail, and their expected utilities.
+        e. Calculate the value of information of the test, and derive an optimal conditional plan
+           for the buyer.
+
+      16.12 Prove that the value of information is nonnegative and order-independent, as stated in
+      Section 16.6. Explain how it is that one can make a worse decision after receiving information
+      than one would have made before receiving it.
+
+p1-   16.13 Modify and extend the Bayesian network code in the code repository to provide for
+      creation and evaluation of decision networks and the calculation of information value.
+
+      The answers to Exercise 16.1 (where M stands for million): First set: 3M, 1.6M, 1541,41M,
+      4768, 221, 649M, 295M, 132, 25,546. Second set: 1917, 155M, 4,50OM, llM, 120,000,
+      l.lM, 1,636, 19,340, 1,595,41,710.
+
+[Page 642]
+MAKING COMPLEX
+             17                DEClSlONS
+                                                                   --
+
+
+                  In which we examine methods for deciding what to do today, given that we may
+                  decide again tomorrow.
+
+
+             In this chapter, we address the computational issues involved in making decisions. Whereas
+             Chapter 16 was concerned with one-shot or episodic decision problems, in which the util-
+             ity of each action's outcome was well known, we will be concerned here with sequential
+SEQUENTIAL
+DECISION
+PROBLEMS
+             decision problems, in which the agent's utility depends on a sequence of decisions. Se-
+             quential decision problems, which include utilities, uncertainty, and sensing, generalize the
+             search and planning problems described in Parts I1 and IV. Section 17.1 explains how se-
+             quential decision problems are defined, and Sections 17.2 and 17.3 explain how they can
+             be solved to produce optimal behavior that balances tlhe rislks and rewards of actnng in an
+             uncertain environment. Section 17.4 extends these ideas to the case of partially observable
+             environments, and Section 17.5 develops a complete design for decision-theoretic agents in
+             partially observable environments, combining dynamic Bayesian networks from Chapter 15
+             with decision networks from Chapter 16.
+                   The second part of the chapter covers environments with multiple agents. In such envi-
+             ronments, the notion of optimal behavior becomes much more complicated by the interactions
+             among the agents. Section 17.6 introduces the main ideas of game theory, including the idea
+             that rational agents might need to behave randomly. Sectioni 17.7 looks at how multiagent
+             systems can be designed so that multiple agents can achieve a common goal.
+
+
+             An example
+             Suppose that an agent is situated in the 4 x 3 environment shown in Figure 17.l(a). Begin-
+             ning in the start state, it must choose an action at each time step. The interaction with the
+             environment terminates when the agent reaches one of the goal states, marked +1 or -1. In
+             each location, the available actions are called Up, Down, Left, and Right. We will assume for
+             inow that the environment is fully observable, so that the age~ntalways knows where it is.
+
+[Page 643]
+614                                                                Chapter 17.          Making Complex Decisions
+
+
+                                       1   START
+
+
+                       Figure 17.1 (a) A simple 4 x 3 environment that presents the agent with a sequential
+                       decision problem. (b) Illustration of the transition model of the environment: the "intended"
+                       outcome occurs with probability 0.8, but with probability 0.2 the agent moves at right angles
+                       to the intended direction. A collision with a wall results in no movement. The two terminal
+                       states have reward +1 and -1, respectively, and all other states have a reward of -0.04.
+
+
+                          If the environment were deterministic, a solution would be easy: [Up, Up, Right, Right,
+                   Right]. Unfortunately, the environment won't always go along with this solution, because the
+                   actions are unreliable. The particular model of stochastic motion that we adopt is illustrated
+                  in Figure 17.l(b). Each action achieves the intended effect with probability 0.8, but the rest
+                  of the time, the action moves the agent at right angles to the intended direction. Furthermore,
+                  if the agent bumps into a wall, it stays in the same square. For example, from the start square
+                   (1,1), the action Up moves the agent to (1,2) with probability 0.8, but with probability 0.1, it
+                  moves right to (2,1), and with probability 0.1, it moves left, bumps into the wall, and stays in
+                  (1,l). In such an environment, the sequence [Up,Up, Right, Right, Right] goes up around
+                  the barrier and reaches the goal state at (4,3) with probability 0 . 8 = ~ 0.32768. There is also a
+                  small chance of accidentally reaching the goal by going the other way around with probability
+                  0.14 x 0.8, for a grand total of 0.32776. (See also Exercise 17.1.)
+                          A specification of the outcome probabilities for each action in each possible state is
+TRANSITIONMODEL   called a transition model (or just "model," whenever no confusion can arise). We will use
+                  T ( s ,a, s') to denote the probability of reaching state s' if action a is done in state s. We will
+                  assume that transitions are Markovian in the sense of Chapter 15, that is, the probability of
+                  reaching s' from s depends only on s and not on the history of earlier states. For now, you
+                  can think of T ( s ,a, st) as a big three-dimensional table containing probabilities. Later, in
+                  Section 17.5, we will see that the transition model can be represented as a dynamic Bayesian
+                  network, just as in Chapter 15.
+                         To complete the definition of the task environment, we must specify the utility function
+                  for the agent. Because the decision problem is sequential, the utility function will depend
+                  on a sequence of states-an environment history-rather than on a single state. Later in
+                  this section, we will investigate how such utility functions can be specified in general; for
+REWARD            now, we will simply stipulate that in each state s, the agent receives a reward R ( s ) ,which
+                  may be positive or negative, but must be bounded. For our particular example, the reward is
+                  -0.04 in all states except the terminal states (which have rewards +1 and -1). The utility of
+
+[Page 644]
+Section 17.1.        Sequential Decision Problems                                                                          61.5
+
+                  an environment history is just (for now) the sum of the rewards received. For example, if the
+                  agent reaches the + l state after 10 steps, its total utility will be 0.6. The negative reward of
+                  -0.04 gives the agent an incentive to reach (4,3) quickly, so our environment is a stochastic
+                  generalization of the search problems of Chapter 3. A,nother way of saying this is that the
+                  agent does not enjoy living in this environment and so wants to get out of the game as soon
+                  as possible.
+                         The specification of a sequential decision problem for a fully observable environment
+PMARKoV
+ ROCESSDECISlON   with a Markovian transition model and additive rewards is called a Markov decision process,
+                  or MDP. An MDP is defined by the following three components:
+                         Initial State: So
+                         Transition Model: T ( s ,a , s')
+                         Reward unction:' R ( s )
+                  The next question is, what does a solution to the probl~emlook like? We have seen that any
+                  fixed action sequence won't solve the problem, because the agent might end up in a state
+                  other than the goal. Therefore, a solution must specify what tlhe agent should do for any state
+POLICY            that the agent might reach. A solution of this kind is called a policy. We usually denote a
+                  policy by T , and ~ ( sis)the action recommended by the policy 7i for state s. If the agent has a
+                  complete policy, then no matter what the outcome of any action, the agent will always know
+                   what to do next.
+                         Each time a given policy is executed starting from the initial state, the stochastic nature
+                   of the environment will lead to a different environment history. The quality of a policy is
+                   therefore measured by the expected utility of the possible environment histories generated
+OPTIMALPOLICY      by that policy. An optimal policy is a policy that yields the highest expected utility. We
+                   use T* to denote an optimal policy. Given T *, the agent decides what to do by consulting
+                   its current percept, which tells it the current state s, and then[ executing the action T* ( s ) . A
+                   policy represents the agent function explicitly and is therefore a description of a simple reflex
+                   agent, computed from the information used for a utility-based agent.
+                          An optimal policy for the world of Figure 17.1 is shown in Figure 17.2(a). Notice
+                   that, because the cost of taking a step is fairly small compared with the penalty for ending
+                   up in (4,2) by accident, the optimal policy for the state (3,l) is conservative. The policy
+                   recommends taking the long way round, rather than taking the short cut and thereby risking
+                   entering (4,2).
+                          The balance of risk and reward changes depends on the value of R(s) for the nonter-
+                   minal states. Figure 17.2(b) shows optimal policies for four different ranges of R ( s ) . When
+                    R(s) < -1.6284, life is so painful that the agent heads straight for the nearest exit, even if
+                                                               <          <
+                   the exit is worth -1. When -0.4278 R ( s ) -0.0850, life is quite unpleasant; the agent
+                   takes the shortest route to the +1 state and is willing to risk falling into the -1 state by acci-
+                   dent. In particular, the agent takes the shortcut from (3,P). When life is only slightly dreary
+                   (-0.0221 < R ( s ) < 01, the optimal policy takes no risks at all. In (4,l) and (3,2), {.heagent
+
+                      Some definitions of MDPs allow the reward to depend on the action and outcome too, so the reward function
+                   is R ( s ,a , s'). This simplifies the description of some environments but does not change the problem in any
+                   fundamental way.
+
+[Page 645]
+616                                                                   Chapter 17.          Making Complex Decisions
+
+
+                   heads directly away from the -1 state so that it cannot fall in by accident, even though this
+                   means banging its head against the wall quite a few times. Finally, if R ( s ) > 0, then life is
+                   positively enjoyable and the agent avoids both exits. As long as the actions in (4,1), (3,2),
+                   and (3,3) are as shown, every policy is optimal, and the agent obtains infinite total reward be-
+                   cause it never enters a terminal state. Surprisingly, it turns out that there are six other optimal
+                   policies for various ranges of R(s);Exercise 17.7 asks you to find them.
+                         The careful balancing of risk and reward is a characteristic of MDPs that does not
+                   arise in deterministic search problems; moreover, it is a characteristic of many real-world
+                   decision problems. For this reason, MDPs have been studied in several fields, including AI,
+                   operations research, economics, and control theory. Dozens of algorithms have been proposed
+                   for calculating optimal policies. In sections 17.2 and 17.3 we will describe two of the most
+                   important algorithm families. First, however, we must complete our investigation of utilities
+                   and policies for sequential decision problems.
+
+                   Optimality in sequential decision problems
+                   In the MDP example in Figure 17.1, the performance of the agent was measured by a sum
+                   of rewards for the states visited. This choice of performance measure is not arbitrary, but it
+                   is not the only possibility. This section investigates the possible choices for the performance
+                   measure-that is, choices for the utility function on environment histories, which we will
+                   write as Uh([so,s l , . . . , s,]). The section draws on ideas from Chapter 16 and is somewhat
+                   technical; the main points are summarized at the end.
+FINITE HORIZON            The first question to answer is whether there is a finite horizon or an infinite horizon
+INFINITE HORIZON   for decision making. A finite horizon means that there is afied time N after which nothing
+                   matters-the game is over, so to speak. Thus, Uh([so,sl , . . . , s N S l c ]=
+                                                                                               ) Uh([so,SI, . . . , S N ] )
+                   for all k > 0. For example, suppose an agent starts at (3,l) in the 4 x 3 world of Figure 17.1,
+
+[Page 646]
+Section 17.1.                 Sequential Decision Problems                                                                           617
+
+                           and suppose that N = 3. Then, to have any chance of reaching the +I state, the agent must
+                           head directly for it, and the optimal action is to go Up. (On the other hand, if N = 100
+                           then there is plenty of time to take the safe route by going Left. So, with a jnite horizon,
+                           the optimal action in a given state could change over time. We say that the optimal policy
+NONSTATIoNARY
+POLICY                     for a finite horizon is nonstationary. With no fixed time limit, on the other hand, there
+                           is no reason to behave differently in the same state at different times. Hence, the optimal
+STATIONARY P O LIC Y       action depends only on the current state, and the optimal policy is stationary. Policies for
+                           the infinite-horizon case are therefore simpler than those for the finite-horizon case, and we
+                           will deal mainly with the infinite-horizon case in this chapter.2 Note that "infinite horizon"
+                           does not necessarily mean that all state sequences are infini1.e; it just means that there is no
+                           fixed deadline. In particular, there can be finite state sequences in an infinite-horizon MDP
+                           containing a terminal state.
+                                  The next question we must decide is how to calculate the utility of state sequences.
+                           We can view this as a question in multiattribute utility theory (see Section 16.4), where
+                            each state s, is viewed as an attribute of the state sequence [so,s l , s2 . . .]. TO obtain a simple
+                            expression m terms of the attributes, we will need to make some sort of preference inde-
+                            pendence assumption. The most natural assumption is that the agent's preferences between
+STATIONARY                  state sequences are stationary. Stationarity for prefereinces means the following: if two state
+PR EFER E N C E
+                            sequences [so,s l , sg, . . .] and [sb,s i , s;, . . .] begin with the same state (i.e., so = sb) then
+                            the two sequences should be preference-ordered the same way as the sequences [sl,s2, . . .]
+                                           .I.
+                            and [si, s; , . . In English, this means that if you prefer one future to another starting to-
+                            morrow, then you should still prefer that future if it ,were lo start today. Stationarity is a
+                            fairly innocuous-looking assumption with very strong consequences: it turns out that under
+                            stationarity there are just two ways to assign utilities to sequences:
+A D DIT IV E R E WA RD S      1. Additive rewards: The utility of a state sequence is
+                                         U h ( [ s ~s l, , ~ 2 ,. ..I) = R(so)   + R(sl) + R ( s ~4-) . . . .
+                                 The 4 x 3 world in Figure 17.1 uses additive rewards. Notice that additivity was used
+                                 implicitly in our use of path cost functions in heuristic search algorithms (Chapter 4).
+DISCOUNTED
+RE WA RD S                    2. Discounted rewards: The utility of a state seque:nce is
+                                              SI,, ~ 2. ., .I) = R(so)
+                                         U~([SO                                  + YR(SI)+ r2R(s2)+ . . . ,
+ DISCOUNT FACTOR                  where the discount factory is a number between 0 and 1. The discount factor describes
+                                  the preference of an agent for current rewards over future rewards. When y. is close
+                                  to 0, rewards in the distant future are viewed as insignificant. When y is 1, discounted
+                                  rewards are exactly equivalent to additive rewar~ds,so additive rewards are a special
+                                  case of discounted rewards. Discounting appears to be a good model of both animal
+                                  and human preferences over time. A discount fact'orof -y is equivalent to an interest rate
+                                  of ( l / y ) - 1.
+                           For reasons that will shortly become clear, we will assume discounted rewards in the remain-
+                           der of the chapter, although sometimes we will allow y = 1.
+                              This is for completely observable environments. We will see later that for partially observable environments,
+                           the infinite-horizon case is not so simple.
+
+[Page 647]
+618                                                                Chapter 17.         Making Complex Decisions
+
+                         Lurking beneath our choice of infinite horizons is a problem: if the environment does
+                  not contain a terminal state, or if the agent never reaches one, then all environment histories
+                  will be infinitely long, and utilities with additive rewards will generally be infinite. Now, we
+                  can agree that +m is better than -m, but comparing two state sequences, both having +m
+                  utility is more difficult. There are three solutions, two of which we have seen already:
+                     1. With discounted rewards, the utility of an infinite sequence is finite. In fact, if rewards
+                        are bounded by Rmaxand y < 1, we have
+
+
+                        using the standard formula for the sum of an infinite geometric series.
+                     2. If the environment contains terminal states and ifthe agent is guaranteed to get to one
+                        eventually, then we will never need to compare infinite sequences. A policy that is
+PROPER POLICY           guaranteed to reach a terminal state is called a proper policy. With proper policies, we
+                        can use y = 1 (i.e., additive rewards). The first three policies shown in Figure 17.2(b)
+                        are proper, but the fourth is improper. It gains infinite total reward by staying away from
+                        the terminal states when the reward for the noaterminal states is positive. The existence
+                        of improper policies can cause the standard algorithms for solving MDPs to fail with
+                        additive rewards, and so provides a good reason for using discounted rewards.
+AVERAGE REWARD       3. Another possibility is to compare infinite sequences in terms of the average reward
+                        obtained per time step. Suppose that square (1,l) in the 4 x 3 world has a reward of
+                        0.1 while the other nonterminal states have a reward of 0.01. Then a policy that does
+                        its best to stay in (1,l) will have higher average reward than one that stays elsewhere.
+                        Average reward is a useful criterion for some problems, but the analysis of average-
+                        reward algorithms is beyond the scope of this book.
+                  In sum, the use of discounted rewards presents the fewest difficulties in evaluating state se-
+                  quences. The final step is to show how to choose between policies, bearing in mind that
+                  a given policy 7r generates not one state sequence, but a whole range of possible state se-
+                  quences, each with a specific probability determined by the transition model for the envi-
+                  ronment. Thus, the value of a policy is the expected sum of discounted rewards obtained,
+                  where the expectation is taken over all possible state sequences that could occur, given that
+                  the policy is executed. An optimal policy n* satisfies
+
+                        7r* = argmax E
+                                   7r
+                                             00
+
+
+                                           [L = n             I
+                                                    yt st) I 7r .
+
+                  The next two sections describe algorithms for finding optimal policies.
+                                                                                                               (17.2)
+
+
+VALUE ITERATION   In this section, we present an algorithm, called value iteration, for calculating an optimal
+                  policy. The basic idea is to calculate the utility of each state and then use the state utilities to
+                  select an optimal action in each state.
+
+[Page 648]
+Section 17.2.      Value Iteration                                                                               619
+
+                Utilities of states
+                The utility of states is defined in terms of the utility of state sequences. Roughly speaking, the
+                utility of a state is the expected utility of the state sequences that might follow it. Obviously,
+                the state sequences depend on the policy that is executed, so we begin by defining the utility
+                U" (s) with respect to a specific policy T . If we let st be the state the agent is in after executing
+                T for t steps (note that st is a random variable), then we have
+
+
+                Given this definition, the true utility of a state, which we write as U(s), is just uT*    (s)-that
+                is, the expected sum of discounted rewards if the agent executes an optimal policy. Notice
+                that U(s) and R(s) are quite different quantities; R(s) is the "short-term" reward for being
+                in s, whereas U(s) is the "long-term" total reward from s onwards. Figure 17.3 shows the
+                utilities for the 4 x 3 world. Notice that the utilities are higher for states closer to the +1 exit,
+                because fewer steps are required to reach the exit.
+
+
+                                                     1         2          3         4
+                                                                              --
+                     Figure 17.3 The utilities of the states in the 4 x 3 worlld, calculated with y = 1 and
+                     R(s)= - 0.04 for nonterminal states.
+
+                     The utility function U(s) allows the agent to select actions by using the Maximum
+                Expected Utility principle from Chapter 16-that is, choose: the action that maximizes the
+                expected utility of the subsequent state:
+
+
+                Now, if the utility of a state is the expected sum of discounted rewards from that point on-
+                wards, then there is a direct relationship between the utility of a state and the utility of its
+                neighbors: the utility of a state is the immediate reward for that state plus the expected dis-
+                counted utility of the next state, assuming that the agent chooses the optimal action. That is,
+                the utility of a state is given by
+
+[Page 649]
+620                                                                       Chapter 17.        Making Complex Decisions
+
+BELLMANEQUATION          Equation (17.5) is called the Bellman equation, after Richard Bellman (1957). The
+                  utilities of the states-defined by Equation (17.3) as the expected utility of subsequent state
+                  sequences-are solutions of the set of Bellman equations. In fact, they are the unique solu-
+                  tions, as we show in the next two sections.
+                         Let us look at one of the Bellman equations for the 4 x 3 world. The equation for the
+                  state (1,l) is
+                       U ( 1 , l )= -0.04+y max{ 0.8U(1,2) +O.lU(2,1) + O . l U ( l , l ) ,            ( UP)
+                                                    0.9U(1,1) O.lU(1,2),    +                         (Left)
+                                                    0.9U(1,1) O.lU(2, I ) , +                       (Down)
+                                                                            +            +
+                                                    0 . 8 u ( 2 , 1 ) O . l U ( l 1 2 ) O.lU(1,l) )  (Right)
+                  When we plug in the numbers from Figure 17.3, we find that Up is the best action.
+
+                  The value iteration algorithm
+                  The Bellman equation is the basis of the value iteration algorithm for solving MDPs. If there
+                  are n possible states, then there are n Bellman equations, one for each state. The n equations
+                  contain n unknowns-the utilities of the states. So we would like to solve these simultaneous
+                  equations to find the utilities. There is one problem: the equations are nonlinear, because the
+                  "max" operator is not a linear operator. Whereas systems of linear equations can be solved
+                  quickly using linear algebra techniques, systems of nonlinear equations are more problematic.
+                  One thing to try is an iterative approach. We start with arbitrary initial values for the utilities,
+                  calculate the right-hand side of the equation, and plug it into the left-hand side-thereby
+                  updating the utility of each state from the utilities of its neighbors. We repeat this until we
+                  reach an equilibrium. Let Ui( s ) be the utility value for state s at the ith iteration. The iteration
+BELLMANUPDATE     step, called a Bellman update, looks like this:
+                        Ui+l ( s ) +- R(s)  + max           T ( s ,a , s') Ui ( s f ).                           (17.6)
+                                                       s'
+
+                  If we apply the Bellman update infinitely often, we are guaranteed to reach an equilibrium
+                  (see the next subsection), in which case the final utility values must be solutions to the Bell-
+                  man equations. In fact, they are also the unique solutions, and the corresponding policy
+                  (obtained using Equation (17.4)) is optimal. The algorithm, called V ALUE-I TERATION, is
+                  shown in Figure 17.4.
+                        We can apply value iteration to the 4 x 3 world in Figure 17.l(a). Starting with initial
+                  values of zero, the utilities evolve as shown in Figure 17.5(a). Notice how the states at differ-
+                  ent distances from (4,3) accumulate negative reward until, at some point, a path is found to
+                  (4,3) whereupon the utilities start to increase. We can think of the value iteration algorithm
+                  as propagating information through the state space by means of local updates.
+
+                  Convergence of value iteration
+                  We said that value iteration eventually converges to a unique set of solutions of the Bellman
+                  equations. In this section, we explain why this happens. We introduce some useful mathe-
+                  matical ideas along the way, and we obtain some methods for assessing the error in the utility
+
+[Page 650]
+Section 17.2.     Value Iteration                                                                                       621
+
+
+                 function VALUE- ITERATION(^^^, E)returns a utility function
+                   inputs: m d p , an MDP with states S , transition model T , reward function R, discount y
+                           E , the maximum error allowed in the utility of any state
+                   local variables: U, U', vectors of utilities for states in S , initially zero
+                                      6, the maximum change in the utility of any state in an iteration
+                    repeat
+                        U<- U 1 ; 6 t 0
+                       for each state s in S do
+                                           +
+                           Uf[sjt R[s] y rnax
+                                                    a
+                                                                T(s, a, s ) U[sf]
+                                                                        f
+
+
+                                                           s'
+                           iflUf[s] - U[sjl > GthenSclU1[s]- U[s]/
+                    until 6 < t ( 1 - y)/y
+                    return U
+
+
+                    Figure 17.4      The value iteration algorithm for calculating utilities of states. The terrnina-
+                    tion condition is from Equation (17.8).
+
+
+                         0     5     10    15     20       25    30                 0.50.550.60.650.70.750.80.850.90.95 1
+                                    Number of iterations                                        Discount factor y
+                                            (4                                                      (b)
+
+                    Figure 17.5 (a) Graph showing the evolution of the utilities of selected states using value
+                    iteration. (b) The number of value iterations k required to guarantee an error of at most
+                    E = c . R m a x , for different values of c, as a function of the discount factor y.
+
+
+                function returned when the algorithm is terminated early; this is useful because it means that
+                we don't have to run forever. The section is quite technical.
+                      The basic concept used in showing that value iteration converges is the notion of a con-
+ CONTRACTION    traction. Roughly speaking, a contraction is a function of one argument that, when applied
+                to two different inputs in turn, produces two output values that are "closer together," by at
+                least some constant amount, than the original arguments. For example, the function "divide
+                by two" is a contraction, beca~~se, after we divide any two numbers by two, their difference
+                is halved. Notice that the "divide by two" function has a fixed point, namely zero, that is un-
+
+[Page 651]
+622                                                         Chapter 17.         Making Complex Decisions
+
+           changed by the application of the function. From this example, we can discern two important
+           properties of contractions:
+                 A contraction has only one fixed point; if there were two fixed points they would not
+                 get closer together when the function was applied, so it would not be a contraction.
+                 When the function is applied to any argument, the value must get closer to the fixed
+                 point (because the fixed point does not move), so repeated application of a contraction
+                 always reaches the fixed point in the limit.
+           Now, suppose we view the Bellman update (Equation (17.6)) as an operator B that is applied
+           simultaneously to update the utility of every state. Let Ui denote the vector of utilities for all
+           the states at the ith iteration. Then the Bellman update equation can be written as
+                  Ui+l +- B U i .
+           Next, we need a way to measure distances between utility vectors. We will use the max
+MAX NORM   norm, which measures the length of a vector by the length of its biggest component:
+
+
+           With this definition, the "distance" between two vectors, I IU - U'I 1, is the maximum dif-
+           ference between any two corresponding elements. The main result of this section is the
+           following: Let U, and U,' be any two utility vectors. Then we have
+                  l ( B U ,- BU,'(( _< 7 I / U ,- U,'((.                                               (17.7)
+           That is, the Bellman update is a contraction by a factor of y on the space of utility vectors.
+           Hence, value iteration always converges to a unique solution of the Bellman equations.
+                In particular, we can replace U,' in Equation (17.7) with the true utilities U , for which
+           B U = U . Then we obtain the inequality
+                  IIBIi, - Ull I ylJU,- Ull .
+           So, if we view I I U, - UI I as the error in the estimate U,, we see that the error is reduced by a
+           factor of at least y on each iteration. This means that value iteration converges exponentially
+           fast. We can calculate the number of iterations required to reach a specified error bound E
+           as follows: First, recall from Equation (17.1) that the utilities of all states are bounded by
+           ~kR,,,/(l - y). This means that the maximum initial error 1 1 Uo - U I I 5 2Rmax/(1      - y).
+           Suppose we run for N iterations to reach an error of at most E. Then, because the error is
+                                                                                <
+           reduced by at least y each time, we require yN . 2Rma,/(1- y ) E . Taking logs, we find
+                   N = rlog(2Rrnaxl~(1-    y))llog(lly)l
+           iterations suffice. Figure 17.5(b) shows how N varies with y, for different values of the ratio
+           EIR,,. The good news is that, because of the exponentially fast convergence, N does not
+           depend much on the ratio EIR,,. The bad news is that N grows rapidly as y becomes close
+           to 1. We can get fast convergence if we make y small, but this effectively gives the agent a
+           short horizon and could miss the long-term effects of the agent's actions.
+                  The error bound in the preceding paragraph gives some idea of the factors influencing
+           the runtime of the algorithm, but is sometimes overly conservative as a method of deciding
+           when to stop the iteration. For the latter purpose, we can use a bound relating the error
+
+[Page 652]
+Section 17.2.      Value Iteration                                                                             623
+
+                to the size of the Bellman update on any given iteration. From the contraction property
+                (Equation (17.7)), it can be shown that if the update is small (i.e., no state's utility changes by
+                much), then the error, compared with the true utility function, allso is small. More precisely,
+                      if    IIUZ+1-U,/I < ~ ( 1 - Y ) / Y then       IIU,+I - U / < c .                      (17.8)
+                This is the termination condition used in the V A L U E -I T E R A TI O N algorithm of Figlure 17.4.
+                      So far, we have analyzed the error in the utility function returned by the value iteration
+                algorithm. What the agent really cares about, howeve6 is how well it will do if i f makes its
+                decisions on the basis of this utility function. Suppose that after z iterations of value iteration,
+                the agent has an estimate U, of the true utility U andl obtarns the MEU policy n , based on
+                one-step look-ahead using U, (as in Equation (17.4)). Will the resulting behavior be nearly
+                as good as the optimal behavior? This is a crucial question for any real agent, and ~tturns out
+                that the answer is yes. Unz(s) is the utility obtained if n, is executed starting in s, and the
+POLICY LOSS     policy loss I I Unz- UI I is the most the agent can lose by execuiing T , instead of tlhe optimal
+                policy T*.The policy loss of n, is connected to the enor in r'/, by the following inequality:
+                       if   /IU,-UII<e        then   IIUn"UU/(<2~y/(1-xy).                                   (17.9)
+                In practice, it often occurs that ni becomes optimal long before U, has converged. Figure 17.6
+                shows how the maximum error in Ui and the policy lolss approach zero as the value iteration
+                process proceeds for the 4 x 3 environment with y = 0.9. The policy .i7i is optimal when i = 4,
+                even though the maximum error in Ui is still 0.46.
+                      Now we have everything we need to use value iteration in practice. We know that
+                it converges to the correct utilities, we can bound the errlor in the utility estimates if we
+                stop after a finite number of iterations, and we can bound the policy loss that results from
+                executing the corresponding MEU policy. As a final note, all of the results in this section
+                depend on discounting with y < 1. If y = 1 and the environ~~lent      contains terminal states,
+                then a similar set of convergence results and error bounds can be derived whenever certain
+                technical conditions are satisfied.
+
+
+                                            '1                       Max error --
+
+
+                                                         Number of iterations
+
+                      Figure 17.6 The maximum error /IUi      - U II of the utility estimates and the policy loss
+                      ((UTz - U ( (compared with the optimal policy, as a function of the number of iterations of
+
+                      value iteration.
+
+[Page 653]
+624                                                                             Chapter   17.       Making Complex Decisions
+
+
+                    In the previous section, we observed that it is possible to get an optimal policy even when
+                    the utility function estimate is inaccurate. If one action is clearly better than all others, then
+                    the exact magnitude of the utilities on the states involved need not be precise. This insight
+POLICY ITERATION    suggests an alternative way to find optimal policies. The policy iteration algorithm alternates
+                    the following two steps, beginning from some initial policy TO:
+
+POLICY EVALUATION         Policy evaluation: given a policy ~ icalculate
+                                                                ,        Ui = UTi, the utility of each state if ~i
+                          were to be executed.
+POLICY
+IMPROVEMENT               Policy improvement: Calculate a new MEU policy T ~ + Iusing
+                                                                                ,     one-step look-ahead
+                          based on Ui (as in Equation (17.4)).
+
+                    The algorithm terminates when the policy improvement step yields no change in the utilities.
+                    At this point, we know that the utility function Ui is a fixed point of the Bellman update, so
+                    it is a solution to the Bellman equations, and i.ri must be an optimal policy. Because there are
+                    only finitely many policies for a finite state space, and each iteration can be shown to yield a
+                    better policy, policy iteration must terminate. The algorithm is shown in Figure 17.7.
+                           The policy improvement step is obviously straightforward, but how do we implement
+                    the POLICY-EVALUATION routine? It turns out that doing so is much simpler than solving
+                    the standard Bellman equations (which is what value iteration does), because the action in
+                    each state is fixed by the policy. At the ith iteration, the policy n i specifies the action Ti ( s )in
+                    state s. This means that we have a simplified version of the Bellman equation (17.5) relating
+
+                              -
+
+
+                      function POLICY- ITERATION(^^^) returns a policy
+                        inputs: m d p , an MDP with states S, transition model T
+                        local variables: U , a vector of utilities for states in S, initially zero
+                                           i7, a policy vector indexed by state, initially random
+
+
+                        repeat
+                            U + POLICY- EVALUATION(^, U , m d p )
+                           unchanged? +- true
+                           for each state s in S do
+                               if max,      T ( s , a , s f )U [ s f ]> C T ( s , n [ s ] , s )U[s']then
+                                                                                           f
+                                           S'                              S'
+
+                                    n [ s ]+ argmax, C T ( s ,a, s ) U [ s f ]
+                                                          sf
+                                   unchanged? +false                   f
+
+
+                        until unchanged?
+                        return n
+
+                        Figure 17.7       The policy iteration algorithm for calculating an optimal policy.
+
+[Page 654]
+Section 17.4.      Partially observable MDPs                                                                  625
+
+                the utility of s (under ni)to the utilities of its neighbors:
+                      Ui ( 5 ) = R(s)    + C        T ( S ; ni ( 3 ); s') l/, (s') .                       (17.10)
+                                               s'
+                For example, suppose ni is the policy shown in Figure 17.2(a). Then we have n i ( l ,1) = Up,
+                ni ( l , 2 ) = Up, and so on, and the simplified Bellman equations are
+                       ui(a,1 ) = -0.04 + o.8ui(l, 2 ) -t 0.1ui(l, 1 ) + 0.1Ui(2,1) ,
+                       U i ( l , 2 ) = -0.04   + 0.8Ui(l,3)+ 0.2Ui(l, 2 ) ,
+
+                The important point is that these equations are linear, because the "max" operator has been
+                removed. For n states, we have n linear equations with n unknowns, which can be solved
+                exactly in time O ( n 3 ) by standard linear algebra methods.
+                      For small state spaces, policy evaluation using ex.act solution methods is often the most
+                efficient approach. For large state spaces, O ( n 3 ) time might be prohibitive. Fortunately, it
+                is not necessary to do exact policy evaluation. Instead, we can perform some number of
+                simplified value iteration steps (simplified because the policy is fixed) to give a reasonably
+                good approximation of the utilities. The simplified Belllman update for this process is
+                       Ui+l ( s )   +   R(s)+Y      C T ( s ,T ~ ( s sl)Ui(sl)
+                                                                     ),
+                                                    s'
+                and this is repeated k times to produce the next utility estimate. The resulting algorithm is
+ITERATION       called modified policy iteration. It is often much more: efficient than standard policy iteration
+                or value iteration.
+                      The a.lgorithms we have described so far require updating the utility or policy for all
+                states at once. It turns out that this is not strictly necessary. I[n fact, on each iteration, we can
+                pick any subset of states and apply either kind of updating (policy improvement or simplified
+                value iteration) to that subset. This very general algorithm is called asynchronous policy
+,               iteration. Given certain conditions on the initial policy and utility function, asyi~chronous
+                policy iteration is guaranteed to converge to an optirnal policy. The freedom to choose any
+                states to work on means that we can design much more efficient heuristic algorithms-for
+                example, algorithms that concentrate on updating the values of states that are likely to be
+                reached by a good policy. This makes a lot of sense In real life: if one has no intention of
+                throwing oneself off a cliff, one should not spend time worrying about the exact value of the
+                resulting states.
+
+17.4        PARTIALLY OBSERVABLE MDPs
+
+                The description of Markov decision processes in Sectilon 17.1 assumed that the environment
+                was fully observable. With this assumption, the agent always knows which state it is in.
+                This, combined with the Markov assumption for the transition model, means that the optimal
+                policy depends only on the current state. When the environment is only partially observable,
+                the situation is, one might say, much less clear. The agent does not necessarily know which
+
+[Page 655]
+626                                                                    Chapter 17.          Making Complex Decisions
+
+                                                                         )
+                  state it is in, so it cannot execute the action ~ ( srecommended  for that state. Furthermore, the
+                  utility of a state s and the optimal action in s depend not just on s, but also on how much the
+PARTIALLY
+OBSERVABLE MDP    agent knows when it is in s. For these reasons, partially observable MDPs (or POMDPs-
+                  pronounced "pom-dee-pees") are usually viewed as much more difficult than ordinary MDPs.
+                 We cannot avoid POMDPs, however, because the real world is one.
+                         As an example, consider again the 4 x 3 world of Figure 17.1, but now let's suppose
+                 that the agent has no sensors whatsoever and has no idea where it is. More precisely, let's
+                 suppose the agent's initial state is equally likely to be any of the nine nonterminal states
+                 (Figure 17.8(a)). Clearly, if the agent knew it was in (3,3), it would move Right; if it knew
+                 it was in (1,1), it would move Up; but since it could be anywhere, what should it do? One
+                 possible answer is that the agent should first act so as to reduce its uncertainty, and only
+                 then should it try heading for the +1 exit. For example, if the agent moves Left five times,
+                 then it is quite likely to be at the left wall (Figure 17.8(b)). Then, if it moves Up five times,
+                 it is quite likely to be at the top, probably in the top left corner (Figure 17.8(c)). Finally,
+                 if it moves Right five times, it has a good chance-about 77.5%--of reaching the +1 exit
+                 (Figure 17.8(d)). Continuing to move right thereafter increases its chances to 81.8%. This
+                 policy is therefore surprisingly safe, but under it, the agent is rather slow to reach the exit,
+                 and has an expected utility of only about 0.08. The optimal policy, which we will describe
+                 shortly, does much better.
+
+
+                 I    Figure 17.8 (a) The initial probability distribution for the agent's location. (b) After mov-              /
+                 1    ing Left five times. (c) After moving Up five times. (d) After moving Right five times.                    1
+                        To get a handle on POMDPs, we must first define them properly. A POMDP has the
+                 same elements as an MDP-the transition model T ( s ,a, s') and the reward function R(s)-
+OBSERVATION
+MODEL            but it also has an observation model O ( s ,o ) that specifies the probability of perceiving the
+                 observation o in state s.3 For example, our agent with no sensors has only one possible
+                 observation (the empty observation), and this occurs with probability 1 in every state.
+                        In Chapters 3 and 12, we studied nondeterministic and partially observable planning
+                 problems and identified the belief state-the set of actual states the agent might be in-as
+                 a key concept for describing and calculating solutions. In POMDPs, the concept is refined
+                 somewhat. A belief state b is now aprobability distribution over all possible states. For exam-
+                 ple, the initial belief state in Figure 17.8(a) could be written as ($, $,$, $,;, $,;, $, $, 0,O).
+                    The observation model is essentially identical to the sensor model for temporal processes, as described in
+                 Chapter 15. As with the reward function for MDPs, the observation model can also depend on the action and
+                 outcome state, but again this change is not fundamental.
+
+[Page 656]
+Section 17.4.      Partially observable MDPs                                                                 627
+
+                We will write b(s) for the probability assigned to the actual state s by belief state b. The agent
+                can calculate its current belief state as the conditional probability distribution over the actual
+                states given the sequence of observations and actions so far. This is essentially the filtering
+                task. (See Chapter 15.) The basic recursive filtering equation (15.3 on page 543) shows how
+                to calculate the new belief state from the previous beli~efstate and the new observation. For
+                POMDPs, we also have an action to consider and a slightly different notation, but the result
+                is essentially the same. If b(s) was the previous belief state, and the agent does acttion a and
+                perceives observation o, then the new belief state is given by
+                       bt(s') = a ~ ( s 'o),   x
+                                               s
+                                                   ~ ( sa,, st)b(s)                                       (17.11)
+
+                where a is a normalizing constant that makes the belnef state sum to 1. We can abbreviate
+                this equation as b' = FORWARD@,      a , 0).
+                      The fundamental insight required to understand POMDPs is this: the optimal action
+                depends only on the agent's current belief state. That is, the optimal policy can be described
+                by a mapping i.r*(b) from belief states to actions. It does not depend on the actual state the
+                agent is in. This is a good thing, because the agent does not know its actual state; all it knows
+                is the belief state. Hence, the decision cycle of a POMIDP agent is this:
+                   1. Given the current belief state b, execute the actioin a = T* (b) .
+                   2. Receive observation o.
+                   3. Set the current belief state to FORWARD(^, a , o) and repeat.
+                Now we cam think of POMDPs as requiring a search in belief state space, just like the meth-
+                ods for sensorless and contingency problems in Chapter 3. The main difference is that the
+                POMDP belief state space is continuous, because a PCIMDP' belief state is a probability dis-
+                tribution. For example, a belief state for the 4 x 3 world is a point in an 11-dimensional
+                continuous space. An action changes the belief state, not just the physical state, so it is eval-
+                uated according to the information the agent acquires als a re:sult. POMDPs therefore include
+                the value of information (Section 16.6) as one component of the decision problem.
+                      Let's look more carefully at the outcome of actions. In particular, let's calculate the
+                probability that an agent in belief state b reaches belief state lit after executing action a. Now,
+                if we knew the action and the subsequent observation, then Equation (17.11) would provide
+                a deterministic update to the belief state: b' = FORWARD(^, a , o). Of course, the subsequent
+                observation is not yet known, so the agent might arrive in one of several possible belief states
+                b', depending on the observation that occurs. The probability of perceiving o, given that a
+                was performed starting in belief state b, is given by summing over all the actual states st that
+                the agent might reach:
+
+[Page 657]
+628                                                            Chapter 17.           Making Complex Decisions
+
+      Let us write the probability of reaching b' from b, given action a , as ~ ( ba , b'). Then that
+      gives us
+              ~ ( ba , b') = P ( b t a , b) =   x   ~ ( b ' l oa,, b ) ~ ( o ab),
+
+
+      where P(b'10, a , b) is 1 if b' = FORWARD(^, a , o) and 0 otherwise.
+            Equation (17.12) can be viewed as defining a transition model for the belief state space.
+      We can also define a reward function for belief states (i.e., the expected reward for the actual
+      states the agent might be in):
+
+
+      So it seems that ~ ( ba , b') and p(b) together define an observable MDP on the space of belief
+      states. Furthermore, it can be shown that an optimal policy for this MDP, ~ * ( b is    ) , also an
+      optimal policy for the original POMDP. In other words, solving a POMDP on aphysical state
+      space can be reduced to solving an MDP on the corresponding belief state space. This fact is
+      perhaps less surprising if we remember that the belief state is always observable to the agent,
+      by definition.
+             Notice that, although we have reduced POMDPs to MDPs, the MDP we obtain has
+      a continuous (and usually high-dimensional) state space. None of the MDP algorithms de-
+      scribed in Sections 17.2 and 17.3 applies directly to such MDPs. It turns out that we can
+      develop versions of value and policy iteration that apply to continuous-state MDPs. The ba-
+                                       ) be represented as a set of regions of belief state space, each
+      sic idea is that a policy ~ ( bcan
+                                                                   . ~ value function associates a dis-
+      of which is associated with a particular optimal a ~ t i o nThe
+      tinct linear function of b with each region. Each value- or policy-iteration step refines the
+      boundaries of the regions and might introduce new regions.
+             The details of the algorithms are beyond the scope of this book, but we will report the
+      solution for the sensorless 4 x 3 world. The optimal policy is the following:
+              [Left,Up, Up, Right, Up, Up, Right, Up, Up, Right, Up, Right, Up, Right, U p , . . .] .
+      The policy is a sequence because this problem is deterministic in belief state space-there
+      are no observations. The "trick" it embodies is to have the agent move Left once to ensure
+      that it's not in (4,1), so that it's then fairly safe to keep moving Up and Right to reach the +1
+      exit. The agent reaches the +1 exit 86.6% of the time and does so much faster than the policy
+      given earlier in the section, so its expected utility is 0.38 compared with 0.08.
+             For more complex POMDPs with observations, finding approximately optimal policies
+      is very difficult (PSPACE-hard, in fact-i.e., very hard indeed). Problems with a few dozen
+      states are often infeasible. The next section describes a different, approximate method for
+      solving POMDPs, one based on look-ahead search.
+         For some POMDPs, the optimal policy has infinitely many regions, so the simple list-of-regions approach fails
+      and more ingenious methods are needed to find even an approximation.
+
+[Page 658]
+Section 17.5.         Decision-Theoretic Agents                                                                     629
+
+
+                   In this section, we outline a comprehensive approach to agenit design for partially observable,
+                   stochastic environments. The basic elements of the design are already familiar:
+                        The transition and observation models are represented by a dynamic Bayesian network
+                        (as described in Chapter 15).
+                        The dynamic Bayesian network is extended with decision and utility nodes, as used in
+                        decision networks in Chapter 16. The resulting model is called a dynamic decision
+DYNAMIC DECISION
+NETWORK                 network or DDN.
+                        A filtering algorithm is used to incorporate each new percept and action and to update
+                        the belief state representation.
+                        Decisions are made by projecting forward possilble action sequences and choosing the
+                        best one.
+                   The primary advantage of using a dynamic Bayesian network to represent the transition and
+                   sensor models is that it decomposes the state description into!a set of random variables, much
+                   as planning algorithms use logical representations to decompose the state space used by
+                   search algorithms. The agent design is therefore a practical implementation of the utility-
+                   based agent sketched in Chapter 2.
+                           Because we are using dynamic Bayesian networks, we will revert to the notation of
+                   Chapter 15, where Xt referred to the set of state variables for time t and Et referred to the
+                   evidence variables. Thus, where we have used st (the: state at time t ) so far in this chapter,
+                   we will now use Xt. We will use ,4t to refer to the action at time t , so the transition model
+                   T ( s , a, s') is the same as P(Xt+l lXt, At) and the obs~ervationmodel O(s, o) is the same as
+                   P(Ec/Xt). We will use Rt to refer to the reward received at time t and Ut to refer to the utility
+                   of the state at time t. With this notation, a dynamic deersion network looks like the one shown
+                   in Figure 17.9.
+
+
+                        Figure 17.9 The generic structure of a dynamic decision network. Variables with known
+                        values are shaded. The current time is t and the agent must decide what to do--that is, choose
+                        a value for At. The network has been unrolled into the future for three steps and represents
+                        future rewards, as well as the utility of the state at the look-ahead horizon.
+
+[Page 659]
+630                                                    Chapter    17.      Making Complex Decisions
+
+
+                                            10        4            6           3
+
+           Figure 17.10    Part of the look-ahead solution of the DDN in Figure 17.9.
+
+
+             Dynamic decision networks provide a concise representation for large POMDPs, so
+       they can be used as inputs for any POMDP algorithm including those for value- and policy-
+      iteration methods. In this section, we will focus on look-ahead methods that project action
+      sequences forward from the current belief state in much the same way as do the game-playing
+      algorithms of Chapter 6. The network in Figure 17.9 has been projected three steps into
+      the future; the current and future decisions and the future observations and rewards are all
+      unknown. Notice that the network includes nodes for the rewards for Xt+1 and Xt+2, but
+      the utility for Xt+3. This is because the agent must maximize the (discounted) sum of all
+      future rewards, and U(Xt+3) represents the reward for Xt+3 and all subsequent rewards. As
+      in Chapter 6, we assume that U is available only in some approximate form: if exact utility
+      values were available, there would be no need for look-ahead beyond depth 1.
+             Figure 17.10 shows part of the search tree corresponding to the three-step look-ahead
+      DDN in Figure 17.9. Each of the triangular nodes is a belief state in which the agent makes a
+      decision At+i for i = 0 , 1 , 2 ,. . .. The round nodes correspond to choices by the environment,
+      namely, what observation Etii occurs. Notice that there are no chance nodes corresponding
+      to the action outcomes; this is because the belief state update for an action is deterministic
+      regardless of the actual outcome.
+            The belief state at each triangular node can be computed by applying a filtering algo-
+      rithm to the sequence of observations and actions leading to it. In this way, the algorithm
+      takes into account the fact that, for decision At+i, the agent will have available percepts
+      Et+1, . . . , Et+i, even though at time t it does not know what those percepts will be. In this
+      way, a decision-theoretic agent automatically takes into account the value of information and
+      will execute information-gathering actions where appropriate.
+            A decision can be extracted from the search tree by backing up the utility values from
+      the leaves, taking an average at the chance nodes and taking the maximum at the decision
+
+[Page 660]
+Section 17.6.      Decisions with Multiple Agents: Game Theory                                               631
+
+                nodes. This is similar to the E X PE C T IMI N I M A X algorithm for game trees with chance nodes,
+                except that (1) there can also be rewards at non-leaf states and (2) the decision nodes corre-
+                spond to belief states rather than actual states. The tnrne co~nplexityof an exhaustive search
+                                                ~ ) , 1 D 1 is the number of available actions and E is the number
+                to depth d is 0 (1 D Id . J E ~ where
+                of possible observations. For problems in which the discount factor y is not too close to 1,
+                a shallow search is often good enough to give near-optimal decisions. It is also possible to
+                approximate the averaging step at the chance nodes, by sampling from the set of possible
+                observations instead of summing over all possible observations. There are various other ways
+                of finding good approximate solutions quickly, but we defer them to Chapter 21.
+                      Decision-theoretic agents based on dynamic decision networks have a number of advan-
+                tages compared with other, simpler agent designs presented in earlier chapters. In particular,
+                they handle partially observable, uncertainty environments and can easily revise their "plans"
+                to handle unexpected observations. With appropriate sensor models, they can handle sensor
+                failure and can plan to gather information. They exhibit "graceful degradation" under time
+                 pressure and in complex environments, using various approximation techniques. (30 what is
+                 missing? The most important defect of our DDN-based algorithm is its reliance on forward
+                 search, just like the state-space search algorithms of Part 11. In Part IV, we explained how
+                 the ability to consider partially ordered, abstract plans via goal-directed search provided a
+                 massive increase in problem-solving power, particularly when combined with plan libraries.
+                 There have been attempts to extend these methods into the probabilistic domain, but so far
+                 they have proven to be inefficient. A second, related problem is the basically propositional
+                 nature of the DDN language. We would like to be able to extend some of the ideas for first-
+                 order probabilistic languages in Section 14.6 to the problem of decision making. Current
+                 research has shown that this extension is possible and has significant benefits, as discussed in
+                 the notes at the end of the chapter.
+
+
+ 17.6         D ECISIONS WITH MULTIPLE A GENTS: GAMET HEORY
+
+
+                 This chapter has concentrated on making decisions in uncertain environments. But what if
+                 the uncertainty is due to other agents and the decisions they make? And what if the decisions
+                 of those agents are in turn influenced by our decisioins? Vie addressed this question once
+                 before, when we studied games in Chapter 6. There, however, we were concerned with
+                 turn-talung games with perfect information, for which minimax search can be used to find
+ GAMETHEORY      optimal moves. In this section we study the aspects of game theory that can be used to
+                 analyze games with simultaneous moves. To simplify matters, we will look first at games
+                 that are only one move long. The word "game" and the simplification to single moves might
+                 make this seem trivial, but in fact, game theory is used in very serious decision making
+                 situations including bankruptcy proceedings, the auctioning of wireless frequency spectrums,
+                 product development and pricing decisions, and national defense, situations involving billions
+                 of dollars and hundreds of thousands of lives. Game theory can be used in at least two ways:

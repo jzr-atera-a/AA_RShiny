@@ -1,0 +1,373 @@
+[Document properties] Title: Microsoft Word - FUZZ-Yen-20090525-final.doc | Author: user
+
+[Page 1]
+FUZZ-IEEE 2009, Korea, August 20-24, 2009
+
+
+Pagerank Algorithm Improvement by Page Relevance
+                  Measurement
+                           Chia-Chen Yen                                                                                       Jih-Shih Hsu
+        Department of Information Management                                                            Department of Information Management
+  National Yunlin University of Science and Technology                                            National Yunlin University of Science and Technology
+                    Yunlin, Taiwan                                                                                  Yunlin, Taiwan
+              G9423810@yuntech.edu.tw                                                                            hsujs@yuntech.edu.tw
+
+
+Abstract-Pagerank algorithm evaluates the importance of web                                 iterations with any initial values, and we will discuss the
+pages by the link analysis, and there are many techniques to                                distribution in experiment section.
+improve the traditional pagerank algorithm to prevent from the
+biases of link spamming in recent years. The modified algorithms
+should concern not only the correctness, but also the efficiency
+should be considered. This paper proposes an associated
+pagerank algorithm for search engines to feedback quality results
+by scoring the relevance between web documents. The modified
+Pagerank algorithm increases the degree of relevance than the
+original one, and decreases the query time efforts of topic-
+sensitive pagerank.
+
+Keywords-pagerank; web search;                   topic-sensitive;       document
+relevance; information retrieval
+
+                           I.         INTRODUCTION
+    Pagerank [7] is an important factor to score web document,
+but is biased by link spam easily, so that Search engines [9]
+like Google have to evaluate alternative factors to adjust the
+result of ranking. In this paper, we will discuss the accuracy                                                    Figure 1. Page link relation example
+and efficiency of different page ranking algorithms, and
+propose an associated pagerank to retain the relevance between
+web pages and to prevent the bias of link spam.
+    Pagerank is something like an author-to-author voting
+system which accumulates the weighted inbound links returned
+from other websites. The weight depends on the number of
+outbound links and pagerank value of the source web page.
+The original pagerank algorithm is described below.
+                                      PR(V j )
+PR( Vi )=(1-d)+d u         ¦ Out (V )
+                         jIn (Vi )
+                                                                        (1)
+                                             j
+
+d: dumping factor 0~1, normally set to 0.85
+PR( Vi ): PageRank of page Vi
+In( Vi ): the number of inlink of page Vi
+                                                                                                                Figure 2. Pagerank distribution example
+Out( V j ): the number of outlink of page V j
+                                                                                               Most organizations request their commercial web pages to
+   If there are three pages {A, B, C}, and A links to B and C,                              be ranked as high as possible in the results returned by search
+and C links to A as illustrated in Figure 1. The pagerank of A                              engines. These requests can be achieved by link spam and
+will be 0.43444227, and pagerank of B and C will be 0.334638,                               keyword spamming tricks. With the increasing demand of web
+if damping factor is 0.85 and initial pagerank is 1. Figure 2                               searches, the modifications of pagerank have become more
+shows the pagerank distribution with several iterations. The                                critical, and the precision of pagerank can achieve satisfactory
+pagerank values will converge on certain values after certain                               search engine results pages.
+
+
+         978-1-4244-3597-5/09/$25.00 ©2009 IEEE                                       502
+
+
+      Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on January 13, 2010 at 19:17 from IEEE Xplore. Restrictions apply.
+
+[Page 2]
+FUZZ-IEEE 2009, Korea, August 20-24, 2009
+
+                     II.     PAGERANK MODIFICATION                                           better global ranking of web pages. They compute the FN of all
+   Rungsawang and et al. introduce a pagerank computation to                                 pages, and then use the results to estimate the final WordRank
+un-bias the link farm effect [3]. It is a good algorithm if the                              values; where FN( U x  ! z ) is the possibility of surfers selecting
+link farm can be identified efficiently, but it is a more                                    page z from page x. WordRank is a good idea to improve
+complicate situation in the real world. Havellwala [10,11]                                   pagerank by content similarity, but the computation efficiency
+proposes a topic-sensitive pagerank algorithm to evaluate web                                can be refined further, and the concepts of topic-sensitive
+pages with consideration of category relevance. This                                         pagerank should be combined to generate a more flexible
+modification can approach more precise scores of web pages,                                  algorithm. Besides, the similarity and relevance are confused in
+but the computation complexity will be a heavy load to index                                 the WordRank algorithm.
+world wide documents and reduce the efficiency in query time.
+Al-Saffar and et al. [8] follow the Havellwala’s idea and claim                                                     III.     ASSOCIATED PAGERANK
+a new approach for personalization without relying on the web                                    Associated pagerank algorithm is almost the same as
+link structure.                                                                              original pagerank in spirit. The difference is that associated
+    Topic-sensitive pagerank uses ODP-biasing (Open
+                                                                                             pagerank calculate the page similarities of outbound links
+Directory Project) and query-time importance scores to
+evaluate pages importance. Let Tj be the URLs in the ODP                                     using the most frequent terms sets and score the weights of
+category Cj, and pagerank vector for topic Cj is given by                                    pagerank according to the similarities.
+PR(ө, vj), where                                                                                 A document space consists of document Di which is
+                                                                                             identified by a set of frequent terms Tj; where the terms may
+        ­ 1                                                                                  be weighted by Wj according to the importance in each
+        °T              i T j                                                               document. In order to measure the relevance between different
+Vji=    ® j                                                                                  document Dp and Dq, the m most frequent terms are retrieved
+        °0                                                                                   from documents.
+        ¯               i T j                                              (2)                  In the first scenario, the most frequent term sets (MFTS)
+                                                                                             from different documents can be compared with the most
+                                                                                             frequent term sets of web pages in ODP (Open Directory
+Vji is the vector of page i in category j, and өʳ is the bias factor                         Project) categories; therefore, the relevant degree of target
+between 0 and 1.                                                                             documents for certain category can be calculated. In the other
+  For the query time, a given query q, for each category cj, the                             scenario, the content relevance can be determined directly by
+importance score can be calculated as follow:                                                the semantic distance value of the most frequent term sets
+                                                                                             from the document Dp and Dq.
+            P (c j ) u P ( q ' | c j )                                                           For scenario I, algorithm to find relevance of page A to
+P(cj|q’)=                                v P(cj) u  P(qi' | c j ) (3)                       page B with category MFTS is described as follow:
+                    P (q ' )                          i
+
+P (q ' | c j ) can be computed by class term vector Dj, and qi' is                           1.      Get Categories C1,C2…Cn from ODP like dmoz; n is the
+                                   '
+                                                                                                     number of categories in ODP.
+the ith term in the query q .
+                                                                                             2.      Extract web pages of each category to get the most
+   Link analysis algorithms assume that the links convey
+human endorsement and linked pages are related to the same                                           frequent term sets (MFTS)
+topics, but the assumptions are not true for most situations.
+Link farm tricks will destroy the link analysis algorithms and                                       Ci={Ti,j| Ti,j is the jth most frequent term of web pages in
+the linking of a certain page should not share the equal value of                                    category i; i=1,n;j=1,m}
+a pagerank. Cai and et al. use a block-level link analysis to                                        n is the number of categories, m is the number of the
+distinguish those different parts of the web page have different                                     MFTS
+importance [6], but it is very difficult to identify blocks in
+various web documents.                                                                               C1: T1,1, T1,2 …T1,m
+   Li and et al. [5] propose a simple hyperlink classification                                       C2: T2,1, T2,2 …T2,m
+based on vector space model to test the approved pagerank, but                                       …
+the improved algorithm is not mentioned in the paper. Barabasi                                       Cn: Tn,1, Tn,2 …Tn,m
+and et al. introduce the BA scale-free network model [2] based
+on the growth feature and preferential attachment feature of                                         Weights (W) can be used in each word as following:
+real networks, but the graphs of BA model are undirected. Guo
+and et al. [4] revise the BA model and report a new algorithm,                                       C1: W1,1, W1,2 …W1,m
+but the contents of web documents are still ignored.
+                                                                                                     C2: W2,1, W2,2 …W2,m
+  Kritikopoulos and et al. [1] approach the pagerank algorithm                                       ...
+with content similarity and claim that WordRank can produce a                                        Cn: Wn,1, Wn,2 …Wn,m
+
+
+                                                                                       503
+
+
+       Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on January 13, 2010 at 19:17 from IEEE Xplore. Restrictions apply.
+
+[Page 3]
+FUZZ-IEEE 2009, Korea, August 20-24, 2009
+
+                                                                                            4.
+3.    Get the MFTS of Page A: TA,1, TA,2 …TA,p                                                            n    m
+
+                                                                                                        ¦¦ [TF                A, h   u TFB , g u R (T A,h , TB , g )]
+4.    The relevance function for page A to category i                                       RAB =
+                                                                                                        h 1 g 1
+                                                                                                                                                                         (9)
+                                                                                                                          n     m
+                                             Wi ,k
+      R ( TA,h , Ti ,k )=
+                                 Distance(TA,h , Ti ,k )
+                                                            ;                                                             ¦¦ (TF
+                                                                                                                          h 1 g 1
+                                                                                                                                             A, h   u TFB , g )
+
+      h=1,p; i=1,n; k=1,m                                   (4)
+                                                                                                      TFA,h is the hth term frequency of page A.
+      TA, h is the hth most frequent term set of page A                                               TFB,g is the gth term frequency of page B.
+
+      Ti , k is the kth most frequent term set of category i                                   In the calculation of relevance score of pages, we can add
+                                                                                            synsets (Synonym sets) to the MFTS of categories to reduce
+      Distance(TA,h , Ti ,k ) is the distance function by                                   the computing time of semantic distance. For example, if the
+      comparing the semantic distance via WordNet.                                          original MFTS of category Ci={Ti,1, Ti,2 … Ti,n}, the final
+5.    R A (h,i)=    Max [ R ( T , T )];
+                        k 1, m
+                                             A, h    i ,k
+                                                                                            MFTS of category Ci will be {Ti,1, Ti,2 … Ti,n, Ti,n+1, …Ti,n+n’}.
+                                                                                            Then the distance function will be:
+      h=1,p; i=1,n                                                      (5)
+                                                                                            Distance(TA,h , Ti ,k )                    ­1 TA,h=Ti,k                           (10)
+                                                                                                                                     = ®f
+      Thus we can get RA(1,i), RA(2,i), RA(3,i) …RA(p,i) for each
+                                                                                                                                       ¯  TA,h z Ti,k
+      category i.
+
+6.    Get the relevance score of Page A in category Cn ,                                        In the formation of the most frequent term sets, we will
+                p                                                                           filter the non-topic related common words from WordNet. In
+      SA(i)=   ¦ TF u R (h, i) ; i=1,n
+               h 1
+                          h          A                                  (6)                 the indexing time, the page similarities can be computed and
+                                                                                            the associated pagerank is defined as:
+      TFh is the hth term frequency for the MFTS of page A.                                                                                  R ji u PR(V j )
+      We will get SA(1), SA(2) …SA(n).                                                      PR( Vi )=(1-d)+d u                       ¦                                   (11)
+                                                                                                                                jIn (Vi )           ¦R
+                                                                                                                                                kOut (V j )
+                                                                                                                                                               jk
+
+7.    Repeat 3~6 to get the relevance score of Page B in
+      category Cn: SB(1), SB(2) …SB(n).                                                     Rji is the relevance value of page j to page i.
+
+                    n
+                                                                                                 If      ¦ R equals to zero, this means all outbound pages
+                                                                                                      kOut (V j )
+                                                                                                                     jk
+
+
+                ¦ S (k ) u S (k )
+                           A             B                                                  of page j are not relevant to page k, then no outbound pages
+8.    RAB = k 1                                                         (7)                 can share the pagerank value of page j. If we have the
+                                 n                                                          relevance value of page A for ten categories: {0.3, 0, 0.01, 0, 0,
+                                                                                            0.2, 0, 0, 0, 0.05}, and the relevance value of page B for ten
+   For scenario II, algorithm to find relevance of page A to                                categories: {0.02, 0.4, 0, 0, 0, 0.06, 0, 0, 0, 0}, then we will
+page B without category MFTS is described as follow:                                        have the relevance score of page A to page B.
+                                                                                                          n
+1.    Get the MFTS of Page A: TA,1, TA,2 …TA,n                                                          ¦ S (k ) u S (k ) 0.006  0.012
+                                                                                                        k 1
+                                                                                                                A                    B
+                                                                                            RAB =                                             =                     =0.0018
+2.    Get the MFTS of Page B: TB,1, TB,2 …TB,m                                                                            n                                10
+                                                                                                The more relevant the inbound page is, the more pagerank
+                                    1                                                       contribution the target page will get. In associated pagerank,
+3.    R ( TA, h , TB , g )=                           ;
+                            Distance(TA, h , TB , g )                                       the pagerank value is not divided equally by the number of
+                                                                                            outbound links, but only relevant page can share the pagerank
+      h=1,n; g=1,m                                                      (8)                 value according to the relevance degree.
+      TA, h is the most frequent term set of page A                                             In the first scenario, the page relevance values can be
+                                                                                            computed in indexing time and can be recalculated
+      TB , g is the most frequent term set of page B
+                                                                                            periodically, but in the second scenario, the page relevance
+                                                                                            values should be updated more frequently because the page
+                                                                                            contents may be revised more often. The equations (7) and (9)
+                                                                                            can be improved further to obtain more precise associated
+                                                                                            pagerank in equation (11).
+
+
+                                                                                      504
+
+
+      Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on January 13, 2010 at 19:17 from IEEE Xplore. Restrictions apply.
+
+[Page 4]
+FUZZ-IEEE 2009, Korea, August 20-24, 2009
+
+                            IV.      EXPERIMENTS                                                 In order to investigate another characteristic of relevance
+    We follow the example of section I to inspect the pagerank                               values, we collect 50 personal blogs with link exchanges, and
+distribution of different pagerank algorithms. In this example                               find that relevance values are relatively low for this type of
+described in Figure 1, all pages share the pagerank values from                              websites. Figure 9 shows the relevance values of outbound
+outbound links, so the traditional pagerank values of page B                                 links of one certain personal blogs. It indicates there are many
+and C are equal to 0.334638. If the page B is relevant to page A,                            irrelevant outbound links in this personal blog.
+and page C is just a link exchanging page of page A, the                                         For the traditional pagerank algorithm, all the outbound
+pagerank values of page B and C should not be the same.                                      links share the pagerank value, but we can use the relevance
+According to the traditional pagerank algorithm, all outbound                                value to adjust the weights according to the relevant degrees to
+pages get the equal pagerank no matter what the contents are.                                get more precise pagerank. Moreover, by the analysis of the
+                              5                     7
+After setting RAB=8.00 u 10 , and RAC=1.00 u 10 , we get                                     relevance values of outbound links, we can also detect if the
+the associated pagerank distribution as Figure 3 with                                        link spam problem exists in web pages. The precision of the
+                      1                              1                                     associated pagerank can also be improved by common words
+PR(B)=3.86 u 10           , PR(A)=2.77751 u 10            , and
+                 1
+                                                                                             selection and word stemming techniques.
+PR(C)=1.5 u 10 . We find the values converge faster than the
+traditional pagerank, and page B get the fair value since it is
+more relevant to A than C.
+
+
+                                                                                                   Figure 4. Relevance values of random web pages comparing with
+                                                                                                                        http://www.cra.org
+
+
+Figure 3. Associated Pagerank distribution of page A (orange), B (blue), and
+                                C (green)
+
+    We setup two types of datasets: (1) random web pages from
+dmoz.org in different categories, and (2) web links of a certain
+page. From the first datasets, we calculate the relevance values
+of these random web pages comparing with http://www.cra.org
+to identify if the relevance values of web pages in the same
+category of cra.org are higher than the others.
+                                                                                                        Figure 5. Relevance values of outbound linking pages of
+    Figure 4 shows that only three values are greater than                                                              http://www.cnn.com
+          6
+8.00 u 10 , which are the relevance values of web pages in
+the same category with cra.org. The other relevance values in
+                                                             6
+the different categories with cra.org are less than 8.00 u 10 .
+We conduct the same type of experiments for various websites
+and find that the pages are not relevant if the relevance values
+                        5
+are far below 1.00 u 10 .
+    From the second datasets, we calculate the relevance values
+of outbound links of cnn.com, and find that above 95% are
+                        5
+greater than 1.00 u 10 . Figure 5 shows that 95% pages are
+relevant pages in cnn.com. Figure 6 shows that all pages are
+                                                             5
+relevant in bbc.co.uk and all values are above 2.00 u 10 .
+                                                                                                        Figure 6. Relevance values of outbound linking pages of
+Figure 7 shows the relevant values of outbound links of                                                                 http://www.bbc.co.uk
+                                        6
+ieee.org are clustered around 7.00 u 10 , and Figure 8 shows
+that almost all relevant values of outbound links of mit.edu are
+                 5
+above 5.00 u 10 .
+
+
+                                                                                       505
+
+
+       Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on January 13, 2010 at 19:17 from IEEE Xplore. Restrictions apply.
+
+[Page 5]
+FUZZ-IEEE 2009, Korea, August 20-24, 2009
+
+                                                                                             approach different semantic algorithms to revise equation (7)
+                                                                                             and (9) to increase the precision of the associated pagerank.
+                                                                                             The relevant pages (not the similar pages) can share more
+                                                                                             pagerank values of their inlinks. It is our next important
+                                                                                             processes to distinguish the page similarity from the page
+                                                                                             relevance by semantic analysis.
+
+
+         Figure 7. Relevance values of outbound linking pages of
+                          http://www.ieee.org
+
+                                                                                                              Figure 10. Chinese phrase analysis using CKIP
+
+                                                                                                 The pagerank algorithm is a good way to evaluate
+                                                                                             importance of web documents, but search engines need to
+                                                                                             measure more factors due to the spamming techniques. We
+                                                                                             propose an associated pagerank algorithm which decreases the
+                                                                                             effects of link spam and retains the same structure of original
+                                                                                             pagerank. This associated pagerank can reduce the complexity
+                                                                                             of topic-sensitive pagerank and survey the relevance degree
+                                                                                             between web documents. Moreover, the pagerank value will
+                                                                                             converge faster than the traditional pagerank algorithm.
+
+Figure 8. Relevance values of outbound linking pages of http://www.mit.edu
+                                                                                                                               REFERENCES
+
+                                                                                             [1]  A. Kritikopoulos, M. Sideri and I. Varlamis, Wordrank: A Method for
+                                                                                                  Ranking Web Pages Based on Content Similarity, BNCOD '07. 24th
+                                                                                                  British National Conference on Database, pp. 92-100, 2007.
+                                                                                             [2] A. L. Barabasi and R. Albert, Emergence of scaling in random networks,
+                                                                                                  Science Magazine, Vol. 286. no. 5439, pp. 509-512, 1999.
+                                                                                             [3] A. Rungsawang, K. Puntumapon, B. Manaskasemsak, Un-biasing the
+                                                                                                  link farm effect in pagerank computation, 21th International Conference
+                                                                                                  on Advanced Networking and Applications, pp. 924-931, 2007.
+                                                                                             [4] C. Guo and Z. Liang, An improved BA model based on
+                                                                                                  the pagerank algorithm, 4th WiCOM International Conference on
+                                                                                                  Wireless Communications, Networking and Mobile Computing, pp. 1-4,
+                                                                                                  2008.
+                                                                                             [5] C.H. Li and K.Q. Lv, Hyperlink Classification: A new approach to
+Figure 9. Relevance values of outbound linking pages of a certain personal
+                                                                                                  improve pagerank, 18th International Conference on Database and
+                                  blog                                                            Expert Systems Applications, pp. 274-277,2007.
+                                                                                             [6] D. Cai, X. He, J. Wen, and W.Y. Ma, Block-level Link Analysis, 27th
+                                                                                                  Annual International ACM SIGIR Conference, pp. 440-447, 2004.
+                             V.      CONCLUSIONS
+                                                                                             [7] L. Page, S. Brin, R. Motwani and T. Winograd, The pageRank citation
+   It is not difficult to analyze English or other alphabetic                                     ranking: bringing order to the web, Technical Report, Stanford InfoLab,
+language web pages to compare with Chinese web pages. We                                          1998.
+are using CKIP (Chinese Knowledge Information Processing,                                    [8] S. Al-Saffar and G. Heileman, Experimental bounds on the usefulness of
+                                                                                                  personalized and topic-sensitive pagerank, International Conference on
+http://ckipsvr.iis.sinica.edu.tw) to process relevance values                                     Web Intelligence, pp. 671-675, 2007.
+between traditional or simplified Chinese web pages (as                                      [9] S. Brin and L. Page, The Anatomy of a Large-Scale Hypertextual Web
+shown in Figure 10). It is not necessary to stem Chinese                                          Search Engine, Computer Networks and ISDN Systems, Vol. 30, Issue
+languages because there is no plural of a noun and no tense of                                    1-7, pp. 107-117, 1998.
+a verb. It is not easy to separate Chinese phrases because there                             [10] T.H. Havellwala, Topic-sensitive PageRank: a context-sensitive ranking
+is no space between them, and it is very hard to filter stop                                      algorithm for Web search, IEEE Transactions on Knowledge and Data
+                                                                                                  Engineering, Vol. 15, Issue 4, pp. 784-796, 2003.
+words because one Chinese word could represent many
+                                                                                             [11] T.H. Havellwala, Topic-sensitive pagerank, International World Wide
+different meanings. We will use equation (7), (9), and (11) to                                    Web Conference, pp. 517-526, 2002.
+test Chinese web pages if the results are the same as our
+previous experiments in English pages. Besides, we will
+
+
+                                                                                       506
+
+
+       Authorized licensed use limited to: UNIVERSITY OF SYDNEY. Downloaded on January 13, 2010 at 19:17 from IEEE Xplore. Restrictions apply.

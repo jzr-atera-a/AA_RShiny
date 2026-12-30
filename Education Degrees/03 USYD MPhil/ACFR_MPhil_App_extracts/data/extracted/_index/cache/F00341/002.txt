@@ -1,0 +1,943 @@
+[Page 21]
+xx                                                                                                 Contents
+
+                Open and closed worlds . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 354
+                Negation as failure and stable model semantics . . . . . . . . . . . . . . . . . . . . 356
+                Circumscription and default logic . . . . . . . . . . . . . . . . . . . . . . . . . . . 358
+         10.8 Truth Maintenance Systems . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 360
+         10.9 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 362
+         Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 363
+         Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 369
+
+     IV Planning
+     11 Planning                                                                                        375
+        11.1 The Planning Problem . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 375
+              The language of planning problems . . . . . . . . . . . . . . . . . . . . . . . . . . 377
+              Expressiveness and extensions . . . . . . . . . . . . . . . . . . . . . . . . . . . . 378
+              Example: Air cargo transport . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 380
+              Example: The spare tire problem . . . . . . . . . . . . . . . . . . . . . . . . . . . 381
+              Example: The blocks world . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 381
+        11.2 Planning with State-Space Search . . . . . . . . . . . . . . . . . . . . . . . . . . . 382
+              Forward state-space search . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 382
+              Backward state-space search . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 384
+              Heuristics for state-space search . . . . . . . . . . . . . . . . . . . . . . . . . . . . 386
+        11.3 Partial-Order Planning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 387
+              A partial-order planning example . . . . . . . . . . . . . . . . . . . . . . . . . . . 391
+              Partial-order planning with unbound variables . . . . . . . . . . . . . . . . . . . . 393
+              Heuristics for partial-order planning . . . . . . . . . . . . . . . . . . . . . . . . . 394
+        11.4 Planning Graphs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 395
+              Planning graphs for heuristic estimation . . . . . . . . . . . . . . . . . . . . . . . 397
+              The G RAPHPLAN algorithm . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 398
+              Termination of G RAPHPLAN . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 401
+       11.5 Planning with Propositional Logic . . . . . . . . . . . . . . . . . . . . . . . . . . 402
+              Describing planning problems in propositional logic . . . . . . . . . . . . . . . . . 402
+              Complexity of propositional encodings . . . . . . . . . . . . . . . . . . . . . . . . 405
+       11.6 Analysis of Planning Approaches . . . . . . . . . . . . . . . . . . . . . . . . . . . 407
+       11.7 Summary. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 408
+       Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 409
+       Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 412
+
+     12 Planning and Acting in the Real World                                                           417
+        12.1 Time. Schedules. and Resources     . . . . . . . . . . . . . . . . . . . . . . . . . . . . 417
+              Scheduling with resource constraints . . . . . . . . . . . . . . . . . . . . . . . . . 420
+        12.2 Hierarchical Task Network Planning . . . . . . . . . . . . . . . . . . . . . . . . . 422
+              Representing action decompositions . . . . . . . . . . . . . . . . . . . . . . . . . 423
+              Modifying the planner for decompositiorls . . . . . . . . . . . . . . . . . . . . . . 425
+              Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 427
+        12.3 Planning and Acting in Nondeterministic Domains . . . . . . . . . . . . . . . . . . 430
+        12.4 Conditional Planning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 433
+              Conditional planning in fully observable environments . . . . . . . . . . . . . . . . 433
+              Conditional planning in partially observable environments . . . . . . . . . . . . . . 437
+        12.5 Execution Monitoring and Replanning . . . . . . . . . . . . . . . . . . . . . . . . 441
+
+[Page 22]
+Contents                                                                                                    xxi
+
+              12.6 Continuous Planning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 445
+              12.7 MultiAgent Planning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 449
+                    Cooperation: Joint goals and plans . . . . . . . . . . . . . . . . . . . . . . . . . . . 450
+                    Multibody planning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 451
+                    Coordination mechanisms . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 452
+                    Competition . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 454
+              12.8 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 454
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 455
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 459
+
+           V Uncertain knowledge and reasoning
+           13 Uncertainty                                                                                     462
+              13.1 Acting under Uncertainty . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 462
+                    Handling uncertain knowledge . . . . . . . . . . . . . . . . . . . . . . . . . . . . 463
+                    Uncertainty and rational decisions . . . . . . . . . . . . . . . . . . . . . . . . . . . 465
+                    Design for a decision-theoretic agent . . . . . . . . . . . . . . . . . . . . . . . . . 466
+              13.2 Basic Probability Notation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 466
+                    Propositions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 467
+                    Atomic events . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 468
+                    Prior probability . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 468
+                    Conditional probability . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 470
+              13.3 The Axioms of Probability . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 471
+                    Using the axioms of probability . . . . . . . . . . . . . . . . . . . . . . . . . . . . 473
+                    Why the axioms of probability are reasonable . . . . . . . . . . . . . . . . . . . . . 473
+              13.4 Inference Using Full Joint Distributions . . . . . . . . . . . . . . . . . . . . . . . . 475
+              13.5 Independence . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 477
+              13.6 Bayes' Rule and Its Use . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 479
+                    Applying Bayes' rule: The simple case . . . . . . . . . . . . . . . . . . . . . . . . 480
+                    Using Bayes' rule: Combining evidence . . . . . . . . . . . . . . . . . . . . . . . 481
+              13.7 The Wumpus World Revisited . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 483
+              13.8 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 486
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 487
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 489
+           14 Probabilistic Reasoning                                                                       492
+              14.1 Representing Knowledge in an Uncertain Domain . . . . . . . . . . . . . . . . . . 492
+              14.2 The Semantics of Bayesian Networks . . . . . . . . . . . . . . . . . . . . . . . . . 495
+                   Representing the full joint distribution . . . . . . . . . . . . . . . . . . . . . . . . 495
+                   Conditional independence relations in Bayesian networks . . . . . . . . . . . . . . 499
+              14.3 Efficient Representation of Conditional Distributiions . . . . . . . . . . . . . . . . . 500
+              14.4 Exact Inference in Bayesian Networks . . . . . . . . . . . . . . . . . . . . . . . . 504
+                   Inference by enumeration . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 504
+                   The variable elimination algorithm . . . . . . . . . . . . . . . . . . . . . . . . . . 507
+                   The complexity of exact inference . . . . . . . . . . . . . . . . . . . . . . . . . . . 509
+                   Clustering algorithms . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 510
+              14.5 Approximate Inference in Bayesian Networks . . . . . . . . . . . . . . . . . . . . 511
+                   Direct sampling methods . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 511
+                   Inference by Markov chain simulation . . . . . . . . . . . . . . . . . . . . . . . . 516
+
+[Page 23]
+xxii                                                                                                 Contents
+
+           14.6 Extending Probability to First-Order Representations . . . . . . . . . . . . . . . . 519
+           14.7 Other Approaches to Uncertain Reasoning . . . . . . . . . . . . . . . . . . . . . . 523
+                  Rule-based methods for uncertain reasoning . . . . . . . . . . . . . . . . . . . . . 524
+                  Representing ignorance: Dempster-Shafer theory . . . . . . . . . . . . . . . . . . 525
+                 Representing vagueness: Fuzzy sets and fuzzy logic . . . . . . . . . . . . . . . . . 526
+           14.8 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 528
+           Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 528
+           Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 533
+
+       15 Probabilistic Reasoning over Time
+          15.1 Time and Uncertainty . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                States and observations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Stationary processes and the Markov assumption . . . . . . . . . . . . . . . . . . .
+          15.2 Inference in Temporal Models . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Filtering and prediction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Smoothing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Finding the most likely sequence . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          15.3 Hidden Markov Models . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Simplified matrix algorithms . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          15.4 Kalman Filters . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Updating Gaussian distributions . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                A simple one-dimensional example . . . . . . . . . . . . . . . . . . . . . . . . . .
+                The general case . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Applicability of Kalman filtering . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          15.5 Dynamic Bayesian Networks . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Constructing DBNs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Exact inference in DBNs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Approximate inference in DBNs . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          15.6 Speech Recognition . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Speech sounds . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Words . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Sentences . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                Building a speech recognizer . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+         15.7 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+         Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+         Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+       16 Making Simple Decisions                                                                        584
+          16.1 Combining Beliefs and Desires under Uncertainty . . . . . . . . . . . . . . . . . . 584
+          16.2 The Basis of Utility Theory . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 586
+               Constraints on rational preferences . . . . . . . . . . . . . . . . . . . . . . . . . . 586
+               And then there was Utility . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 588
+          16.3 Utility Functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 589
+               The utility of money . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 589
+               Utility scales and utility assessment . . . . . . . . . . . . . . . . . . . . . . . . . . 591
+          16.4 Multiattribute Utility Functions . . . . . . . . . . . . . . . . . . . . . . . . . . . . 593
+               Dominance . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 594
+               Preference structure and multiattribute utility . . . . . . . . . . . . . . . . . . . . . 596
+          16.5 Decision Networks . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 597
+
+[Page 24]
+Contents                                                                                                           xxiii
+
+                    Representing a decision problem with a decision network . . . . . . . . . . . . . . 598
+                    Evaluating decision networks . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 599
+              16.6 The Value of Information . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 600
+                    A simple example . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 600
+                     A general formula . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 601
+                    Properties of the value of information . . . . . . . . . . . . . . . . . . . . . . . . . 602
+                     Implementing an information-gathering agent . . . . . . . . . . . . . . . . . . . . 603
+              16.7 Decision-Theoretic Expert Systems . . . . . . . . . . . . . . . . . . . . . . . . . . 604
+              16.8 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 607
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 607
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 609
+
+           17 Making Complex Decisions
+              17.1 Sequential Decision Problems . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     An example . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Optimality in sequential decision problems . . . . . . . . . . . . . . . . . . . . . .
+              17.2 Value Iteration . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Utilities of states . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     The value iteration algorithm . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Convergence of value iteration . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              17.3 Policy Iteration . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              17.4 Partially observable MDPs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              17.5 Decision-Theoretic Agents . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              17.6 Decisions with Multiple Agents: Game Theory . . . . . . . . . . . . . . . . . . . .
+              17.7 Mechanism Design . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              17.8 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              13ibliographicaland Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+           VI Learning
+           18 Learning from Observations
+              18.1 Forms of Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              18.2 Inductive Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              18.3 Learning Decision Trees . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Decision trees as performance elements . . . . . . . . . . . . . . . . . . . . . . . .
+                     Expressiveness of decision trees . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Inducing decision trees from examples . . . . . . . . . . . . . . . . . . . . . . . .
+                     Choosing attribute tests . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Assessing the performance of the learning algorithm . . . . . . . . . . . . . . . . .
+                     Noise and overfitting . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Broadening the applicability of decision trees . . . . . . . . . . . . . . . . . . . . .
+              18.4 Ensemble Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              18.5 Why Learning Works: Computational Learning Theory . . . . . . . . . . . . . . .
+                     How many examples are needed? . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Learning decision lists . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              18.6 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+[Page 25]
+xxiv                                                                                                 Contents
+
+           Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 676
+
+       19 Knowledge in Learning                                                                          678
+          19.1 A Logical Formulation of Learning . . . . . . . . . . . . . . . . . . . . . . . . . . 678
+                Examples and hypotheses . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 678
+                Current-best-hypothesis search . . . . . . . . . . . . . . . . . . . . . . . . . . . . 680
+                Least-commitment search . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 683
+          19.2 Knowledge in Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 686
+                Some simple examples . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 687
+                Some general schemes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 688
+          19.3 Explanation-Based Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 690
+                Extracting general rules from examples . . . . . . . . . . . . . . . . . . . . . . . . 691
+                Improving efficiency . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 693
+          19.4 Learning Using Relevance Information . . . . . . . . . . . . . . . . . . . . . . . . 694
+                Determining the hypothesis space . . . . . . . . . . . . . . . . . . . . . . . . . . . 695
+                Learning and using relevance information . . . . . . . . . . . . . . . . . . . . . . 695
+          19.5 Inductive Logic Programming . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 697
+                An example . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 699
+                Top-down inductive learning methods . . . . . . . . . . . . . . . . . . . . . . . . . 701
+                Inductive learning with inverse deduction . . . . . . . . . . . . . . . . . . . . . . . 703
+                Malung discoveries with inductive logic programming . . . . . . . . . . . . . . . . 705
+          19.6 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 707
+         Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 708
+         Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 710
+
+       20 Statistical Learning Methods                                                                     712
+          20.1 Statistical Learning    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 712
+          20.2 Learning with Complete Data . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 716
+                 Maximum-likelihood parameter learning: Discrete models . . . . . . . . . . . . . . 716
+                 Naive Bayes models . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 718
+                 Maximum-likelihood parameter learning: Continuous models . . . . . . . . . . . . 719
+                 Bayesian parameter learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 720
+                 Learning Bayes net structures . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 722
+          20.3 Learning with Hidden Variables: The EM Algorithm . . . . . . . . . . . . . . . . . 724
+                 Unsupervised clustering: Learning mixtures of Gaussians . . . . . . . . . . . . . . 725
+                 Learning Bayesian networks with hidden variables . . . . . . . . . . . . . . . . . . 727
+                 Learning hidden Markov models . . . . . . . . . . . . . . . . . . . . . . . . . . . 731
+                 The general form of the EM algorithm . . . . . . . . . . . . . . . . . . . . . . . . 731
+                 Learning Bayes net structures with hidden variables . . . . . . . . . . . . . . . . . 732
+          20.4 Instance-Based Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 733
+                 Nearest-neighbor models . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 733
+                 Kernel models . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 735
+          20.5 Neural Networks . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 736
+                 Units in neural networks . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 737
+                 Networkstructures . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 738
+                 Single layer feed-forward neural networks (perceptrons) . . . . . . . . . . . . . . . 740
+                 Multilayer feed-forward neural networks . . . . . . . . . . . . . . . . . . . . . . . 744
+                 Learning neural network structures . . . . . . . . . . . . . . . . . . . . . . . . . . 748
+          20.6 Kernel Machines . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 749
+
+[Page 26]
+Contents                                                                                                        xxv
+
+              20.7 Case Study: Handwritten Digit Recognition . . . . . . . . . . . . . . . . . . . . .
+              20.8 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+           21 Reinforcement Learning
+              21.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              21.2 Passive Reinforcement Learning . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Direct utility estimation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Adaptive dynamic programming . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Temporal difference learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              21.3 Active Reinforcement Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Exploration . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Learning an Action-Value Function . . . . . . . . . . . . . . . . . . . . . . . . . .
+              21.4 Generalization in Reinforcement Learning . . . . . . . . . . . . . . . . . . . . . .
+                    Applications to game-playing . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Application to robot control . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              21.5 Policy Search . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              21.6 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+           VIL Communicating. perceiving. and acting
+           22 Communication
+              22.1 Communication as Action . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Fundamentals of language . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   The component steps of communication . . . . . . . . . . . . . . . . . . . . . . .
+              22.2 A Formal Grammar for a Fragment of English . . . . . . . . . . . . . . . . . . . .
+                   The Lexicon of lo. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   The Grammar of £0 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              22.3 Syntactic Analysis (Parsing) . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Efficient parsing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              22.4 Augmented Grammars . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Verb subcategorization . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Generative capacity of augmented grammars . . . . . . . . . . . . . . . . . . . . .
+              22.5 Semantic Interpretation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   The semantics of an English fragment . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Time and tense . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Quantification . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Pragmatic Interpretation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Language generation with DCGs . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              22.6 Ambiguity and Disambiguation . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Disambiguation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              22.7 Discourse Understanding . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   Reference resolution . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                   The structure of coherent discourse . . . . . . . . . . . . . . . . . . . . . . . . . .
+              22.8 Grammar Induction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              22.9 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+[Page 27]
+xxvi                                                                                                  Contents
+
+           Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+           Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+        23 Probabilistic Language Processing
+           23.1 Probabilistic Language Models . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Probabilistic context-free grammars . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Learning probabilities for PCFGs . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Learning rule structure for PCFGs . . . . . . . . . . . . . . . . . . . . . . . . . .
+           23.2 Information Retrieval . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Evaluating IR systems . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  IR refinements . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Presentation of result sets . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Implementing IR systems . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+           23.3 Information Extraction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+           23.4 Machine Translation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Machine translation systems . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Statistical machine translation . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                  Learning probabilities for machine translation . . . . . . . . . . . . . . . . . . . .
+           23.5 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+           Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+           Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+       24 Perception
+          24.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          24.2 Image Formation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Images without lenses: the pinhole camera . . . . . . . . . . . . . . . . . . . . . .
+                 Lens systems . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Light: the photometry of image formation . . . . . . . . . . . . . . . . . . . . . .
+                 Color: the spectrophotometry of image formation . . . . . . . . . . . . . . . . . .
+          24.3 Early Image Processing Operations . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Edge detection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Image segmentation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          24.4 Extracting Three-Dimensional Information . . . . . . . . . . . . . . . . . . . . . .
+                 Motion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Binocular stereopsis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Texture gradients . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Shading . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Contour . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          24.5 Object Recognition . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Brightness-based recognition . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Feature-based recognition . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                 Pose Estimation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          24.6 Using Vision for Manipulation and Navigation . . . . . . . . . . . . . . . . . . . .
+          24.7 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+          Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+       25 Robotics
+          25.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+[Page 28]
+Contents                                                                                                   xxvii
+
+             25.2 Robot Hardware . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Sensors . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Effectors . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+             25.3 Robotic Perception . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Localization . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Mapping . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Other types of perception . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+             25.4 Planning to Move . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Configuration space . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Cell decomposition methods . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Skeletonization methods . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+             25.5 Planning uncertain movements . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Robust methods . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+             25.6 Moving . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Dynamics and control . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    Potential field control . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Reactive control . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              25.7 Robotic Software Architectures . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Subsumption architecture . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Three-layer architecture . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     Robotic programming languages . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              25.8 Application Domains . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              25.9 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+           VIII Conclusions
+           26 Philosophical Foundations
+              26.1 Weak AI: Can Machines Act Intelligently? . . . . . . . . . . . . . . . . . . . . . .
+                    The argument from disability . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    The mathematical objection . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    The argument from informality . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              26.2 Strong AI: Can Machines Really Think? . . . . . . . . . . . . . . . . . . . . . . .
+                    The mind-body problem . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    The "brain in a vat" experiment . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                    The brain prosthesis experiment . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+                     The Chinese room . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              26.3 The Ethics and Risks of Developing Artificial Intelligence . . . . . . . . . . . . . .
+              26.4 Surnmary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+           27 AI: Present and Future
+              27.1 Agent Components . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              27.2 Agent Architectures . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+              27.3 Are We Going in the Right Direction? . . . . . . . . . . . . . . . . . . . . . . . .
+
+[Page 29]
+xxviii                                                                                              Contents
+
+            27.4 What if A1 Does Succeed? . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 974
+
+
+         A Mathematical background                                                                        977
+           A.1 Complexity Analysis and O() Notation . . . . . . . . . . . . . . . . . . . . . . . . 977
+                  Asymptotic analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 977
+                  NP and inherently hard problems . . . . . . . . . . . . . . . . . . . . . . . . . . . 978
+           A.2 Vectors. Matrices. and Linear Algebra . . . . . . . . . . . . . . . . . . . . . . . . 979
+           A.3 Probability Distributions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 981
+           Bibliographical and Historical Notes . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 983
+         B Notes on Languages and Algorithms                                                          984
+           B.l Defining Languages with Backus-Naur Form (BNF) . . . . . . . . . . . . . . . . . 984
+           B.2 Describing Algorithms with Pseudocode . . . . . . . . . . . . . . . . . . . . . . . 985
+           B.3 OnlineHelp . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 985
+
+         Bibliography
+
+         Index
+
+[Page 30]
+In which we try to explain why we consider artijficial intelligence to be a subject
+                       most worthy of study, and in which we try to decide what exactly it is, this being a
+                       good thing to decide before embarking.
+
+
+                 We call ourselves Homo sapiens-man the wise-because our mental capacities are so im-
+                 portant to us. For thousands of years, we have tried to understand how we think; that is, how
+                 a mere handful of stuff can perceive, understand, predict, arid manipulate a world far larger
+ARTIFICIAL
+INTELLIGENCE     and more complicated than itself. The field of artificial intelligence, or AI, goes further still:
+                 it attempts not just to understand but also to build intelligent entities.
+                        A1 is one of the newest sciences. Work started in earnest soon after World War 11, and
+                 the name itself was coined in 1956. Along with molecular biology, A1 is regularly cited as
+                 the "field I would most like to be in" by scientists in other disciplines. A student in physics
+                 might reasonably feel that all the good ideas have already been taken by Galileo, Newton,
+                 Einstein, and the rest. AI, on the other hand, still has openings for several full-time Einsteins.
+                        A1 currently encompasses a huge variety of subfields, ranging from general-purpose
+                 areas, such as learning and perception to such specific tasks as playing chess, proving math-
+                 ematical theorems, writing poetry, and diagnosing diseases. A1 systematizes and automates
+                 intellectual tasks and is therefore potentially relevant to any sphere of human intellectual
+                 activity. In this sense, it is truly a universal field.
+
+
+1.1           WHAT IS AI?                                                 --
+
+
+                  We have claimed that A1 is exciting, but we have not said what it is. Definitions of artificial
+                  intelligence according to eight textbooks are shown in Figure 11.1. These definitions vary
+                  along two main dimensions. Roughly, the ones on top are concerned with thought processes
+                  and reasoning, whereas the ones on the bottom address behavior. The definitions on the left
+                  measure success in terms of fidelity to human performance, whereas the ones on the right
+RATIONALITY       measure against an ideal concept of intelligence, which we will call rationality. A system is
+                  rational if it does the "right thing," given what it knows.
+
+[Page 31]
+2                                                                                              Chapter      1.      Introduction
+
+                      Systems that think like humans                          Systems that think rationally
+                      "The exciting new effort to make comput-                "The study of mental faculties through the
+                      ers think . . . machines with minds, in the             use of computational models."
+                      full and literal sense." (Haugeland, 1985)              (Chamiak and McDermott, 1985)
+                      "[The automation of] activities that we                 "The study of the computations that make
+                      associate with human thinking, activities               it possible to perceive, reason, and act."
+                      such as decision-making, problem solv-                  (Winston, 1992)
+                      ing, learning . . ." (Bellman, 1978)
+                      Systems that act like humans                            Systems that act rationally
+                      "The art of creating machines that per-                 "Computational Intelligence is the study
+                      form functions that require intelligence                of the design of intelligent agents." (Poole
+                      when performed by people." (Kurzweil,                   et al., 1998)
+                      1990)
+                      "The study of how to make computers do                  "A1 . . .is concerned with intelligent be-
+                      things at which, at the moment, people are              havior in artifacts." (Nilsson, 1998)
+                      better." (Rich and Knight, 1991)
+                       Figure 1.1      Some definitions of artificial intelligence, organized into four categories.
+
+                        Historically, all four approaches to A1 have been followed. As one might expect, a
+                  tension exists between approaches centered around humans and approaches centered around
+                  rationality.' A human-centered approach must be an empirical science, involving hypothesis
+                  and experimental confirmation. A rationalist approach involves a combination of mathemat-
+                  ics and engineering. Each group has both disparaged and helped the other. Let us look at the
+                  four approaches in more detail.
+
+                  Acting humanly: The Turing Test approach
+TURING TEST       The %ring Test, proposed by Alan Turing (195O), was designed to provide a satisfactory
+                  operational definition of intelligence. Rather than proposing a long and perhaps controversial
+                  list of qualifications required for intelligence, he suggested a test based on indistinguishability
+                  from undeniably intelligent entities-human beings. The computer passes the test if a human
+                  interrogator, after posing some written questions, cannot tell whether the written responses
+                  come from a person or not. Chapter 26 discusses the details of the test and whether a computer
+                  is really intelligent if it passes. For now, we note that programming a computer to pass the test
+                  provides plenty to work on. The computer would need to possess the following capabilities:
+NATURALLANGUAGE
+PROCESSING            0 natural language processing to enable it to communicate successfully in English.
+                  -
+
+
+                     We should point out that, by distinguishing between human and rational behavior, we are not suggesting that
+                  humans are necessarily "irrational" in the sense of "emotionally unstable" or "insane." One merely need note
+                  that we are not perfect: we are not all chess grandmasters, even those of us who know all the rules of chess; and,
+                  unfortunately, not everyone gets an A on the exam. Some systematic errors in human reasoning are cataloged by
+                  Kahneman et al. (1982).
+
+[Page 32]
+Section 1.1.         What is AI?                                                                                  3
+
+KNOWLEDGE
+REPRESENTATION        0 knowledge representation to store what it knows or liears;
+AUTOMATED
+REASONING             0 automated reasoning to use the stored inforrnation to answer questions and to draw
+                        new conclusions;
+MACHINE LEARNING      0 machine learning to adapt to new circumstances and to detect and extrapolate patterns.
+                    Turing's test deliberately avoided direct physical interaction between the interrogator and the
+                    computer, because physical simulation of a person is unnecessary for intelligence. However,
+TOTAL TURING TEST   the so-called total Turing Test includes a video signal so that the interrogator can test the
+                    subject's perceptual abilities, as well as the opportunity for the interrogator to pass physical
+                    objects "through the hatch." To pass the total Turing Test, th~ecomputer will need
+COMPUTER VISION          computer vision to perceive objects, and
+ROBOTICS               0 robotics to manipulate objects and move about.
+                    These six disciplines compose most of AI, and Turing deserves credit for designing a test
+                    that remains relevant 50 years later. Yet A1 researchers have devoted little effort to passing
+                    the Turing test, believing that it is more important to study the underlying principles of in-
+                    telligence than to duplicate an exemplar. The quest for "arti.ficia1 flight" succeeded when the
+                    Wright brothers and others stopped imitating birds and learned about aerodynamics. Aero-
+                    nautical engineering texts do not define the goal of their field as making "machines that fly
+                    so exactly like pigeons that they can fool even other pigeons."
+
+                    Thinking humanly: The cognitive modeling approach
+                    If we are going to say that a given program thinks like a human, we must have some way of
+                    determining how humans think. We need to get inside the actual workings of human minds.
+                    There are two ways to do this: through introspectior~-trying to catch our own thoughts as
+                    they go by-and through psychological experiments. Once we have a sufficiently precise
+                    theory of the mind, it becomes possible to express the theor,y as a computer program. If the
+                    program's input/output and timing behaviors match corresponding human behaviors, that is
+                    evidence that some of the program's mechanisms could also be operating in humans. For ex-
+                    ample, Allen Newel1 and Herbert Simon, who developed GPS, the "General Problem Solver"
+                    (Newel1 and Simon, 1961), were not content to have their program solve problems correctly.
+                    They were more concerned with comparing the trace of its reasoning steps to traces of human
+COGNITIVE SCIENCE   subjects solving the same problems. The interdisciplinary field of cognitive science brings
+                    together computer models from A1 and experimental techniques from psychology to try to
+                    construct precise and testable theories of the workings of the human mind.
+                          Cognitive science is a fascinating field, worthy of an encyclopedia in itself (Wilson
+                    and Keil, 1999). We will not attempt to describe what is known of human cognition in this
+                    book. We will occasionally comment on similarities or difierences between AI techniques
+                    and human cognition. Real cognitive science, however, is necessarily based on experimental
+                    investigation of actual humans or animals, and we assume that the reader has access only to
+                    a computer for experimentation.
+                          In the early days of A1 there was often confusion between the approaches: an author
+                    would argue that an algorithm performs well on a task and that it is therefore a good model
+
+[Page 33]
+4                                                                                          Chapter   1.   Introduction
+
+                of human performance, or vice versa. Modern authors separate the two kinds of claims;
+                this distinction has allowed both A1 and cognitive science to develop more rapidly. The two
+                fields continue to fertilize each other, especially in the areas of vision and natural language.
+                Vision in particular has recently made advances via an integrated approach that considers
+                neurophysiological evidence and computational models.
+
+                Thinking rationally: The "laws of thought" approach
+                The Greek philosopher Aristotle was one of the first to attempt to codify "right thinking," that
+SYLLOGISMS      is, irrefutable reasoning processes. His syllogisms provided patterns for argument structures
+                that always yielded correct conclusions when given correct premises-for example, "Socrates
+                is a man; all men are mortal; therefore, Socrates is mortal." These laws of thought were
+LOGIC           supposed to govern the operation of the mind; their study initiated the field called logic.
+                       Logicians in the 19th century developed a precise notation for statements about all kinds
+                of things in the world and about the relations among them. (Contrast this with ordinary arith-
+                metic notation, which provides mainly for equality and inequality statements about numbers.)
+                By 1965, programs existed that could, in principle, solve any solvable problem described in
+LOGICIST                                  ~ so-called logicist tradition within artificial intelligence hopes to build
+                logical n ~ t a t i o n .The
+                on such programs to create intelligent systems.
+                       There are two main obstacles to this approach. First, it is not easy to take informal
+                knowledge and state it in the formal terms required by logical notation, particularly when the
+                knowledge is less than 100% certain. Second, there is a big difference between being able to
+                solve a problem "in principle" and doing so in practice. Even problems with just a few dozen
+                facts can exhaust the computational resources of any computer unless it has some guidance
+                as to which reasoning steps to try first. Although both of these obstacles apply to any attempt
+                to build computational reasoning systems, they appeared first in the logicist tradition.
+
+                Acting rationally: The rational agent approach
+AGENT           An agent is just something that acts (agent comes from the Latin agere, to do). But computer
+                agents are expected to have other attributes that distinguish them from mere "programs,"
+                such as operating under autonomous control, perceiving their environment, persisting over a
+                prolonged time period, adapting to change, and being capable of taking on another's goals. A
+RATIONALAGENT   rational agent is one that acts so as to achieve the best outcome or, when there is uncertainty,
+                the best expected outcome.
+                      In the "laws of thought" approach to AI, the emphasis was on correct inferences. Mak-
+                ing correct inferences is sometimes part of being a rational agent, because one way to act
+                rationally is to reason logically to the conclusion that a given action will achieve one's goals
+                and then to act on that conclusion. On the other hand, correct inference is not all of ratio-
+                nality, because there are often situations where there is no provably correct thing to do, yet
+                something must still be done. There are also ways of acting rationally that cannot be said to
+                involve inference. For example, recoiling from a hot stove is a reflex action that is usually
+                more successful than a slower action taken after careful deliberation.
+                  If there is no solution, the program might never stop looking for one.
+
+[Page 34]
+Section 1.2.    The Foundations of Artificial Intelligence                                                    5
+
+                     All the skills needed for the Turing Test are there to allow rational actions. Thus, we
+               need the ability to represent knowledge and reason \with it because this enables us to reach
+               good decisions in a wide variety of situations. We need to be able to generate comprehensible
+               sentences in natural language because saying those sentences helps us get by in a complex
+               society. We need learning not just for erudition, but because having a better idea of how the
+               world works enables us to generate more effective strategies for dealing with it. We need
+               visual perception not just because seeing is fun, but 1.0 get a better idea of what an action
+               might achieve-for example, being able to see a tasty morsel helps one to move toward it.
+                      For these reasons, the study of A1 as rational-agent design has at least two advantages.
+               First, it is more general than the "laws of thought" approach, because correct inference is just
+               one of several possible mechanisms for achieving ratiornality. Second, it is more amenable to
+               scientific development than are approaches based on human behavior or human thought be-
+               cause the standard of rationality is clearly defined and conipletely general. Human behavior,
+               on the other hand, is well-adapted for one specific eilvironn~entand is the product, in part,
+               of a complicated and largely unknown evolutionary pirocess that still is far from producing
+               perfection. This book will therefore concentrate on general principles of rational agents and
+               on components for constructing them. We will see that despite the apparent simplicity with
+               which the problem can be stated, an enormous variety of issues come up when we try to solve
+               it. Chapter 2 outlines some of these issues in more detail.
+                      One important point to keep in mind: We will see before too long that achieving perfect
+               rationality-always doing tlle right thing-is not feasible in complicated environments. The
+               computational demands are just too high. For most of the book, however, we will adopt the
+                working hypothesis that perfect rationality is a good starting point for analysis. It simplifies
+               the problem and provides the appropriate setting for most of the foundational material in
+LIMITED
+RATIONALITY    the field. Chapters 6 and 17 deal explicitly with the issue of limited rationality-acting
+                appropriately when there is not enough time to do all the comiputations one might like.
+
+
+               In this section, we provide a brief history of the disciplines that contributed ideas, viewpoints,
+               and techniques to AI. Like any history, this one is forc~edto (concentrateon a small number
+               of people, events, and ideas and to ignore others that (alsowere important. We organize the
+               history around a series of questions. We certainly would not vvish to give the impression that
+               these questions are the only ones the disciplines address or that the disciplines have all been
+               working toward A1 as their ultimate fruition.
+
+               Philosophy (428 B . c .-present)
+                     Can formal rules be used to draw valid conclusions?
+                     How does the mental mind arise from a physical brain?
+                     Where does knowledge come from?
+                     How does knowledge lead to action?
+
+[Page 35]
+Chapter      I.      Introduction
+
+                      Aristotle (384-322 B.C.) was the first to formulate a precise set of laws governing the ratio-
+                     nal part of the mind. He developed an informal system of syllogisms for proper reasoning,
+                     which in principle allowed one to generate conclusions mechanically, given initial premises.
+                     Much later, Ramon Lull (d. 1315) had the idea that useful reasoning could actually be carried
+                     out by a mechanical artifact. His "concept wheels" are on the cover of this book. Thomas
+                     Hobbes (1588-1679) proposed that reasoning was like numerical computation, that "we add
+                     and subtract in our silent thoughts." The automation of computation itself was already well
+                     under way; around 1500, Leonardo da Vinci (1452-1519) designed but did not build a me-
+                     chanical calculator; recent reconstructions have shown the design to be functional. The first
+                     known calculating machine was constructed around 1623 by the German scientist Wilhelm
+                     Schickard (1592-1635), although the Pascaline, built in 1642 by Blaise Pascal (1623-1662),
+                     is more famous. Pascal wrote that "the arithmetical machine produces effects which appear
+                     nearer to thought than all the actions of animals." Gottfried Wilhelm Leibniz (1646-1716)
+                     built a mechanical device intended to carry out operations on concepts rather than numbers,
+                     but its scope was rather limited.
+                            Now that we have the idea of a set of rules that can describe the formal, rational part
+                    of the mind, the next step is to consider the mind as a physical system. RenC Descartes
+                    (1596-1650) gave the first clear discussion of the distinction between mind and matter and of
+                    the problems that arise. One problem with a purely physical conception of the mind is that it
+                    seems to leave little room for free will: if the mind is governed entirely by physical laws, then
+                    it has no more free will than a rock "deciding" to fall toward the center of the earth. Although
+DUALISM             a strong advocate of the power of reasoning, Descartes was also a proponent of dualism. He
+                    held that there is a part of the human mind (or soul or spirit) that is outside of nature, exempt
+                    from physical laws. Animals, on the other hand, did not possess this dual quality; they could
+MATERIALISM         be treated as machines. An alternative to dualism is materialism, which holds that the brain's
+                    operation according to the laws of physics constitutes the mind. Free will is simply the way
+                    that the perception of available choices appears to the choice process.
+                           Given a physical mind that manipulates knowledge, the next problem is to establish the
+EMPIRICISM          source of knowledge. The empiricism movement, starting with Francis Bacon's (1561-1626)
+                    Novum                is characterized by a dictum of John Locke (1632-1704): "Nothing is in
+                    the understanding, which was not first in the senses." David Hume's (1711-1776) A Treatise
+INDUCTION           of Human Nature (Hume, 1739) proposed what is now known as the principle of induction:
+                    that general rules are acquired by exposure to repeated associations between their elements.
+                    Building on the work of Ludwig Wittgenstein (1889-1951) and Bertrand Russell (1872-
+                    1970), the famous Vienna Circle, led by Rudolf Carnap (1891-1970), developed the doctrine
+LOGICAL POSITI\mM   of logical positivism. This doctrine holds that all knowledge can be characterized by logical
+OBSERVATION
+SENTENCES           theories connected, ultimately, to observation sentences that correspond to sensory inputs.4
+CONFIRMATION        The confirmation theory of Carnap and Carl Hempel (1905-1997) attempted to understand
+THEORY
+                    how knowledge can be acquired from experience. Carnap's book The Logical Structure of
+                       An update of Aristotle's Organon, or instrument of thought.
+                       In this picture, all meaningful statements can be verified or falsified either by analyzing the meaning of the
+                    words or by carrying out experiments. Because this rules out most of metaphysics, as was the intention, logical
+                    positivism was unpopular in some circles.
+
+[Page 36]
+Section 1.2.     'The Foundations of Artificial Intelligence                                                         7
+
+               the World (1928) defined an explicit computational procedure for extracting knowledge from
+               elementary experiences. It was probably the first theory of mind as a computational process.
+                     The final element in the philosophical picture of the mind is the connection between
+               knowledge and action. This question is vital to AI, because intelligence requires action as well
+               as reasoning. Moreover, only by understanding how actions are justified can we understand
+               how to build an agent whose actions are justifiable (or rational). Aristotle argued that actions
+               are justified by a logical connection between goals and knowledge of the action's outcome
+               (the last part of this extract also appears on the front cover of this book):
+                     But how does it happen that thinking is sometimes accompanied by action and sometimes
+                     not, sometimes by motion, and sometimes not? It looks as if almost the same thing
+                     happens as in the case of reasoning and making inferences about unchanging objects. But
+                     in that case the end is a speculative proposition . . . whereas here the conclusion which
+                     results from the two premises is an action. . . . I neeld covering; a cloak is a covering. I
+                     need a cloak. What I need, I have to make; I need a cloak. I have to make a cloak. And
+                     the conclusion, the "I have to make a cloak:' is an action. (I'Jussbaum, 1978, p. 40)
+               In the Nicomachean Ethics (Book 111. 3, 11 12b), Aristotle further elaborates on this topic,
+               suggesting an algorithm:
+                     We deliberate not about ends, but about means. For a doctor does not deliberate whether
+                     he shall heal, nor an orator whether he shall persuade, . . . They assume the end and
+                     consider how and by what means it is attained, and if it seems easily and best produced
+                     thereby; while if it is achieved by one means only they consider how it will be achieved
+                     by this and by what means this will be achieved, till they come to the first cause, . . . and
+                     what is last in the order of analysis seems to be first in the order of becoming. And if we
+                     come on an impossibility, we give up the search, e.g. if we need money and this cannot
+                     be got; but if a thing appears possible we try to do it.
+               Aristotle's algorithm was implemented 2300 years later by Newel1 and Simon in their GPS
+               program. We would now call it a regression planning system. (See Chapter 11.)
+                     Goal-based analysis is useful, but does not say what 110 do when several actions will
+               achieve the goal, or when no action will achieve it completely. Antoine Arnauld (1612-1694)
+               correctly described a quantitative formula for deciding what action to take in cases like this
+               (see Chapter 16). John Stuart Mill's (1806-1873) book Utilitarianism (Mill, 1863) promoted
+               the idea of rational decision criteria in all spheres of human activity. The more formal theory
+               of decisions is discussed in the following section.
+
+               Mathematics (c. 800-present)
+                   o What are the formal rules to draw valid conclusi~ons?
+                     What can be computed?
+                   e How do we reason with uncertain information?
+               Philosophers staked out most of the important ideas of k1, but the leap to a formal science re-
+               quired a level of mathematical formalization in three fundamt:ntal areas: logic, computation,
+               and probability.
+                    The idea of formal logic can be traced back to the philosophers of ancient Greece (see
+               Chapter 7), but its mathematical development really began with the work of George Boole
+
+[Page 37]
+8                                                                                            Chapter      1.      Introduction
+
+                 (1815-1 864), who worked out the details of propositional, or Boolean, logic (Boole, 1847).
+                 In 1879, Gottlob Frege (1848-1925) extended Boole's logic to include objects and relations,
+                creating the first-order logic that is used today as the most basic knowledge representation
+                 system.5 Alfred Tarski (1902-1983) introduced a theory of reference that shows how to
+                relate the objects in a logic to objects in the real world. The next step was to determine the
+                limits of what could be done with logic and computation.
+  ALGORITHM            The first nontrivial algorithm is thought to be Euclid's algorithm for computing great-
+                est common denominators. The study of algorithms as objects in themselves goes back to
+                al-Khowarazmi, a Persian mathematician of the 9th century, whose writings also introduced
+                Arabic numerals and algebra to Europe. Boole and others discussed algorithms for logical
+                deduction, and, by the late 19th century, efforts were under way to formalize general math-
+                ematical reasoning as logical deduction. In 1900, David Hilbert (1862-1943) presented a
+                list of 23 problems that he correctly predicted would occupy mathematicians for the bulk of
+                the century. The final problem asks whether there is an algorithm for deciding the truth of
+                any logical proposition involving the natural numbers-the famous Entscheidungsproblem,
+                or decision problem. Essentially, Hilbert was asking whether there were fundamental limits
+                to the power of effective proof procedures. In 1930, Kurt Godel (1906-1978) showed that
+                there exists an effective procedure to prove any true statement in the first-order logic of Frege
+               and Russell, but that first-order logic could not capture the principle of mathematical induc-
+               tion needed to characterize the natural numbers. In 1931, he showed that real limits do exist.
+ lNCoMPLETENEssHis incompleteness theorem showed that in any language expressive enough to describe the
+ THEOREM
+               properties of the natural numbers, there are true statements that are undecidable in the sense
+               that their truth cannot be established by any algorithm.
+                       This fundamental result can also be interpreted as showing that there are some functions
+               on the integers that cannot be represented by an algorithm-that is, they cannot be computed.
+               This motivated Alan Turing (1912-1954) to try to characterize exactly which functions are
+               capable of being computed. This notion is actually slightly problematic, because the notion
+               of a computation or effective procedure really cannot be given a formal definition. However,
+               the Church-Turing thesis, which states that the Turing machine (Turing, 1936) is capable of
+               computing any computable function, is generally accepted as providing a sufficient definition.
+               Turing also showed that there were some functions that no Turing machine can compute. For
+               example, no machine can tell in general whether a given program will return an answer on a
+               given input or run forever.
+                      Although undecidability and noncomputability are important to an understanding of
+INTRACTABILITY computation, the notion of intractability has had a much greater impact. Roughly speak-
+               ing, a problem is called intractable if the time required to solve instances of the problem
+               grows exponentially with the size of the instances. The distinction between polynomial and
+               exponential growth in complexity was first emphasized in the mid-1960s (Cobham, 1964; Ed-
+               monds, 1965). It is important because exponential growth means that even moderately large
+               instances cannot be solved in any reasonable time. Therefore, one should strive to divide
+
+                  Frege's proposed notation for first-order logic never became popular, for reasons that are apparent immediately
+               from the example on the front cover.
+
+[Page 38]
+Section 1.2.        The Foundations of Artificial Intelligence                                                  9
+
+                  the overall problem of generating intelligent behavior into tractable subproblems rather than
+                  intractable ones.
+NP-COMPLETENESS          How can one recognize an intractable problem? The theory of NP-completeness, pio-
+                  neered by Steven Cook (1971) and Richard Karp (1972), provides a method. Cook and Karp
+                  showed the existence of large classes of canonical cornbinat.oria1search and reasoning prob-
+                  lems that are NP-complete. Any problem class to which the: class of NP-complete problems
+                  can be reduced is likely to be intractable. (Although it has not been proved that NP-complete
+                   problems are necessarily intractable, most theoreticians believe it.) These results contrast
+                   with the optimism with which the popular press greeted the first computers-"Electronic
+                  Super-Brains" that were "Faster than Einstein!" Despite the increasing speed of computers,
+                   careful use of resources will characterize intelligent systems. Put crudely, the world is an
+                   extremely large problem instance! In recent years, A1 has helped explain why some instances
+                   of NP-complete problems are hard, yet others are easy (Cheeseman et al., 1991).
+                         Besides logic and computation, the third gretit contribution of mathematics to A1 is
+PROBABILITY        the theory of probability. The Italian Gerolamo Cardano (1501-1576) first framed the idea
+                   of probability, describing it in terms of the possible outcomes of gambling events. Prob-
+                   ability quickly became an invaluable part of all the quantitative sciences, helping to deal
+                   with uncertain measurements and incomplete theories. Pierre Fermat (1601-1 665), Blaise
+                   Pascal (1623-1662), James Bernoulli (1654-1705), F'ierre Laplace (1749-1827), and oth-
+                   ers advanced the theory and introduced new statistical methods. Thomas Bayes (1702-1761)
+                   proposed a rule for updating probabilities in the light of new evidence. Bayes' rule and the re-
+                   sulting field called Bayesian analysis form the basis of most modern approaches to uncertain
+                   reasoning in A1 systems.
+
+                  Economics (1776-present)
+                      a How should we make decisions so as to maximize payoff?
+
+                      o How should we do this when others may not go along?
+                      a How should we do this when the payoff may be f,x in the future?
+
+                  The science of economics got its start in 1776, when Scottish philosopher Adam Smith
+                  (1723-1790) published An Inquiry into the Nature and Causes of the Wealth of Nations.
+                  While the ancient Greeks and others had made contributions to economic thought, Smith was
+                  the first to treat it as a science, using the idea that economies can be thought of as consist-
+                  ing of individual agents maximizing their own economic well-being. Most people think of
+                  economics as being about money, but economists will say that they are really studying how
+                  people make choices that lead to preferred outcomes. The mathematical treatment of "pre-
+                                   7
+                  ferred outcomes ' or utility was first formalized by Lkon Walras (pronounced "Valrasse")
+                  (1834-1910) and was improved by Frank Ramsey (1931) and later by John von Neumann and
+                  Oskar Morgenstern in their book The Theory of Games and Economic Behavior (1944).
+DECISION THEORY          Decision theory, which combines probability theory with utility theory, provides a for-
+                  mal and complete framework for decisions (economic or otherwise) made under uncertainty-
+                  that is, in cases where probabilistic descriptions appropriately capture the decision-maker's
+                  environment. This is suitable for "large" economies where each agent need pay no attention
+
+[Page 39]
+10                                                                                         Chapter 1.           Introduction
+
+                to the actions of other agents as individuals. For "small" economies, the situation is much
+                more like a game: the actions of one player can significantly affect the utility of another
+                (either positively or negatively). Von Neumann and Morgenstern's development of game
+GAMETHEORY      theory (see also Luce and Raiffa, 1957) included the surprising result that, for some games,
+               a rational agent should act in a random fashion, or at least in a way that appears random to
+               the adversaries.
+                      For the most part, economists did not address the third question listed above, namely,
+               how to make rational decisions when payoffs from actions are not immediate but instead re-
+               sult from several actions taken in sequence. This topic was pursued in the field of operations
+OPERATIONS
+RESEARCH       research, which emerged in World War I1 from efforts in Britain to optimize radar installa-
+               tions, and later found civilian applications in complex management decisions. The work of
+               Richard Bellman (1957) formalized a class of sequential decision problems called Markov
+               decision processes, which we study in Chapters 17 and 21.
+                      Work in economics and operations research has contributed much to our notion of ra-
+               tional agents, yet for many years A1 research developed along entirely separate paths. One
+               reason was the apparent complexity of making rational decisions. Herbert Simon (191 6-
+               2001), the pioneering A1 researcher, won the Nobel prize in economics in 1978 for his early
+SATISFICING    work showing that models based on satisficing-making decisions that are "good enough,"
+               rather than laboriously calculating an optimal decision-gave a better description of actual
+               human behavior (Simon, 1947). In the 1990s, there has been a resurgence of interest in
+               decision-theoretic techniques for agent systems (Wellman, 1995).
+
+               Neuroscience (1861-present)
+                      How do brains process information?
+NEUROSCIENCE   Neuroscience is the study of the nervous system, particularly the brain. The exact way in
+               which the brain enables thought is one of the great mysteries of science. It has been appre-
+               ciated for thousands of years that the brain is somehow involved in thought, because of the
+               evidence that strong blows to the head can lead to mental incapacitation. It has also long been
+               known that human brains are somehow different; in about 335 B.C. Aristotle wrote, "Of all
+               the animals, man has the largest brain in proportion to his size." Still, it was not until the
+               middle of the 18th century that the brain was widely recognized as the seat of consciousness.
+               Before then, candidate locations included the heart, the spleen, and the pineal gland.
+                     Paul Broca's (1824-1880) study of aphasia (speech deficit) in brain-damaged patients
+               in 1861 reinvigorated the field and persuaded the medical establishment of the existence of
+               localized areas of the brain responsible for specific cognitive functions. In particular, he
+               showed that speech production was localized to a portion of the left hemisphere now called
+NEURONS        Broca's area7 By that time, it was known that the brain consisted of nerve cells or neurons,
+               but it was not until 1873 that Carnillo Golgi (1843-1926) developed a staining technique
+               allowing the observation of individual neurons in the brain (see Figure 1.2). This technique
+                  Since then, it has been discovered that some species of dolphins and whales have relatively larger brains. The
+               large size of human brains is now thought to be enabled in part by recent improvements in its cooling system.
+                  Many cite Alexander Hood (1824) as a possible prior source.
+
+[Page 40]
+Section 1.2.    The Foundations of Artificial Intelligence                                                                 11
+
+
+                                                                      Axon from another cell
+
+
+                                   I                                                                Synapses
+
+
+                                       Cell body or Soma
+
+                    Figure 1.2 The parts of a nerve cell or neuron. Each neuron consists of a cell body,
+                    or soma, that contains a cell nucleus. Branching out from the cell body are a number of
+                    fibers called dendrites and a single long fiber called the axon. The axon stretches out for
+                    a long distance, much longer than the scale in this diagram indicates. Typically they are 1
+                    cm long (100 times the diameter of the cell body), but can reach up to 1 meter. A neuron
+                    makes connections with 10 to 100,000 other neurons at junctions called synapses. Signals are
+                    propagated from neuron to neuron by a complicated electrochemical reaction. The signals
+                    control brain activity in the short term, and also enable long-term changes in the position
+                    and connectivity of neurons. These mechanisms are thought to form the basis for learning
+                    in the brain. Most information processing goes on in Ihe cerebral cortex, the outer layer of
+                    the brain. The basic organizational unit appears to be a column of tissue about 0.5 mm in
+                    diameter, extending the full depth of the cortex, which is about 4 mm in humans. A column
+                    contains about 20,000 neurons.
+
+
+               was used by Santiago Ramon y Cajal (1852-1934) in his pioneering studies of the brain's
+               neuronal structures.'
+                     We now have some data on the mapping between areas of the brain and the parts of the
+               body that they control or from which they receive senstory input. Such mappings are able to
+               change radically over the course of a few weeks, and some animals seem to have multiple
+               maps. Moreover, we do not fully understand how other areas can take over functions when
+               one area is damaged. There is almost no theory on how an individual memory is stored.
+                     The measurement of intact brain activity began1 in 1929 with the invention by Hans
+               Berger of the electroencephalograph (EEG). The recent development of functional magnetic
+               resonance imaging (fMRI) (Ogawa et al., 1990) is giving neuroscientists unprecedentedly
+               detailed images of brain activity, enabling measurements that correspond in interesting ways
+               to ongoing cognitive processes. These are augmented by advances in single-cell recording of
+
+                  Golgi persisted in his belief that the brain's functions were carried out primarily in a continuous medium in
+               which neurons were embedded, whereas Cajal propounded the "neuronal doctrine." The two shared the Nobel
+               prize in 1906 but gave rather antagonistic acceptance speeches.

@@ -1,0 +1,1053 @@
+[Page 221]
+204         4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                                                           1
+     1
+
+                                                         φ2
+x2
+
+
+     0                                                   0.5
+
+
+  −1
+                                                           0
+
+           −1               0       x1      1                   0                  0.5        φ1       1
+
+Figure 4.12 Illustration of the role of nonlinear basis functions in linear classiﬁcation models. The left plot
+shows the original input space (x1 , x2 ) together with data points from two classes labelled red and blue. Two
+‘Gaussian’ basis functions φ1 (x) and φ2 (x) are deﬁned in this space with centres shown by the green crosses
+and with contours shown by the green circles. The right-hand plot shows the corresponding feature space
+(φ1 , φ2 ) together with the linear decision boundary obtained given by a logistic regression model of the form
+discussed in Section 4.3.2. This corresponds to a nonlinear decision boundary in the original input space,
+shown by the black curve in the left-hand plot.
+
+
+                      Bayes’ theorem, represents an example of generative modelling, because we could
+                      take such a model and generate synthetic data by drawing values of x from the
+                      marginal distribution p(x). In the direct approach, we are maximizing a likelihood
+                      function deﬁned through the conditional distribution p(Ck |x), which represents a
+                      form of discriminative training. One advantage of the discriminative approach is
+                      that there will typically be fewer adaptive parameters to be determined, as we shall
+                      see shortly. It may also lead to improved predictive performance, particularly when
+                      the class-conditional density assumptions give a poor approximation to the true dis-
+                      tributions.
+
+                           4.3.1 Fixed basis functions
+                           So far in this chapter, we have considered classiﬁcation models that work di-
+                      rectly with the original input vector x. However, all of the algorithms are equally
+                      applicable if we ﬁrst make a ﬁxed nonlinear transformation of the inputs using a
+                      vector of basis functions φ(x). The resulting decision boundaries will be linear in
+                      the feature space φ, and these correspond to nonlinear decision boundaries in the
+                      original x space, as illustrated in Figure 4.12. Classes that are linearly separable
+                      in the feature space φ(x) need not be linearly separable in the original observation
+                      space x. Note that as in our discussion of linear models for regression, one of the
+
+[Page 222]
+4.3. Probabilistic Discriminative Models             205
+
+
+                basis functions is typically set to a constant, say φ0 (x) = 1, so that the correspond-
+                ing parameter w0 plays the role of a bias. For the remainder of this chapter, we shall
+                include a ﬁxed basis function transformation φ(x), as this will highlight some useful
+                similarities to the regression models discussed in Chapter 3.
+                     For many problems of practical interest, there is signiﬁcant overlap between
+                the class-conditional densities p(x|Ck ). This corresponds to posterior probabilities
+                p(Ck |x), which, for at least some values of x, are not 0 or 1. In such cases, the opti-
+                mal solution is obtained by modelling the posterior probabilities accurately and then
+                applying standard decision theory, as discussed in Chapter 1. Note that nonlinear
+                transformations φ(x) cannot remove such class overlap. Indeed, they can increase
+                the level of overlap, or create overlap where none existed in the original observation
+                space. However, suitable choices of nonlinearity can make the process of modelling
+                the posterior probabilities easier.
+Section 3.6          Such ﬁxed basis function models have important limitations, and these will be
+                resolved in later chapters by allowing the basis functions themselves to adapt to the
+                data. Notwithstanding these limitations, models with ﬁxed nonlinear basis functions
+                play an important role in applications, and a discussion of such models will intro-
+                duce many of the key concepts needed for an understanding of their more complex
+                counterparts.
+
+                    4.3.2 Logistic regression
+                     We begin our treatment of generalized linear models by considering the problem
+                of two-class classiﬁcation. In our discussion of generative approaches in Section 4.2,
+                we saw that under rather general assumptions, the posterior probability of class C1
+                can be written as a logistic sigmoid acting on a linear function of the feature vector
+                φ so that
+                                            p(C1 |φ) = y(φ) = σ wT φ                            (4.87)
+                with p(C2 |φ) = 1 − p(C1 |φ). Here σ(·) is the logistic sigmoid function deﬁned by
+                (4.59). In the terminology of statistics, this model is known as logistic regression,
+                although it should be emphasized that this is a model for classiﬁcation rather than
+                regression.
+                     For an M -dimensional feature space φ, this model has M adjustable parameters.
+                By contrast, if we had ﬁtted Gaussian class conditional densities using maximum
+                likelihood, we would have used 2M parameters for the means and M (M + 1)/2
+                parameters for the (shared) covariance matrix. Together with the class prior p(C1 ),
+                this gives a total of M (M +5)/2+1 parameters, which grows quadratically with M ,
+                in contrast to the linear dependence on M of the number of parameters in logistic
+                regression. For large values of M , there is a clear advantage in working with the
+                logistic regression model directly.
+                     We now use maximum likelihood to determine the parameters of the logistic
+                regression model. To do this, we shall make use of the derivative of the logistic sig-
+                moid function, which can conveniently be expressed in terms of the sigmoid function
+Exercise 4.12   itself
+                                                    dσ
+                                                       = σ(1 − σ).                             (4.88)
+                                                    da
+
+[Page 223]
+206         4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                        For a data set {φn , tn }, where tn ∈ {0, 1} and φn = φ(xn ), with n =
+                  1, . . . , N , the likelihood function can be written
+
+                                                        
+                                                        N
+                                                                           1−tn
+                                             p(t|w) =         yntn {1 − yn }                       (4.89)
+                                                        n=1
+
+                  where t = (t1 , . . . , tN )T and yn = p(C1 |φn ). As usual, we can deﬁne an error
+                  function by taking the negative logarithm of the likelihood, which gives the cross-
+                  entropy error function in the form
+
+                                                     
+                                                     N
+                         E(w) = − ln p(t|w) = −            {tn ln yn + (1 − tn ) ln(1 − yn )}      (4.90)
+                                                     n=1
+
+                  where yn = σ(an ) and an = wT φn . Taking the gradient of the error function with
+Exercise 4.13     respect to w, we obtain
+
+                                                            
+                                                            N
+                                               ∇E(w) =            (yn − tn )φn                     (4.91)
+                                                            n=1
+
+                  where we have made use of (4.88). We see that the factor involving the derivative
+                  of the logistic sigmoid has cancelled, leading to a simpliﬁed form for the gradient
+                  of the log likelihood. In particular, the contribution to the gradient from data point
+                  n is given by the ‘error’ yn − tn between the target value and the prediction of the
+                  model, times the basis function vector φn . Furthermore, comparison with (3.13)
+                  shows that this takes precisely the same form as the gradient of the sum-of-squares
+Section 3.1.1     error function for the linear regression model.
+                       If desired, we could make use of the result (4.91) to give a sequential algorithm
+                  in which patterns are presented one at a time, in which each of the weight vectors is
+                  updated using (3.22) in which ∇En is the nth term in (4.91).
+                       It is worth noting that maximum likelihood can exhibit severe over-ﬁtting for
+                  data sets that are linearly separable. This arises because the maximum likelihood so-
+                  lution occurs when the hyperplane corresponding to σ = 0.5, equivalent to wT φ =
+                  0, separates the two classes and the magnitude of w goes to inﬁnity. In this case, the
+                  logistic sigmoid function becomes inﬁnitely steep in feature space, corresponding to
+                  a Heaviside step function, so that every training point from each class k is assigned
+Exercise 4.14     a posterior probability p(Ck |x) = 1. Furthermore, there is typically a continuum
+                  of such solutions because any separating hyperplane will give rise to the same pos-
+                  terior probabilities at the training data points, as will be seen later in Figure 10.13.
+                  Maximum likelihood provides no way to favour one such solution over another, and
+                  which solution is found in practice will depend on the choice of optimization algo-
+                  rithm and on the parameter initialization. Note that the problem will arise even if
+                  the number of data points is large compared with the number of parameters in the
+                  model, so long as the training data set is linearly separable. The singularity can be
+                  avoided by inclusion of a prior and ﬁnding a MAP solution for w, or equivalently by
+                  adding a regularization term to the error function.
+
+[Page 224]
+4.3. Probabilistic Discriminative Models             207
+
+
+                    4.3.3 Iterative reweighted least squares
+                    In the case of the linear regression models discussed in Chapter 3, the maxi-
+                mum likelihood solution, on the assumption of a Gaussian noise model, leads to a
+                closed-form solution. This was a consequence of the quadratic dependence of the
+                log likelihood function on the parameter vector w. For logistic regression, there
+                is no longer a closed-form solution, due to the nonlinearity of the logistic sigmoid
+                function. However, the departure from a quadratic form is not substantial. To be
+                precise, the error function is concave, as we shall see shortly, and hence has a unique
+                minimum. Furthermore, the error function can be minimized by an efﬁcient iterative
+                technique based on the Newton-Raphson iterative optimization scheme, which uses a
+                local quadratic approximation to the log likelihood function. The Newton-Raphson
+                update, for minimizing a function E(w), takes the form (Fletcher, 1987; Bishop and
+                Nabney, 2008)
+                                           w(new) = w(old) − H−1 ∇E(w).                           (4.92)
+                where H is the Hessian matrix whose elements comprise the second derivatives of
+                E(w) with respect to the components of w.
+                     Let us ﬁrst of all apply the Newton-Raphson method to the linear regression
+                model (3.3) with the sum-of-squares error function (3.12). The gradient and Hessian
+                of this error function are given by
+
+                                                    
+                                                    N
+                                   ∇E(w) =                (wT φn − tn )φn = ΦT Φw − ΦT t         (4.93)
+                                                    n=1
+                                                    
+                                                    N
+                           H = ∇∇E(w) =                       n =Φ Φ
+                                                          φn φT   T
+                                                                                                 (4.94)
+                                                    n=1
+
+Section 3.1.1   where Φ is the N × M design matrix, whose nth row is given by φT
+                                                                               n . The Newton-
+                Raphson update then takes the form
+                                                                              
+                             w(new) = w(old) − (ΦT Φ)−1 ΦT Φw(old) − ΦT t
+                                        = (ΦT Φ)−1 ΦT t                                          (4.95)
+                which we recognize as the standard least-squares solution. Note that the error func-
+                tion in this case is quadratic and hence the Newton-Raphson formula gives the exact
+                solution in one step.
+                     Now let us apply the Newton-Raphson update to the cross-entropy error function
+                (4.90) for the logistic regression model. From (4.91) we see that the gradient and
+                Hessian of this error function are given by
+
+                                           
+                                           N
+                           ∇E(w) =               (yn − tn )φn = ΦT (y − t)                       (4.96)
+                                           n=1
+                                                           
+                                                           N
+                                 H = ∇∇E(w) =                                     n = Φ RΦ
+                                                                  yn (1 − yn )φn φT    T
+                                                                                                 (4.97)
+                                                            n=1
+
+[Page 225]
+208        4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                 where we have made use of (4.88). Also, we have introduced the N × N diagonal
+                 matrix R with elements
+                                              Rnn = yn (1 − yn ).                        (4.98)
+                 We see that the Hessian is no longer constant but depends on w through the weight-
+                 ing matrix R, corresponding to the fact that the error function is no longer quadratic.
+                 Using the property 0 < yn < 1, which follows from the form of the logistic sigmoid
+                 function, we see that uT Hu > 0 for an arbitrary vector u, and so the Hessian matrix
+                 H is positive deﬁnite. It follows that the error function is a concave function of w
+Exercise 4.15    and hence has a unique minimum.
+                     The Newton-Raphson update formula for the logistic regression model then be-
+                 comes
+
+                              w(new)    = w(old) − (ΦT RΦ)−1 ΦT (y − t)
+                                                                           
+                                        = (ΦT RΦ)−1 ΦT RΦw(old) − ΦT (y − t)
+                                        = (ΦT RΦ)−1 ΦT Rz                                        (4.99)
+
+                 where z is an N -dimensional vector with elements
+
+                                             z = Φw(old) − R−1 (y − t).                         (4.100)
+
+                 We see that the update formula (4.99) takes the form of a set of normal equations for a
+                 weighted least-squares problem. Because the weighing matrix R is not constant but
+                 depends on the parameter vector w, we must apply the normal equations iteratively,
+                 each time using the new weight vector w to compute a revised weighing matrix
+                 R. For this reason, the algorithm is known as iterative reweighted least squares, or
+                 IRLS (Rubin, 1983). As in the weighted least-squares problem, the elements of the
+                 diagonal weighting matrix R can be interpreted as variances because the mean and
+                 variance of t in the logistic regression model are given by
+
+                                E[t] = σ(x) = y                                                 (4.101)
+                               var[t] = E[t2 ] − E[t]2 = σ(x) − σ(x)2 = y(1 − y)                (4.102)
+
+                 where we have used the property t2 = t for t ∈ {0, 1}. In fact, we can interpret IRLS
+                 as the solution to a linearized problem in the space of the variable a = wT φ. The
+                 quantity zn , which corresponds to the nth element of z, can then be given a simple
+                 interpretation as an effective target value in this space obtained by making a local
+                 linear approximation to the logistic sigmoid function around the current operating
+                 point w(old)
+                                                                       
+                                                                  dan 
+                                   an (w)  an (w       (old)
+                                                              )+               (tn − yn )
+                                                                  dy n w(old)
+                                                                 (yn − tn )
+                                             = φT  nw
+                                                       (old)
+                                                              −                = zn .          (4.103)
+                                                                yn (1 − yn )
+
+[Page 226]
+4.3. Probabilistic Discriminative Models               209
+
+
+                    4.3.4 Multiclass logistic regression
+Section 4.2         In our discussion of generative models for multiclass classiﬁcation, we have
+                seen that for a large class of distributions, the posterior probabilities are given by a
+                softmax transformation of linear functions of the feature variables, so that
+                                                               exp(ak )
+                                          p(Ck |φ) = yk (φ) =                                     (4.104)
+                                                                j exp(aj )
+
+                where the ‘activations’ ak are given by
+
+                                                       ak = wkT φ.                                 (4.105)
+
+                There we used maximum likelihood to determine separately the class-conditional
+                densities and the class priors and then found the corresponding posterior probabilities
+                using Bayes’ theorem, thereby implicitly determining the parameters {wk }. Here we
+                consider the use of maximum likelihood to determine the parameters {wk } of this
+                model directly. To do this, we will require the derivatives of yk with respect to all of
+Exercise 4.17   the activations aj . These are given by
+
+                                                   ∂yk
+                                                       = yk (Ikj − yj )                            (4.106)
+                                                   ∂aj
+                where Ikj are the elements of the identity matrix.
+                    Next we write down the likelihood function. This is most easily done using
+                the 1-of-K coding scheme in which the target vector tn for a feature vector φn
+                belonging to class Ck is a binary vector with all elements zero except for element k,
+                which equals one. The likelihood function is then given by
+                                                   N 
+                                                    K                         N 
+                                                                                K
+                                                                                          tnk
+                         p(T|w1 , . . . , wK ) =             p(Ck |φn )tnk =             ynk       (4.107)
+                                                   n=1 k=1                     n=1 k=1
+
+                where ynk = yk (φn ), and T is an N × K matrix of target variables with elements
+                tnk . Taking the negative logarithm then gives
+                                                                            N 
+                                                                             K
+                    E(w1 , . . . , wK ) = − ln p(T|w1 , . . . , wK ) = −              tnk ln ynk   (4.108)
+                                                                            n=1 k=1
+
+                which is known as the cross-entropy error function for the multiclass classiﬁcation
+                problem.
+                     We now take the gradient of the error function with respect to one of the param-
+                eter vectors wj . Making use of the result (4.106) for the derivatives of the softmax
+Exercise 4.18   function, we obtain
+
+                                                                  
+                                                                  N
+                                    ∇wj E(w1 , . . . , wK ) =           (ynj − tnj ) φn            (4.109)
+                                                                  n=1
+
+[Page 227]
+210        4. LINEAR MODELS FOR CLASSIFICATION
+
+                                               
+                 where we have made use of k tnk = 1. Once again, we see the same form arising
+                 for the gradient as was found for the sum-of-squares error function with the linear
+                 model and the cross-entropy error for the logistic regression model, namely the prod-
+                 uct of the error (ynj − tnj ) times the basis function φn . Again, we could use this
+                 to formulate a sequential algorithm in which patterns are presented one at a time, in
+                 which each of the weight vectors is updated using (3.22).
+                      We have seen that the derivative of the log likelihood function for a linear regres-
+                 sion model with respect to the parameter vector w for a data point n took the form
+                 of the ‘error’ yn − tn times the feature vector φn . Similarly, for the combination
+                 of logistic sigmoid activation function and cross-entropy error function (4.90), and
+                 for the softmax activation function with the multiclass cross-entropy error function
+                 (4.108), we again obtain this same simple form. This is an example of a more general
+                 result, as we shall see in Section 4.3.6.
+                      To ﬁnd a batch algorithm, we again appeal to the Newton-Raphson update to
+                 obtain the corresponding IRLS algorithm for the multiclass problem. This requires
+                 evaluation of the Hessian matrix that comprises blocks of size M × M in which
+                 block j, k is given by
+
+                                                            
+                                                            N
+                          ∇wk ∇wj E(w1 , . . . , wK ) = −         ynk (Ikj − ynj )φn φT
+                                                                                      n.           (4.110)
+                                                            n=1
+
+                 As with the two-class problem, the Hessian matrix for the multiclass logistic regres-
+Exercise 4.20    sion model is positive deﬁnite and so the error function again has a unique minimum.
+                 Practical details of IRLS for the multiclass case can be found in Bishop and Nabney
+                 (2008).
+
+                     4.3.5 Probit regression
+                     We have seen that, for a broad range of class-conditional distributions, described
+                 by the exponential family, the resulting posterior class probabilities are given by a
+                 logistic (or softmax) transformation acting on a linear function of the feature vari-
+                 ables. However, not all choices of class-conditional density give rise to such a simple
+                 form for the posterior probabilities (for instance, if the class-conditional densities are
+                 modelled using Gaussian mixtures). This suggests that it might be worth exploring
+                 other types of discriminative probabilistic model. For the purposes of this chapter,
+                 however, we shall return to the two-class case, and again remain within the frame-
+                 work of generalized linear models so that
+                                                   p(t = 1|a) = f (a)                              (4.111)
+                 where a = wT φ, and f (·) is the activation function.
+                     One way to motivate an alternative choice for the link function is to consider a
+                 noisy threshold model, as follows. For each input φn , we evaluate an = wT φn and
+                 then we set the target value according to
+
+                                                    tn = 1 if an ⩾ θ
+                                                                                                   (4.112)
+                                                    tn = 0 otherwise.
+
+[Page 228]
+4.3. Probabilistic Discriminative Models           211
+
+Figure 4.13 Schematic example of a probability density p(θ)
+                                                                           1
+shown by the blue curve, given in this example by a mixture
+of two Gaussians, along with its cumulative distribution function
+f (a), shown by the red curve. Note that the value of the blue         0.8
+curve at any point, such as that indicated by the vertical green
+line, corresponds to the slope of the red curve at the same point.     0.6
+Conversely, the value of the red curve at this point corresponds
+to the area under the blue curve indicated by the shaded green
+region. In the stochastic threshold model, the class label takes       0.4
+the value t = 1 if the value of a = wT φ exceeds a threshold, oth-
+erwise it takes the value t = 0. This is equivalent to an activation   0.2
+function given by the cumulative distribution function f (a).
+                                                                           0
+                                                                               0     1     2       3         4
+
+
+                        If the value of θ is drawn from a probability density p(θ), then the corresponding
+                        activation function will be given by the cumulative distribution function
+                                                                  a
+                                                        f (a) =      p(θ) dθ                        (4.113)
+                                                                           −∞
+
+                        as illustrated in Figure 4.13.
+                             As a speciﬁc example, suppose that the density p(θ) is given by a zero mean,
+                        unit variance Gaussian. The corresponding cumulative distribution function is given
+                        by                                            a
+                                                        Φ(a) =             N (θ|0, 1) dθ                (4.114)
+                                                                    −∞
+
+                        which is known as the probit function. It has a sigmoidal shape and is compared
+                        with the logistic sigmoid function in Figure 4.9. Note that the use of a more gen-
+                        eral Gaussian distribution does not change the model because this is equivalent to
+                        a re-scaling of the linear coefﬁcients w. Many numerical packages provide for the
+                        evaluation of a closely related function deﬁned by
+                                                                  a
+                                                              2
+                                                  erf(a) = √         exp(−θ2 /2) dθ                (4.115)
+                                                               π 0
+                        and known as the erf function or error function (not to be confused with the error
+Exercise 4.21           function of a machine learning model). It is related to the probit function by
+
+                                                                1          1
+                                                      Φ(a) =           1 + √ erf(a) .                   (4.116)
+                                                                2           2
+                        The generalized linear model based on a probit activation function is known as probit
+                        regression.
+                             We can determine the parameters of this model using maximum likelihood, by a
+                        straightforward extension of the ideas discussed earlier. In practice, the results found
+                        using probit regression tend to be similar to those of logistic regression. We shall,
+
+[Page 229]
+212   4. LINEAR MODELS FOR CLASSIFICATION
+
+
+            however, ﬁnd another use for the probit model when we discuss Bayesian treatments
+            of logistic regression in Section 4.5.
+                 One issue that can occur in practical applications is that of outliers, which can
+            arise for instance through errors in measuring the input vector x or through misla-
+            belling of the target value t. Because such points can lie a long way to the wrong side
+            of the ideal decision boundary, they can seriously distort the classiﬁer. Note that the
+            logistic and probit regression models behave differently in this respect because the
+            tails of the logistic sigmoid decay asymptotically like exp(−x) for x → ∞, whereas
+            for the probit activation function they decay like exp(−x2 ), and so the probit model
+            can be signiﬁcantly more sensitive to outliers.
+                 However, both the logistic and the probit models assume the data is correctly
+            labelled. The effect of mislabelling is easily incorporated into a probabilistic model
+            by introducing a probability  that the target value t has been ﬂipped to the wrong
+            value (Opper and Winther, 2000a), leading to a target value distribution for data point
+            x of the form
+                                  p(t|x) = (1 − )σ(x) + (1 − σ(x))
+                                         =  + (1 − 2)σ(x)                                (4.117)
+            where σ(x) is the activation function with input vector x. Here  may be set in
+            advance, or it may be treated as a hyperparameter whose value is inferred from the
+            data.
+                4.3.6 Canonical link functions
+                 For the linear regression model with a Gaussian noise distribution, the error
+            function, corresponding to the negative log likelihood, is given by (3.12). If we take
+            the derivative with respect to the parameter vector w of the contribution to the error
+            function from a data point n, this takes the form of the ‘error’ yn − tn times the
+            feature vector φn , where yn = wT φn . Similarly, for the combination of the logistic
+            sigmoid activation function and the cross-entropy error function (4.90), and for the
+            softmax activation function with the multiclass cross-entropy error function (4.108),
+            we again obtain this same simple form. We now show that this is a general result
+            of assuming a conditional distribution for the target variable from the exponential
+            family, along with a corresponding choice for the activation function known as the
+            canonical link function.
+                 We again make use of the restricted form (4.84) of exponential family distribu-
+            tions. Note that here we are applying the assumption of exponential family distribu-
+            tion to the target variable t, in contrast to Section 4.2.4 where we applied it to the
+            input vector x. We therefore consider conditional distributions of the target variable
+                                                 1 t               ηt 
+            of the form
+                                     p(t|η, s) = h         g(η) exp        .               (4.118)
+                                                 s     s               s
+            Using the same line of argument as led to the derivation of the result (2.226), we see
+            that the conditional mean of t, which we denote by y, is given by
+                                                           d
+                                        y ≡ E[t|η] = −s      ln g(η).                      (4.119)
+                                                          dη
+
+[Page 230]
+4.4. The Laplace Approximation              213
+
+
+    Thus y and η must related, and we denote this relation through η = ψ(y).
+        Following Nelder and Wedderburn (1972), we deﬁne a generalized linear model
+    to be one for which y is a nonlinear function of a linear combination of the input (or
+    feature) variables so that
+                                        y = f (wT φ)                               (4.120)
+    where f (·) is known as the activation function in the machine learning literature, and
+    f −1 (·) is known as the link function in statistics.
+         Now consider the log likelihood function for this model, which, as a function of
+    η, is given by
+                                                    N 
+                                                                 ηn tn 
+                         N
+        ln p(t|η, s) =         ln p(tn |η, s) =        ln g(ηn ) +         + const        (4.121)
+                                                                    s
+                         n=1                        n=1
+
+    where we are assuming that all observations share a common scale parameter (which
+    corresponds to the noise variance for a Gaussian distribution for instance) and so s
+    is independent of n. The derivative of the log likelihood with respect to the model
+    parameters w is then given by
+
+                                         
+                                         N
+                                                     d              tn      dηn dyn
+              ∇w ln p(t|η, s) =                         ln g(ηn ) +                 ∇an
+                                                    dηn              s      dyn dan
+                                          n=1
+                                         
+                                         N
+                                           1
+                                     =              {tn − yn } ψ  (yn )f  (an )φn       (4.122)
+                                                s
+                                          n=1
+
+    where an = wT φn , and we have used yn = f (an ) together with the result (4.119)
+    for E[t|η]. We now see that there is a considerable simpliﬁcation if we choose a
+    particular form for the link function f −1 (y) given by
+
+                                           f −1 (y) = ψ(y)                                (4.123)
+
+    which gives f (ψ(y)) = y and hence f  (ψ)ψ  (y) = 1. Also, because a = f −1 (y),
+    we have a = ψ and hence f  (a)ψ  (y) = 1. In this case, the gradient of the error
+    function reduces to
+                                          1
+                                             N
+                           ∇ ln E(w) =         {yn − tn }φn .                   (4.124)
+                                          s
+                                                       n=1
+                               −1
+    For the Gaussian s = β          , whereas for the logistic model s = 1.
+
+
+4.4. The Laplace Approximation
+
+    In Section 4.5 we shall discuss the Bayesian treatment of logistic regression. As
+    we shall see, this is more complex than the Bayesian treatment of linear regression
+    models, discussed in Sections 3.3 and 3.5. In particular, we cannot integrate exactly
+
+[Page 231]
+214          4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                   over the parameter vector w since the posterior distribution is no longer Gaussian.
+                   It is therefore necessary to introduce some form of approximation. Later in the
+Chapter 10         book we shall consider a range of techniques based on analytical approximations
+Chapter 11         and numerical sampling.
+                        Here we introduce a simple, but widely used, framework called the Laplace ap-
+                   proximation, that aims to ﬁnd a Gaussian approximation to a probability density
+                   deﬁned over a set of continuous variables. Consider ﬁrst the case of a single contin-
+                   uous variable z, and suppose the distribution p(z) is deﬁned by
+                                                                    1
+                                                           p(z) =     f (z)                        (4.125)
+                                                                    Z
+                                
+                   where Z = f (z) dz is the normalization coefﬁcient. We shall suppose that the
+                   value of Z is unknown. In the Laplace method the goal is to ﬁnd a Gaussian approx-
+                   imation q(z) which is centred on a mode of the distribution p(z). The ﬁrst step is to
+                   ﬁnd a mode of p(z), in other words a point z0 such that p (z0 ) = 0, or equivalently
+                                                            
+                                                    df (z) 
+                                                                 = 0.                             (4.126)
+                                                      dz z=z0
+
+                        A Gaussian distribution has the property that its logarithm is a quadratic function
+                   of the variables. We therefore consider a Taylor expansion of ln f (z) centred on the
+                   mode z0 so that
+                                                                   1
+                                            ln f (z)  ln f (z0 ) − A(z − z0 )2                     (4.127)
+                                                                   2
+                   where                                             
+                                                          d2         
+                                                 A = − 2 ln f (z)          .                      (4.128)
+                                                         dz               z =z0
+
+                   Note that the ﬁrst-order term in the Taylor expansion does not appear since z0 is a
+                   local maximum of the distribution. Taking the exponential we obtain
+
+                                                                A
+                                           f (z)  f (z0 ) exp − (z − z0 )2 .                      (4.129)
+                                                                2
+
+                   We can then obtain a normalized distribution q(z) by making use of the standard
+                   result for the normalization of a Gaussian, so that
+                                                          1/2
+                                                      A                A
+                                         q(z) =                   exp − (z − z0 )2 .               (4.130)
+                                                      2π               2
+
+                   The Laplace approximation is illustrated in Figure 4.14. Note that the Gaussian
+                   approximation will only be well deﬁned if its precision A > 0, in other words the
+                   stationary point z0 must be a local maximum, so that the second derivative of f (z)
+                   at the point z0 is negative.
+
+[Page 232]
+4.4. The Laplace Approximation             215
+
+
+  0.8                                                     40
+
+
+  0.6                                                     30
+
+
+  0.4                                                     20
+
+
+  0.2                                                     10
+
+
+    0                                                      0
+    −2      −1      0        1       2      3      4       −2      −1      0       1        2     3       4
+
+Figure 4.14 Illustration of the Laplace approximation applied to the distribution p(z) ∝ exp(−z 2 /2)σ(20z + 4)
+where σ(z) is the logistic sigmoid function deﬁned by σ(z) = (1 + e−z )−1 . The left plot shows the normalized
+distribution p(z) in yellow, together with the Laplace approximation centred on the mode z0 of p(z) in red. The
+right plot shows the negative logarithms of the corresponding curves.
+
+
+                             We can extend the Laplace method to approximate a distribution p(z) = f (z)/Z
+                        deﬁned over an M -dimensional space z. At a stationary point z0 the gradient ∇f (z)
+                        will vanish. Expanding around this stationary point we have
+                                                                   1
+                                            ln f (z)  ln f (z0 ) − (z − z0 )T A(z − z0 )              (4.131)
+                                                                   2
+                        where the M × M Hessian matrix A is deﬁned by
+                                                       A = − ∇∇ ln f (z)|z=z0                          (4.132)
+                        and ∇ is the gradient operator. Taking the exponential of both sides we obtain
+                                                               1
+                                          f (z)  f (z0 ) exp − (z − z0 )T A(z − z0 ) .                (4.133)
+                                                               2
+
+                        The distribution q(z) is proportional to f (z) and the appropriate normalization coef-
+                        ﬁcient can be found by inspection, using the standard result (2.43) for a normalized
+                        multivariate Gaussian, giving
+
+                                      |A|1/2      1
+                            q(z) =           exp − (z − z0 )T A(z − z0 )        = N (z|z0 , A−1 )      (4.134)
+                                     (2π)M/2      2
+
+                        where |A| denotes the determinant of A. This Gaussian distribution will be well
+                        deﬁned provided its precision matrix, given by A, is positive deﬁnite, which implies
+                        that the stationary point z0 must be a local maximum, not a minimum or a saddle
+                        point.
+                             In order to apply the Laplace approximation we ﬁrst need to ﬁnd the mode z0 ,
+                        and then evaluate the Hessian matrix at that mode. In practice a mode will typi-
+                        cally be found by running some form of numerical optimization algorithm (Bishop
+
+[Page 233]
+216        4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                 and Nabney, 2008). Many of the distributions encountered in practice will be mul-
+                 timodal and so there will be different Laplace approximations according to which
+                 mode is being considered. Note that the normalization constant Z of the true distri-
+                 bution does not need to be known in order to apply the Laplace method. As a result
+                 of the central limit theorem, the posterior distribution for a model is expected to
+                 become increasingly better approximated by a Gaussian as the number of observed
+                 data points is increased, and so we would expect the Laplace approximation to be
+                 most useful in situations where the number of data points is relatively large.
+                      One major weakness of the Laplace approximation is that, since it is based on a
+                 Gaussian distribution, it is only directly applicable to real variables. In other cases
+                 it may be possible to apply the Laplace approximation to a transformation of the
+                 variable. For instance if 0 ⩽ τ < ∞ then we can consider a Laplace approximation
+                 of ln τ . The most serious limitation of the Laplace framework, however, is that
+                 it is based purely on the aspects of the true distribution at a speciﬁc value of the
+                 variable, and so can fail to capture important global properties. In Chapter 10 we
+                 shall consider alternative approaches which adopt a more global perspective.
+                     4.4.1 Model comparison and BIC
+                     As well as approximating the distribution p(z) we can also obtain an approxi-
+                 mation to the normalization constant Z. Using the approximation (4.133) we have
+                                        
+                                Z =        f (z) dz
+                                               
+                                                         1
+                                    f (z0 ) exp − (z − z0 )T A(z − z0 ) dz
+                                                         2
+                                                (2π)M/2
+                                    = f (z0 )                                                   (4.135)
+                                                 |A|1/2
+                 where we have noted that the integrand is Gaussian and made use of the standard
+                 result (2.43) for a normalized Gaussian distribution. We can use the result (4.135) to
+                 obtain an approximation to the model evidence which, as discussed in Section 3.4,
+                 plays a central role in Bayesian model comparison.
+                      Consider a data set D and a set of models {Mi } having parameters {θ i }. For
+                 each model we deﬁne a likelihood function p(D|θ i , Mi ). If we introduce a prior
+                 p(θ i |Mi ) over the parameters, then we are interested in computing the model evi-
+                 dence p(D|Mi ) for the various models. From now on we omit the conditioning on
+                 Mi to keep the notation uncluttered. From Bayes’ theorem the model evidence is
+                 given by                             
+                                              p(D) = p(D|θ)p(θ) dθ.                             (4.136)
+
+                 Identifying f (θ) = p(D|θ)p(θ) and Z = p(D), and applying the result (4.135), we
+Exercise 4.22    obtain
+                                                                 M          1
+                       ln p(D)  ln p(D|θ MAP ) + ln p(θ MAP ) +    ln(2π) − ln |A|       (4.137)
+                                                  (              2 )*       2     +
+                                                                Occam factor
+
+[Page 234]
+4.5. Bayesian Logistic Regression             217
+
+
+                    where θ MAP is the value of θ at the mode of the posterior distribution, and A is the
+                    Hessian matrix of second derivatives of the negative log posterior
+
+                            A = −∇∇ ln p(D|θ MAP )p(θ MAP ) = −∇∇ ln p(θ MAP |D).                    (4.138)
+
+                    The ﬁrst term on the right hand side of (4.137) represents the log likelihood evalu-
+                    ated using the optimized parameters, while the remaining three terms comprise the
+                    ‘Occam factor’ which penalizes model complexity.
+                         If we assume that the Gaussian prior distribution over parameters is broad, and
+Exercise 4.23       that the Hessian has full rank, then we can approximate (4.137) very roughly using
+                                                                      1
+                                            ln p(D)  ln p(D|θ MAP ) − M ln N                        (4.139)
+                                                                      2
+                    where N is the number of data points, M is the number of parameters in θ and
+                    we have omitted additive constants. This is known as the Bayesian Information
+                    Criterion (BIC) or the Schwarz criterion (Schwarz, 1978). Note that, compared to
+                    AIC given by (1.73), this penalizes model complexity more heavily.
+                         Complexity measures such as AIC and BIC have the virtue of being easy to
+                    evaluate, but can also give misleading results. In particular, the assumption that the
+                    Hessian matrix has full rank is often not valid since many of the parameters are not
+Section 3.5.3       ‘well-determined’. We can use the result (4.137) to obtain a more accurate estimate
+                    of the model evidence starting from the Laplace approximation, as we illustrate in
+                    the context of neural networks in Section 5.7.
+
+
+                4.5. Bayesian Logistic Regression
+
+                    We now turn to a Bayesian treatment of logistic regression. Exact Bayesian infer-
+                    ence for logistic regression is intractable. In particular, evaluation of the posterior
+                    distribution would require normalization of the product of a prior distribution and a
+                    likelihood function that itself comprises a product of logistic sigmoid functions, one
+                    for every data point. Evaluation of the predictive distribution is similarly intractable.
+                    Here we consider the application of the Laplace approximation to the problem of
+                    Bayesian logistic regression (Spiegelhalter and Lauritzen, 1990; MacKay, 1992b).
+
+                        4.5.1 Laplace approximation
+                         Recall from Section 4.4 that the Laplace approximation is obtained by ﬁnding
+                    the mode of the posterior distribution and then ﬁtting a Gaussian centred at that
+                    mode. This requires evaluation of the second derivatives of the log posterior, which
+                    is equivalent to ﬁnding the Hessian matrix.
+                         Because we seek a Gaussian representation for the posterior distribution, it is
+                    natural to begin with a Gaussian prior, which we write in the general form
+
+                                                    p(w) = N (w|m0 , S0 )                            (4.140)
+
+[Page 235]
+218   4. LINEAR MODELS FOR CLASSIFICATION
+
+
+            where m0 and S0 are ﬁxed hyperparameters. The posterior distribution over w is
+            given by
+                                       p(w|t) ∝ p(w)p(t|w)                         (4.141)
+            where t = (t1 , . . . , tN )T . Taking the log of both sides, and substituting for the prior
+            distribution using (4.140), and for the likelihood function using (4.89), we obtain
+                                    1
+                      ln p(w|t) = − (w − m0 )T S− 0 (w − m0 )
+                                                   1
+                                    2
+                                    N
+                                  +    {tn ln yn + (1 − tn ) ln(1 − yn )} + const (4.142)
+                                          n=1
+
+            where yn = σ(wT φn ). To obtain a Gaussian approximation to the posterior dis-
+            tribution, we ﬁrst maximize the posterior distribution to give the MAP (maximum
+            posterior) solution wMAP , which deﬁnes the mean of the Gaussian. The covariance
+            is then given by the inverse of the matrix of second derivatives of the negative log
+            likelihood, which takes the form
+                                                           
+                                                           N
+                       SN = −∇∇ ln p(w|t) = S−1
+                                             0 +                 yn (1 − yn )φn φT
+                                                                                 n.            (4.143)
+                                                           n=1
+
+            The Gaussian approximation to the posterior distribution therefore takes the form
+                                          q(w) = N (w|wMAP , SN ).                             (4.144)
+                Having obtained a Gaussian approximation to the posterior distribution, there
+            remains the task of marginalizing with respect to this distribution in order to make
+            predictions.
+
+                4.5.2 Predictive distribution
+                 The predictive distribution for class C1 , given a new feature vector φ(x), is
+            obtained by marginalizing with respect to the posterior distribution p(w|t), which is
+            itself approximated by a Gaussian distribution q(w) so that
+                                                             
+                    p(C1 |φ, t) = p(C1 |φ, w)p(w|t) dw  σ(wT φ)q(w) dw                   (4.145)
+
+            with the corresponding probability for class C2 given by p(C2 |φ, t) = 1 − p(C1 |φ, t).
+            To evaluate the predictive distribution, we ﬁrst note that the function σ(wT φ) de-
+            pends on w only through its projection onto φ. Denoting a = wT φ, we have
+                                                 
+                                    σ(w φ) = δ(a − wT φ)σ(a) da
+                                        T
+                                                                                          (4.146)
+
+            where δ(·) is the Dirac delta function. From this we obtain
+                                                          
+                                     σ(wT φ)q(w) dw = σ(a)p(a) da                              (4.147)
+
+[Page 236]
+4.5. Bayesian Logistic Regression          219
+
+
+                where                             
+                                         p(a) =       δ(a − wT φ)q(w) dw.                     (4.148)
+
+                We can evaluate p(a) by noting that the delta function imposes a linear constraint
+                on w and so forms a marginal distribution from the joint distribution q(w) by inte-
+                grating out all directions orthogonal to φ. Because q(w) is Gaussian, we know from
+                Section 2.3.2 that the marginal distribution will also be Gaussian. We can evaluate
+                the mean and covariance of this distribution by taking moments, and interchanging
+                the order of integration over a and w, so that
+                                                       
+                         µa = E[a] = p(a)a da = q(w)wT φ dw = wMAP            T
+                                                                                  φ         (4.149)
+
+                where we have used the result (4.144) for the variational posterior distribution q(w).
+                Similarly
+                                               
+                                                                    
+                           σa = var[a] = p(a) a2 − E[a]2 da
+                            2
+
+                                     
+                                                                      
+                                =       q(w) (wT φ)2 − (mT      N φ)
+                                                                     2
+                                                                         dw = φT SN φ.         (4.150)
+
+                Note that the distribution of a takes the same form as the predictive distribution
+                (3.58) for the linear regression model, with the noise variance set to zero. Thus our
+                variational approximation to the predictive distribution becomes
+                                                            
+                                p(C1 |t) = σ(a)p(a) da = σ(a)N (a|µa , σa2 ) da.              (4.151)
+
+                This result can also be derived directly by making use of the results for the marginal
+Exercise 4.24   of a Gaussian distribution given in Section 2.3.2.
+                     The integral over a represents the convolution of a Gaussian with a logistic sig-
+                moid, and cannot be evaluated analytically. We can, however, obtain a good approx-
+                imation (Spiegelhalter and Lauritzen, 1990; MacKay, 1992b; Barber and Bishop,
+                1998a) by making use of the close similarity between the logistic sigmoid function
+                σ(a) deﬁned by (4.59) and the probit function Φ(a) deﬁned by (4.114). In order to
+                obtain the best approximation to the logistic function we need to re-scale the hori-
+                zontal axis, so that we approximate σ(a) by Φ(λa). We can ﬁnd a suitable value of
+                λ by requiring that the two functions have the same slope at the origin, which gives
+Exercise 4.25   λ2 = π/8. The similarity of the logistic sigmoid and the probit function, for this
+                choice of λ, is illustrated in Figure 4.9.
+                     The advantage of using a probit function is that its convolution with a Gaussian
+                can be expressed analytically in terms of another probit function. Speciﬁcally we
+Exercise 4.26   can show that
+                                                                                 
+                                                       2                  µ
+                                      Φ(λa)N (a|µ, σ ) da = Φ                        .         (4.152)
+                                                                   (λ−2 + σ 2 )1/2
+
+[Page 237]
+220    4. LINEAR MODELS FOR CLASSIFICATION
+
+
+                 We now apply the approximation σ(a)  Φ(λa) to the probit functions appearing
+                 on both sides of this equation, leading to the following approximation for the convo-
+                 lution of a logistic sigmoid with a Gaussian
+                                          
+                                            σ(a)N (a|µ, σ 2 ) da  σ κ(σ 2 )µ                  (4.153)
+
+                 where we have deﬁned
+                                               κ(σ 2 ) = (1 + πσ 2 /8)−1/2 .                      (4.154)
+                      Applying this result to (4.151) we obtain the approximate predictive distribution
+                 in the form
+                                                p(C1 |φ, t) = σ κ(σa2 )µa                       (4.155)
+                 where µa and σa2 are deﬁned by (4.149) and (4.150), respectively, and κ(σa2 ) is de-
+                 ﬁned by (4.154).
+                      Note that the decision boundary corresponding to p(C1 |φ, t) = 0.5 is given by
+                 µa = 0, which is the same as the decision boundary obtained by using the MAP
+                 value for w. Thus if the decision criterion is based on minimizing misclassiﬁca-
+                 tion rate, with equal prior probabilities, then the marginalization over w has no ef-
+                 fect. However, for more complex decision criteria it will play an important role.
+                 Marginalization of the logistic sigmoid model under a Gaussian approximation to
+                 the posterior distribution will be illustrated in the context of variational inference in
+                 Figure 10.13.
+
+
+Exercises
+            4.1 ( ) Given a set of data points {xn }, we can deﬁne the convex hull to be the set of
+                all points x given by                 
+                                                x=        αn xn                            (4.156)
+                                                            n
+                                      
+                 where αn ⩾ 0 and n αn = 1. Consider a second set of points {yn } together with
+                 their corresponding convex hull. By deﬁnition, the two sets of points will be linearly
+                                                                                 T xn + w0 > 0 for all
+                                                     and a scalar w0 such that w
+                 separable if there exists a vector w
+                           yn + w0 < 0 for all yn . Show that if their convex hulls intersect, the two
+                 xn , and w T
+
+                 sets of points cannot be linearly separable, and conversely that if they are linearly
+                 separable, their convex hulls do not intersect.
+            4.2 ( ) www Consider the minimization of a sum-of-squares error function (4.15),
+                and suppose that all of the target vectors in the training set satisfy a linear constraint
+                                                      aT t n + b = 0                              (4.157)
+                 where tn corresponds to the nth row of the matrix T in (4.15). Show that as a
+                 consequence of this constraint, the elements of the model prediction y(x) given by
+                 the least-squares solution (4.17) also satisfy this constraint, so that
+                                                    aT y(x) + b = 0.                              (4.158)
+
+[Page 238]
+Exercises          221
+
+
+      To do so, assume that one of the basis functions φ0 (x) = 1 so that the corresponding
+      parameter w0 plays the role of a bias.
+ 4.3 ( ) Extend the result of Exercise 4.2 to show that if multiple linear constraints
+     are satisﬁed simultaneously by the target vectors, then the same constraints will also
+     be satisﬁed by the least-squares prediction of a linear model.
+ 4.4 ( ) www Show that maximization of the class separation criterion given by (4.23)
+     with respect to w, using a Lagrange multiplier to enforce the constraint wT w = 1,
+     leads to the result that w ∝ (m2 − m1 ).
+ 4.5 ( ) By making use of (4.20), (4.23), and (4.24), show that the Fisher criterion (4.25)
+     can be written in the form (4.26).
+ 4.6 ( ) Using the deﬁnitions of the between-class and within-class covariance matrices
+     given by (4.27) and (4.28), respectively, together with (4.34) and (4.36) and the
+     choice of target values described in Section 4.1.5, show that the expression (4.33)
+     that minimizes the sum-of-squares error function can be written in the form (4.37).
+ 4.7 ( ) www Show that the logistic sigmoid function (4.59) satisﬁes the property
+     σ(−a) = 1 − σ(a) and that its inverse is given by σ −1 (y) = ln {y/(1 − y)}.
+ 4.8 ( ) Using (4.57) and (4.58), derive the result (4.65) for the posterior class probability
+     in the two-class generative model with Gaussian densities, and verify the results
+     (4.66) and (4.67) for the parameters w and w0 .
+ 4.9 ( ) www Consider a generative classiﬁcation model for K classes deﬁned by
+     prior class probabilities p(Ck ) = πk and general class-conditional densities p(φ|Ck )
+     where φ is the input feature vector. Suppose we are given a training data set {φn , tn }
+     where n = 1, . . . , N , and tn is a binary target vector of length K that uses the 1-of-
+     K coding scheme, so that it has components tnj = Ijk if pattern n is from class Ck .
+     Assuming that the data points are drawn independently from this model, show that
+     the maximum-likelihood solution for the prior probabilities is given by
+                                                    Nk
+                                             πk =                                     (4.159)
+                                                    N
+      where Nk is the number of data points assigned to class Ck .
+4.10 ( ) Consider the classiﬁcation model of Exercise 4.9 and now suppose that the
+     class-conditional densities are given by Gaussian distributions with a shared covari-
+     ance matrix, so that
+                                   p(φ|Ck ) = N (φ|µk , Σ).                        (4.160)
+      Show that the maximum likelihood solution for the mean of the Gaussian distribution
+      for class Ck is given by
+                                           1 
+                                               N
+                                   µk =           tnk φn                          (4.161)
+                                          Nk
+                                                  n=1
+
+[Page 239]
+222   4. LINEAR MODELS FOR CLASSIFICATION
+
+
+              which represents the mean of those feature vectors assigned to class Ck . Similarly,
+              show that the maximum likelihood solution for the shared covariance matrix is given
+              by
+                                                    K
+                                                        Nk
+                                              Σ=            Sk                            (4.162)
+                                                         N
+                                                      k=1
+              where
+                                          1 
+                                              N
+                                   Sk =       tnk (φn − µk )(φn − µk )T .                   (4.163)
+                                          Nk
+                                             n=1
+              Thus Σ is given by a weighted average of the covariances of the data associated with
+              each class, in which the weighting coefﬁcients are given by the prior probabilities of
+              the classes.
+       4.11 ( ) Consider a classiﬁcation problem with K classes for which the feature vector
+            φ has M components each of which can take L discrete states. Let the values of the
+            components be represented by a 1-of-L binary coding scheme. Further suppose that,
+            conditioned on the class Ck , the M components of φ are independent, so that the
+            class-conditional density factorizes with respect to the feature vector components.
+            Show that the quantities ak given by (4.63), which appear in the argument to the
+            softmax function describing the posterior class probabilities, are linear functions of
+            the components of φ. Note that this represents an example of the naive Bayes model
+            which is discussed in Section 8.2.2.
+       4.12 ( ) www Verify the relation (4.88) for the derivative of the logistic sigmoid func-
+            tion deﬁned by (4.59).
+       4.13 ( ) www By making use of the result (4.88) for the derivative of the logistic sig-
+            moid, show that the derivative of the error function (4.90) for the logistic regression
+            model is given by (4.91).
+       4.14 ( ) Show that for a linearly separable data set, the maximum likelihood solution
+            for the logistic regression model is obtained by ﬁnding a vector w whose decision
+            boundary wT φ(x) = 0 separates the classes and then taking the magnitude of w to
+            inﬁnity.
+       4.15 ( ) Show that the Hessian matrix H for the logistic regression model, given by
+            (4.97), is positive deﬁnite. Here R is a diagonal matrix with elements yn (1 − yn ),
+            and yn is the output of the logistic regression model for input vector xn . Hence show
+            that the error function is a concave function of w and that it has a unique minimum.
+       4.16 ( ) Consider a binary classiﬁcation problem in which each observation xn is known
+            to belong to one of two classes, corresponding to t = 0 and t = 1, and suppose that
+            the procedure for collecting training data is imperfect, so that training points are
+            sometimes mislabelled. For every data point xn , instead of having a value t for the
+            class label, we have instead a value πn representing the probability that tn = 1.
+            Given a probabilistic model p(t = 1|φ), write down the log likelihood function
+            appropriate to such a data set.
+
+[Page 240]
+Exercises          223
+
+
+4.17 ( ) www Show that the derivatives of the softmax activation function (4.104),
+     where the ak are deﬁned by (4.105), are given by (4.106).
+4.18 ( ) Using the result (4.91) for the derivatives of the softmax activation function,
+     show that the gradients of the cross-entropy error (4.108) are given by (4.109).
+4.19 ( ) www Write down expressions for the gradient of the log likelihood, as well
+     as the corresponding Hessian matrix, for the probit regression model deﬁned in Sec-
+     tion 4.3.5. These are the quantities that would be required to train such a model using
+     IRLS.
+4.20 ( ) Show that the Hessian matrix for the multiclass logistic regression problem,
+     deﬁned by (4.110), is positive semideﬁnite. Note that the full Hessian matrix for
+     this problem is of size M K × M K, where M is the number of parameters and K
+     is the number of classes. To prove the positive semideﬁnite property, consider the
+     product uT Hu where u is an arbitrary vector of length M K, and then apply Jensen’s
+     inequality.
+4.21 ( ) Show that the probit function (4.114) and the erf function (4.115) are related by
+     (4.116).
+4.22 ( ) Using the result (4.135), derive the expression (4.137) for the log model evi-
+     dence under the Laplace approximation.
+4.23 ( ) www In this exercise, we derive the BIC result (4.139) starting from the
+     Laplace approximation to the model evidence given by (4.137). Show that if the
+     prior over parameters is Gaussian of the form p(θ) = N (θ|m, V0 ), the log model
+     evidence under the Laplace approximation takes the form
+                                 1                               1
+       ln p(D)  ln p(D|θ MAP ) − (θ MAP − m)T V0−1 (θ MAP − m) − ln |H| + const
+                                 2                               2
+       where H is the matrix of second derivatives of the log likelihood ln p(D|θ) evaluated
+       at θ MAP . Now assume that the prior is broad so that V0−1 is small and the second
+       term on the right-hand side above can be neglected. Furthermore, consider the case
+       of independent, identically distributed data so that H is the sum of terms one for each
+       data point. Show that the log model evidence can then be written approximately in
+       the form of the BIC expression (4.139).
+4.24 ( ) Use the results from Section 2.3.2 to derive the result (4.151) for the marginal-
+     ization of the logistic regression model with respect to a Gaussian posterior distribu-
+     tion over the parameters w.
+4.25 ( ) Suppose we wish to approximate the logistic sigmoid σ(a) deﬁned by (4.59)
+     by a scaled probit function Φ(λa), where Φ(a) is deﬁned by (4.114). Show that if
+     λ is chosen so that the derivatives of the two functions are equal at a = 0, then
+     λ2 = π/8.

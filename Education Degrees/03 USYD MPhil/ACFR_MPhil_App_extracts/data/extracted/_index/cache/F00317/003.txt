@@ -1,0 +1,278 @@
+[Page 41]
+Table 13: GP-NN applied on West Angelas Mine data set (3000 training data, 10000 test data)
+                                Number of Neighbors MSE (sq m)
+                                         10               0.082
+                                         50               0.017
+                                        100               0.020
+                                        150               0.023
+                                        200               0.026
+                                        250               0.027
+                                        300               0.028
+
+
+of over 1.8 million data points were enough to produce centimeter level accuracy. This was due to the fact
+
+that this particular data set comprised of dense and accurate scanner data with a relatively lower change in
+
+elevation. The same number of training data also produced very satisfactory results in the case of the West
+
+Angelas dataset which is both large and has a significant elevation gradient - this is attributed to the uniform
+
+sampling of points across the whole dataset and adaptive power of the NN kernel. The Kimberlite Mine data
+
+set comprised of very sparse data spread over a very large area. This data set also had a lot of “features”
+
+such as roads, “crest-lines” and “toe-lines”. Thus, if the amount of training data is reduced (say 1000 of
+
+the 4612), while the terrain was still broadly reconstructed, the finer details - faces, lines, roads etc. were
+
+smoothened out. Using nearly the entire data set for training and then reconstructing the elevation/surface
+
+map at the desired resolution provided the best results.
+
+    This section of experiments attempted to better understand the finer points and design decisions of the GP
+
+modeling approach proposed in this work. A combination of stochastic (simulated annealing) and gradient
+
+based (Quasi-Newton) optimization was found to be the best option to obtain the GP hyperparameters.
+
+For most datasets and particularly for dense and large ones, a uniform sampling procedure was a good
+
+option. For feature rich datasets, a heuristic sampling might be attempted but care must be taken to ensure
+
+that training data from the non-feature-rich areas are also obtained. The number of nearest neighbors
+
+affected both the time complexity as well as the MSE performance. A tradeoff between these was applied
+
+to empirically determine that the experiments in this work would use 100 nearest neighbors. Finally, the
+
+number of training data depends on the computational resources available and on the richness of the dataset.
+
+A dataset such as the Kimberlite Mine dataset needed more training data than the Tom Price dataset.
+
+
+7     Conclusion
+
+This work proposed the use of Gaussian processes for modeling large scale and complex terrain. Specifically,
+
+it showed that a single neural network based Gaussian process (GP) was powerful enough to be able to
+
+
+                                                      41
+
+[Page 42]
+successfully model complex terrain data, taking into account the local structure and preserving much of
+
+the spatial features in the terrain. This work also proposed a fast local approximation technique, based
+
+on a “moving-window” methodology and implemented using KD-Trees, that was able to simultaneously
+
+address the issues of scalability of this approach to very large datasets, effective application of the neural
+
+network (NN) kernel and procuring a tradeoff between smoothness and feature preservation in the resulting
+
+output. This work also compared stationary and non-stationary kernel and studied various detailed aspects
+
+of the modeling process. Cross validation experiments were used to provide statistically representative
+
+performance measures, compare the GP approaches with several other interpolation methods using both
+
+grid/elevation maps as well as TIN’s and understand the strengths and applicability of different techniques.
+
+These experiments demonstrated that for dense and/or relatively flat terrain, the GP-NN would perform as
+
+well as the grid based methods using any of the standard interpolation techniques or TIN based methods
+
+using triangle based interpolation techniques. However, for sparse and/or complex terrain data, the GP-NN
+
+would significantly outperform alternative methods. Thus, the GP-NN proved to be a very versatile and
+
+effective modeling option for terrain of a range of sparseness and complexity. Experiments conducted on
+
+multiple real sensor data sets of varying sparseness, taken from a mining scenario clearly validated the claims
+
+made. The data sets included dense laser scanner data and sparse mine planning data that was representative
+
+of a GPS based survey. Not only are the kernel choice and local approximation method unique to this work
+
+on terrain modeling, the approach as a whole is novel in that it addressed the problem at a scale never
+
+attempted before with this particular technique.
+
+   The model obtained naturally provided a multi-resolution representation of large scale terrain, effectively
+
+handled both uncertainty and incompleteness in a statistically sound way and provided a powerful basis to
+
+handle correlated spatial data in an appropriate manner. The Neural Network kernel was found to be much
+
+more effective than the squared exponential kernel in modeling terrain data. Further, the various properties
+
+of the neural network kernel including its adaptive power and of being a universal approximator make it an
+
+excellent choice for modeling data, particularly when no apriori information (eg. the geometry of the data)
+
+is available or when data is sparse, unstructured and complex. This has been consistently demonstrated
+
+throughout this paper. Where domain information is available (eg. a flat surface), a domain specific kernel
+
+(eg. linear kernel) may perform well but the NN kernel would still be very competitive. Thus, this work also
+
+suggests further research in the area of kernel modeling - particularly combinations of kernels and domain
+
+specific kernels.
+
+
+                                                      42
+
+[Page 43]
+Acknowledgements
+
+This work has been supported by the Rio Tinto Centre for Mine Automation and the ARC Centre of
+
+Excellence programme, funded by the Australian Research Council (ARC) and the New South Wales State
+
+Government. The authors acknowledge the support of Annette Pal, James Batchelor, Craig Denham, Joel
+
+Cockman and Paul Craine of Rio Tinto.
+
+
+References
+
+Candela, J. Q., Rasmussen, C. E., and Williams, C. K. I. (2007). Approximation methods for gaussian
+
+    process regression. Technical Report MSR-TR-2007-124, Microsoft Research.
+
+Durrant-Whyte, H. (2001). A Critical Review of the State-of-the-Art in Autonomous Land Vehicle Systems
+
+    and Technology. Technical Report SAND2001-3685, Sandia National Laboratories, USA.
+
+Haas, T. C. (1990a). Kriging and automated variogram modeling within a moving window. Atmospheric
+
+    Environment, 24A:1759–1769.
+
+Haas, T. C. (1990b). Lognormal and moving window methods of estimating acid deposition. Journal of the
+
+    American Statistical Association, 85:950–963.
+
+Hornik, K. (1993). Some new results on neural network approximation. Neural Networks, 6(8):1069–1072.
+
+Kidner, D., Dorey, M., and Smith, D. (1999). What’s the point? Interpolation and extrapolation with a
+
+    regular grid DEM. In Fourth International Conference on GeoComputation, Fredericksburg, VA, USA.
+
+Kitanidis, P. K. (1997). Introdcution to Geostatistics: Applications in Hydrogeology. Cambridge University
+
+    Press.
+
+Kohavi, R. (1995). A study of cross-validation and bootstrap for accuracy estimation and model selection. In
+
+    Proceedings of the Fourteenth International Joint Conference on Artificial Intelligence (IJCAI), volume
+
+    2 (12), page 1137:1143.
+
+Krotkov, E. and Hoffman, R. (1994). Terrain mapping for a walking planatary rover. IEEE Transactions
+
+    on Robotics and Automation, 10(6):728–739.
+
+Kweon, I. S. and Kanade, T. (1992). High-Resolution Terrain Map from Multiple Sensor Data. IEEE
+
+    Transactions on Pattern Analysis and Machine Intelligence, 14(2):278–292.
+
+
+                                                    43
+
+[Page 44]
+Lacroix, S., Mallet, A., Bonnafous, D., Bauzil, G., Fleury, S., Herrb, M., and Chatila, R. (2002). Autonomous
+
+    rover navigation on unknown terrains: Functions and Integration. International Journal of Robotics
+
+    Research (IJRR), 21(10-11):917–942.
+
+Lang, T., Plagemann, C., and Burgard, W. (2007). Adaptive Non-Stationary Kernel Regression for Terrain
+
+    Modeling. In Robotics, Science and Systems.
+
+Leal, J., Scheding, S., and Dissanayake, G. (2001). 3D Mapping: A Stochastic Approach. In Australian
+
+    Conference on Robotics and Automation.
+
+Mackay, D. J. C. (2002). Information Theory, Inference & Learning Algorithms. Cambridge University
+
+    Press.
+
+Matheron, G. (1963). Principles of Geostatistics. Economic Geology, 58:1246–1266.
+
+Moore, I. D., Grayson, R. B., and Ladson, A. R. (1991). Digital terrain modelling: A review of hydrological,
+
+    geomorphological, and biological applications. Hydrological Processes, 5-1:3–30.
+
+Neal, R. M. (1996). Bayesian Learning for Neural Networks. Lecture Notes in Statistics 118. Springer, New
+
+    York.
+
+Nocedal, J. and Wright, S. (2006). Numerical Optimization. Springer.
+
+Paciorek, C. J. and Schervish, M. J. (2004). Nonstationary Covariance Functions for Gaussian Process
+
+    Regression. In Thrun, S., Saul, L., and Schölkopf, B., editors, Advances in Neural Information Processing
+
+    Systems (NIPS) 16. MIT Press, Cambridge, MA.
+
+Plagemann, C., Kersting, K., and Burgard, W. (2008a). Nonstationary Gaussian Process Regression using
+
+    Point Estimates of Local Smoothness. In European Conference on Machine Learning (ECML).
+
+Plagemann, C., Mischke, S., Prentice, S., Kersting, K., Roy, N., and Burgard, W. (2008b). Learning
+
+    Predictive Terrain Models for Legged Robot Locomotion. In International Conference on Intelligent
+
+    Robots and Systems (IROS). To appear.
+
+Preparata, F. P. and Shamos, M. I. (1993). Computational Geometry: An Introduction. Springer.
+
+Rasmussen, C. E. and Williams, C. K. I. (2006). Gaussian Processes for Machine Learning. MIT Press.
+
+Rekleitis, I., Bedwani, J., Gingras, D., and Dupuis, E. (2008). Experimental Results for Over-the-Horizon
+
+    Planetary exploration using a LIDAR sensor. In Eleventh International Symposium on Experimental
+
+    Robotics.
+
+
+                                                     44
+
+[Page 45]
+Sandwell, D. T. (1987). Biharmonic spline interpolation of geos-3 and seasat altimeter data. Geophysical
+
+    Research Letters, 14,2:139–142.
+
+Shen, Y., Ng, A., and Seeger, M. (2006). Fast gaussian process regression using kd-trees. In Weiss, Y.,
+
+    Schölkopf, B., and Platt, J., editors, Advances in Neural Information Processing Systems (NIPS) 18,
+
+    pages 1225–1232. MIT Press, Cambridge, MA.
+
+Triebel, R., Pfaff, P., and Burgard, W. (2006). Multi-Level Surface Maps for Outdoor Terrain Mapping and
+
+    Loop Closing. In International Conference on Intelligent Robots and Systems (IROS), Beijing, China.
+
+Wackernagel, H. (2003). Multivariate geostatistics: an introduction with applications. Springer.
+
+Watson, D. E. (1992). Contouring: A Guide to the Analysis and Display of Spatial Data. Pergamon (Elsevier
+
+    Science, Inc.).
+
+Williams, C. K. I. (1998a). Computation with infinite neural networks. Neural Computation, 10(5):1203–
+
+    1216.
+
+Williams, C. K. I. (1998b). Prediction with gaussian processes: From linear regression to linear prediction
+
+    and beyond. In Jordan, M. I., editor, Learning in Graphical Models, pages 599–622. Springer.
+
+Ye, C. and Borenstein, J. (2003). A new terrain mapping method for mobile robots obstacle negotiation. In
+
+    UGV Technology Conference at the SPIE AeroSense Symposium, volume 4, Orlando, FL, USA.
+
+
+                                                     45

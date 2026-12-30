@@ -1,0 +1,715 @@
+[Page 21]
+CHAPTER 1. INTRODUCTION                                                                                                                                             21
+
+    on those inputs where Task 3 must compute Parity(B    B ), Task 4 does not need            2             6
+
+      to compute parity, and vice versa.
+
+    We can train arti cial neural nets on these tasks with backpropagation. Bits B1    B8
+are the inputs to the net. The task values computed for the functions are the target outputs.
+We create a data set for these tasks by enumerating all 256 combinations of the eight input
+bits, and computing for each setting of the bits the task signals for Tasks 1, 2, 3, and 4 using
+the de nitions above. This yields 256 di erent cases, with four di erent training signals for
+each case.
+    From the 256 synthesized cases, we randomly sample 128 cases and place them in a
+training set. We use the remaining 128 cases as a test set. The test set is not used for
+training, but is used to evaluate the trained nets on instances on which they were not
+trained. For simplicity, we ignore the complexity of early stopping and the need to set
+aside halt sets to determine when to stop training. The tasks have been carefully devised
+so over tting is not too signi cant.
+    We've done an experiment where we train Task 1 on the three nets shown in Fig-
+ure 1.3. In Figure 1.3,left Task 1 is trained alone. This is STL-backprop of Task 1. In
+Figure 1.3,center Task 1 is trained on a net with Task 2. This is MTL-backprop with two
+tasks. In Figure 1.3,right Task 1 is trained with Tasks 2, 3, and 4. This is MTL-backprop
+with four tasks. How well will Task 1 be learned by the di erent nets?
+                         Task 1                             Task 1             Task 2             Task 1             Task 2             Task 3             Task 4
+
+
+                              . . .                                       . . .                                                    . . .
+
+
+          B1   B2   B3   B4   B5   B6   B7   B8   B1   B2     B3     B4   B5    B6      B7   B8            B1   B2     B3     B4   B5    B6      B7   B8
+
+                         INPUTS                                      INPUTS                                                   INPUTS
+
+
+                Figure 1.3: Three Neural Net Architectures for Learning Task 1
+
+   All nets are fully connected feed-forward nets with 8 input units, 100 hidden units, and
+1{4 outputs. Where there are multiple outputs, each output is fully connected to the 100
+hidden units. Nets are trained using backpropagation with MITRE's Aspirin/MIGRAINES
+
+[Page 22]
+CHAPTER 1. INTRODUCTION                                                                                                                                    22
+
+6.0 with learning rate = 0.1 and momentum = 0.9. Weights in the nets are updated each
+epoch, i.e., after each full pass through the training set. Every 5000 epochs we evaluate the
+performance of the nets on the held out test set. We measure performance two ways. First,
+we measure the root-mean-squared error (RMSE) of the output with respect to the target
+values. This is the error criterion being optimized by backpropagation. We also measure
+the percent accuracy of the output in predicting the boolean values of the function. If the
+net output is less than 0.5, it is treated as a prediction of 0, otherwise it is treated as a
+prediction of 1.
+            0.5                                                                              1
+                                                     trial.20.train
+           0.45                                      trial.20.test
+                                                                                           0.95
+            0.4
+
+           0.35                                                                             0.9
+
+            0.3
+                                                                               % Correct
+
+                                                                                           0.85
+    RMSE
+
+
+           0.25
+                                                                                            0.8
+            0.2
+
+           0.15                                                                            0.75                                  trial.20.train
+                                                                                                                                 trial.20.test
+            0.1
+                                                                                            0.7
+           0.05
+
+             0                                                                             0.65
+                  0        50000       100000        150000           200000                      0   50000       100000        150000            200000
+                                   Training Epochs                                                            Training Epochs
+
+
+                      Figure 1.4: Training curves for one run of backprop STL on Task 1
+
+    Figure 1.4 shows the training curves for a single run of backpropagation on the STL
+net for Task 1. The graph on the left shows the RMSE error as a function of training
+epochs. Lower RMS error is better. The graph on the right shows the percent accuracy
+of the model. Both graphs show performance on both the training set (the data actually
+being used by backpropagation to train the net) and the test set. As often happens, the
+nets learn the training set so well that RMS error on the training set approaches 0.0 and
+accuracy approaches 100%. Performance on the independent test set, however, is not as
+good. The net has over t to the training set.
+    We perform 25 independent trials of sampling training and test sets from the 256 cases,
+and training and evaluating nets on these sets. Di erent random seeds are used to generate
+the training and test sets and to initialize the nets in each trial. For each trial, we train
+
+[Page 23]
+CHAPTER 1. INTRODUCTION                                                                                      23
+
+three nets: an STL net for Task 1, an MTL net for Tasks 1 and 2, and an MTL net for Tasks
+1{4. For this experiment we measure performance only on the output for Task 1. When
+there are extra outputs for Task 2 or Tasks 2{4, these are trained with backpropagation,
+but ignored when the net is evaluated. The sole purpose of the extra outputs is to a ect
+what is learned in the hidden layer these outputs share with Task 1.
+                                                  0.5
+                                                                                      STL: Task 1
+                                                 0.45                             MTL: Tasks 1+2
+          Test-Set RMSE (Average of 25 trials)
+
+
+                                                                              MTL: Tasks 1+2+3+4
+                                                  0.4
+
+                                                 0.35
+
+                                                  0.3
+
+                                                 0.25
+
+                                                  0.2
+
+                                                 0.15
+
+                                                  0.1
+
+                                                 0.05
+
+                                                   0
+                                                        0   50000       100000        150000        200000
+                                                                    Training Epochs
+
+        Figure 1.5: RMSE Test-set Performance of Three Di erent Nets on Task 1.
+
+    Figure 1.5 shows the test-set RMSE training curves for the three nets on Task 1. The
+three curves in the graph are each the average of 25 trials.3 RMSE on Task 1 is reduced
+when Task 1 is trained on a net simultaneously trained on other related tasks. RMSE is
+reduced when Task 1 is trained with Task 2, and is further reduced when Tasks 3 and 4
+are added. Training multiple tasks on one net does not increase the number of training
+patterns seen by that net. Each net sees exactly the same training cases. The MTL nets
+   3
+    Average training curves can be misleading, particularly if training curves are not monotonic. For ex-
+ample, it is possible for method A to always achieve better error than method B, but for the average of
+method A to be everywhere worse than the average of method B because the regions where performance on
+method A is best do not align, but do align for method B. Before presenting average training curves, we
+always examine the individual curves to make sure the average curve is not misleading.
+
+[Page 24]
+CHAPTER 1. INTRODUCTION                                                                                               24
+
+do not see more training cases; they receive more training signals with each case.
+                                                    0.95
+        Test-Set % Correct (Average of 25 trials)
+                                                     0.9
+
+
+                                                    0.85
+
+
+                                                     0.8
+
+
+                                                    0.75                                    STL: Task 1
+                                                                                        MTL: Tasks 1+2
+                                                                                    MTL: Tasks 1+2+3+4
+                                                     0.7
+
+
+                                                    0.65
+                                                           0   50000         100000        150000          200000
+                                                                         Training Epochs
+
+                        Figure 1.6: Test-set Percent Correct of Three Di erent Nets on Task 1.
+   Figure 1.6 shows the test-set percent correct on Task 1 for the three di erent nets.
+Again, each curve is the average of 25 trials. Table 1.1 summarizes the results of examining
+the training curve from each trial.
+Table 1.1: Test-set performance on Task 1 of STL of Task 1, MTL of Tasks 1 and 2, and
+MTL of Tasks 1, 2, 3, and 4. *, **, *** indicate performance is statistically better than
+STL at .05, .01, .001, or better, respectively.
+                                      NET                       STL: 1          MTL: 1+2            MTL: 1+2+3+4
+Root-Mean-Squared-Error                                          0.211           0.134 ***                0.122 ***
+    Percent Correct                                              79.7%           87.5% ***                88.9% ***
+
+    On average, Task 1 has boolean value 1 75% of the time. A simple learner that learned to
+predict the output value 1 all the time should achieve about 75% accuracy. When trained
+alone (STL), performance on Task 1 is about 80%. When Task 1 is trained with Task
+2, performance increases to about 88%. When Task1 is trained with Tasks 2, 3, and 4,
+performance increases further to about 90%.
+    Qualitatively similar graphs and measurements result if we examine the performance of
+
+[Page 25]
+CHAPTER 1. INTRODUCTION                                                                       25
+
+any one of the four tasks when trained alone or in combination with the other tasks. There is
+nothing unique about Task 1; all the tasks help, and are helped by, each other. Performance
+is poorest when one task is trained in isolation, i.e., by STL. Better generalization is achieved
+when a single net is trained on several of the tasks at the same time. The more tasks trained
+on the MTL net, the better the performance.
+
+1.4 A Brief Analysis
+Why is each task learned better if trained on a net learning other related tasks at the same
+time? Is it because the tasks are related and what is learned for the tasks helps the other
+tasks, or is it because backpropagation just works better with nets that have more outputs,
+even when the outputs are not related? We ran a number of experiments to verify that the
+performance increase with MTL is due to the fact that the tasks are related, and not just
+a side e ect of training multiple outputs on one net.
+    Adding noise to neural nets sometimes improves their generalization performance [Holden
+1992]. To the extent that MTL tasks are uncorrelated, their contribution to the aggregate
+gradient may appear as noise to other tasks and this might improve generalization. To see
+if this e ect explains the bene ts we see from MTL, in the rst experiment we train Task
+1 on a net with three random tasks. This lets us test whether it is the lack of relationship
+between Tasks 1{4 that improves performance.
+    A second e ect to be concerned about is that adding tasks might change backprop's
+weight update dynamics to somehow favor nets with more tasks. For example, having more
+outputs tends to increase the e ective learning rate on the input-to-hidden layer weights
+because the gradients from the multiple outputs add at the hidden layer. Does performance
+improve on MTL using Tasks 1{4 just because extra outputs help backprop train multilayer
+nets? To test for this, we train an MTL net with four copies of Task 1. Each of the four
+outputs receives exactly the same training signals. This is a degenerate form of MTL where
+no extra information is given to the net by the extra task training signals.
+    A third e ect that needs to be ruled out is net capacity. 100 hidden units is a lot for
+these tasks. Does the MTL net, which has to share the 100 hidden units among four tasks,
+
+[Page 26]
+CHAPTER 1. INTRODUCTION                                                                                 26
+
+generalize better just because each task has fewer hidden units? To test for this, we train
+Task 1 on STL nets with 200 hidden units and with 25 hidden units. This will tell us if
+generalization would be better with more or less capacity.
+     Finally, we run a fourth experiment based on the heuristic used in [Valdes-Perez & Simon
+1994] to discover complex patterns in data. In this experiment we shue the training signals
+(the target output values) for Tasks 2, 3, and 4 in the data set before training an MTL net
+on the four outputs. We shue the training signals for Tasks 2, 3, and 4 independently,
+i.e., we do not mix the training signals between the tasks. Shuing randomly reassigns the
+target values yn to the input vectors Xn ) in the training set for each task. Task 1 is not
+a ected by this shuing and is still the same function of the inputs. The training signals
+for outputs 2{4 have the same distributions as those for Tasks 2{4, but they are no longer
+related to Task 1 because the functional relationship between the inputs and those task
+signals has been randomized. This is a powerful test that has the potential to rule-out most
+mechanisms that do not depend on there being relationships between the tasks.
+     We ran each experiment 25 times using exactly the same data sets used in the previous
+section. Figure 1.7 shows the generalization performance on Task 1 in the four experiments.
+For comparison, the performance of of STL, MTL with Tasks 1 and 2, and MTL with Tasks
+1{4 from the previous section are also shown in the gure.
+     When Task 1 is trained with random extra tasks, performance on Task 1 drops below
+the performance on Task 1 when it is trained alone on an STL net. We conclude MTL of
+Tasks 1{4 probably does not learn Task 1 better because the di erences between the tasks
+promotes generalization by adding noise to the learning process.
+     When Task 1 is trained with three additional copies of Task 1, the performance is
+comparable to that when Task 1 is trained alone with STL.4 We conclude that MTL does
+not learn Task 1 better just because backprop works better when there are multiple outputs.
+   4
+    We sometimes observe that training multiple copies of a task on one net does improve performance on
+that task. When we have observed this, the size of the bene t is not large enough to explain away the
+bene ts observed with MTL. But it is an interesting and surprising e ect, as the improvement is gained
+without any additional information being given to the net. The most likely explanation is that the multiple
+connections to the hidden layer allow di erent hidden layer predictions to be averaged and thus act as a
+boosting mechanism [Perrone 1994, . . . ].
+
+[Page 27]
+CHAPTER 1. INTRODUCTION                                                                                             27
+                                                      0.9
+
+
+                                                     0.85
+         Test-Set % Correct (Average of 25 trials)
+
+
+                                                      0.8
+
+
+                                                     0.75
+
+
+                                                                                            STL: Task 1
+                                                                                        MTL: Tasks 1+2
+                                                                                  MTL: Tasks 1+2+3+4
+                                                      0.7                  STL: Task 1 (25 hidden units)
+                                                                          STL: Task 1 (200 hidden units)
+                                                                                     4 Copies of Task 1
+                                                                           Task1 + Shuffled Tasks 2,3,4
+                                                                              Task 1 + 3 Random Tasks
+
+                                                     0.65
+                                                            0   50000       100000         150000          200000
+                                                                        Training Epochs
+
+Figure 1.7: RMSE test-set performance of Task 1 when trained with: MTL with three
+random tasks; MTL with three more copies of Task 1; MTL with shued training signals
+for Tasks 2{4; STL on nets with 25 or 200 hidden units.
+
+    When Task 1 is trained on an STL net with 25 hidden units, performance is comparable
+to the performance with 100 hidden units. Moreover, when Task 1 is trained on an STL
+net with 200 hidden units, it is slightly better. (The di erences between STL with 25, 100,
+and 200 hidden units are not statistically signi cant.) We conclude that performance on
+Task 1 is relatively insensitive to net size for nets between 25 and 200 hidden units, and, if
+anything, Task 1 would bene t from a net with more capacity, not one with less capacity.
+Thus it is unlikely that MTL on Tasks 1{4 performs better on Task 1 because Tasks 2{4
+are using up extra capacity that is hurting Task 1. See Appendix 1 for a discussion of the
+e ect of excess capacity on generalization in nets trained with backpropagation.
+    When Task 1 is trained with training signals for Tasks 2{4 that have been shued, the
+performance of MTL drops below the performance of Task 1 trained alone on an STL net.
+
+[Page 28]
+CHAPTER 1. INTRODUCTION                                                                    28
+
+Clearly the bene t we see with MTL on these problems is not due to some accident caused
+by the extra outputs. The extra outputs must be related to the main task to help it.
+    These experiments rule out most|if not all|explanations for why MTL outperforms
+STL on Task 1 that do not require Tasks 2{4 be related to Task 1. So why is Task 1 learned
+better when trained in parallel with Tasks 2{4?
+    One reason is that Task 1 needs to learn to compute a subfeature, Parity(B2    B6 ),
+that it shares with Tasks 2{4. Tasks 2{4 give the net information about this subfeature that
+it would not get from Task 1 alone. For example, when B1 = 1, the training signal for Task
+1 contains no information about Parity(B2    B6 ) because the disjunction operator that
+combines B1 with the Parity subfeature is insensitive to the value of the Parity subfeature
+when B = 1. We say B1 blocks Parity(B2    B6 ) when B1 = 1. But the training signals
+for Task 2 provide information about the Parity subfeature in exactly those cases where
+Task 1 is blocked. Thus the hidden layer in a net trained on both Tasks 1 and 2 gets twice
+as much information about the Parity subfeature as a net trained on one of these tasks,
+despite the fact that they see exactly the same training cases. The MTL net is getting more
+information with each training case.
+    Another reason why MTL helps Task 1 is that all the tasks are functions of the same
+inputs, bits B1    B6 , and ignore the same inputs, B7 and B8 . Feature selection can be
+dicult when learning a complex function from a nite sample. Because the tasks overlap
+on the features they use and don't use, the MTL is better able select which input features
+to use. (As we discuss later in Section 3.3.3, this feature selection e ect goes away if the
+di erent tasks are completely di erent functions of the same features.)
+    A third reason why MTL helps Task 1 is that there are relationships between the way
+the di erent tasks use the inputs that promote learning good internal representations. For
+example, all the tasks logically combine input B1 with a function of inputs B2    B6 . This
+similarity tends to prevent the net from learning internal representations that, for example,
+directly combine bits B1 and B2 . A net trained on all the tasks together is biased to learn
+more modular, more correct internal representations that support the multiple tasks. We
+conjecture that this bias towards modular internal representations helps reduce the net's
+tendency to learn spurious correlations that occur in any nite training sample: there may
+
+[Page 29]
+CHAPTER 1. INTRODUCTION                                                                   29
+
+be a random correlation between bit B3 and the output for Task 1 that looks fairly strong
+in this one training set, but if that spurious correlation does not also help other Tasks, it
+is less likely to be learned. By biasing the net to learn hidden representations that support
+multiple tasks, over tting to spurious details of the training set is reduced.
+     Before continuing, note that when Task 1 is trained with extra tasks that are random
+functions, or extra related tasks whose task signals have been shued, performance dropped
+below the performance of training the Task alone on an STL net. This is the rst example
+of MTL hurting performance because the extra tasks are not related to the main task. This
+issue comes up again later in Section 4.3, Section 4.5, and in Sections 9.2.4{9.2.6.
+
+1.5 A Second Example
+One might be tempted to conclude from the previous example that MTL will only help
+on hard problems, such as functions that internally use hard-to-learn subfeatures like 5-bit
+parity. Is MTL worthwhile with simpler problems? One might also be tempted to conclude
+that unused inputs are important to success with MTL. Does MTL help when there is
+no feature selection problem? Finally, one might be tempted to conclude that most of
+the bene t from MTL comes from adding the rst related task, particularly if that task
+\completes" the dataset on an important subfeature as Task 2 did for 5-bit Parity in the
+last example. Can MTL bene t from many tasks, particularly when many of those tasks
+don't have that special relationship?
+    Consider these boolean functions:
+
+
+         TaskA = B 1 _ (2  NO BITS (B 2    B 4) < NO BITS (B 5    B 8))
+         TaskB = :B 1 _ (2  NO BITS (B 2    B 4) < NO BITS (B 5    B 8))
+         TaskC = B 1 ^ (2  NO BITS (B 2    B 4) < NO BITS (B 5    B 8))
+         TaskD = :B 1 ^ (2  NO BITS (B 2    B 4) < NO BITS (B 5    B 8))
+where NO BITS () is a simple procedure that counts the number of bits set to 1 in its
+argument (e.g., NO BITS (0101) = 2), and (? <?) is the standard less-than boolean con-
+ditional test. We multiply NO BITS (B2    B4 ) (which is a function of three bits) by 2
+
+[Page 30]
+CHAPTER 1. INTRODUCTION                                                                   30
+
+before comparing it to NO BITS (B5    B8 ) (which is a function of four bits) to balance
+the outcome of the conditional test so that it is true 50% of the time. (This balancing
+cannot be achieved if the number of bits in the two sides are the same. This balancing is
+not essential, but it simpli es the functions pedagogically.) Note that bits B7 and B8 are
+now used by the functions; there are no don't care bits.
+    Tasks A{D are much easier to learn than Tasks 1{4 because the principle subfeature
+they compute, 2  NO BITS (B2    B4 ) < NO BITS (B5    B8 ), is much easier to learn
+than Parity. To prevent all nets trained on these functions from achieving nearly 100%
+generalization accuracy, we reduce the training set size from the 128 cases used with Tasks
+1{4 to only 32 cases. The remaining 224 cases from each trial are used as a test sets.
+    Figure 1.8 is the test-set RMSE of Task A trained on three nets like those in Figure 1.3.
+The rst net is STL of Task A. The second net is Task A trained with Task B. The third
+net is Task A trained with Tasks B{D. Figure 1.9 is the test-set percent correct of Task A
+trained on the three nets.
+    As before, MTL outperforms STL. It is better to train Task A on a net with other
+related tasks than to train it alone. Unlike before, the bene t of adding Task B to the Task
+A net is small. This is in spite of the fact that Task A and Task B share the same blocking
+relationship of the common subfeature, 2  NO BITS (B2    B4 ) < NO BITS (B5    B8 ),
+that Tasks 1 and 2 shared in the previous problems. And unlike before, the largest increase
+in bene t to Task A occurs when Tasks C and D are added to the net.
+    Table 1.2 summarizes the performance of the three nets. The accuracy on Task A trained
+alone is about 90%. When Task 2 is added to the net, accuracy increases by a half percent
+or less. When Task A is trained with Tasks B{D, accuracy increases to about 92%. The
+improvement due to MTL with Tasks A{D is less than that observed for Tasks 1{4. Part of
+the reason why the improvement is less is because Tasks A{D are so much easier to learn.
+Even with only 32 cases in the training set, accuracy is higher on STL TASK A than on
+MTL with Tasks 1{4.
+    Because Tasks A{D do not have a feature selection problem, achieving good performance
+with MTL does not depend on the tasks having a feature selection problem. Also, most of
+the MTL bene t observed for Tasks A{D did not come when Task A's use of the blocked
+
+[Page 31]
+CHAPTER 1. INTRODUCTION                                                                                          31
+                                                 0.2
+                                                                                              STL: A
+                                                                                            MTL: A+B
+                                                0.18
+         Test-Set RMSE (Average of 25 trials)
+                                                                                       MTL: A+B+C+D
+
+                                                0.16
+
+                                                0.14
+
+                                                0.12
+
+                                                 0.1
+
+                                                0.08
+
+                                                0.06
+
+                                                       0   1000 2000 3000 4000 5000 6000 7000 8000 9000 10000
+                                                                           Training Epochs
+
+       Figure 1.8: RMSE Test-set Performance of Three Di erent Nets on Task A.
+
+Table 1.2: Test-Set Performance on Task A of STL of Task A, MTL of Tasks A and B, and
+MTL of Tasks A, B, C, and D. * indicates performance is statistically better than STL at
+0.05 or better.
+                                    NET                           STL: A       MTL: A+B         MTL: A+B+C+D
+Root-Mean-Squared-Error                                            0.106          0.103                0.090 *
+    Percent Correct                                                90.2%          90.6%                92.2% *
+
+subfeature was completed by Task B. MTL can work even when there are not unusual
+relationships between tasks. Perhaps the most interesting result learned from Tasks A{D,
+however, is that MTL can help even simple problems be learned better when the data set
+is small. Simple problems become hard when there is little training data.
+
+1.6 Training Signals as an Inductive Bias
+Inductive bias is anything that causes an inductive learner to prefer some hypotheses over
+other hypotheses. Bias-free learning is impossible; in fact, much of the power of an inductive
+learner follows directly from the power of its inductive bias [Mitchell 1980].
+    MTL is based on the notion that tasks can serve as mutual sources of inductive bias.
+
+[Page 32]
+CHAPTER 1. INTRODUCTION                                                                                              32
+
+                                                     0.94
+
+         Test-Set % Correct (Average of 25 trials)
+                                                     0.92
+
+                                                      0.9
+
+                                                     0.88
+
+                                                     0.86
+
+                                                     0.84
+
+                                                     0.82
+
+                                                      0.8                                           STL: A
+                                                                                                  MTL: A+B
+                                                     0.78                                    MTL: A+B+C+D
+
+                                                     0.76
+
+                                                            0   1000 2000 3000 4000 5000 6000 7000 8000 9000 10000
+                                                                                Training Epochs
+
+                   Figure 1.9: Test-set Percent Correct of Three Di erent Nets on Task A.
+
+MTL is one particular kind of inductive bias. It uses the information contained in the
+training signal of related tasks to bias the learner towards hypotheses that bene t multiple
+tasks. One does not usually think of training data as a bias, but when the training data
+contains the teaching signal for more than one task, it is easy to see that, from the point of
+view of any one task, the other tasks' training signals may serve as bias. For this multitask
+bias to exist, the inductive learner must be biased to prefer hypotheses that have utility
+across multiple tasks.
+    MTL is one way to achieve inductive transfer between tasks. The goal of inductive
+transfer is to leverage additional sources of information to improve the performance of
+learning on the current task. Inductive transfer can be used to improve generalization
+accuracy, the speed of learning, and the intelligibility of learned models. In this thesis we
+focus solely on improving accuracy. We are not concerned about the computational cost of
+learning nor the intelligibility of what is learned. One way transfer improves generalization is
+by providing a stronger inductive bias than would be available without the extra knowledge.
+This can yield better generalization with a xed training set, or it can reduce the number
+
+[Page 33]
+CHAPTER 1. INTRODUCTION                                                                   33
+
+of training patterns needed to achieve some xed level of performance.
+
+1.7 Thesis Roadmap
+This chapter introduced multitask learning in backprop nets and showed it can work on
+synthetic problems. Chapter 2 demonstrates that MTL works on real problems. We com-
+pare the performance of single task learning and multitask learning in backprop nets on
+three problems. One of these problems is a real-world problem created by researchers other
+than the author who did not consider using MTL when they collected the data.
+    Chapter 3 discusses what related tasks are and explains how MTL works in backprop
+nets. Section 3.1 reviews the evidence showing tasks must be related for MTL to improve
+learning. Section 3.2 discusses how tasks should and should not be related for backprop
+MTL to bene t from them. Section 3.3 presents seven speci c kinds of relationships between
+tasks where MTL-backprop leverages information in the extra training signals to improve
+generalization. Section 3.4 introduces the Peaks Functions, a set of related tasks designed
+speci cally for research in parallel transfer. Section 3.5 uses the Peaks Functions to show
+that backprop MTL nets discover how tasks are related without being given explicit training
+signals about task relatedness. Finally, Section 3.6 revisits the notion of relatedness and
+proposes a de nition for it.
+    Chapter 4 is an important part of this thesis. It shows that there are many opportunities
+for MTL (and for inductive transfer in general) in real-world problems. This might seem
+surprising|at rst glance most of the problems one sees in machine learning today do not
+look like multitask problems. We believe most current problems in machine learning appear
+to be single task because of how we have been trained to do machine learning. Many|
+in fact, we believe most|real-world problems are multitask problems and performance is
+being sacri ced when we treat them as single task problems.
+    Chapter 5 shows that extra tasks can be so useful that sometimes it is better to use an
+input feature as an extra output task instead. This is surprising, when a feature is used
+as an output instead of as an input, that feature is ignored when using the learned model
+for prediction. In this chapter we also show that some features are useful both as inputs
+
+[Page 34]
+CHAPTER 1. INTRODUCTION                                                                  34
+
+and as extra outputs, though the bene ts from these two uses are di erent. We present
+an approach to multitask learning that allows some features to be used as both inputs and
+extra outputs at the same time, and thus gain both bene ts.
+    Chapter 6 discusses how to get the best performance from MTL in backprop nets. This
+thesis is the rst to study thoroughly what happens when multiple outputs are trained on a
+backprop net. We have discovered several important heuristics that help MTL in backprop
+nets work better. Some of these heuristics are so important that without them MTL nets
+can perform worse than STL nets instead of better than them.
+    In Chapter 7 we present an MTL algorithm for k-nearest neighbor and kernel regression.
+In Chapter 9.2.12 we sketch an algorithm for MTL in decision trees. While these algorithms
+look rather di erent from MTL in backprop nets, there is strong overlap of mechanisms and
+issues; all MTL algorithms must address essentially the same set of problems, even if the
+speci c mechanism in each algorithm is di erent. By showing how MTL can be used to
+leverage the same source of extra knowledge in backprop nets, k-nearest neighbor, and
+decision trees (three very di erent learning methods that are among the most successful
+machine learning methods to date) we are able to demonstrate the generality and utility of
+the MTL approach.
+    Related work is presented in Chapter 8. Chapter 9 summarizes the contributions of
+this thesis and discusses directions for future research. Appendix A discusses the e ects of
+excess capacity on generalization in arti cial neural nets trained with backprop. Appendix B
+discusses error metrics based on ranking the training data instead of directly learning a
+target function for the data.
+
+1.8 Chapter Summary
+The standard methodology in machine learning is to learn one thing at a time. Large prob-
+lems are broken into small, reasonably independent subproblems that are learned separately
+and then recombined (see, for example, Waibel's work on connectionist glue [Waibel 1989]).
+This thesis argues that this modularity can be counterproductive because it ignores a po-
+tentially rich source of information available in many real-world problems: the information
+
+[Page 35]
+CHAPTER 1. INTRODUCTION                                     35
+
+contained in the training signals of other related tasks.
+
+[Page 36]
+Chapter 2
+Does It Work?
+Chapter 1 demonstrated multitask learning in backprop nets on two sets of problems care-
+fully devised to introduce the reader to MTL. Before jumping into how multitask learning
+works, what related tasks are, and when to use MTL (the subjects of Chapters 3 and 4),
+we rst demonstrate in this chapter that it works on real problems. We do this not only
+to convince the reader that MTL is useful on real problems, but because the examples will
+help the reader develop intuitions about how MTL works and where it is applicable.
+    This chapter presents four applications of MTL in backprop nets. The rst uses simu-
+lated data for an ALVINN-like road-following domain. The second uses real data collected
+with a robot-mounted camera. This data was collected speci cally to demonstrate MTL.
+The third and fourth apply MTL to medical decision-making domains. The data in these
+domains were collected by other researchers who did not consider using MTL when collecting
+the data. Most of this chapter is spent working with the two medical domains.
+
+2.1 1D-ALVINN
+2.1.1 The Problem
+1D-ALVINN uses a road image simulator developed by Pomerleau to permit rapid testing
+of learning methods for road-following domains [Pomerleau 1992]. The original simulator
+generates synthetic road images based on a number of user de ned parameters such as road
+width, number of lanes, angle and eld of view of the camera. We modi ed the simulator
+                                           36
+
+[Page 37]
+CHAPTER 2. DOES IT WORK?                                                                      37
+
+to generate 1-D road images comprised of a single 32-pixel horizontal scan line instead
+of the original 2-D 30x32-pixel image. We did this to speed learning so more thorough
+experimentation could be done using the computers available to us in 1992 and 1993|
+training nets with the full 2-D retina was computationally too expensive with the size nets
+necessary for good MTL performance to allow many replications and rapid testing of ideas.
+Figure 2.1 shows several 2-D road images.
+
+
+Figure 2.1: Sample single and two lane roads generated with Pomerleau's road simulator.
+The 1D images are horizontal stripes taken 1/3 of the way up the images from the bottom.
+
+    The smaller input size of the 1-D retinas (960 pixels vs. 32 pixels) makes learning easier so
+smaller training sets can be used. (Our training sets contain 250 images.) Nevertheless, 1D-
+ALVINN retains much of the complexity of the original 2-D domain. The main complexity
+lost is that road curvature is no longer visible. The simulated roads still have curvature
+in the simulator, and this a ects the desired steering direction. The loss of curvature
+information thus limits the accuracy achievable by even perfect learning in the 1D-ALVINN
+domain. Contrary to what you might expect, road curvature is not the most important
+part of learning to steer in the ALVINN domain. The backprop nets do not know before
+training how input pixels are spatially related, so they must learn how the input pixels are
+arranged. This is dicult. Also, as is evident in Figure 2.1, the generated road images allow
+the vehicle to be positioned anywhere on the road, far to the left or right of where a good
+driver would keep a vehicle. This is done to promote robustness by insuring the net learns
+how to recover from a broad range of situations. Finally, we train on images containing
+
+[Page 38]
+CHAPTER 2. DOES IT WORK?                                                                                  38
+
+both one and two-lane roads. This greatly increases the variety of the input images. The
+correct steering direction is very dependent on whether one is driving on a single lane road,
+or on a two-lane road where the vehicle should be centered in the right lane instead of the
+road center.
+    The principal task in both 1D-ALVINN and 2D-ALVINN is to predict steering direction.
+For the MTL experiments, eight additional tasks were used:
+ whether the road is one or two lanes            location of centerline (2-lane roads only)
+ location of left edge of road                   location of right edge of road
+ location of road center                         intensity of road surface
+ intensity of region bordering road              intensity of centerline (2-lane roads only)
+
+These additional tasks are all computable from the internal variables in the simulator. We
+modi ed the simulator so that the training signals for these extra tasks were added to
+the synthetic data along with the training signal for the main steering task. (If we were
+learning from 2D-retinas, we would also use road curvature and its rst derivative, both
+internal parameters in the generator, as additional extra tasks.)
+
+2.1.2 Results
+Table 2.1 shows the performance of ten runs of single and multitask learning on 1D-ALVINN
+using nets with one hidden layer. The MTL net has 32 inputs, 16 hidden units, and 9
+outputs. The 36 STL nets have 32 inputs, 2, 4, 8 or 16 hidden units, and 1 output each.1
+Note that the size of the MTL nets was not optimized.
+    The entries under the STL and MTL headings are the generalization error for nets of
+the speci ed size when early stopping is used to halt training. The bold STL entries are
+the STL runs that yielded best performance. (Most of the di erences between STL runs
+on di erent size nets are not statistically signi cant.) The last two columns compare STL
+and MTL. The rst column is the percent reduction in error of MTL over the best STL
+run. Negative percentages indicate MTL performs better. This test is biased in favor of
+STL because it compares runs of MTL on an unoptimized net size with several independent
+   1
+    A similar experiment using nets with 2 hidden layers containing 2, 4, 8, 16, or 32 hidden units per layer
+for STL and 32 hidden units per layer for MTL yielded similar results.
+
+[Page 39]
+CHAPTER 2. DOES IT WORK?                                                                 39
+
+Table 2.1: Performance of STL and MTL with one hidden layer on tasks in the 1D-ALVINN
+domain. The underlined entries in the STL columns are the STL runs that performed best.
+Di erences statistically signi cant at .05 or better are marked with an *.
+                       ROOT-MEAN SQUARED ERROR ON TEST SET
+TASK              Single Task Backprop (STL) MTL Change MTL Change MTL
+                  2HU    4HU    8HU       16HU       16HU      to Best STL to Mean STL
+1 or 2 Lanes      .201   .209   .207       :178       :156       -12.4% *    -21.5% *
+Left Edge         :069   .071   .073       .073       :062       -10.1% *    -13.3% *
+Right Edge        .076   .062   .058       :056       :051        -8.9% *    -19.0% *
+Line Center       .153   :152   .152       .152       :151         -0.7%       -0.8%
+Road Center       .038   :037   .039       .042       :034        -8.1% *    -12.8% *
+Road Greylevel    :054   .055   .055       .054       :038       -29.6% *    -30.3% *
+Edge Greylevel    :037   .038   .039       .038       :038          2.7%       0.0%
+Line Greylevel    .054   .054   :054       .054       :054          0.0%       0.0%
+Steering          .093   :069   .087       .072       :058       -15.9% *    -27.7% *
+
+runs of STL that use di erent random seeds and are able to nd near-optimal net size.
+The last column is the percent improvement of MTL over the average STL performance.
+Di erences marked with an \*" are statistically signi cant at 0.05 or better. Note that on
+the important steering task, MTL outperforms STL 15{30%. It does this without having
+access to any extra training patterns: exactly the same training patterns are used for both
+STL and MTL. The only di erence is that the MTL training patterns have the training
+signals for all nine tasks, whereas the STL training patterns have training signals for only
+one task at a time.
+
+2.2 1D-DOORS
+2.2.1 The Problem
+1D-ALVINN is not a real domain; the data is generated with a simulator. To test MTL on a
+more realistic problem, we created an object recognition domain similar in some respects to
+1D-ALVINN. In 1D-DOORS, the main tasks are to locate doorknobs and to recognize door
+types (single or double) in images of doors collected with a robot-mounted color camera.
+We collected a thousand images as a robot wandered somewhat randomly around the 5th
+ oor of Wean Hall at CMU. From these 1000 images, the 402 images where a doorknob was
+
+[Page 40]
+CHAPTER 2. DOES IT WORK?                                                                   40
+
+visible in the image were selected. There are two or more pictures of most doorways. The
+images were grouped according to the doorway they represented. Two thirds of the groups
+where used for training, the other 1/3 being used for testing. (We sample from doorways
+instead of images of doorways because we want test sets to contain doorways the nets are
+not trained on.) This sampling process yielded training sets containing about 270 images.
+Figure 2.2 shows several door images from the database.
+    As with 1D-ALVINN, the problem was simpli ed by using horizontal stripes from the
+images, one for the green channel and one for the blue channel. Each stripe is 30 pixels
+wide (accomplished by applying Gaussian smoothing to the original 150 pixel-wide image)
+and occurs at the vertical height in the image where the doorknob is located. Ten tasks
+were used. These are:
+ horizontal location of doorknob             single or double door
+ horizontal location of doorway center       width of doorway
+ horizontal location of left door jamb       horizontal location of right door jamb
+ width of left door jamb                     width of right door jamb
+ horizontal location of left edge of door    horizontal location of right edge of door
+
+
+         Figure 2.2: Sample single and double doors from the 1D-DOORS domain.
+    As this is a real domain, training signals for these tasks had to be acquired manually.
+We used a mouse to click on the appropriate features in each image in the training and test
+sets. Since it was necessary to process each image manually to acquire the training signals
+[Visual content - page 40: coloured chart, diagram or picture. See the original file for the visual itself.]

@@ -1,0 +1,1082 @@
+[Page 341]
+7
+             Sparse Kernel
+               Machines
+
+
+In the previous chapter, we explored a variety of learning algorithms based on non-
+linear kernels. One of the signiﬁcant limitations of many such algorithms is that
+the kernel function k(xn , xm ) must be evaluated for all possible pairs xn and xm
+of training points, which can be computationally infeasible during training and can
+lead to excessive computation times when making predictions for new data points.
+In this chapter we shall look at kernel-based algorithms that have sparse solutions,
+so that predictions for new inputs depend only on the kernel function evaluated at a
+subset of the training data points.
+     We begin by looking in some detail at the support vector machine (SVM), which
+became popular in some years ago for solving problems in classiﬁcation, regression,
+and novelty detection. An important property of support vector machines is that the
+determination of the model parameters corresponds to a convex optimization prob-
+lem, and so any local solution is also a global optimum. Because the discussion of
+support vector machines makes extensive use of Lagrange multipliers, the reader is
+
+
+                                                                               325
+[Visual content - page 341: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 342]
+326           7. SPARSE KERNEL MACHINES
+
+
+                    encouraged to review the key concepts covered in Appendix E. Additional infor-
+                    mation on support vector machines can be found in Vapnik (1995), Burges (1998),
+                    Cristianini and Shawe-Taylor (2000), Müller et al. (2001), Schölkopf and Smola
+                    (2002), and Herbrich (2002).
+                         The SVM is a decision machine and so does not provide posterior probabilities.
+                    We have already discussed some of the beneﬁts of determining probabilities in Sec-
+                    tion 1.5.4. An alternative sparse kernel technique, known as the relevance vector
+Section 7.2         machine (RVM), is based on a Bayesian formulation and provides posterior proba-
+                    bilistic outputs, as well as having typically much sparser solutions than the SVM.
+
+
+                7.1. Maximum Margin Classiﬁers
+
+                    We begin our discussion of support vector machines by returning to the two-class
+                    classiﬁcation problem using linear models of the form
+                                                    y(x) = wT φ(x) + b                                (7.1)
+                    where φ(x) denotes a ﬁxed feature-space transformation, and we have made the
+                    bias parameter b explicit. Note that we shall shortly introduce a dual representation
+                    expressed in terms of kernel functions, which avoids having to work explicitly in
+                    feature space. The training data set comprises N input vectors x1 , . . . , xN , with
+                    corresponding target values t1 , . . . , tN where tn ∈ {−1, 1}, and new data points x
+                    are classiﬁed according to the sign of y(x).
+                         We shall assume for the moment that the training data set is linearly separable in
+                    feature space, so that by deﬁnition there exists at least one choice of the parameters
+                    w and b such that a function of the form (7.1) satisﬁes y(xn ) > 0 for points having
+                    tn = +1 and y(xn ) < 0 for points having tn = −1, so that tn y(xn ) > 0 for all
+                    training data points.
+                         There may of course exist many such solutions that separate the classes exactly.
+                    In Section 4.1.7, we described the perceptron algorithm that is guaranteed to ﬁnd
+                    a solution in a ﬁnite number of steps. The solution that it ﬁnds, however, will be
+                    dependent on the (arbitrary) initial values chosen for w and b as well as on the
+                    order in which the data points are presented. If there are multiple solutions all of
+                    which classify the training data set exactly, then we should try to ﬁnd the one that
+                    will give the smallest generalization error. The support vector machine approaches
+                    this problem through the concept of the margin, which is deﬁned to be the smallest
+                    distance between the decision boundary and any of the samples, as illustrated in
+                    Figure 7.1.
+                         In support vector machines the decision boundary is chosen to be the one for
+                    which the margin is maximized. The maximum margin solution can be motivated us-
+Section 7.1.5       ing computational learning theory, also known as statistical learning theory. How-
+                    ever, a simple insight into the origins of maximum margin has been given by Tong
+                    and Koller (2000) who consider a framework for classiﬁcation based on a hybrid of
+                    generative and discriminative approaches. They ﬁrst model the distribution over in-
+                    put vectors x for each class using a Parzen density estimator with Gaussian kernels
+
+[Page 343]
+7.1. Maximum Margin Classiﬁers                327
+
+
+                                y=1                                                     y = −1
+                                 y=0                                                        y=0
+                                    y = −1
+                                                                                                y=1
+
+
+      margin
+
+
+Figure 7.1 The margin is deﬁned as the perpendicular distance between the decision boundary and the closest
+of the data points, as shown on the left ﬁgure. Maximizing the margin leads to a particular choice of decision
+boundary, as shown on the right. The location of this boundary is determined by a subset of the data points,
+known as support vectors, which are indicated by the circles.
+
+
+                      having a common parameter σ 2 . Together with the class priors, this deﬁnes an opti-
+                      mal misclassiﬁcation-rate decision boundary. However, instead of using this optimal
+                      boundary, they determine the best hyperplane by minimizing the probability of error
+                      relative to the learned density model. In the limit σ 2 → 0, the optimal hyperplane
+                      is shown to be the one having maximum margin. The intuition behind this result is
+                      that as σ 2 is reduced, the hyperplane is increasingly dominated by nearby data points
+                      relative to more distant ones. In the limit, the hyperplane becomes independent of
+                      data points that are not support vectors.
+                           We shall see in Figure 10.13 that marginalization with respect to the prior distri-
+                      bution of the parameters in a Bayesian approach for a simple linearly separable data
+                      set leads to a decision boundary that lies in the middle of the region separating the
+                      data points. The large margin solution has similar behaviour.
+                           Recall from Figure 4.1 that the perpendicular distance of a point x from a hyper-
+                      plane deﬁned by y(x) = 0 where y(x) takes the form (7.1) is given by |y(x)|/w.
+                      Furthermore, we are only interested in solutions for which all data points are cor-
+                      rectly classiﬁed, so that tn y(xn ) > 0 for all n. Thus the distance of a point xn to the
+                      decision surface is given by
+                                                   tn y(xn )   tn (wT φ(xn ) + b)
+                                                             =                    .                      (7.2)
+                                                     w              w
+                      The margin is given by the perpendicular distance to the closest point xn from the
+                      data set, and we wish to optimize the parameters w and b in order to maximize this
+                      distance. Thus the maximum margin solution is found by solving
+                                                        1    
+                                          arg max         min tn wT φ(xn ) + b                           (7.3)
+                                             w,b       w n
+
+                      where we have taken the factor 1/w outside the optimization over n because w
+
+[Page 344]
+328          7. SPARSE KERNEL MACHINES
+
+
+                   does not depend on n. Direct solution of this optimization problem would be very
+                   complex, and so we shall convert it into an equivalent problem that is much easier
+                   to solve. To do this we note that if we make the rescaling w → κw and b → κb,
+                   then the distance from any point xn to the decision surface, given by tn y(xn )/w,
+                   is unchanged. We can use this freedom to set
+                                                   tn wT φ(xn ) + b = 1                                  (7.4)
+                   for the point that is closest to the surface. In this case, all data points will satisfy the
+                   constraints
+                                        tn wT φ(xn ) + b ⩾ 1,              n = 1, . . . , N.              (7.5)
+                   This is known as the canonical representation of the decision hyperplane. In the
+                   case of data points for which the equality holds, the constraints are said to be active,
+                   whereas for the remainder they are said to be inactive. By deﬁnition, there will
+                   always be at least one active constraint, because there will always be a closest point,
+                   and once the margin has been maximized there will be at least two active constraints.
+                   The optimization problem then simply requires that we maximize w−1 , which is
+                   equivalent to minimizing w2 , and so we have to solve the optimization problem
+                                                               1
+                                                        arg min w2                                     (7.6)
+                                                          w,b  2
+
+                   subject to the constraints given by (7.5). The factor of 1/2 in (7.6) is included for
+                   later convenience. This is an example of a quadratic programming problem in which
+                   we are trying to minimize a quadratic function subject to a set of linear inequality
+                   constraints. It appears that the bias parameter b has disappeared from the optimiza-
+                   tion. However, it is determined implicitly via the constraints, because these require
+                   that changes to w be compensated by changes to b. We shall see how this works
+                   shortly.
+                        In order to solve this constrained optimization problem, we introduce Lagrange
+Appendix E         multipliers an ⩾ 0, with one multiplier an for each of the constraints in (7.5), giving
+                   the Lagrangian function
+
+                                             1      
+                                                    N
+                                                                              
+                                 L(w, b, a) = w −
+                                                 2
+                                                      an tn (wT φ(xn ) + b) − 1                          (7.7)
+                                             2
+                                                            n=1
+
+                   where a = (a1 , . . . , aN )T . Note the minus sign in front of the Lagrange multiplier
+                   term, because we are minimizing with respect to w and b, and maximizing with
+                   respect to a. Setting the derivatives of L(w, b, a) with respect to w and b equal to
+                   zero, we obtain the following two conditions
+                                                             
+                                                             N
+                                                   w =             an tn φ(xn )                          (7.8)
+                                                             n=1
+                                                             
+                                                             N
+                                                    0 =            an tn .                               (7.9)
+                                                             n=1
+
+[Page 345]
+7.1. Maximum Margin Classiﬁers                 329
+
+
+                      Eliminating w and b from L(w, b, a) using these conditions then gives the dual
+                      representation of the maximum margin problem in which we maximize
+                                                  
+                                                  N
+                                                               1
+                                                                 N      N
+                                         
+                                         L(a) =         an −       an am tn tm k(xn , xm )                  (7.10)
+                                                               2
+                                                  n=1           n=1 m=1
+
+                      with respect to a subject to the constraints
+                                                      an    ⩾ 0,             n = 1, . . . , N,              (7.11)
+                                               
+                                               N
+                                                     an tn = 0.                                             (7.12)
+                                               n=1
+
+                      Here the kernel function is deﬁned by k(x, x ) = φ(x)T φ(x ). Again, this takes the
+                      form of a quadratic programming problem in which we optimize a quadratic function
+                      of a subject to a set of inequality constraints. We shall discuss techniques for solving
+                      such quadratic programming problems in Section 7.1.1.
+                           The solution to a quadratic programming problem in M variables in general has
+                      computational complexity that is O(M 3 ). In going to the dual formulation we have
+                      turned the original optimization problem, which involved minimizing (7.6) over M
+                      variables, into the dual problem (7.10), which has N variables. For a ﬁxed set of
+                      basis functions whose number M is smaller than the number N of data points, the
+                      move to the dual problem appears disadvantageous. However, it allows the model to
+                      be reformulated using kernels, and so the maximum margin classiﬁer can be applied
+                      efﬁciently to feature spaces whose dimensionality exceeds the number of data points,
+                      including inﬁnite feature spaces. The kernel formulation also makes clear the role
+                      of the constraint that the kernel function k(x, x ) be positive deﬁnite, because this
+                      ensures that the Lagrangian function L(a)     is bounded below, giving rise to a well-
+                      deﬁned optimization problem.
+                           In order to classify new data points using the trained model, we evaluate the sign
+                      of y(x) deﬁned by (7.1). This can be expressed in terms of the parameters {an } and
+                      the kernel function by substituting for w using (7.8) to give
+                                                               
+                                                               N
+                                                     y(x) =          an tn k(x, xn ) + b.                   (7.13)
+                                                               n=1
+
+
+                  Joseph-Louis Lagrange                    years, Euler worked hard to persuade Lagrange to
+                  1736–1813                                move to Berlin, which he eventually did in 1766 where
+                                                           he succeeded Euler as Director of Mathematics at
+                  Although widely considered to be         the Berlin Academy. Later he moved to Paris, nar-
+                  a French mathematician, Lagrange         rowly escaping with his life during the French revo-
+                  was born in Turin in Italy. By the age   lution thanks to the personal intervention of Lavoisier
+                  of nineteen, he had already made         (the French chemist who discovered oxygen) who him-
+                  important contributions mathemat-        self was later executed at the guillotine. Lagrange
+                  ics and had been appointed as Pro-       made key contributions to the calculus of variations
+fessor at the Royal Artillery School in Turin. For many    and the foundations of dynamics.
+[Visual content - page 345: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 346]
+330   7. SPARSE KERNEL MACHINES
+
+
+                In Appendix E, we show that a constrained optimization of this form satisﬁes the
+            Karush-Kuhn-Tucker (KKT) conditions, which in this case require that the following
+            three properties hold
+
+                                                         an ⩾ 0                             (7.14)
+                                              tn y(xn ) − 1 ⩾ 0                             (7.15)
+                                         an {tn y(xn ) − 1} = 0.                            (7.16)
+
+            Thus for every data point, either an = 0 or tn y(xn ) = 1. Any data point for
+            which an = 0 will not appear in the sum in (7.13) and hence plays no role in making
+            predictions for new data points. The remaining data points are called support vectors,
+            and because they satisfy tn y(xn ) = 1, they correspond to points that lie on the
+            maximum margin hyperplanes in feature space, as illustrated in Figure 7.1. This
+            property is central to the practical applicability of support vector machines. Once
+            the model is trained, a signiﬁcant proportion of the data points can be discarded and
+            only the support vectors retained.
+                Having solved the quadratic programming problem and found a value for a, we
+            can then determine the value of the threshold parameter b by noting that any support
+            vector xn satisﬁes tn y(xn ) = 1. Using (7.13) this gives
+                                                                   
+                                          
+                                     tn       am tm k(xn , xm ) + b = 1                     (7.17)
+                                         m∈S
+
+            where S denotes the set of indices of the support vectors. Although we can solve
+            this equation for b using an arbitrarily chosen support vector xn , a numerically more
+            stable solution is obtained by ﬁrst multiplying through by tn , making use of t2n = 1,
+            and then averaging these equations over all support vectors and solving for b to give
+                                                                            
+                                       1              
+                                 b=              tn −       am tm k(xn , xm )                (7.18)
+                                      NS
+                                         n∈S         m∈S
+
+            where NS is the total number of support vectors.
+                For later comparison with alternative models, we can express the maximum-
+            margin classiﬁer in terms of the minimization of an error function, with a simple
+            quadratic regularizer, in the form
+
+                                      
+                                      N
+                                            E∞ (y(xn )tn − 1) + λw2                       (7.19)
+                                      n=1
+
+            where E∞ (z) is a function that is zero if z ⩾ 0 and ∞ otherwise and ensures that
+            the constraints (7.5) are satisﬁed. Note that as long as the regularization parameter
+            satisﬁes λ > 0, its precise value plays no role.
+                 Figure 7.2 shows an example of the classiﬁcation resulting from training a sup-
+            port vector machine on a simple synthetic data set using a Gaussian kernel of the
+
+[Page 347]
+7.1. Maximum Margin Classiﬁers                331
+
+Figure 7.2   Example of synthetic data from
+             two classes in two dimensions
+             showing contours of constant
+             y(x) obtained from a support
+             vector machine having a Gaus-
+             sian kernel function. Also shown
+             are the decision boundary, the
+             margin boundaries, and the sup-
+             port vectors.
+
+
+             form (6.23). Although the data set is not linearly separable in the two-dimensional
+             data space x, it is linearly separable in the nonlinear feature space deﬁned implicitly
+             by the nonlinear kernel function. Thus the training data points are perfectly separated
+             in the original data space.
+                  This example also provides a geometrical insight into the origin of sparsity in
+             the SVM. The maximum margin hyperplane is deﬁned by the location of the support
+             vectors. Other data points can be moved around freely (so long as they remain out-
+             side the margin region) without changing the decision boundary, and so the solution
+             will be independent of such data points.
+
+                 7.1.1 Overlapping class distributions
+                  So far, we have assumed that the training data points are linearly separable in the
+             feature space φ(x). The resulting support vector machine will give exact separation
+             of the training data in the original input space x, although the corresponding decision
+             boundary will be nonlinear. In practice, however, the class-conditional distributions
+             may overlap, in which case exact separation of the training data can lead to poor
+             generalization.
+                  We therefore need a way to modify the support vector machine so as to allow
+             some of the training points to be misclassiﬁed. From (7.19) we see that in the case
+             of separable classes, we implicitly used an error function that gave inﬁnite error
+             if a data point was misclassiﬁed and zero error if it was classiﬁed correctly, and
+             then optimized the model parameters to maximize the margin. We now modify this
+             approach so that data points are allowed to be on the ‘wrong side’ of the margin
+             boundary, but with a penalty that increases with the distance from that boundary. For
+             the subsequent optimization problem, it is convenient to make this penalty a linear
+             function of this distance. To do this, we introduce slack variables, ξn ⩾ 0 where
+             n = 1, . . . , N , with one slack variable for each training data point (Bennett, 1992;
+             Cortes and Vapnik, 1995). These are deﬁned by ξn = 0 for data points that are on or
+             inside the correct margin boundary and ξn = |tn − y(xn )| for other points. Thus a
+             data point that is on the decision boundary y(xn ) = 0 will have ξn = 1, and points
+
+[Page 348]
+332      7. SPARSE KERNEL MACHINES
+
+      Figure 7.3   Illustration of the slack variables ξn ⩾ 0.
+                   Data points with circles around them are                               y = −1
+                   support vectors.
+                                                                                              y=0
+                                                                                   ξ>1              y=1
+
+
+                                                                                 ξ<1
+
+                                                                                              ξ=0
+
+                                                                                 ξ=0
+
+
+                   with ξn > 1 will be misclassiﬁed. The exact classiﬁcation constraints (7.5) are then
+                   replaced with
+                                        tn y(xn ) ⩾ 1 − ξn ,      n = 1, . . . , N               (7.20)
+                   in which the slack variables are constrained to satisfy ξn ⩾ 0. Data points for which
+                   ξn = 0 are correctly classiﬁed and are either on the margin or on the correct side
+                   of the margin. Points for which 0 < ξn ⩽ 1 lie inside the margin, but on the cor-
+                   rect side of the decision boundary, and those data points for which ξn > 1 lie on
+                   the wrong side of the decision boundary and are misclassiﬁed, as illustrated in Fig-
+                   ure 7.3. This is sometimes described as relaxing the hard margin constraint to give a
+                   soft margin and allows some of the training set data points to be misclassiﬁed. Note
+                   that while slack variables allow for overlapping class distributions, this framework is
+                   still sensitive to outliers because the penalty for misclassiﬁcation increases linearly
+                   with ξ.
+                         Our goal is now to maximize the margin while softly penalizing points that lie
+                   on the wrong side of the margin boundary. We therefore minimize
+
+                                                         
+                                                         N
+                                                                   1
+                                                     C         ξn + w2                            (7.21)
+                                                                   2
+                                                         n=1
+
+                   where the parameter C > 0 controls the trade-off between the slack variable penalty
+                   and the margin. Because any point that is misclassiﬁed has ξn > 1, it follows that
+                   
+                      n ξn is an upper bound on the number of misclassiﬁed points. The parameter C is
+                   therefore analogous to (the inverse of) a regularization coefﬁcient because it controls
+                   the trade-off between minimizing training errors and controlling model complexity.
+                   In the limit C → ∞, we will recover the earlier support vector machine for separable
+                   data.
+                        We now wish to minimize (7.21) subject to the constraints (7.20) together with
+                   ξn ⩾ 0. The corresponding Lagrangian is given by
+
+                                   1           N         N                            N
+                    L(w, b, a) =     w2 + C   ξn −   an {tn y(xn ) − 1 + ξn } −   µn ξn (7.22)
+                                   2
+                                               n=1        n=1                           n=1
+
+[Page 349]
+7.1. Maximum Margin Classiﬁers             333
+
+
+             where {an ⩾ 0} and {µn ⩾ 0} are Lagrange multipliers. The corresponding set of
+Appendix E   KKT conditions are given by
+
+                                                             an        ⩾    0                (7.23)
+                                             tn y(xn ) − 1 + ξn        ⩾    0                (7.24)
+                                        an (tn y(xn ) − 1 + ξn )       =    0                (7.25)
+                                                             µn        ⩾    0                (7.26)
+                                                             ξn        ⩾    0                (7.27)
+                                                          µn ξn        =    0                (7.28)
+
+             where n = 1, . . . , N .
+                  We now optimize out w, b, and {ξn } making use of the deﬁnition (7.1) of y(x)
+             to give
+
+                                     ∂L                          N
+                                        =0 ⇒ w=   an tn φ(xn )                               (7.29)
+                                     ∂w
+                                                                 n=1
+
+                                       ∂L              
+                                                       N
+                                          =0 ⇒                  an tn = 0                    (7.30)
+                                       ∂b
+                                                          n=1
+                                     ∂L
+                                         = 0 ⇒ an = C − µn .                                 (7.31)
+                                     ∂ξn
+             Using these results to eliminate w, b, and {ξn } from the Lagrangian, we obtain the
+             dual Lagrangian in the form
+
+                                       
+                                       N
+                                                    1
+                                                      N     N
+                              
+                              L(a) =         an −       an am tn tm k(xn , xm )              (7.32)
+                                                    2
+                                       n=1           n=1 m=1
+
+             which is identical to the separable case, except that the constraints are somewhat
+             different. To see what these constraints are, we note that an ⩾ 0 is required because
+             these are Lagrange multipliers. Furthermore, (7.31) together with µn ⩾ 0 implies
+             an ⩽ C. We therefore have to minimize (7.32) with respect to the dual variables
+             {an } subject to
+
+                                                0 ⩽ an ⩽ C                                   (7.33)
+                                               
+                                               N
+                                                     an tn = 0                               (7.34)
+                                               n=1
+
+             for n = 1, . . . , N , where (7.33) are known as box constraints. This again represents
+             a quadratic programming problem. If we substitute (7.29) into (7.1), we see that
+             predictions for new data points are again made by using (7.13).
+                  We can now interpret the resulting solution. As before, a subset of the data
+             points may have an = 0, in which case they do not contribute to the predictive
+
+[Page 350]
+334   7. SPARSE KERNEL MACHINES
+
+
+            model (7.13). The remaining data points constitute the support vectors. These have
+            an > 0 and hence from (7.25) must satisfy
+
+                                               tn y(xn ) = 1 − ξn .                       (7.35)
+
+            If an < C, then (7.31) implies that µn > 0, which from (7.28) requires ξn = 0 and
+            hence such points lie on the margin. Points with an = C can lie inside the margin
+            and can either be correctly classiﬁed if ξn ⩽ 1 or misclassiﬁed if ξn > 1.
+                 To determine the parameter b in (7.1), we note that those support vectors for
+            which 0 < an < C have ξn = 0 so that tn y(xn ) = 1 and hence will satisfy
+                                                                  
+                                         
+                                   tn         am tm k(xn , xm ) + b = 1.                (7.36)
+                                         m∈S
+
+            Again, a numerically stable solution is obtained by averaging to give
+                                                                           
+                                     1               
+                              b=                tn −       am tm k(xn , xm )              (7.37)
+                                   NM
+                                         n∈M             m∈S
+
+            where M denotes the set of indices of data points having 0 < an < C.
+                 An alternative, equivalent formulation of the support vector machine, known as
+            the ν-SVM, has been proposed by Schölkopf et al. (2000). This involves maximizing
+
+                                         1
+                                               N 
+                                                N
+                                 
+                                 L(a) =−                 an am tn tm k(xn , xm )          (7.38)
+                                         2
+                                               n=1 m=1
+
+            subject to the constraints
+
+                                            0 ⩽ an ⩽ 1/N                                  (7.39)
+                                                
+                                                N
+                                                      an tn = 0                           (7.40)
+                                                n=1
+                                                 
+                                                 N
+                                                       an ⩾ ν.                            (7.41)
+                                                 n=1
+
+            This approach has the advantage that the parameter ν, which replaces C, can be
+            interpreted as both an upper bound on the fraction of margin errors (points for which
+            ξn > 0 and hence which lie on the wrong side of the margin boundary and which may
+            or may not be misclassiﬁed) and a lower bound on the fraction of support vectors. An
+            example of the ν-SVM applied to a synthetic data set is shown in Figure 7.4. Here
+            Gaussian kernels of the form exp (−γx − x 2 ) have been used, with γ = 0.45.
+                 Although predictions for new inputs are made using only the support vectors,
+            the training phase (i.e., the determination of the parameters a and b) makes use of
+            the whole data set, and so it is important to have efﬁcient algorithms for solving
+
+[Page 351]
+7.1. Maximum Margin Classiﬁers            335
+
+Figure 7.4   Illustration of the ν-SVM applied
+             to a nonseparable data set in two
+             dimensions. The support vectors
+                                                  2
+             are indicated by circles.
+
+
+                                                  0
+
+
+                                                 −2
+
+                                                        −2               0                  2
+
+
+             the quadratic programming problem. We ﬁrst note that the objective function L(a)  
+             given by (7.10) or (7.32) is quadratic and so any local optimum will also be a global
+             optimum provided the constraints deﬁne a convex region (which they do as a conse-
+             quence of being linear). Direct solution of the quadratic programming problem us-
+             ing traditional techniques is often infeasible due to the demanding computation and
+             memory requirements, and so more practical approaches need to be found. The tech-
+             nique of chunking (Vapnik, 1982) exploits the fact that the value of the Lagrangian
+             is unchanged if we remove the rows and columns of the kernel matrix corresponding
+             to Lagrange multipliers that have value zero. This allows the full quadratic pro-
+             gramming problem to be broken down into a series of smaller ones, whose goal is
+             eventually to identify all of the nonzero Lagrange multipliers and discard the others.
+             Chunking can be implemented using protected conjugate gradients (Burges, 1998).
+             Although chunking reduces the size of the matrix in the quadratic function from the
+             number of data points squared to approximately the number of nonzero Lagrange
+             multipliers squared, even this may be too big to ﬁt in memory for large-scale appli-
+             cations. Decomposition methods (Osuna et al., 1996) also solve a series of smaller
+             quadratic programming problems but are designed so that each of these is of a ﬁxed
+             size, and so the technique can be applied to arbitrarily large data sets. However, it
+             still involves numerical solution of quadratic programming subproblems and these
+             can be problematic and expensive. One of the most popular approaches to training
+             support vector machines is called sequential minimal optimization, or SMO (Platt,
+             1999). It takes the concept of chunking to the extreme limit and considers just two
+             Lagrange multipliers at a time. In this case, the subproblem can be solved analyti-
+             cally, thereby avoiding numerical quadratic programming altogether. Heuristics are
+             given for choosing the pair of Lagrange multipliers to be considered at each step.
+             In practice, SMO is found to have a scaling with the number of data points that is
+             somewhere between linear and quadratic depending on the particular application.
+                   We have seen that kernel functions correspond to inner products in feature spaces
+             that can have high, or even inﬁnite, dimensionality. By working directly in terms of
+             the kernel function, without introducing the feature space explicitly, it might there-
+             fore seem that support vector machines somehow manage to avoid the curse of di-
+
+[Page 352]
+336           7. SPARSE KERNEL MACHINES
+
+
+Section 1.4         mensionality. This is not the case, however, because there are constraints amongst
+                    the feature values that restrict the effective dimensionality of feature space. To see
+                    this consider a simple second-order polynomial kernel that we can expand in terms
+                    of its components
+                                                2
+                     k(x, z) =       1 + xT z       = (1 + x1 z1 + x2 z2 )2
+                               = 1 + 2x1 z1 + 2x2 z2 + x21 z12 + 2x1 z1 x2 z2 + x22 z22
+                                    √      √          √                  √     √          √
+                               = (1, 2x1 , 2x2 , x21 , 2x1 x2 , x22 )(1, 2z1 , 2z2 , z12 , 2z1 z2 , z22 )T
+                               = φ(x)T φ(z).                                                        (7.42)
+
+                    This kernel function therefore represents an inner product in a feature space having
+                    six dimensions, in which the mapping from input space to feature space is described
+                    by the vector function φ(x). However, the coefﬁcients weighting these different
+                    features are constrained to have speciﬁc forms. Thus any set of points in the original
+                    two-dimensional space x would be constrained to lie exactly on a two-dimensional
+                    nonlinear manifold embedded in the six-dimensional feature space.
+                         We have already highlighted the fact that the support vector machine does not
+                    provide probabilistic outputs but instead makes classiﬁcation decisions for new in-
+                    put vectors. Veropoulos et al. (1999) discuss modiﬁcations to the SVM to allow
+                    the trade-off between false positive and false negative errors to be controlled. How-
+                    ever, if we wish to use the SVM as a module in a larger probabilistic system, then
+                    probabilistic predictions of the class label t for new inputs x are required.
+                         To address this issue, Platt (2000) has proposed ﬁtting a logistic sigmoid to the
+                    outputs of a previously trained support vector machine. Speciﬁcally, the required
+                    conditional probability is assumed to be of the form
+
+                                                p(t = 1|x) = σ (Ay(x) + B)                           (7.43)
+
+                    where y(x) is deﬁned by (7.1). Values for the parameters A and B are found by
+                    minimizing the cross-entropy error function deﬁned by a training set consisting of
+                    pairs of values y(xn ) and tn . The data used to ﬁt the sigmoid needs to be independent
+                    of that used to train the original SVM in order to avoid severe over-ﬁtting. This two-
+                    stage approach is equivalent to assuming that the output y(x) of the support vector
+                    machine represents the log-odds of x belonging to class t = 1. Because the SVM
+                    training procedure is not speciﬁcally intended to encourage this, the SVM can give
+                    a poor approximation to the posterior probabilities (Tipping, 2001).
+
+                        7.1.2 Relation to logistic regression
+                        As with the separable case, we can re-cast the SVM for nonseparable distri-
+                    butions in terms of the minimization of a regularized error function. This will also
+                    allow us to highlight similarities, and differences, compared to the logistic regression
+Section 4.3.2       model.
+                        We have seen that for data points that are on the correct side of the margin
+                    boundary, and which therefore satisfy yn tn ⩾ 1, we have ξn = 0, and for the
+
+[Page 353]
+7.1. Maximum Margin Classiﬁers           337
+
+        Figure 7.5   Plot of the ‘hinge’ error function used
+                     in support vector machines, shown
+                                                                                        E(z)
+                     in blue, along with the error function
+                     for logistic regression, rescaled by a
+                     factor of 1/ ln(2) so that it passes
+                     through the point (0, 1), shown in red.
+                     Also shown are the misclassiﬁcation
+                     error in black and the squared error
+                     in green.
+
+
+                                                                                                            z
+                                                                −2       −1         0          1        2
+
+
+                     remaining points we have ξn = 1 − yn tn . Thus the objective function (7.21) can be
+                     written (up to an overall multiplicative constant) in the form
+
+                                                     
+                                                     N
+                                                           ESV (yn tn ) + λw2                       (7.44)
+                                                     n=1
+
+                     where λ = (2C)−1 , and ESV (·) is the hinge error function deﬁned by
+                                                    ESV (yn tn ) = [1 − yn tn ]+                      (7.45)
+                     where [ · ]+ denotes the positive part. The hinge error function, so-called because
+                     of its shape, is plotted in Figure 7.5. It can be viewed as an approximation to the
+                     misclassiﬁcation error, i.e., the error function that ideally we would like to minimize,
+                     which is also shown in Figure 7.5.
+                          When we considered the logistic regression model in Section 4.3.2, we found it
+                     convenient to work with target variable t ∈ {0, 1}. For comparison with the support
+                     vector machine, we ﬁrst reformulate maximum likelihood logistic regression using
+                     the target variable t ∈ {−1, 1}. To do this, we note that p(t = 1|y) = σ(y) where
+                     y(x) is given by (7.1), and σ(y) is the logistic sigmoid function deﬁned by (4.59). It
+                     follows that p(t = −1|y) = 1 − σ(y) = σ(−y), where we have used the properties
+                     of the logistic sigmoid function, and so we can write
+                                                            p(t|y) = σ(yt).                           (7.46)
+                     From this we can construct an error function by taking the negative logarithm of the
+Exercise 7.6         likelihood function that, with a quadratic regularizer, takes the form
+
+                                                    
+                                                    N
+                                                           ELR (yn tn ) + λw2 .                     (7.47)
+                                                    n=1
+
+                     where
+                                                 ELR (yt) = ln (1 + exp(−yt)) .                       (7.48)
+
+[Page 354]
+338   7. SPARSE KERNEL MACHINES
+
+
+            For comparison with other error functions, we can divide by ln(2) so that the error
+            function passes through the point (0, 1). This rescaled error function is also plotted
+            in Figure 7.5 and we see that it has a similar form to the support vector error function.
+            The key difference is that the ﬂat region in ESV (yt) leads to sparse solutions.
+                 Both the logistic error and the hinge loss can be viewed as continuous approx-
+            imations to the misclassiﬁcation error. Another continuous error function that has
+            sometimes been used to solve classiﬁcation problems is the squared error, which
+            is again plotted in Figure 7.5. It has the property, however, of placing increasing
+            emphasis on data points that are correctly classiﬁed but that are a long way from
+            the decision boundary on the correct side. Such points will be strongly weighted at
+            the expense of misclassiﬁed points, and so if the objective is to minimize the mis-
+            classiﬁcation rate, then a monotonically decreasing error function would be a better
+            choice.
+
+                7.1.3 Multiclass SVMs
+                 The support vector machine is fundamentally a two-class classiﬁer. In practice,
+            however, we often have to tackle problems involving K > 2 classes. Various meth-
+            ods have therefore been proposed for combining multiple two-class SVMs in order
+            to build a multiclass classiﬁer.
+                 One commonly used approach (Vapnik, 1998) is to construct K separate SVMs,
+            in which the k th model yk (x) is trained using the data from class Ck as the positive
+            examples and the data from the remaining K − 1 classes as the negative examples.
+            This is known as the one-versus-the-rest approach. However, in Figure 4.2 we saw
+            that using the decisions of the individual classiﬁers can lead to inconsistent results
+            in which an input is assigned to multiple classes simultaneously. This problem is
+            sometimes addressed by making predictions for new inputs x using
+
+                                             y(x) = max yk (x).                               (7.49)
+                                                        k
+
+            Unfortunately, this heuristic approach suffers from the problem that the different
+            classiﬁers were trained on different tasks, and there is no guarantee that the real-
+            valued quantities yk (x) for different classiﬁers will have appropriate scales.
+                 Another problem with the one-versus-the-rest approach is that the training sets
+            are imbalanced. For instance, if we have ten classes each with equal numbers of
+            training data points, then the individual classiﬁers are trained on data sets comprising
+            90% negative examples and only 10% positive examples, and the symmetry of the
+            original problem is lost. A variant of the one-versus-the-rest scheme was proposed
+            by Lee et al. (2001) who modify the target values so that the positive class has target
+            +1 and the negative class has target −1/(K − 1).
+                 Weston and Watkins (1999) deﬁne a single objective function for training all
+            K SVMs simultaneously, based on maximizing the margin from each to remaining
+            classes. However, this can result in much slower training because, instead of solving
+            K separate optimization problems each over N data points with an overall cost of
+            O(KN 2 ), a single optimization problem of size (K − 1)N must be solved giving an
+            overall cost of O(K 2 N 2 ).
+
+[Page 355]
+7.1. Maximum Margin Classiﬁers                339
+
+
+                     Another approach is to train K(K − 1)/2 different 2-class SVMs on all possible
+                pairs of classes, and then to classify test points according to which class has the high-
+                est number of ‘votes’, an approach that is sometimes called one-versus-one. Again,
+                we saw in Figure 4.2 that this can lead to ambiguities in the resulting classiﬁcation.
+                Also, for large K this approach requires signiﬁcantly more training time than the
+                one-versus-the-rest approach. Similarly, to evaluate test points, signiﬁcantly more
+                computation is required.
+                     The latter problem can be alleviated by organizing the pairwise classiﬁers into
+                a directed acyclic graph (not to be confused with a probabilistic graphical model)
+                leading to the DAGSVM (Platt et al., 2000). For K classes, the DAGSVM has a total
+                of K(K − 1)/2 classiﬁers, and to classify a new test point only K − 1 pairwise
+                classiﬁers need to be evaluated, with the particular classiﬁers used depending on
+                which path through the graph is traversed.
+                     A different approach to multiclass classiﬁcation, based on error-correcting out-
+                put codes, was developed by Dietterich and Bakiri (1995) and applied to support
+                vector machines by Allwein et al. (2000). This can be viewed as a generalization of
+                the voting scheme of the one-versus-one approach in which more general partitions
+                of the classes are used to train the individual classiﬁers. The K classes themselves
+                are represented as particular sets of responses from the two-class classiﬁers chosen,
+                and together with a suitable decoding scheme, this gives robustness to errors and to
+                ambiguity in the outputs of the individual classiﬁers. Although the application of
+                SVMs to multiclass classiﬁcation problems remains an open issue, in practice the
+                one-versus-the-rest approach is the most widely used in spite of its ad-hoc formula-
+                tion and its practical limitations.
+                     There are also single-class support vector machines, which solve an unsuper-
+                vised learning problem related to probability density estimation. Instead of mod-
+                elling the density of data, however, these methods aim to ﬁnd a smooth boundary
+                enclosing a region of high density. The boundary is chosen to represent a quantile of
+                the density, that is, the probability that a data point drawn from the distribution will
+                land inside that region is given by a ﬁxed number between 0 and 1 that is speciﬁed in
+                advance. This is a more restricted problem than estimating the full density but may
+                be sufﬁcient in speciﬁc applications. Two approaches to this problem using support
+                vector machines have been proposed. The algorithm of Schölkopf et al. (2001) tries
+                to ﬁnd a hyperplane that separates all but a ﬁxed fraction ν of the training data from
+                the origin while at the same time maximizing the distance (margin) of the hyperplane
+                from the origin, while Tax and Duin (1999) look for the smallest sphere in feature
+                space that contains all but a fraction ν of the data points. For kernels k(x, x ) that
+                are functions only of x − x , the two algorithms are equivalent.
+
+                    7.1.4 SVMs for regression
+                   We now extend support vector machines to regression problems while at the
+Section 3.1.4   same time preserving the property of sparseness. In simple linear regression, we
+
+[Page 356]
+340      7. SPARSE KERNEL MACHINES
+
+      Figure 7.6   Plot of an -insensitive error function (in
+                   red) in which the error increases lin-
+                                                                                E(z)
+                   early with distance beyond the insen-
+                   sitive region. Also shown for compar-
+                   ison is the quadratic error function (in
+                   green).
+
+
+                                                                            −         0              z
+
+
+                   minimize a regularized error function given by
+
+                                                   1
+                                                     N
+                                                                2 λ
+                                                      {yn − tn } + w2 .                           (7.50)
+                                                   2              2
+                                                    n=1
+
+                   To obtain sparse solutions, the quadratic error function is replaced by an -insensitive
+                   error function (Vapnik, 1995), which gives zero error if the absolute difference be-
+                   tween the prediction y(x) and the target t is less than  where  > 0. A simple
+                   example of an -insensitive error function, having a linear cost associated with errors
+                   outside the insensitive region, is given by
+
+                                                          0,              if |y(x) − t| < ;
+                                  E (y(x) − t) =                                                    (7.51)
+                                                          |y(x) − t| − , otherwise
+
+                   and is illustrated in Figure 7.6.
+                       We therefore minimize a regularized error function given by
+
+                                                   
+                                                   N
+                                                                           1
+                                               C         E (y(xn ) − tn ) + w2                    (7.52)
+                                                                           2
+                                                   n=1
+
+                   where y(x) is given by (7.1). By convention the (inverse) regularization parameter,
+                   denoted C, appears in front of the error term.
+                        As before, we can re-express the optimization problem by introducing slack
+                   variables. For each data point xn , we now need two slack variables ξn ⩾ 0 and
+                   ξn ⩾ 0, where ξn > 0 corresponds to a point for which tn > y(xn ) + , and 
+                                                                                                 ξn > 0
+                   corresponds to a point for which tn < y(xn ) − , as illustrated in Figure 7.7.
+                        The condition for a target point to lie inside the -tube is that yn −  ⩽ tn ⩽
+                   yn +, where yn = y(xn ). Introducing the slack variables allows points to lie outside
+                   the tube provided the slack variables are nonzero, and the corresponding conditions
+                   are
+
+                                                    tn    ⩽ y(xn ) +  + ξn                         (7.53)
+                                                    tn    ⩾ y(xn ) −  − 
+                                                                         ξn .                       (7.54)
+
+[Page 357]
+7.1. Maximum Margin Classiﬁers               341
+
+        Figure 7.7   Illustration of SVM regression, showing
+                                                                 y(x)                                      y+
+                     the regression curve together with the -
+                     insensitive ‘tube’. Also shown are exam-                                ξ>0            y
+                     ples of the slack variables ξ and b
+                                                       ξ. Points
+                     above the -tube have ξ > 0 and b    ξ = 0,                                            y−
+                     points below the -tube have ξ = 0 and
+                     b
+                     ξ > 0, and points inside the -tube have
+                     ξ =b ξ = 0.
+                                                                                        ξ > 0
+
+
+                                                                                                            x
+
+
+                         The error function for support vector regression can then be written as
+
+                                                         
+                                                         N
+                                                                           1
+                                                     C         (ξn + 
+                                                                     ξn ) + w2                           (7.55)
+                                                                           2
+                                                         n=1
+
+
+                     which must be minimized subject to the constraints ξn ⩾ 0 and   ξn ⩾ 0 as well as
+                     (7.53) and (7.54). This can be achieved by introducing Lagrange multipliers an ⩾ 0,
+                     
+                     an ⩾ 0, µn ⩾ 0, and µ n ⩾ 0 and optimizing the Lagrangian
+
+                                          
+                                          N
+                                                            1              N
+                             L = C              (ξn + 
+                                                      ξn ) + w2 −             n
+                                                                      (µn ξn + µ  ξn )
+                                                            2
+                                          n=1                               n=1
+                                          
+                                          N                                  
+                                                                             N
+                                      −         an ( + ξn + yn − tn ) −           an ( + 
+                                                                                          ξn − yn + tn ). (7.56)
+                                          n=1                                n=1
+
+                         We now substitute for y(x) using (7.1) and then set the derivatives of the La-
+                     grangian with respect to w, b, ξn , and 
+                                                             ξn to zero, giving
+
+                                           ∂L                        N
+                                              =0 ⇒ w=   (an − 
+                                                              an )φ(xn )                                   (7.57)
+                                           ∂w
+                                                                      n=1
+
+                                            ∂L      
+                                                    N
+                                               =0 ⇒   (an − 
+                                                            an ) = 0                                       (7.58)
+                                            ∂b
+                                                                n=1
+                                           ∂L
+                                               = 0 ⇒ an + µn = C                                           (7.59)
+                                           ∂ξn
+                                           ∂L
+                                               =0 ⇒      n = C.
+                                                     an + µ                                                (7.60)
+                                           ∂
+                                            ξn
+                     Using these results to eliminate the corresponding variables from the Lagrangian, we
+Exercise 7.7         see that the dual problem involves maximizing
+
+[Page 358]
+342   7. SPARSE KERNEL MACHINES
+
+
+                                    1
+                                            N 
+                                             N
+                         
+                        L(a, a) = −                         an )(am − 
+                                                      (an −          am )k(xn , xm )
+                                    2
+                                            n=1 m=1
+                                            
+                                            N              
+                                                           N
+                                       −     (an + 
+                                                    an ) +   (an − 
+                                                                   an )tn                    (7.61)
+                                            n=1              n=1
+
+                                       an }, where we have introduced the kernel k(x, x ) =
+            with respect to {an } and {
+                       
+            φ(x) φ(x ). Again, this is a constrained maximization, and to ﬁnd the constraints
+                 T
+
+            we note that an ⩾ 0 and   an ⩾ 0 are both required because these are Lagrange
+            multipliers. Also µn ⩾ 0 and µ   n ⩾ 0 together with (7.59) and (7.60), require
+            an ⩽ C and  an ⩽ C, and so again we have the box constraints
+
+                                              0 ⩽ an ⩽ C                                     (7.62)
+                                              0⩽ an ⩽ C                                     (7.63)
+
+            together with the condition (7.58).
+                Substituting (7.57) into (7.1), we see that predictions for new inputs can be made
+            using
+                                              N
+                                     y(x) =       (an − an )k(x, xn ) + b                   (7.64)
+                                              n=1
+
+            which is again expressed in terms of the kernel function.
+                The corresponding Karush-Kuhn-Tucker (KKT) conditions, which state that at
+            the solution the product of the dual variables and the constraints must vanish, are
+            given by
+
+                                       an ( + ξn + yn − tn ) = 0                            (7.65)
+                                       an ( + 
+                                              ξn − yn + tn ) = 0                            (7.66)
+                                                 (C − an )ξn = 0                             (7.67)
+                                                      an )
+                                                 (C −    ξn = 0.                            (7.68)
+
+            From these we can obtain several useful results. First of all, we note that a coefﬁcient
+            an can only be nonzero if  + ξn + yn − tn = 0, which implies that the data point
+            either lies on the upper boundary of the -tube (ξn = 0) or lies above the upper
+            boundary (ξn > 0). Similarly, a nonzero value for  an implies  +  ξn − yn + tn = 0,
+            and such points must lie either on or below the lower boundary of the -tube.
+                 Furthermore, the two constraints  + ξn + yn − tn = 0 and  +   ξn − yn + tn = 0
+            are incompatible, as is easily seen by adding them together and noting that ξn and
+            
+            ξn are nonnegative while  is strictly positive, and so for every data point xn , either
+            an or an (or both) must be zero.
+                 The support vectors are those data points that contribute to predictions given by
+            (7.64), in other words those for which either an = 0 or an = 0. These are points that
+            lie on the boundary of the -tube or outside the tube. All points within the tube have
+
+[Page 359]
+7.1. Maximum Margin Classiﬁers           343
+
+
+             an = an = 0. We again have a sparse solution, and the only terms that have to be
+             evaluated in the predictive model (7.64) are those that involve the support vectors.
+                 The parameter b can be found by considering a data point for which 0 < an <
+             C, which from (7.67) must have ξn = 0, and from (7.65) must therefore satisfy
+              + yn − tn = 0. Using (7.1) and solving for b, we obtain
+
+                                  b = tn −  − wT φ(xn )
+                                                          
+                                                          N
+                                     = tn −  −                 (am − 
+                                                                      am )k(xn , xm )         (7.69)
+                                                          m=1
+
+             where we have used (7.57). We can obtain an analogous result by considering a point
+             for which 0 <  an < C. In practice, it is better to average over all such estimates of
+             b.
+                  As with the classiﬁcation case, there is an alternative formulation of the SVM
+             for regression in which the parameter governing complexity has a more intuitive
+             interpretation (Schölkopf et al., 2000). In particular, instead of ﬁxing the width  of
+             the insensitive region, we ﬁx instead a parameter ν that bounds the fraction of points
+             lying outside the tube. This involves maximizing
+
+                                     1
+                                               N 
+                                                N
+                          
+                         L(a, a) = −                             an )(am − 
+                                                           (an −          am )k(xn , xm )
+                                     2
+                                               n=1 m=1
+                                              
+                                              N
+                                          +         (an − 
+                                                          an )tn                              (7.70)
+                                              n=1
+
+             subject to the constraints
+
+                                                    0 ⩽ an ⩽ C/N                              (7.71)
+                                                    0⩽ an ⩽ C/N                              (7.72)
+                                                    
+                                                    N
+                                                          (an − 
+                                                                an ) = 0                      (7.73)
+                                                    n=1
+                                                    
+                                                    N
+                                                          (an + 
+                                                                an ) ⩽ νC.                    (7.74)
+                                                    n=1
+
+             It can be shown that there are at most νN data points falling outside the insensitive
+             tube, while at least νN data points are support vectors and so lie either on the tube
+             or outside it.
+                  The use of a support vector machine to solve a regression problem is illustrated
+Appendix A   using the sinusoidal data set in Figure 7.8. Here the parameters ν and C have been
+             chosen by hand. In practice, their values would typically be determined by cross-
+             validation.
+
+[Page 360]
+344      7. SPARSE KERNEL MACHINES
+
+      Figure 7.8   Illustration of the ν-SVM for re-
+                   gression applied to the sinusoidal
+                   synthetic data set using Gaussian
+                                                             1
+                   kernels. The predicted regression
+                   curve is shown by the red line, and   t
+                   the -insensitive tube corresponds
+                   to the shaded region. Also, the
+                   data points are shown in green,           0
+                   and those with support vectors
+                   are indicated by blue circles.
+
+                                                         −1
+
+
+                                                                 0                              x     1
+
+
+                       7.1.5 Computational learning theory
+                        Historically, support vector machines have largely been motivated and analysed
+                   using a theoretical framework known as computational learning theory, also some-
+                   times called statistical learning theory (Anthony and Biggs, 1992; Kearns and Vazi-
+                   rani, 1994; Vapnik, 1995; Vapnik, 1998). This has its origins with Valiant (1984)
+                   who formulated the probably approximately correct, or PAC, learning framework.
+                   The goal of the PAC framework is to understand how large a data set needs to be in
+                   order to give good generalization. It also gives bounds for the computational cost of
+                   learning, although we do not consider these here.
+                        Suppose that a data set D of size N is drawn from some joint distribution p(x, t)
+                   where x is the input variable and t represents the class label, and that we restrict
+                   attention to ‘noise free’ situations in which the class labels are determined by some
+                   (unknown) deterministic function t = g(x). In PAC learning we say that a function
+                   f (x; D), drawn from a space F of such functions on the basis of the training set
+                   D, has good generalization if its expected error rate is below some pre-speciﬁed
+                   threshold , so that
+                                                  Ex,t [I (f (x; D) = t)] <                       (7.75)
+                   where I(·) is the indicator function, and the expectation is with respect to the dis-
+                   tribution p(x, t). The quantity on the left-hand side is a random variable, because
+                   it depends on the training set D, and the PAC framework requires that (7.75) holds,
+                   with probability greater than 1 − δ, for a data set D drawn randomly from p(x, t).
+                   Here δ is another pre-speciﬁed parameter, and the terminology ‘probably approxi-
+                   mately correct’ comes from the requirement that with high probability (greater than
+                   1 − δ), the error rate be small (less than ). For a given choice of model space F, and
+                   for given parameters  and δ, PAC learning aims to provide bounds on the minimum
+                   size N of data set needed to meet this criterion. A key quantity in PAC learning is
+                   the Vapnik-Chervonenkis dimension, or VC dimension, which provides a measure of
+                   the complexity of a space of functions, and which allows the PAC framework to be
+                   extended to spaces containing an inﬁnite number of functions.
+                        The bounds derived within the PAC framework are often described as worst-

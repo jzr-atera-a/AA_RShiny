@@ -1,0 +1,527 @@
+[Page 41]
+46
+
+
+                                          H(X,Y)
+
+                               H(X)
+
+                                                    H(Y)
+
+                         H(X|Y)           I(X;Y)        H(Y|X)
+
+Figure 2.16: Relation between joint entropy, marginal entropy, conditional entropy and mu-
+tual information. After [36]
+
+   Mutual information is deﬁned as the diﬀerence between the entropy of a state and
+the entropy of the same state conditioned on the outcome of a second experiment
+                                      
+                              I(x; y) = H(x) − H(x | y).                           (2.64)
+When the two outcomes x and y are independent then H(x | y) = H(x) and so mutual
+information is zero. When knowledge of y provides considerable information about x
+(the probability distribution on x is compacted by knowledge of y), then the conditional
+entropy H(x | y) decreases from its maximum of H(x) leading to a corresponding
+increase in I(x; y). In the limit when knowledge of y completely deﬁnes x, the mutual
+information achieves a maximum of H(x).
+    Mutual information therefore measures what is common between two random vari-
+ables or how the depend on each other. Mutual information is always positive; it is not
+possible to lose information through knowledge of the outcome of other experiments.
+Mutual information is an average of what we would expect to gain before the actual
+value of y is known.
+    Taking expected values, over P (x, z) of the log-likelihood form of Bayes Theorem
+(Equation 2.44) gives the relation
+                         H(x | z) = H(z | x) + H(x) − H(z).                        (2.65)
+Rearranging this shows that the mutual information is symmetric with respect to x
+and z as
+                             I(x, z) = H(x) − H(x | z)
+                                     = H(z) − H(z | x)                             (2.66)
+In this form, mutual information has a valuable and relevant interpretation as a mea-
+sure of the information provided by the observation z on the state of interest x, and
+conversely of the state on the observation. Finally, noting that from the chain rule for
+entropies we have
+                              H(x | z) = H(x, z) − H(z),
+and substituting into Equation 2.66 gives the relationship
+                           I(x, z) = H(x) + H(z) − H(x, z).                        (2.67)
+
+[Page 42]
+47
+
+
+The relationships described in Equations 2.66 and 2.67 are explained graphically in
+Figure 2.16.
+
+Example 17
+Continuing Example 13 of letter bigrams in an example text of English, the marginal
+entropy in ﬁrst letter is found to be H(x) = 2.8194, and the marginal entropy in second
+letter H(y) = 2.8266. Clearly, H(x) + H(y) = 5.6460 > H(xy) = 5.1471. The mutual
+information between the two letters is thus
+
+              I(x; y) = H(x) − H(x | y) = 2.8194 − 2.3206 = 0.4989
+                      = H(y) − H(x | y) = 2.8266 − 2.3277 = 0.4989.
+
+and
+
+                              H(x | y) + H(x | y) + I(x; y) = H(xy)
+                                  2.3206 + 2.3277 + 0.4989 = 5.1471
+
+The mutual information between the two letters is approximately 0.5. This should be
+set against the possible minimum of 0 and the possible maximum of approximately 2.8.
+In this case, the mutual information states that if we knew the ﬁrst letter of a bigram
+in an English text, there is a less than 20% chance we can guess the next letter on the
+average for all possible ﬁrst letters. Clearly for some letters, such as ‘q’ we can guess
+the next letter with high conﬁdence and others, such as space our prediction is only as
+good as the unconditional entropy suggests.
+
+
+   More direct expressions for the mutual information can be obtained:
+
+      I(x; y) = H(x) + H(y) − H(x | y)
+                                                     
+             = −              P (x) log P (x)dx −          P (y) log P (y)dy
+                         x                             y
+                       
+                 +                 P (x, y) log P (x, y)dxdy
+                         x     y
+                  
+             =                P (x, y) log P (x) − P (x, y) log P (y) − P (x, y) log P (y)dxdy
+                  x       y
+                  
+                                                P (x, y)
+             =                P (x, y) log                dxdy
+                  x       y                    P (x)P (y)
+                                              
+                      P (x, y)
+             = E log            ,                                                           (2.68)
+                     P (x)P (y)
+
+in the case of continuous random variables, and
+                                                                   P (x, y)
+                                   I(x, y) =         P (x, y) log              .            (2.69)
+                                               x y                  P (x)P (y)
+
+[Page 43]
+48
+
+
+for discrete random variables. Noting that
+
+                                  P (x, z)    P (x | z)
+                                            =           ,                        (2.70)
+                                 P (x)P (z)    P (x)
+
+equivalent expressions for the mutual information are
+                                                              
+                                             P (x, z)
+                            I(x, z) = E log
+                                            P (x)P (z)
+                                                     
+                                            P (x | z)
+                                    = E log
+                                             P (x)
+                                                     
+                                            P (z | x)
+                                    = E log                                      (2.71)
+                                              P (z)
+
+Equation 2.71 directly measures the ‘compression’ of the probability distribution on x
+given knowledge of y. The ratio of the conditional probability P (x | y) to the marginal
+probability P (x) describes precisely the degree to which knowing y makes values of x
+more likely. The expected value of the log of this ratio provides an average measure of
+this increased knowledge as information.
+    In particular, if x and z are independent, the expressions in Equation 2.70 become
+equal to one and (taking logs) the mutual information becomes equal to zero. This
+is logical; if knowledge of the state is independent of the observation, the information
+to be gained by taking an observation (the mutual information) is zero. Conversely,
+as x becomes more dependent on z, then P (x | z) becomes more peaked or compact
+relative to the prior distribution P (x) and so mutual information increases.
+
+Example 18
+It will be of signiﬁcant future interest to compute the mutual information between two
+or more random variables which are jointly Gaussian.
+    Consider two jointly Gaussian random variables x and y with covariance
+
+                                               σx2   σxy
+                                    P=                   .
+                                               σxy   σy2
+
+Deﬁning the correlation coeﬃcient
+                                  σxy
+                           ρxy =          ,         −1 < ρxy < 1,
+                                   σx2 σy2
+
+Equation 2.53 provides expressions for the marginal and joint entropy as
+                                           √
+                         H(x) = log σx 2πe
+                                           √
+                         H(y) = log σy 2πe
+                                                          
+                        H(x, y) = log σx σy (2πe) 1 − ρ2xy .                     (2.72)
+
+[Page 44]
+49
+
+
+                       y
+
+
+                           ;;; ;;;         H(x,y)=log(2 e)       x y
+                                                                                          y          H(x,y)=log(2 e)       x y
+                                                                                                                                (1- xy2)1/2
+
+
+                           ;;; ;;;
+                                                    =H(x)+H(y)
+
+
+                                                                                  y
+               y
+
+
+                                                                       H(y)=log(2 e)1/2
+    H(y)=log(2 e)1/2
+
+
+                           ;;; ;;;
+                                                                                                                 2 1/2
+                                                                                          y             x y(1- xy )
+                       y             x y
+
+
+                                                             x                                                 x
+                                                                                                                                        x
+                                      x
+
+                             H(x)=log(2     e)1/2    x
+                                                                                                      H(x)=log(2   e)1/2    x
+
+
+                               (a)                                                                      (b)
+Figure 2.17: Information content of jointly Gaussian random variables: (a) In the case where
+the two variables x and y are uncorrelated (ρxy = 0), the joint entropy is simply the sum of
+the marginal entropies. (b) In the case where the two random variables are correlated, the
+joint entropy is less than the sum of the individual entropies.
+
+
+Figure 2.17 shows graphically the relation between these three entropies as an iso-
+probability contour. In this ﬁgure, the projection of the marginal distribution is the
+same in both correlated and uncorrelated cases. However as correlation increases, the
+volume of the ellipse and the corresponding joint entropy decreases.
+    The two conditional entropies and the mutual information are also easily computed
+as
+                                                       √     
+                H(x | y) = H(x, y) − H(y) = log σx 2πe 1 − ρ2xy
+                                                       √     
+                H(y | x) = H(x, y) − H(x) = log σy 2πe 1 − ρ2xy
+                                                                                              
+                           I(x; y) = H(x) − H(x | y) = − log                                      1 − ρ2xy .                            (2.73)
+
+Mutual information is therefore directly related to the cross-correlation between jointly
+Gaussian random variables.
+    The case for general multi-variate Gaussian distributions is developed in the follow-
+ing manner. Consider two random vectors x ∈ n and z ∈ m which it will be helpful
+to think of us the state and observation respectively. The covariance matrix is deﬁned
+in block form as
+                                         Pxx Pxz
+                                   P=                .
+                                         PTxz Pzz
+
+[Page 45]
+50
+
+
+The determinant of P may be written [29]
+                                       
+                                                           −1
+                                        |Pxx | Pzz − Pxz Pxx Pxz
+                                                      T
+                       Pxx     Pxz
+                                   =                                                 (2.74)
+                       PTxz    Pzz  
+                                           |Pzz | Pxx − Pxz P−1  T
+                                                             zz Pxz
+
+The joint and marginal entropies may be written
+                         1
+                H(x, z) =  log (2πe)m+n |Pxx | Pzz − PTxz P−1
+                                                           xx Pxz
+                         2
+                         1
+                       =   log (2πe)m+n |Pzz | Pxx − Pxz P−1   T
+                                                           zz Pxz
+                         2
+                         1
+                  H(x) =   log [(2πe)n |Pxx |]
+                         2
+                         1
+                  H(z) =   log [(2πe)n |Pzz |] .                                      (2.75)
+                         2
+The conditional entropies can also be computed as
+                              1
+                   H(x | z) =   log (2πe)n Pxx − Pxz P−1   T
+                                                       zz Pxz
+                              2
+                              1
+                   H(z | x) =   log (2πe)m Pzz − PTxz P−1
+                                                       xx Pxz .                       (2.76)
+                              2
+In Chapter 3, we will see that
+
+                                 Px|z = Pxx − Pxz P−1  T
+                                                   zz Pxz
+
+is the covariance matrix of the posterior density P (x | z) and logically therefore
+                                           1
+                              H(x | z) =     log (2πe)n Px|z .
+                                           2
+With this deﬁnition, the mutual information between x and z is found to be
+
+                               I(x; z) = H(x) − H(x | z)
+                                                          
+                                          1       Px|z
+                                       = − log         .                            (2.77)
+                                          2      |Pxx |
+
+Equation 2.77 should be compared to Equation 2.71. For Gaussians, the compression of
+probability distributions is measured in terms of the ratio of the volume (determinant)
+of the covariance matrices.
+
+[Page 46]
+51
+
+
+2.4.6     Information in Sensor Management
+Mutual information therefore provides a pre-experimental measure of the usefulness of
+obtaining information before that information is actually give. This is of particular
+value in problems of sensor management; “what observation should I take to get the
+most information about the state of interest”.
+    Consider the general Bayesian Sensor problem in which there is a prior probability
+P (x) deﬁned on the state x, a sensor model described in terms of the conditional
+probability or likelihood function P (z | x) and of observation z given the state, and
+the probability distribution on the state is to be updated using Bayes rule:
+                                             P (z | x)P (x)
+                               P (x | z) =                  .
+                                                 P (z)
+Mutual information can be used as an a priori measure of the information to be gained
+through observation of z. Mutual information is the expected value of the log of the
+ratio of the density P (x | z) following an observation to the prior density P (x). The
+expectation is taken over z and x, so the mutual information gives an average measure
+of the gain to be expected before making the observation.
+    A second important point is that mutual information depends both on our knowl-
+edge of how the sensor will perform through P (z | x), and on what we already know
+about the state before we make an observation P (x). In particular, mutual information
+captures the idea that the value of making an observation depends on what we already
+know.
+    These ideas are developed in the following two sensor management examples.
+Example 19
+    Continuing the two sensors target identiﬁcation example (Example 15), it is inter-
+esting to see what value mutual information has in deciding which sensor should be
+used for correctly identifying a target (this is a sensor management problem).
+    First assume the prior is uniform: P (x) = [1/3, 1/3, 1/3]. The marginal entropy
+in x is therefore H(x) = log 3 = 1.0986 The joint probability for sensor 1 P1 (x, z)
+was computed in Example 15). The joint entropy for sensor 1 with a uniform prior is
+H(x, z) = 2.0042. The total probability of observation P (z) is found by summing the
+joint probability P (x, z) over states to obtain P (z) = [0.35, 0.35, 0.30]. The marginal
+entropy in z is then found to be H(z) = 1.0961. The conditional entropy H(x | z) =
+0.9081 was found in Example 15. The conditional entropy H(z | x) = 0.9055 can be
+found in a similar manner.
+    The mutual information, I(x; z) for sensor 1 assuming a uniform prior can be
+calculated using any one of the relationships described
+        I(x; z) = H(x) − H(x | z) = 1.0986 − 0.9081 = 0.1905
+                = H(z) − H(z | x) = 1.0961 − 0.9055 = 0.1905
+                = H(x) + H(z) − H(x, z) = 1.0986 + 1.0961 − 2.0042 = 0.1905
+                                                                                  (2.78)
+
+[Page 47]
+52
+
+
+Suppose we now go ahead and take an observation with sensor 1 and the result is z1 ,
+an observation of target 1. The prior is now updated as (Example 2)
+
+                      P (x) = P1 (x | z1 ) = [0.4286, 0.4286, 0.1429].
+
+The new joint probability becomes
+                                                                 
+                                          0.1929   0.1929   0.0429
+                                        
+                       P (x, z | z1 ) =  0.1929   0.1929   0.0429 
+                                                                   .
+                                          0.0214   0.0214   0.1000
+
+The corresponding entropies are H(x) = 1.0042, H(z) = 1.0444 and H(x, z) = 1.9346.
+The mutual information gain from using sensor 1 given this new prior is I(x; z) =
+0.1140. Note, that this is smaller than the mutual information obtained with a uniform
+prior. This is because we now have observation information and so the value of ob-
+taining more information is less. Indeed, mutual information shows that the more we
+observe, the less value there is in taking a new observation. In the limit, if we repeatedly
+observe z1 with sensor 1, then the prior becomes equal to [0.5, 0.5, 0.0] (Example 2). In
+this case the predicted mutual information gain is zero. That is, there is no value in
+using sensor 1, yet again, to obtain information.
+    Similarly, again assuming a uniform prior, the mutual information gain predicted
+for using sensor 2 is 0.1497.This is lower than sensor 1, when the no-target density is
+more highly peaked. If we observe target 1 with sensor 2 then the updated prior becomes
+P (x) = [0.45, 0.1, 0.45]. Using this prior, the mutual information gain for using sensor
+2 is only 0.1352; smaller, but not as small as the corresponding mutual information
+gain from sensor 1 after the ﬁrst measurement. Continual observation of target 1
+with sensor 2 results in the posterior becoming equal to [0.5, 0.0, 0.5] and if, this is
+substituted into the equation for mutual information gain, we obtain a predicted mutual
+information gain of 0.1205; even after taking an inﬁnite number of measurements. The
+reason for this is subtle; as sensor 2 can not distinguish targets, any observation other
+than that of target 1 will still provide additional information and as mutual information
+is an average measure, it is still predicts, on the average, an increase in information
+(even though further observation of target 1 will not provide any more information).
+Continual observation of target 1 with sensor 2 would never happen in practice. As the
+likelihood suggests, if the true state were target 1, then sensor 2 would be as likely to
+not to detect a target at all as report a target 1. Indeed, if we mix detections as the
+likelihood suggests, the posterior tends to [1, 0, 0] or [0, 1, 0] which then suggests zero
+mutual information gain from sensor 2.
+    Now, suppose sensor 1 is used to obtain the ﬁrst measurement and target 1 is de-
+tected so that the new prior is [0.4286, 0.4286, 0.1429]. Which of sensor 1 or 2 should be
+used to make the second observation ? With this prior, the predicted mutual information
+gain from using sensor 1 is 0.1140, and from using sensor 2 is 0.1400. This (logically)
+tells us to use sensor 2. Now sensor 2 is equally as likely to detect the correct target
+or return a no-detect. Sensor 2 is now employed and a no-detect is returned yielding a
+
+[Page 48]
+53
+
+
+posterior [0.4821, 0.4821, 0.0357]. With this as a prior, mutual information will tell us
+to continue with sensor 2 until we get a return for either target 1 or 2. If this (target
+2, say) happens next time round, then the posterior will be [0.1714, 0.7714, 0.0571]; we
+now have, for the ﬁrst time a target preference (2) and sensor 1 and 2 can both be used
+to reﬁne this estimate.
+    This process of predicting information gain, making a decision on sensing action,
+then sensing, is an eﬃcient and eﬀective way of managing sensing resources and of
+determining optimal sensing policies. However, it should be noted that this is an average
+policy. As we saw with the behaviour of sensor 2, it is sometimes not the most logical
+policy if we value things in a manner other than on the average. This issue will be
+dealt with in more detail in Chapter 6 of this book.
+
+
+Example 20
+    A second interesting application of mutual information gain is Example 5. In this
+example, general probability distributions, deﬁning target location, are deﬁned on a
+location grid. Entropy measures can be obtained for distributions on this grid from
+
+                     H(x, y) = −E [log P (x, y)]
+                                   
+                               =        P (x, y) log P (x, y)dxdy                 (2.79)
+                                   
+                               ≈         P (xi , yj ) log P (xi , yj )δxi δyj
+
+The total entropy associated with the prior shown in Figure 2.2(a), computed with
+Equation 2.79 is H(x) = 12.80. The total entropy associated with the sensor 1 like-
+lihood shown in Figure 2.2(b) is H(z | x) = 4.2578, and the entropy associated with
+the resulting posterior of Figure 2.2(c) is H(x | z) = 3.8961. The predicted mutual
+information gain from this observation is therefore I(x, z) = 8.9039 (a big gain). How-
+ever, the predicted mutual information gain from a second observation using sensor 1
+is only 0.5225. This is reﬂected in the slight change in posterior from Figure 2.2(c) to
+Figure 2.2(d). Conversely, the predicted mutual information gain from sensor 2, with
+likelihood shown in Figure 2.2(e), is 2.8598 (a relatively large gain). This is reﬂected
+in the posterior shown in Figure 2.2(f ) which has an entropy of only 0.5138.
+    This example shows that it is straight-forward to apply entropic principles to any
+type of probabilistic information; to measure compactness of information and the pre-
+diction of information gain using mutual information.
+
+
+2.4.7    Fisher Information
+A second measure of information commonly used in probabilistic modeling and estima-
+tion is the Fisher information. Unlike Shannon information, Fisher information may
+
+[Page 49]
+54
+
+
+only be deﬁned on continuous distributions. The Fisher information J(x) is deﬁned as
+the second derivative of the log-likelihood6
+                                                   d2
+                                         J(x) =        log P (x).                  (2.80)
+                                                   dx2
+In general, if x is a vector, then J(x) will be a matrix, usually called the Fisher
+Information Matrix. The Fisher information describes the information content about
+the values of x contained in the distribution P (x). The Fisher information measures
+the surface of a bounding region containing probability mass. Thus, like entropy, it
+measures compactness of a density function. However, entropy measures a volume
+and is thus a single number, whereas Fisher information is a series of numbers (and
+generally a matrix) measuring the shape and direction of the bounding surface.
+    The Fisher information is particularly useful in the estimation of continuous valued
+quantities. If P (x) describes all the (probabilistic) information we have about the
+quantity x, then the smallest variance that we can have on an estimate of the true value
+of x is known as the Cramer-Rao lower bound, and is equal to the Fisher information
+J(x). An estimator that achieves this lower bound is termed ‘eﬃcient’.
+Example 21
+    The simplest example of Fisher information is the information associated with a
+vector x known to be Gaussian distributed with mean x and covariance P;
+                                                                              
+                                            1        1
+            P (x) = N (x; x; P) =               exp − (x − x)P−1 (x − x)T          (2.81)
+                                      (2π) |P |
+                                          n/2        2
+Taking logs of this distribution, and diﬀerentiating twice with respect to x gives J(x) =
+P−1 . That is, the Fisher information is simply the inverse covariance. This agrees
+with intuition; Gaussian distributions are often drawn as a series of ellipsoids of iso-
+probability values. P−1 describes the surface of this ellipsoid, the square root of it’s
+eigenvalues being the dimensions of each axis of the ellipsoid.
+
+
+    The Fisher information plays an important role in multi-sensor estimation problems.
+In conventional estimation problems when only a single source of information is used
+to obtain information about an unknown state, it is common to talk of an estimate of
+this state together with some associated uncertainty (normally a variance). However,
+in multi-sensor estimation problems it is diﬃcult to describe any (statistical) relations
+there may be between the diﬀerent estimates produced by diﬀerent combinations of
+sensors. This problem can only be overcome by dealing directly with the likelihood
+functions associated with the observations themselves and by explicitly accounting
+for any dependencies between diﬀerent estimates. The Fisher information provides a
+direct means of accounting for these dependencies as it makes explicit the information
+available in the likelihood function. We will return to this again in the Chapter on
+multisensor estimation.
+  6
+      The ﬁrst derivative of the log-likelihood is called the score function
+
+[Page 50]
+55
+
+
+2.4.8     The Relation between Shannon and Fisher Measures
+The question arises that if entropy is considered to be the only reasonable measure of
+information content in a distribution, why consider Fisher information at all?. Fortu-
+nately, there is a sensible explanation for this problem, in that for continuous variables,
+Fisher information and Shannon information are indeed related by the log-likelihood
+function. Broadly, entropy is related to the volume of a set (formally a ‘typical set’)
+containing a speciﬁed probability mass. Fisher information is related in the surface
+area of this typical set. Thus maximization of Fisher information is equivalent to min-
+imization of entropy. A detailed development of this relation using the Asymptotic
+Equipartion Property (AEP) is given in Cover [17].
+
+Example 22
+    If the pdf associated with a random variable x is known to be Gaussian distributed
+with mean x and covariance P (as Equation 2.81), then an explicit relation for the
+relation between Fisher and Shannon information can be obtained, and indeed is given
+in Equation 2.53 (Example 14) as;
+                           1                      1
+                  H(x) =     log[(2πe)n | P |] = − log[(2πe)n | J(x) |]
+                           2                      2
+This clearly shows the relation between the Fisher surface measure of information
+J(x) = P−1 and the entropic volume measure through the determinant of P.
+
+
+2.5      Summary
+This chapter has introduced essential probabilistic and information-theoretic ideas in
+modeling and data fusion:
+  1. The general data fusion problem can always be formulated using Bayes Theorem
+     and the rules of probability.
+
+  2. Providing the rules of probability are followed a broad range of distributed data
+     fusion architectures can be developed in a consistent manner.
+
+  3. Entropy provides a measure for the information content of a probability distri-
+     bution.
+
+  4. Information is fundamental to management and control of multi-sensor systems.
+The decentralised data fusion algorithms developed in this book are all probabilistic.
+In many cases, the probabilities of interest are Gaussian and the algorithms reduce to
+solving decentralised estimation problems. In other cases, more general probabilities
+are required. In all cases, information is the key to working out what should be
+communicated between sensors and how information should be fused.

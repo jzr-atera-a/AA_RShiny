@@ -1,0 +1,480 @@
+[Page 161]
+Example Noise Models IV
+• Periodically correlated (second order Gauss-Markov)
+  –
+                                         Pxx −ζωn|τ |
+                              Rxx(τ ) =       e       cos( 1 − ζ 2ωn|τ | − ν).
+                                        cos ν
+  –
+                                                 2
+                                         2Pxx ωωn sin(α − ν) + sin(α + ν)
+                              Sxx(ω) =
+                                        ωn cos ν ωωn 4 + 2 ωωn 2(2ζ − 1) + 1
+ – Second order system driven by white noise:
+                                                       ẍ + 2ζωnẋ + ωn2 x = ωn2 u
+
+
+                                       w(t)                       R xx
+                                                                                     S xx
+                                           +                      σ2
+                                   -
+                                                           x(t)
+                    Gauss Markov       -
+                      Process
+                                               2ξω n
+
+
+                                               ω
+                                                   2
+                                                                                            ωn
+                                                   n
+                                                                               τ                 ω
+
+
+    Introduction to Estimation and Data Fusion                                                       Slide 161
+
+[Page 162]
+State Space Models
+
+
+Introduction to Estimation and Data Fusion       Slide 162
+[Visual content - page 162: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 163]
+Process Models I
+• General state space models
+                                         ẋ(t) = f [x(t), u(t), t] + v(t),
+ – x(t) ∈    n
+                 is the state of interest at time t,
+ – u(t) ∈    r
+                 a known control input,
+ – f [·, ·, ·] a mapping of state and control input to state ‘velocity’
+ – v(t) a random vector describing driving noise and uncertainties in the model
+• The ‘state’ x(t) at time t
+• Linear state space model
+                                   ẋ(t) = F(t)x(t) + B(t)u(t) + G(t)v(t),
+ – F(t) a matrix relating state to state velocity,
+ – B(t) is a matrix relating control input to state velocity,
+ – G(t) a matrix relating process noise vector to state velocity.
+
+
+    Introduction to Estimation and Data Fusion                                Slide 163
+
+[Page 164]
+Process Models: Linear Solutions
+• Linear process model solution:
+                                           t                     t
+                 x(t) = Φ(t, t0)x(t0) + t Φ(t, τ )B(τ )u(τ )dτ + t Φ(t, τ )G(τ )v(τ )dτ
+                                            0                      0
+
+• where Φ(·, ·) is the state transition matrix:
+                                Φ̇(t, t0) = F(t)Φ(t, t0),   Φ(t0, t0) = 1.
+
+• Properties:
+ 1. It is uniquely deﬁned for all t, t0 in [0, ∞].
+ 2. (The semi-group property) Φ(t3, t1) = Φ(t3, t2)Φ(t2, t1).
+ 3. Φ(t, t0) is non singular and Φ−1(t, t0)=Φ(t0, t).
+• When F(t) = F
+                                   Φ(t, t0) = Φ(t − t0) = exp F(t − t0)
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 164
+
+[Page 165]
+Process Models: Linearisation
+• Non Linear Model:
+                                     ẋ(t) = f [x(t), u(t), t] + G(t)v(t),
+• Nominal trajectory:
+                                         ẋn(t) = f [xn(t), un(t), t],
+• Taylor series;
+
+                   ẋ(t) = f [xn(t), un(t), t] + G(t)v(t)
+
+                                                                                                
+                                 
+                                f                                                           2
+                            + ∂∂x   x(t)=x (t) (x(t) − xn (t)) + O          (x(t) − xn(t))
+                                           n
+                                     u(t)=un(t)
+
+                                                                                                
+                                 
+                                f                                                           2
+                            + ∂∂u   x(t)=x (t) (x(t) − xn (t)) + O          (u(t) − un(t)) .
+                                           n
+                                     u(t)=un(t)
+
+
+    Introduction to Estimation and Data Fusion                                                Slide 165
+
+[Page 166]
+Process Models: Linearisation
+• Deﬁning                                                      
+                              ∂f 
+                                                         ∂f 
+                       F(t) =                  ,   B(t) =      
+                              ∂x  x(t)=xn(t)              ∂u  x(t)=xn(t)
+                                     u(t)=un(t)                   u(t)=un(t)
+ and
+                                                         
+                       δx(t) = (x(t) − xn(t)) ,     δu(t) = (u(t) − un(t))
+• Obtain Linear Error model:
+                           δ ẋ(t) = F(t)δx(t) + B(t)δu(t) + G(t)v(t).
+
+
+   Introduction to Estimation and Data Fusion                                  Slide 166
+
+[Page 167]
+Process Models: Discrete Time
+• Discrete time process model:
+                                x(tk ) = f [x(tk−1), u(tk ), tk ] + G(tk )v(tk ),
+
+• maps state at time tk−1 to state at time tk
+• Always derive from continuous model
+• Linear Model (state transition over the interval (tk , tk−1)):
+                                           t                              t
+                                             k                               k
+          x(tk ) = Φ(tk , tk−1)x(tk−1) + t        Φ(tk , τ )B(τ )u(τ )dτ + t      Φ(tk , τ )G(τ )v(τ )dτ .
+                                            k−1                             k−1
+
+
+    Introduction to Estimation and Data Fusion                                             Slide 167
+
+[Page 168]
+Process Models: Discrete Time
+• Assuming u(t) and v(t) remain approximately constant over interval, identify:
+                                            
+                                   F(tk )   = Φ(tk , tk−1)
+
+
+                                                tk
+                                   B(tk ) =      tk−1 Φ(tk , τ )B(τ )dτ
+
+
+                                                tk
+                                   G(tk ) =      tk−1 Φ(tk , τ )G(τ )dτ
+
+• and obtain:
+                          x(tk ) = F(tk )x(tk−1) + B(tk )u(tk ) + G(tk )v(tk ).
+
+
+   Introduction to Estimation and Data Fusion                                     Slide 168
+
+[Page 169]
+Process Models: Synchronous Time
+          
+• ∆t(k) = tk − tk−1 remains constant.
+• Index by k:
+                               x(k) = f [x(k − 1), u(k), k] + G(k)v(k),
+ or
+                            x(k) = F(k)x(k − 1) + B(k)u(k) + G(k)v(k).
+
+
+      Introduction to Estimation and Data Fusion                          Slide 169
+[Visual content - page 169: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 170]
+Sensor Models
+• General:
+                                          z(t) = h[x(t), u(t), t] + w(t),
+ – z(t) ∈    m
+                 is the observation made at time t,
+ – h[·, ·, ·] of state to observations,
+ – w(t) a random vector describing measurement uncertainties
+• Linear observations:
+                                          z(t) = H(t)x(t) + D(t)w(t),
+• Linearised observation models:
+ – Model
+                                            z(t) = h[x(t)] + D(t)w(t),
+ – Nominal model
+                                                 zn(t) = h[xn(t)],
+
+
+    Introduction to Estimation and Data Fusion                              Slide 170
+
+[Page 171]
+– Taylor series expansion
+
+                   z(t) = h[xn(t)] + D(t)w(t)
+
+                                                                                       
+                                   
+                                                                                     2
+                            + ∂∂h  
+                                x x(t)=xn(t) (x(t) − xn(t)) + O       (x(t) − xn(t)) .
+
+– Deﬁning                                            
+                                                ∂h 
+                                          H(t) =      
+                                                 ∂x x(t)=xn(t)
+  and
+                                                             
+                        δx(t) = (x(t) − xn(t)) ,         δz(t) = (z(t) − zn(t))
+– Results in
+                                       δz(t) = H(t)δx(t) + D(t)w(t)
+
+
+  Introduction to Estimation and Data Fusion                                        Slide 171
+
+[Page 172]
+Sensor Models: Discrete Time
+• General model
+                       z(tk ) = h[x(tk ), u(tk ), tk ] + w(tk ),   k = 1, 2, · · · .
+• Synchronous observations
+                                z(k) = h[x(k), u(k), k] + D(k)w(k),
+• Linear model
+                                   z(k) = H(k)x(k) + D(k)w(k)
+
+
+   Introduction to Estimation and Data Fusion                                          Slide 172
+
+[Page 173]
+Constant-Velocity Particle Model
+• Standard example of constant-velocity particle motion
+                                                                                                   
+                                          
+                                            ẋ(t)             
+                                                                 0 1   x(t)                      0
+                                                         =                          +             
+                                                                                                             .
+                                              ẍ(t)                0 0        ẋ(t)                v(t)
+• State-transition matrix over a time interval ∆T
+                                                                                          
+                                                                          
+                                                                            1 ∆T 
+                                                       Φ(∆T ) =                              .
+                                                                              0       1
+• discrete-time noise process
+                                                                                                               
+                                           ∆T
+                                                   
+                                                     τ                                        
+                                                                                                 ∆T 2/2 
+                           v(k) = 0                          v(k∆T + τ )dτ =                                      v(k)
+                                                       1                                             ∆T
+• Discrete-time model:
+                                                                                                           
+                          
+                            x(k)              
+                                                 1 ∆T   x(k − 1)                            
+                                                                                                 ∆T 2/2 
+                                        =                                           +                         v(k).
+                              ẋ(k)                0       1            ẋ(k − 1)                   ∆T
+• Observations                                                    
+                                                     x(k) 
+                           zx = [ 1 0 ]           
+                                                                      + w(k),             E{w2(k)} = σr2
+                                                       ẋ(k)
+
+
+    Introduction to Estimation and Data Fusion                                                                                Slide 173
+
+[Page 174]
+Constant-Velocity Particle Model
+                                                                 True Target Track and Observations of Position
+                                              25
+
+                                                                                                         Target True Position
+                                                                                                         Target Observations
+                                              20
+
+
+                                              15
+                               Position (m)
+
+
+                                              10
+
+
+                                               5
+
+
+                                               0
+
+
+                                              −5
+                                                   0   10   20     30       40        50        60        70      80    90      100
+                                                                                    Time(s)
+
+
+Figure 17: Plot of true target position and observations made of target position for the constant velocity target model with σq = 0.01m/s and σr = 0.1m
+
+
+   Introduction to Estimation and Data Fusion                                                                                         Slide 174
+
+[Page 175]
+Constant-Velocity Particle Model
+• Extension to two (and three) dimensions
+                                                                                                                     
+                                                                                                2
+               x(k)             1 ∆T                0       0   x(k − 1)               ∆T /2                    0    
+                                                                                                                                 
+                                                                                                                     
+              
+                 ẋ(k)   
+                          
+                                  
+                                     0       1        0       0   
+                                                                      ẋ(k − 1)   
+                                                                                    
+                                                                                            
+                                                                                                   ∆T                 0    
+                                                                                                                               vx(k) 
+                            =                                                     +                                              
+                                                                                                                     
+              
+              
+              
+                  y(k)    
+                          
+                          
+                                  
+                                  
+                                  
+                                      0       0        1 ∆T        
+                                                                   
+                                                                   
+                                                                        y(k − 1)    
+                                                                                    
+                                                                                    
+                                                                                            
+                                                                                            
+                                                                                            
+                                                                                                    0          ∆T 2/2       
+                                                                                                                            
+                                                                                                                            
+                                                                                                                                 vy (k)
+                                                                                                                     
+                  ẏ(k)               0       0        0       1        ẏ(k − 1)                   0                  ∆T
+• and                                                                                      
+                                                                               x(k) 
+                                                                          
+                                                                              
+                                                                                            
+                                                                                                                 
+                                           z                 1 0 0 0             ẋ(k)             w (k) 
+                                           x                                                   x
+                                                     =                    
+                                                                              
+                                                                                            
+                                                                                               +                 
+                                                                                           
+                                              zy               0 0 1 0        
+                                                                              
+                                                                                  y(k)      
+                                                                                            
+                                                                                                        wy (k)
+                                                                                           
+                                                                                  ẏ(k)
+• with                                                                                                        
+                                                                                         σ2
+                                                                                         rx
+                                                                                                          0 
+                                          R(k) = E{w(k)wT (k)} =                                         2
+                                                                                                                  .
+                                                                                                0        σry
+• Widely used in target tracking problems
+
+
+   Introduction to Estimation and Data Fusion                                                                                   Slide 175
+
+[Page 176]
+Constant-Velocity Particle Model
+                                                                                                                        4          True Target Track and Observations of Position
+                             x 10
+                                 4                   True Target Track                                               x 10
+                      1.45                                                                                    1.23
+                                                                                                                                                                    Target True Position
+                                                                                                                                                                    Target Observations
+
+                       1.4                                                                                    1.22
+
+
+                                                                                                              1.21
+                      1.35
+
+                                                                                                               1.2
+                       1.3
+
+
+                                                                                             Y−Position (m)
+                                                                                                              1.19
+     Y−Position (m)
+
+
+                      1.25
+
+                                                                                                              1.18
+                       1.2
+
+                                                                                                              1.17
+                      1.15
+                                                                                                              1.16
+                       1.1
+                                                                                                              1.15
+
+                      1.05
+                                                                                                              1.14
+
+                        1
+                             0       1   2   3   4         5         6   7   8   9      10                            2.4   2.6   2.8         3         3.2          3.4        3.6        3.8      4
+                                                      X−position (m)                    4                                                         X−position (m)                                    4
+                                                                                                                                                                                                 x 10
+                                                                                     x 10
+
+
+                                                       (a)                                                                                         (b)
+
+  Figure 18: True target track for linear uncoupled linear target model (a) x − y track; (b) Detail of track and corresponding observations.
+
+
+Introduction to Estimation and Data Fusion                                                                                                                                 Slide 176
+
+[Page 177]
+Constant-Velocity Particle Model
+                                                 True Target Velocity
+                     220                                                                                                                       True Target Heading
+                                                                                                                  0.25
+
+
+                                                                                                                   0.2
+                     210
+
+                                                                                                                  0.15
+
+                     200
+                                                                                                                   0.1
+
+
+                                                                                                                  0.05
+    Velocity (m/s)
+
+
+                                                                                                Heading (rads)
+                     190
+
+                                                                                                                    0
+
+                     180
+                                                                                                                 −0.05
+
+
+                     170                                                                                          −0.1
+
+
+                                                                                                                 −0.15
+                     160
+                                                                                                                  −0.2
+
+
+                     150                                                                                         −0.25
+                           0   50   100   150   200      250      300   350   400   450   500                            0   50   100   150   200      250     300   350   400   450   500
+                                                       Time(s)                                                                                       Time(s)
+
+
+                                                      (c)                                                                                           (d)
+
+                      Figure 19: True target track for linear uncoupled linear target model (c) Deduced target velocity; (d) Deduced target heading.
+
+
+Introduction to Estimation and Data Fusion                                                                                                                           Slide 177

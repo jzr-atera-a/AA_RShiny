@@ -1,0 +1,977 @@
+[Page 521]
+506   10. APPROXIMATE INFERENCE
+
+
+            We see that the optimum solution simply corresponds to matching the expected suf-
+            ﬁcient statistics. So, for instance, if q(z) is a Gaussian N (z|µ, Σ) then we minimize
+            the Kullback-Leibler divergence by setting the mean µ of q(z) equal to the mean of
+            the distribution p(z) and the covariance Σ equal to the covariance of p(z). This is
+            sometimes called moment matching. An example of this was seen in Figure 10.3(a).
+                Now let us exploit this result to obtain a practical algorithm for approximate
+            inference. For many probabilistic models, the joint distribution of data D and hidden
+            variables (including parameters) θ comprises a product of factors in the form
+                                                           
+                                              p(D, θ) =        fi (θ).                    (10.188)
+                                                           i
+
+            This would arise, for example, in a model for independent, identically distributed
+            data in which there is one factor fn (θ) = p(xn |θ) for each data point xn , along
+            with a factor f0 (θ) = p(θ) corresponding to the prior. More generally, it would also
+            apply to any model deﬁned by a directed probabilistic graph in which each factor is a
+            conditional distribution corresponding to one of the nodes, or an undirected graph in
+            which each factor is a clique potential. We are interested in evaluating the posterior
+            distribution p(θ|D) for the purpose of making predictions, as well as the model
+            evidence p(D) for the purpose of model comparison. From (10.188) the posterior is
+            given by
+                                                       1 
+                                          p(θ|D) =            fi (θ)                     (10.189)
+                                                     p(D)
+                                                                 i
+
+            and the model evidence is given by
+                                                    
+                                          p(D) =               fi (θ) dθ.                (10.190)
+                                                       i
+
+            Here we are considering continuous variables, but the following discussion applies
+            equally to discrete variables with integrals replaced by summations. We shall sup-
+            pose that the marginalization over θ, along with the marginalizations with respect to
+            the posterior distribution required to make predictions, are intractable so that some
+            form of approximation is required.
+                 Expectation propagation is based on an approximation to the posterior distribu-
+            tion which is also given by a product of factors
+                                                     1 
+                                            q(θ) =      fi (θ)                           (10.191)
+                                                     Z
+                                                           i
+
+
+            in which each factor fi (θ) in the approximation corresponds to one of the factors
+            fi (θ) in the true posterior (10.189), and the factor 1/Z is the normalizing constant
+            needed to ensure that the left-hand side of (10.191) integrates to unity. In order to
+            obtain a practical algorithm, we need to constrain the factors fi (θ) in some way,
+            and in particular we shall assume that they come from the exponential family. The
+            product of the factors will therefore also be from the exponential family and so can
+
+[Page 522]
+10.7. Expectation Propagation          507
+
+
+                 be described by a ﬁnite set of sufﬁcient statistics. For example, if each of the fi (θ)
+                 is a Gaussian, then the overall approximation q(θ) will also be Gaussian.
+                      Ideally we would like to determine the fi (θ) by minimizing the Kullback-Leibler
+                 divergence between the true posterior and the approximation given by
+                                                                  '              
+                                                    1 
+                                                                   '1
+                                                                   '
+                              KL (pq) = KL                fi (θ)'         fi (θ) .           (10.192)
+                                                  p(D)             'Z
+                                                         i                       i
+
+                 Note that this is the reverse form of KL divergence compared with that used in varia-
+                 tional inference. In general, this minimization will be intractable because the KL di-
+                 vergence involves averaging with respect to the true distribution. As a rough approx-
+                 imation, we could instead minimize the KL divergences between the corresponding
+                 pairs fi (θ) and fi (θ) of factors. This represents a much simpler problem to solve,
+                 and has the advantage that the algorithm is noniterative. However, because each fac-
+                 tor is individually approximated, the product of the factors could well give a poor
+                 approximation.
+                      Expectation propagation makes a much better approximation by optimizing each
+                 factor in turn in the context of all of the remaining factors. It starts by initializing
+                 the factors fi (θ), and then cycles through the factors reﬁning them one at a time.
+                 This is similar in spirit to the update of factors in the variational Bayes framework
+                 considered earlier. Suppose we wish to reﬁne factor fj (θ). We ﬁrst remove this
+                                                   
+                 factor from the product to give i=j fi (θ). Conceptually, we will now determine a
+                 revised form of the factor fj (θ) by ensuring that the product
+                                                                       
+                                              q new (θ) ∝ fj (θ)             fi (θ)           (10.193)
+                                                                       i= j
+
+                 is as close as possible to                  
+                                                    fj (θ)          fi (θ)                     (10.194)
+                                                             i= j
+
+                 in which we keep ﬁxed all of the factors fi (θ) for i = j. This ensures that the
+                 approximation is most accurate in the regions of high posterior probability as deﬁned
+                 by the remaining factors. We shall see an example of this effect when we apply EP
+Section 10.7.1   to the ‘clutter problem’. To achieve this, we ﬁrst remove the factor fj (θ) from the
+                 current approximation to the posterior by deﬁning the unnormalized distribution
+                                                                     q(θ)
+                                                    q \j (θ) =              .                   (10.195)
+                                                                    fj (θ)
+
+                 Note that we could instead ﬁnd q \j (θ) from the product of factors i = j, although
+                 in practice division is usually easier. This is now combined with the factor fj (θ) to
+                 give a distribution
+                                                      1
+                                                         fj (θ)q \j (θ)                       (10.196)
+                                                     Zj
+
+[Page 523]
+508          10. APPROXIMATE INFERENCE
+
+
+      1                                                     40
+
+  0.8
+                                                            30
+
+  0.6
+                                                            20
+  0.4
+
+                                                            10
+  0.2
+
+      0                                                      0
+      −2    −1       0        1       2      3      4        −2     −1         0    1       2      3       4
+Figure 10.14 Illustration of the expectation propagation approximation using a Gaussian distribution for the
+example considered earlier in Figures 4.14 and 10.1. The left-hand plot shows the original distribution (yellow)
+along with the Laplace (red), global variational (green), and EP (blue) approximations, and the right-hand plot
+shows the corresponding negative logarithms of the distributions. Note that the EP distribution is broader than
+that variational inference, as a consequence of the different form of KL divergence.
+
+
+                         where Zj is the normalization constant given by
+                                                           
+                                                     Zj = fj (θ)q \j (θ) dθ.                           (10.197)
+
+                         We now determine a revised factor fj (θ) by minimizing the Kullback-Leibler diver-
+                         gence                                        '          
+                                                        fj (θ)q \j (θ) '
+                                                                       ' q new (θ) .
+                                                 KL                    '                           (10.198)
+                                                              Zj
+                         This is easily solved because the approximating distribution q new (θ) is from the ex-
+                         ponential family, and so we can appeal to the result (10.187), which tells us that the
+                         parameters of q new (θ) are obtained by matching its expected sufﬁcient statistics to
+                         the corresponding moments of (10.196). We shall assume that this is a tractable oper-
+                         ation. For example, if we choose q(θ) to be a Gaussian distribution N (θ|µ, Σ), then
+                         µ is set equal to the mean of the (unnormalized) distribution fj (θ)q \j (θ), and Σ is
+                         set to its covariance. More generally, it is straightforward to obtain the required ex-
+                         pectations for any member of the exponential family, provided it can be normalized,
+                         because the expected statistics can be related to the derivatives of the normalization
+                         coefﬁcient, as given by (2.226). The EP approximation is illustrated in Figure 10.14.
+
+                              From (10.193), we see that the revised factor fj (θ) can be found by taking
+                         q new (θ) and dividing out the remaining factors so that
+                                                                         new
+                                                                     q (θ)
+                                                          fj (θ) = K \j                               (10.199)
+                                                                      q (θ)
+                         where we have used (10.195). The coefﬁcient K is determined by multiplying both
+
+[Page 524]
+10.7. Expectation Propagation           509
+
+
+sides of (10.199) by q \i (θ) and integrating to give
+                                      
+                                K = fj (θ)q \j (θ) dθ                       (10.200)
+
+where we have used the fact that q new (θ) is normalized. The value of K can therefore
+be found by matching zeroth-order moments
+                                             
+                              \j
+                        fj (θ)q (θ) dθ = fj (θ)q \j (θ) dθ.                   (10.201)
+
+Combining this with (10.197), we then see that K = Zj and so can be found by
+evaluating the integral in (10.197).
+     In practice, several passes are made through the set of factors, revising each
+factor in turn. The posterior distribution p(θ|D) is then approximated using (10.191),
+and the model evidence p(D) can be approximated by using (10.190) with the factors
+fi (θ) replaced by their approximations fi (θ).
+
+    Expectation Propagation
+
+    We are given a joint distribution over observed data D and stochastic variables
+    θ in the form of a product of factors
+                                             
+                                  p(D, θ) =      fi (θ)                   (10.202)
+                                                 i
+
+    and we wish to approximate the posterior distribution p(θ|D) by a distribution
+    of the form
+                                        1 
+                               q(θ) =         fi (θ).                    (10.203)
+                                       Z
+                                                i
+
+    We also wish to approximate the model evidence p(D).
+
+      1. Initialize all of the approximating factors fi (θ).
+      2. Initialize the posterior approximation by setting
+                                              
+                                       q(θ) ∝     fi (θ).                   (10.204)
+                                                    i
+
+      3. Until convergence:
+          (a) Choose a factor fj (θ) to reﬁne.
+          (b) Remove fj (θ) from the posterior by division
+
+                                                         q(θ)
+                                          q \j (θ) =            .            (10.205)
+                                                        fj (θ)
+
+[Page 525]
+510   10. APPROXIMATE INFERENCE
+
+
+                      (c) Evaluate the new posterior by setting the sufﬁcient statistics (moments)
+                          of q new (θ) equal to those of q \j (θ)fj (θ), including evaluation of the
+                          normalization constant
+                                                        
+                                                  Zj = q \j (θ)fj (θ) dθ.                  (10.206)
+
+                      (d) Evaluate and store the new factor
+                                                                  new
+                                                                q (θ)
+                                                    fj (θ) = Zj \j    .                   (10.207)
+                                                                 q (θ)
+                  4. Evaluate the approximation to the model evidence
+                                                       
+                                             p(D)         fi (θ) dθ.                     (10.208)
+                                                             i
+
+
+                 A special case of EP, known as assumed density ﬁltering (ADF) or moment
+            matching (Maybeck, 1982; Lauritzen, 1992; Boyen and Koller, 1998; Opper and
+            Winther, 1999), is obtained by initializing all of the approximating factors except
+            the ﬁrst to unity and then making one pass through the factors updating each of them
+            once. Assumed density ﬁltering can be appropriate for on-line learning in which data
+            points are arriving in a sequence and we need to learn from each data point and then
+            discard it before considering the next point. However, in a batch setting we have the
+            opportunity to re-use the data points many times in order to achieve improved ac-
+            curacy, and it is this idea that is exploited in expectation propagation. Furthermore,
+            if we apply ADF to batch data, the results will have an undesirable dependence on
+            the (arbitrary) order in which the data points are considered, which again EP can
+            overcome.
+                 One disadvantage of expectation propagation is that there is no guarantee that
+            the iterations will converge. However, for approximations q(θ) in the exponential
+            family, if the iterations do converge, the resulting solution will be a stationary point
+            of a particular energy function (Minka, 2001a), although each iteration of EP does
+            not necessarily decrease the value of this energy function. This is in contrast to
+            variational Bayes, which iteratively maximizes a lower bound on the log marginal
+            likelihood, in which each iteration is guaranteed not to decrease the bound. It is
+            possible to optimize the EP cost function directly, in which case it is guaranteed
+            to converge, although the resulting algorithms can be slower and more complex to
+            implement.
+                 Another difference between variational Bayes and EP arises from the form of
+            KL divergence that is minimized by the two algorithms, because the former mini-
+            mizes KL(qp) whereas the latter minimizes KL(pq). As we saw in Figure 10.3,
+            for distributions p(θ) which are multimodal, minimizing KL(pq) can lead to poor
+            approximations. In particular, if EP is applied to mixtures the results are not sen-
+            sible because the approximation tries to capture all of the modes of the posterior
+            distribution. Conversely, in logistic-type models, EP often out-performs both local
+            variational methods and the Laplace approximation (Kuss and Rasmussen, 2006).
+
+[Page 526]
+10.7. Expectation Propagation            511
+
+Figure 10.15   Illustration of the clutter problem
+               for a data space dimensionality of
+               D = 1. Training data points, de-
+               noted by the crosses, are drawn
+               from a mixture of two Gaussians
+               with components shown in red
+               and green. The goal is to infer the
+               mean of the green Gaussian from
+               the observed data.
+
+
+                                                      −5               0        θ   5       x        10
+
+
+                   10.7.1 Example: The clutter problem
+                    Following Minka (2001b), we illustrate the EP algorithm using a simple exam-
+               ple in which the goal is to infer the mean θ of a multivariate Gaussian distribution
+               over a variable x given a set of observations drawn from that distribution. To make
+               the problem more interesting, the observations are embedded in background clutter,
+               which itself is also Gaussian distributed, as illustrated in Figure 10.15. The distribu-
+               tion of observed values x is therefore a mixture of Gaussians, which we take to be
+               of the form
+                                    p(x|θ) = (1 − w)N (x|θ, I) + wN (x|0, aI)                 (10.209)
+               where w is the proportion of background clutter and is assumed to be known. The
+               prior over θ is taken to be Gaussian
+
+                                                     p(θ) = N (θ|0, bI)                         (10.210)
+
+               and Minka (2001a) chooses the parameter values a = 10, b = 100 and w = 0.5.
+               The joint distribution of N observations D = {x1 , . . . , xN } and θ is given by
+
+                                                               
+                                                               N
+                                             p(D, θ) = p(θ)          p(xn |θ)                   (10.211)
+                                                               n=1
+
+               and so the posterior distribution comprises a mixture of 2N Gaussians. Thus the
+               computational cost of solving this problem exactly would grow exponentially with
+               the size of the data set, and so an exact solution is intractable for moderately large
+               N.
+                    To apply EP to the clutter problem, we ﬁrst identify the factors f0 (θ) = p(θ)
+               and fn (θ) = p(xn |θ). Next we select an approximating distribution from the expo-
+               nential family, and for this example it is convenient to choose a spherical Gaussian
+
+                                                 q(θ) = N (θ|m, vI).                            (10.212)
+
+[Page 527]
+512        10. APPROXIMATE INFERENCE
+
+
+                 The factor approximations will therefore take the form of exponential-quadratic
+                 functions of the form
+                                           fn (θ) = sn N (θ|mn , vn I)                 (10.213)
+                 where n = 1, . . . , N , and we set f0 (θ) equal to the prior p(θ). Note that the use of
+                 N (θ|·, ·) does not imply that the right-hand side is a well-deﬁned Gaussian density
+                 (in fact, as we shall see, the variance parameter vn can be negative) but is simply a
+                 convenient shorthand notation. The approximations fn (θ), for n = 1, . . . , N , can
+                 be initialized to unity, corresponding to sn = (2πvn )D/2 , vn → ∞ and mn = 0,
+                 where D is the dimensionality of x and hence of θ. The initial q(θ), deﬁned by
+                 (10.191), is therefore equal to the prior.
+                      We then iteratively reﬁne the factors by taking one factor fn (θ) at a time and
+                 applying (10.205), (10.206), and (10.207). Note that we do not need to revise the
+Exercise 10.37   term f0 (θ) because an EP update will leave this term unchanged. Here we state the
+                 results and leave the reader to ﬁll in the details.
+                      First we remove the current estimate fn (θ) from q(θ) by division using (10.205)
+Exercise 10.38   to give q \n (θ), which has mean and inverse variance given by
+
+                                             m\n    = m + v \n vn−1 (m − mn )                   (10.214)
+                                            \n −1         −1
+                                        (v )        = v        − vn−1 .                         (10.215)
+                 Next we evaluate the normalization constant Zn using (10.206) to give
+
+                          Zn = (1 − w)N (xn |m\n , (v \n + 1)I) + wN (xn |0, aI).               (10.216)
+                 Similarly, we compute the mean and variance of q new (θ) by ﬁnding the mean and
+Exercise 10.39   variance of q \n (θ)fn (θ) to give
+
+                                            v \n
+                           m = m\n + ρn \n        (xn − m\n )                          (10.217)
+                                         v +1
+                                         (v \n )2                (v \n )2 xn − m\n 2
+                           v = v \n − ρn \n       + ρn (1 − ρn )                       (10.218)
+                                        v +1                         D(v \n + 1)2
+                 where the quantity
+                                                         w
+                                               ρn = 1 −      N (xn |0, aI)                     (10.219)
+                                                         Zn
+                 has a simple interpretation as the probability of the point xn not being clutter. Then
+                 we use (10.207) to compute the reﬁned factor fn (θ) whose parameters are given by
+
+                                 vn−1   = (v new )−1 − (v \n )−1                                (10.220)
+                                               \n              \n    \n −1            \n
+                                 mn     = m      + (vn + v )(v ) (m            −m )
+                                                                             new
+                                                                                                (10.221)
+                                                             Zn
+                                  sn    =                                           .           (10.222)
+                                             (2πvn )D/2 N (mn |m\n , (vn + v \n )I)
+                 This reﬁnement process is repeated until a suitable termination criterion is satisﬁed,
+                 for instance that the maximum change in parameter values resulting from a complete
+
+[Page 528]
+10.7. Expectation Propagation                  513
+
+
+ −5                 0                 5        θ        10    −5                 0                 5        θ        10
+
+Figure 10.16 Examples of the approximation of speciﬁc factors for a one-dimensional version of the clutter
+problem, showing fn (θ) in blue, fen (θ) in red, and q \n (θ) in green. Notice that the current form for q \n (θ) controls
+the range of θ over which fen (θ) will be a good approximation to fn (θ).
+
+
+                        pass through all factors is less than some threshold. Finally, we use (10.208) to
+                        evaluate the approximation to the model evidence, given by
+
+                                                                          
+                                                                          N
+                                                                                                 
+                                    p(D)  (2πv new )D/2 exp(B/2)                sn (2πvn )−D/2                 (10.223)
+                                                                          n=1
+
+                        where
+                                                          (mnew )T mnew  mT
+                                                                                N
+                                                                           n mn
+                                                   B=                  −        .                               (10.224)
+                                                                v          vn
+                                                                                n=1
+
+                        Examples factor approximations for the clutter problem with a one-dimensional pa-
+                        rameter space θ are shown in Figure 10.16. Note that the factor approximations can
+                        have inﬁnite or even negative values for the ‘variance’ parameter vn . This simply
+                        corresponds to approximations that curve upwards instead of downwards and are not
+                        necessarily problematic provided the overall approximate posterior q(θ) has posi-
+                        tive variance. Figure 10.17 compares the performance of EP with variational Bayes
+                        (mean ﬁeld theory) and the Laplace approximation on the clutter problem.
+
+                             10.7.2 Expectation propagation on graphs
+                             So far in our general discussion of EP, we have allowed the factors fi (θ) in the
+                        distribution p(θ) to be functions of all of the components of θ, and similarly for the
+                        approximating factors f(θ) in the approximating distribution q(θ). We now consider
+                        situations in which the factors depend only on subsets of the variables. Such restric-
+                        tions can be conveniently expressed using the framework of probabilistic graphical
+                        models, as discussed in Chapter 8. Here we use a factor graph representation because
+                        this encompasses both directed and undirected graphs.
+
+[Page 529]
+514              10. APPROXIMATE INFERENCE
+
+                          Posterior mean                                                           Evidence
+           0
+         10
+                                                                                                      vb
+                                                                            −200
+                                                                          10
+ Error
+
+
+                                                                  Error
+           −5        laplace vb                                           10
+                                                                            −202
+                                                                                         laplace
+         10
+
+                                                                                                                    ep
+                                  ep                                        −204
+                                                                          10
+                 4                          6                                        4                          6
+                10                       10                                        10                         10
+                              FLOPS                                                                FLOPS
+
+Figure 10.17 Comparison of expectation propagation, variational inference, and the Laplace approximation on
+the clutter problem. The left-hand plot shows the error in the predicted posterior mean versus the number of
+ﬂoating point operations, and the right-hand plot shows the corresponding results for the model evidence.
+
+
+                                We shall focus on the case in which the approximating distribution is fully fac-
+                           torized, and we shall show that in this case expectation propagation reduces to loopy
+                           belief propagation (Minka, 2001a). To start with, we show this in the context of a
+                           simple example, and then we shall explore the general case.
+                                First of all, recall from (10.17) that if we minimize the Kullback-Leibler diver-
+                           gence KL(pq) with respect to a factorized distribution q, then the optimal solution
+                           for each factor is simply the corresponding marginal of p.
+                                Now consider the factor graph shown on the left in Figure 10.18, which was
+Section 8.4.4              introduced earlier in the context of the sum-product algorithm. The joint distribution
+                           is given by
+                                                    p(x) = fa (x1 , x2 )fb (x2 , x3 )fc (x2 , x4 ).     (10.225)
+                           We seek an approximation q(x) that has the same factorization, so that
+
+                                                     q(x) ∝ fa (x1 , x2 )fb (x2 , x3 )fc (x2 , x4 ).             (10.226)
+
+                           Note that normalization constants have been omitted, and these can be re-instated at
+                           the end by local normalization, as is generally done in belief propagation. Now sup-
+                           pose we restrict attention to approximations in which the factors themselves factorize
+                           with respect to the individual variables so that
+
+                                       q(x) ∝ fa1 (x1 )fa2 (x2 )fb2 (x2 )fb3 (x3 )fc2 (x2 )fc4 (x4 )          (10.227)
+
+                           which corresponds to the factor graph shown on the right in Figure 10.18. Because
+                           the individual factors are factorized, the overall distribution q(x) is itself fully fac-
+                           torized.
+                                Now we apply the EP algorithm using the fully factorized approximation. Sup-
+                           pose that we have initialized all of the factors and that we choose to reﬁne factor
+
+[Page 530]
+10.7. Expectation Propagation                       515
+
+      x1                 x2                    x3               x1                      x2                        x3
+
+               fa                   fb                                  f˜a1    f˜a2                f˜b2   f˜b3
+                                                                                             f˜c2
+                              fc
+                                                                                             f˜c4
+
+
+                         x4                                                             x4
+
+Figure 10.18 On the left is a simple factor graph from Figure 8.51 and reproduced here for convenience. On
+the right is the corresponding factorized approximation.
+
+
+                     fb (x2 , x3 ) = fb2 (x2 )fb3 (x3 ). We ﬁrst remove this factor from the approximating
+                     distribution to give
+
+                                             q \b (x) = fa1 (x1 )fa2 (x2 )fc2 (x2 )fc4 (x4 )                  (10.228)
+
+                     and we then multiply this by the exact factor fb (x2 , x3 ) to give
+
+                        p(x) = q \b (x)fb (x2 , x3 ) = fa1 (x1 )fa2 (x2 )fc2 (x2 )fc4 (x4 )fb (x2 , x3 ). (10.229)
+                        
+                     We now ﬁnd q new (x) by minimizing the Kullback-Leibler divergence KL(   pq new ).
+                                                          new
+                     The result, as noted above, is that q (z) comprises the product of factors, one for
+                     each variable xi , in which each factor is given by the corresponding marginal of
+                     
+                     p(x). These four marginals are given by
+
+                                          p(x1 ) ∝ fa1 (x1 )
+                                                                                                                 (10.230)
+                                                                        
+                                          p(x2 ) ∝ fa2 (x2 )fc2 (x2 )
+                                                                         fb (x2 , x3 )                           (10.231)
+                                                                               x3
+                                                                                          
+                                          
+                                          p(x3 ) ∝         fb (x2 , x3 )fa2 (x2 )fc2 (x2 )                      (10.232)
+                                                          x2
+
+                                          p(x4 ) ∝ fc4 (x4 )
+                                                                                                                 (10.233)
+
+                     and q new (x) is obtained by multiplying these marginals together. We see that the
+                     only factors in q(x) that change when we update fb (x2 , x3 ) are those that involve
+                     the variables in fb namely x2 and x3 . To obtain the reﬁned factor fb (x2 , x3 ) =
+                     fb2 (x2 )fb3 (x3 ) we simply divide q new (x) by q \b (x), which gives
+                                                         
+                                           fb2 (x2 ) ∝       fb (x2 , x3 )                      (10.234)
+                                                          x3
+                                                                                       
+                                         fb3 (x3 ) ∝   fb (x2 , x3 )fa2 (x2 )fc2 (x2 ) .                       (10.235)
+                                                          x2
+
+[Page 531]
+516         10. APPROXIMATE INFERENCE
+
+
+Section 8.4.4     These are precisely the messages obtained using belief propagation in which mes-
+                  sages from variable nodes to factor nodes have been folded into the messages from
+                  factor nodes to variable nodes. In particular, fb2 (x2 ) corresponds to the message
+                  µfb →x2 (x2 ) sent by factor node fb to variable node x2 and is given by (8.81). Simi-
+                  larly, if we substitute (8.78) into (8.79), we obtain (10.235) in which fa2 (x2 ) corre-
+                  sponds to µfa →x2 (x2 ) and fc2 (x2 ) corresponds to µfc →x2 (x2 ), giving the message
+                  fb3 (x3 ) which corresponds to µfb →x3 (x3 ).
+                        This result differs slightly from standard belief propagation in that messages are
+                  passed in both directions at the same time. We can easily modify the EP procedure
+                  to give the standard form of the sum-product algorithm by updating just one of the
+                  factors at a time, for instance if we reﬁne only fb3 (x3 ), then fb2 (x2 ) is unchanged
+                  by deﬁnition, while the reﬁned version of fb3 (x3 ) is again given by (10.235). If
+                  we are reﬁning only one term at a time, then we can choose the order in which the
+                  reﬁnements are done as we wish. In particular, for a tree-structured graph we can
+                  follow a two-pass update scheme, corresponding to the standard belief propagation
+                  schedule, which will result in exact inference of the variable and factor marginals.
+                  The initialization of the approximation factors in this case is unimportant.
+                        Now let us consider a general factor graph corresponding to the distribution
+                                                               
+                                                       p(θ) =     fi (θ i )                         (10.236)
+                                                                   i
+
+                  where θ i represents the subset of variables associated with factor fi . We approximate
+                  this using a fully factorized distribution of the form
+                                                           
+                                                   q(θ) ∝          fik (θk )                    (10.237)
+                                                               i       k
+
+                  where θk corresponds to an individual variable node. Suppose that we wish to reﬁne
+                  the particular term fjl (θl ) keeping all other terms ﬁxed. We ﬁrst remove the term
+                  fj (θ j ) from q(θ) to give
+                                                              
+                                                   q \j (θ) ∝        fik (θk )               (10.238)
+                                                               i= j k
+
+                  and then multiply by the exact factor fj (θ j ). To determine the reﬁned term fjl (θl ),
+                  we need only consider the functional dependence on θl , and so we simply ﬁnd the
+                  corresponding marginal of
+                                                     q \j (θ)fj (θ j ).                        (10.239)
+                  Up to a multiplicative constant, this involves taking the marginal of fj (θ j ) multiplied
+                  by any terms from q \j (θ) that are functions of any of the variables in θ j . Terms that
+                  correspond to other factors fi (θ i ) for i = j will cancel between numerator and
+                  denominator when we subsequently divide by q \j (θ). We therefore obtain
+                                                                    
+                                       fjl (θl ) ∝        fj (θ j )       fkm (θm ).             (10.240)
+                                                  θm=l ∈θ j               k m=l
+
+[Page 532]
+Exercises           517
+
+
+                  We recognize this as the sum-product rule in the form in which messages from vari-
+                  able nodes to factor nodes have been eliminated, as illustrated by the example shown
+                  in Figure 8.50. The quantity fjm (θm ) corresponds to the message µfj →θm (θm ),
+                  which factor node j sends to variable node m, and the product over k in (10.240)
+                  is over all factors that depend on the variables θm that have variables (other than
+                  variable θl ) in common with factor fj (θ j ). In other words, to compute the outgoing
+                  message from a factor node, we take the product of all the incoming messages from
+                  other factor nodes, multiply by the local factor, and then marginalize.
+                       Thus, the sum-product algorithm arises as a special case of expectation propa-
+                  gation if we use an approximating distribution that is fully factorized. This suggests
+                  that more ﬂexible approximating distributions, corresponding to partially discon-
+                  nected graphs, could be used to achieve higher accuracy. Another generalization is
+                  to group factors fi (θ i ) together into sets and to reﬁne all the factors in a set together
+                  at each iteration. Both of these approaches can lead to improvements in accuracy
+                  (Minka, 2001b). In general, the problem of choosing the best combination of group-
+                  ing and disconnection is an open research issue.
+                       We have seen that variational message passing and expectation propagation op-
+                  timize two different forms of the Kullback-Leibler divergence. Minka (2005) has
+                  shown that a broad range of message passing algorithms can be derived from a com-
+                  mon framework involving minimization of members of the alpha family of diver-
+                  gences, given by (10.19). These include variational message passing, loopy belief
+                  propagation, and expectation propagation, as well as a range of other algorithms,
+                  which we do not have space to discuss here, such as tree-reweighted message pass-
+                  ing (Wainwright et al., 2005), fractional belief propagation (Wiegerinck and Heskes,
+                  2003), and power EP (Minka, 2004).
+
+
+Exercises
+            10.1 ( ) www Verify that the log marginal distribution of the observed data ln p(X)
+                 can be decomposed into two terms in the form (10.2) where L(q) is given by (10.3)
+                 and KL(qp) is given by (10.4).
+            10.2 ( ) Use the properties E[z1 ] = m1 and E[z2 ] = m2 to solve the simultaneous equa-
+                 tions (10.13) and (10.15), and hence show that, provided the original distribution
+                 p(z) is nonsingular, the unique solution for the means of the factors in the approxi-
+                 mation distribution is given by E[z1 ] = µ1 and E[z2 ] = µ2 .
+            10.3 ( ) www Consider a factorized variational distribution q(Z) of the form (10.5).
+                 By using the technique of Lagrange multipliers, verify that minimization of the
+                 Kullback-Leibler divergence KL(pq) with respect to one of the factors qi (Zi ),
+                 keeping all other factors ﬁxed, leads to the solution (10.17).
+            10.4 ( ) Suppose that p(x) is some ﬁxed distribution and that we wish to approximate
+                 it using a Gaussian distribution q(x) = N (x|µ, Σ). By writing down the form of
+                 the KL divergence KL(pq) for a Gaussian q(x) and then differentiating, show that
+
+[Page 533]
+518   10. APPROXIMATE INFERENCE
+
+
+              minimization of KL(pq) with respect to µ and Σ leads to the result that µ is given
+              by the expectation of x under p(x) and that Σ is given by the covariance.
+       10.5 ( ) www Consider a model in which the set of all hidden stochastic variables, de-
+            noted collectively by Z, comprises some latent variables z together with some model
+            parameters θ. Suppose we use a variational distribution that factorizes between la-
+            tent variables and parameters so that q(z, θ) = qz (z)qθ (θ), in which the distribution
+            qθ (θ) is approximated by a point estimate of the form qθ (θ) = δ(θ − θ 0 ) where θ 0
+            is a vector of free parameters. Show that variational optimization of this factorized
+            distribution is equivalent to an EM algorithm, in which the E step optimizes qz (z),
+            and the M step maximizes the expected complete-data log posterior distribution of θ
+            with respect to θ 0 .
+       10.6 ( ) The alpha family of divergences is deﬁned by (10.19). Show that the Kullback-
+            Leibler divergence KL(pq) corresponds to α → 1. This can be done by writing
+            p = exp( ln p) = 1 +  ln p + O(2 ) and then taking  → 0. Similarly show that
+            KL(qp) corresponds to α → −1.
+       10.7 ( ) Consider the problem of inferring the mean and precision of a univariate Gaus-
+            sian using a factorized variational approximation, as considered in Section 10.1.3.
+            Show that the factor qµ (µ) is a Gaussian of the form N (µ|µN , λ−  1
+                                                                               N ) with mean and
+            precision given by (10.26) and (10.27), respectively. Similarly show that the factor
+            qτ (τ ) is a gamma distribution of the form Gam(τ |aN , bN ) with parameters given by
+            (10.29) and (10.30).
+       10.8 ( ) Consider the variational posterior distribution for the precision of a univariate
+            Gaussian whose parameters are given by (10.29) and (10.30). By using the standard
+            results for the mean and variance of the gamma distribution given by (B.27) and
+            (B.28), show that if we let N → ∞, this variational posterior distribution has a
+            mean given by the inverse of the maximum likelihood estimator for the variance of
+            the data, and a variance that goes to zero.
+       10.9 ( ) By making use of the standard result E[τ ] = aN /bN for the mean of a gamma
+            distribution, together with (10.26), (10.27), (10.29), and (10.30), derive the result
+            (10.33) for the reciprocal of the expected precision in the factorized variational treat-
+            ment of a univariate Gaussian.
+      10.10 ( ) www Derive the decomposition given by (10.34) that is used to ﬁnd approxi-
+            mate posterior distributions over models using variational inference.
+      10.11 ( ) www By using a Lagrange multiplier to enforce the normalization constraint
+            on the distribution q(m), show that the maximum of the lower bound (10.35) is given
+            by (10.36).
+      10.12 ( ) Starting from the joint distribution (10.41), and applying the general result
+            (10.9), show that the optimal variational distribution q  (Z) over the latent variables
+            for the Bayesian mixture of Gaussians is given by (10.48) by verifying the steps
+            given in the text.
+
+[Page 534]
+Exercises         519
+
+
+10.13 ( ) www Starting from (10.54), derive the result (10.59) for the optimum vari-
+      ational posterior distribution over µk and Λk in the Bayesian mixture of Gaussians,
+      and hence verify the expressions for the parameters of this distribution given by
+      (10.60)–(10.63).
+10.14 (     ) Using the distribution (10.59), verify the result (10.64).
+10.15 ( ) Using the result (B.17), show that the expected value of the mixing coefﬁcients
+      in the variational mixture of Gaussians is given by (10.69).
+10.16 ( ) www Verify the results (10.71) and (10.72) for the ﬁrst two terms in the
+      lower bound for the variational Gaussian mixture model given by (10.70).
+10.17 (     ) Verify the results (10.73)–(10.77) for the remaining terms in the lower bound
+      for the variational Gaussian mixture model given by (10.70).
+10.18 (     ) In this exercise, we shall derive the variational re-estimation equations for
+      the Gaussian mixture model by direct differentiation of the lower bound. To do this
+      we assume that the variational distribution has the factorization deﬁned by (10.42)
+      and (10.55) with factors given by (10.48), (10.57), and (10.59). Substitute these into
+      (10.70) and hence obtain the lower bound as a function of the parameters of the varia-
+      tional distribution. Then, by maximizing the bound with respect to these parameters,
+      derive the re-estimation equations for the factors in the variational distribution, and
+      show that these are the same as those obtained in Section 10.2.1.
+10.19 ( ) Derive the result (10.81) for the predictive distribution in the variational treat-
+      ment of the Bayesian mixture of Gaussians model.
+10.20 ( ) www This exercise explores the variational Bayes solution for the mixture of
+      Gaussians model when the size N of the data set is large and shows that it reduces (as
+      we would expect) to the maximum likelihood solution based on EM derived in Chap-
+      ter 9. Note that results from Appendix B may be used to help answer this exercise.
+      First show that the posterior distribution q  (Λk ) of the precisions becomes sharply
+      peaked around the maximum likelihood solution. Do the same for the posterior dis-
+      tribution of the means q  (µk |Λk ). Next consider the posterior distribution q  (π)
+      for the mixing coefﬁcients and show that this too becomes sharply peaked around
+      the maximum likelihood solution. Similarly, show that the responsibilities become
+      equal to the corresponding maximum likelihood values for large N , by making use
+      of the following asymptotic result for the digamma function for large x
+
+                                      ψ(x) = ln x + O (1/x) .                        (10.241)
+
+        Finally, by making use of (10.80), show that for large N , the predictive distribution
+        becomes a mixture of Gaussians.
+10.21 ( ) Show that the number of equivalent parameter settings due to interchange sym-
+      metries in a mixture model with K components is K!.
+
+[Page 535]
+520   10. APPROXIMATE INFERENCE
+
+
+      10.22 ( ) We have seen that each mode of the posterior distribution in a Gaussian mix-
+            ture model is a member of a family of K! equivalent modes. Suppose that the result
+            of running the variational inference algorithm is an approximate posterior distribu-
+            tion q that is localized in the neighbourhood of one of the modes. We can then
+            approximate the full posterior distribution as a mixture of K! such q distributions,
+            once centred on each mode and having equal mixing coefﬁcients. Show that if we
+            assume negligible overlap between the components of the q mixture, the resulting
+            lower bound differs from that for a single component q distribution through the ad-
+            dition of an extra term ln K!.
+      10.23 ( ) www Consider a variational Gaussian mixture model in which there is no
+            prior distribution over mixing coefﬁcients {πk }. Instead, the mixing coefﬁcients are
+            treated as parameters, whose values are to be found by maximizing the variational
+            lower bound on the log marginal likelihood. Show that maximizing this lower bound
+            with respect to the mixing coefﬁcients, using a Lagrange multiplier to enforce the
+            constraint that the mixing coefﬁcients sum to one, leads to the re-estimation result
+            (10.83). Note that there is no need to consider all of the terms in the lower bound but
+            only the dependence of the bound on the {πk }.
+      10.24 ( ) www We have seen in Section 10.2 that the singularities arising in the max-
+            imum likelihood treatment of Gaussian mixture models do not arise in a Bayesian
+            treatment. Discuss whether such singularities would arise if the Bayesian model
+            were solved using maximum posterior (MAP) estimation.
+      10.25 ( ) The variational treatment of the Bayesian mixture of Gaussians, discussed in
+            Section 10.2, made use of a factorized approximation (10.5) to the posterior distribu-
+            tion. As we saw in Figure 10.2, the factorized assumption causes the variance of the
+            posterior distribution to be under-estimated for certain directions in parameter space.
+            Discuss qualitatively the effect this will have on the variational approximation to the
+            model evidence, and how this effect will vary with the number of components in
+            the mixture. Hence explain whether the variational Gaussian mixture will tend to
+            under-estimate or over-estimate the optimal number of components.
+      10.26 (     ) Extend the variational treatment of Bayesian linear regression to include
+            a gamma hyperprior Gam(β|c0 , d0 ) over β and solve variationally, by assuming a
+            factorized variational distribution of the form q(w)q(α)q(β). Derive the variational
+            update equations for the three factors in the variational distribution and also obtain
+            an expression for the lower bound and for the predictive distribution.
+      10.27 ( ) By making use of the formulae given in Appendix B show that the variational
+            lower bound for the linear basis function regression model, deﬁned by (10.107), can
+            be written in the form (10.107) with the various terms deﬁned by (10.108)–(10.112).
+      10.28 (    ) Rewrite the model for the Bayesian mixture of Gaussians, introduced in
+            Section 10.2, as a conjugate model from the exponential family, as discussed in
+            Section 10.4. Hence use the general results (10.115) and (10.119) to derive the
+            speciﬁc results (10.48), (10.57), and (10.59).
+
+[Page 536]
+Exercises         521
+
+
+10.29 ( ) www Show that the function f (x) = ln(x) is concave for 0 < x < ∞
+      by computing its second derivative. Determine the form of the dual function g(λ)
+      deﬁned by (10.133), and verify that minimization of λx − g(λ) with respect to λ
+      according to (10.132) indeed recovers the function ln(x).
+10.30 ( ) By evaluating the second derivative, show that the log logistic function f (x) =
+      − ln(1 + e−x ) is concave. Derive the variational upper bound (10.137) directly by
+      making a second order Taylor expansion of the log logistic function around a point
+      x = ξ.
+10.31 ( ) By ﬁnding the second derivative with respect to x, show that the function
+      f (x) = − ln(ex/2 + e−x/2 ) is a concave function of x. Now consider the second
+      derivatives with respect to the variable x2 and hence show that it is a convex function
+      of x2 . Plot graphs of f (x) against x and against x2 . Derive the lower bound (10.144)
+      on the logistic sigmoid function directly by making a ﬁrst order Taylor series expan-
+      sion of the function f (x) in the variable x2 centred on the value ξ 2 .
+10.32 ( ) www Consider the variational treatment of logistic regression with sequen-
+      tial learning in which data points are arriving one at a time and each must be pro-
+      cessed and discarded before the next data point arrives. Show that a Gaussian ap-
+      proximation to the posterior distribution can be maintained through the use of the
+      lower bound (10.151), in which the distribution is initialized using the prior, and as
+      each data point is absorbed its corresponding variational parameter ξn is optimized.
+10.33 ( ) By differentiating the quantity Q(ξ, ξ old ) deﬁned by (10.161) with respect to
+      the variational parameter ξn show that the update equation for ξn for the Bayesian
+      logistic regression model is given by (10.163).
+10.34 ( ) In this exercise we derive re-estimation equations for the variational parame-
+      ters ξ in the Bayesian logistic regression model of Section 4.5 by direct maximization
+      of the lower bound given by (10.164). To do this set the derivative of L(ξ) with re-
+      spect to ξn equal to zero, making use of the result (3.117) for the derivative of the log
+      of a determinant, together with the expressions (10.157) and (10.158) which deﬁne
+      the mean and covariance of the variational posterior distribution q(w).
+10.35 ( ) Derive the result (10.164) for the lower bound L(ξ) in the variational logistic
+      regression model. This is most easily done by substituting the expressions for the
+      Gaussian prior q(w) = N (w|m0 , S0 ), together with the lower bound h(w, ξ) on
+      the likelihood function, into the integral (10.159) which deﬁnes L(ξ). Next gather
+      together the terms which depend on w in the exponential and complete the square
+      to give a Gaussian integral, which can then be evaluated by invoking the standard
+      result for the normalization coefﬁcient of a multivariate Gaussian. Finally take the
+      logarithm to obtain (10.164).
+10.36 ( ) Consider the ADF approximation scheme discussed in Section 10.7, and show
+      that inclusion of the factor fj (θ) leads to an update of the model evidence of the
+      form
+                                       pj (D)  pj−1 (D)Zj                      (10.242)
+
+[Page 537]
+522   10. APPROXIMATE INFERENCE
+
+
+              where Zj is the normalization constant deﬁned by (10.197). By applying this result
+              recursively, and initializing with p0 (D) = 1, derive the result
+                                                          
+                                                  p(D)       Zj .                    (10.243)
+                                                           j
+
+
+      10.37 ( ) www Consider the expectation propagation algorithm from Section 10.7, and
+            suppose that one of the factors f0 (θ) in the deﬁnition (10.188) has the same expo-
+            nential family functional form as the approximating distribution q(θ). Show that if
+            the factor f0 (θ) is initialized to be f0 (θ), then an EP update to reﬁne f0 (θ) leaves
+            f0 (θ) unchanged. This situation typically arises when one of the factors is the prior
+            p(θ), and so we see that the prior factor can be incorporated once exactly and does
+            not need to be reﬁned.
+      10.38 (     ) In this exercise and the next, we shall verify the results (10.214)–(10.224)
+            for the expectation propagation algorithm applied to the clutter problem. Begin by
+            using the division formula (10.205) to derive the expressions (10.214) and (10.215)
+            by completing the square inside the exponential to identify the mean and variance.
+            Also, show that the normalization constant Zn , deﬁned by (10.206), is given for the
+            clutter problem by (10.216). This can be done by making use of the general result
+            (2.115).
+      10.39 (     ) Show that the mean and variance of q new (θ) for EP applied to the clutter
+            problem are given by (10.217) and (10.218). To do this, ﬁrst prove the following
+            results for the expectations of θ and θθ T under q new (θ)
+
+                             E[θ] = m\n + v \n ∇m\n ln Zn                                   (10.244)
+                                             \n 2                         \n       \n 2
+                          E[θ θ] = 2(v ) ∇v\n ln Zn + 2E[θ] m
+                              T                                       T
+                                                                               − m        (10.245)
+
+              and then make use of the result (10.216) for Zn . Next, prove the results (10.220)–
+              (10.222) by using (10.207) and completing the square in the exponential. Finally,
+              use (10.208) to derive the result (10.223).
+
+[Page 538]
+11
+                        Sampling
+                        Methods
+
+
+For most probabilistic models of practical interest, exact inference is intractable, and
+so we have to resort to some form of approximation. In Chapter 10, we discussed
+inference algorithms based on deterministic approximations, which include methods
+such as variational Bayes and expectation propagation. Here we consider approxi-
+mate inference methods based on numerical sampling, also known as Monte Carlo
+techniques.
+     Although for some applications the posterior distribution over unobserved vari-
+ables will be of direct interest in itself, for most situations the posterior distribution
+is required primarily for the purpose of evaluating expectations, for example in order
+to make predictions. The fundamental problem that we therefore wish to address in
+this chapter involves ﬁnding the expectation of some function f (z) with respect to a
+probability distribution p(z). Here, the components of z might comprise discrete or
+continuous variables or some combination of the two. Thus in the case of continuous
+
+
+                                                                                     523
+[Visual content - page 538: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 539]
+524        11. SAMPLING METHODS
+
+       Figure 11.1   Schematic illustration of a function f (z)
+                     whose expectation is to be evaluated with         p(z)                           f (z)
+                     respect to a distribution p(z).
+
+
+                                                                                                              z
+
+
+                     variables, we wish to evaluate the expectation
+                                                           
+                                                    E[f ] = f (z)p(z) dz                              (11.1)
+
+                     where the integral is replaced by summation in the case of discrete variables. This
+                     is illustrated schematically for a single continuous variable in Figure 11.1. We shall
+                     suppose that such expectations are too complex to be evaluated exactly using analyt-
+                     ical techniques.
+                           The general idea behind sampling methods is to obtain a set of samples z(l)
+                     (where l = 1, . . . , L) drawn independently from the distribution p(z). This allows
+                     the expectation (11.1) to be approximated by a ﬁnite sum
+
+                                                           1   
+                                                               L
+                                                      f =           f (z(l) ).                       (11.2)
+                                                           L
+                                                               l=1
+
+
+                     As long as the samples z(l) are drawn from the distribution p(z), then E[f] = E[f ]
+                     and so the estimator f has the correct mean. The variance of the estimator is given
+Exercise 11.1        by
+                                                             1 
+                                                   var[f] = E (f − E[f ])2                            (11.3)
+                                                             L
+                     is the variance of the function f (z) under the distribution p(z). It is worth emphasiz-
+                     ing that the accuracy of the estimator therefore does not depend on the dimension-
+                     ality of z, and that, in principle, high accuracy may be achievable with a relatively
+                     small number of samples z(l) . In practice, ten or twenty independent samples may
+                     sufﬁce to estimate an expectation to sufﬁcient accuracy.
+                          The problem, however, is that the samples {z(l) } might not be independent, and
+                     so the effective sample size might be much smaller than the apparent sample size.
+                     Also, referring back to Figure 11.1, we note that if f (z) is small in regions where
+                     p(z) is large, and vice versa, then the expectation may be dominated by regions
+                     of small probability, implying that relatively large sample sizes will be required to
+                     achieve sufﬁcient accuracy.
+                          For many models, the joint distribution p(z) is conveniently speciﬁed in terms
+                     of a graphical model. In the case of a directed graph with no observed variables, it is
+
+[Page 540]
+11. SAMPLING METHODS                     525
+
+
+straightforward to sample from the joint distribution (assuming that it is possible to
+sample from the conditional distributions at each node) using the following ances-
+tral sampling approach, discussed brieﬂy in Section 8.1.2. The joint distribution is
+speciﬁed by
+                                       
+                                       M
+                              p(z) =       p(zi |pai )                         (11.4)
+                                         i=1
+
+where zi are the set of variables associated with node i, and pai denotes the set of
+variables associated with the parents of node i. To obtain a sample from the joint
+distribution, we make one pass through the set of variables in the order z1 , . . . , zM
+sampling from the conditional distributions p(zi |pai ). This is always possible be-
+cause at each step all of the parent values will have been instantiated. After one pass
+through the graph, we will have obtained a sample from the joint distribution.
+     Now consider the case of a directed graph in which some of the nodes are in-
+stantiated with observed values. We can in principle extend the above procedure, at
+least in the case of nodes representing discrete variables, to give the following logic
+sampling approach (Henrion, 1988), which can be seen as a special case of impor-
+tance sampling discussed in Section 11.1.4. At each step, when a sampled value is
+obtained for a variable zi whose value is observed, the sampled value is compared
+to the observed value, and if they agree then the sample value is retained and the al-
+gorithm proceeds to the next variable in turn. However, if the sampled value and the
+observed value disagree, then the whole sample so far is discarded and the algorithm
+starts again with the ﬁrst node in the graph. This algorithm samples correctly from
+the posterior distribution because it corresponds simply to drawing samples from the
+joint distribution of hidden variables and data variables and then discarding those
+samples that disagree with the observed data (with the slight saving of not continu-
+ing with the sampling from the joint distribution as soon as one contradictory value is
+observed). However, the overall probability of accepting a sample from the posterior
+decreases rapidly as the number of observed variables increases and as the number
+of states that those variables can take increases, and so this approach is rarely used
+in practice.
+     In the case of probability distributions deﬁned by an undirected graph, there is
+no one-pass sampling strategy that will sample even from the prior distribution with
+no observed variables. Instead, computationally more expensive techniques must be
+employed, such as Gibbs sampling, which is discussed in Section 11.3.
+     As well as sampling from conditional distributions, we may also require samples
+from a marginal distribution. If we already have a strategy for sampling from a joint
+distribution p(u, v), then it is straightforward to obtain samples from the marginal
+distribution p(u) simply by ignoring the values for v in each sample.
+     There are numerous texts dealing with Monte Carlo methods. Those of partic-
+ular interest from the statistical inference perspective include Chen et al. (2001),
+Gamerman (1997), Gilks et al. (1996), Liu (2001), Neal (1996), and Robert and
+Casella (1999). Also there are review articles by Besag et al. (1995), Brooks (1998),
+Diaconis and Saloff-Coste (1998), Jerrum and Sinclair (1996), Neal (1993), Tierney
+(1994), and Andrieu et al. (2003) that provide additional information on sampling

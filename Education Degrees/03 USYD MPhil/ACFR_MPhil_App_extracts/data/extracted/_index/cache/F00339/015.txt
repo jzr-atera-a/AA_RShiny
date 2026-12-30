@@ -1,0 +1,1065 @@
+[Page 281]
+264        5. NEURAL NETWORKS
+
+
+                will be one-dimensional, and will be parameterized by ξ. Let the vector that results
+                from acting on xn by this transformation be denoted by s(xn , ξ), which is deﬁned
+                so that s(x, 0) = x. Then the tangent to the curve M is given by the directional
+                derivative τ = ∂s/∂ξ, and the tangent vector at the point xn is given by
+                                                                 
+                                                     ∂s(xn , ξ) 
+                                              τn =                     .                   (5.125)
+                                                        ∂ξ         ξ =0
+
+                Under a transformation of the input vector, the network output vector will, in general,
+                change. The derivative of output k with respect to ξ is given by
+                                                               
+                                     ∂yk       D
+                                                      ∂yk ∂xi 
+                                                                      D
+                                               =                   =      Jki τi               (5.126)
+                                     ∂ξ ξ=0          ∂xi ∂ξ 
+                                                   i=1            ξ =0   i=1
+
+                where Jki is the (k, i) element of the Jacobian matrix J, as discussed in Section 5.3.4.
+                The result (5.126) can be used to modify the standard error function, so as to encour-
+                age local invariance in the neighbourhood of the data points, by the addition to the
+                original error function E of a regularization function Ω to give a total error function
+                of the form
+                                                     E = E + λΩ                                (5.127)
+                where λ is a regularization coefﬁcient and
+                                                  2       D         2
+                         1                ∂ynk       1  
+                      Ω=                               =        Jnki τni .                      (5.128)
+                         2                   ∂ξ ξ=0     2
+                               n    k                         n     k    i=1
+
+                The regularization function will be zero when the network mapping function is in-
+                variant under the transformation in the neighbourhood of each pattern vector, and
+                the value of the parameter λ determines the balance between ﬁtting the training data
+                and learning the invariance property.
+                     In a practical implementation, the tangent vector τ n can be approximated us-
+                ing ﬁnite differences, by subtracting the original vector xn from the corresponding
+                vector after transformation using a small value of ξ, and then dividing by ξ. This is
+                illustrated in Figure 5.16.
+                     The regularization function depends on the network weights through the Jaco-
+                bian J. A backpropagation formalism for computing the derivatives of the regu-
+Exercise 5.26   larizer with respect to the network weights is easily obtained by extension of the
+                techniques introduced in Section 5.3.
+                     If the transformation is governed by L parameters (e.g., L = 3 for the case of
+                translations combined with in-plane rotations in a two-dimensional image), then the
+                manifold M will have dimensionality L, and the corresponding regularizer is given
+                by the sum of terms of the form (5.128), one for each transformation. If several
+                transformations are considered at the same time, and the network mapping is made
+                invariant to each separately, then it will be (locally) invariant to combinations of the
+                transformations (Simard et al., 1992).
+
+[Page 282]
+5.5. Regularization in Neural Networks             265
+
+Figure 5.16 Illustration showing
+(a) the original image x of a hand-     (a)                                 (b)
+written digit, (b) the tangent vector
+τ corresponding to an inﬁnitesimal
+clockwise rotation, (c) the result of
+adding a small contribution from the
+tangent vector to the original image
+giving x + τ with = 15 degrees,
+and (d) the true image rotated for
+comparison.
+
+
+                                        (c)                                 (d)
+
+
+                            A related technique, called tangent distance, can be used to build invariance
+                       properties into distance-based methods such as nearest-neighbour classiﬁers (Simard
+                       et al., 1993).
+
+                           5.5.5 Training with transformed data
+                           We have seen that one way to encourage invariance of a model to a set of trans-
+                       formations is to expand the training set using transformed versions of the original
+                       input patterns. Here we show that this approach is closely related to the technique of
+                       tangent propagation (Bishop, 1995b; Leen, 1995).
+                           As in Section 5.5.4, we shall consider a transformation governed by a single
+                       parameter ξ and described by the function s(x, ξ), with s(x, 0) = x. We shall
+                       also consider a sum-of-squares error function. The error function for untransformed
+                       inputs can be written (in the inﬁnite data set limit) in the form
+                                                     
+                                                   1
+                                             E=          {y(x) − t}2 p(t|x)p(x) dx dt                 (5.129)
+                                                   2
+                       as discussed in Section 1.5.5. Here we have considered a network having a single
+                       output, in order to keep the notation uncluttered. If we now consider an inﬁnite
+                       number of copies of each data point, each of which is perturbed by the transformation
+[Visual content - page 282: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 283]
+266   5. NEURAL NETWORKS
+
+
+           in which the parameter ξ is drawn from a distribution p(ξ), then the error function
+           deﬁned over this expanded data set can be written as
+                            
+                         1
+                     E=          {y(s(x, ξ)) − t}2 p(t|x)p(x)p(ξ) dx dt dξ.            (5.130)
+                          2
+
+           We now assume that the distribution p(ξ) has zero mean with small variance, so that
+           we are only considering small transformations of the original input vectors. We can
+           then expand the transformation function as a Taylor series in powers of ξ to give
+                                                                             
+                                           ∂                 ξ2 ∂2           
+                 s(x, ξ) = s(x, 0) + ξ               
+                                              s(x, ξ)      +         s(x, ξ)      + O(ξ 3 )
+                                           ∂ξ                 2  ∂ξ 2
+                                                       ξ =0                     ξ =0
+                                     1
+                           = x + ξτ + ξ 2 τ  + O(ξ 3 )
+                                     2
+           where τ  denotes the second derivative of s(x, ξ) with respect to ξ evaluated at ξ = 0.
+           This allows us to expand the model function to give
+
+                                                  ξ2 -  T                    .
+            y(s(x, ξ)) = y(x) + ξτ T ∇y(x) +          (τ ) ∇y(x) + τ T ∇∇y(x)τ + O(ξ 3 ).
+                                                  2
+           Substituting into the mean error function (5.130) and expanding, we then have
+                               
+                    = 1
+                   E               {y(x) − t}2 p(t|x)p(x) dx dt
+                            2
+                                  
+                       + E[ξ]        {y(x) − t}τ T ∇y(x)p(t|x)p(x) dx dt
+                                    
+                                                    1  T                          
+                       + E[ξ ]  2
+                                        {y(x) − t}      (τ ) ∇y(x) + τ T ∇∇y(x)τ
+                                                    2
+                                           2
+                                             .
+                            + τ ∇y(x)
+                                  T
+                                               p(t|x)p(x) dx dt + O(ξ 3 ).
+
+           Because the distribution of transformations has zero mean we have E[ξ] = 0. Also,
+           we shall denote E[ξ 2 ] by λ. Omitting terms of O(ξ 3 ), the average error function then
+           becomes
+                                                 = E + λΩ
+                                                E                                           (5.131)
+           where E is the original sum-of-squares error, and the regularization term Ω takes the
+           form
+                              
+                                                 1  T                             
+                   Ω =           {y(x) − E[t|x]}     (τ ) ∇y(x) + τ T ∇∇y(x)τ
+                                                 2
+                                             
+                                           2
+                             + τ T ∇y(x)       p(x) dx                                   (5.132)
+
+           in which we have performed the integration over t.
+
+[Page 284]
+5.5. Regularization in Neural Networks               267
+
+
+                    We can further simplify this regularization term as follows. In Section 1.5.5 we
+                saw that the function that minimizes the sum-of-squares error is given by the condi-
+                tional average E[t|x] of the target values t. From (5.131) we see that the regularized
+                error will equal the unregularized sum-of-squares plus terms which are O(ξ), and so
+                the network function that minimizes the total error will have the form
+
+                                                y(x) = E[t|x] + O(ξ).                            (5.133)
+
+                Thus, to leading order in ξ, the ﬁrst term in the regularizer vanishes and we are left
+                with                              
+                                                1                  2
+                                          Ω=           τ T ∇y(x) p(x) dx                      (5.134)
+                                                2
+                which is equivalent to the tangent propagation regularizer (5.128).
+                    If we consider the special case in which the transformation of the inputs simply
+                consists of the addition of random noise, so that x → x + ξ, then the regularizer
+Exercise 5.27   takes the form                     
+                                                 1             2
+                                            Ω=        ∇y(x) p(x) dx                        (5.135)
+                                                 2
+                which is known as Tikhonov regularization (Tikhonov and Arsenin, 1977; Bishop,
+                1995b). Derivatives of this regularizer with respect to the network weights can be
+                found using an extended backpropagation algorithm (Bishop, 1993). We see that, for
+                small noise amplitudes, Tikhonov regularization is related to the addition of random
+                noise to the inputs, which has been shown to improve generalization in appropriate
+                circumstances (Sietsma and Dow, 1991).
+
+                    5.5.6 Convolutional networks
+                     Another approach to creating models that are invariant to certain transformation
+                of the inputs is to build the invariance properties into the structure of a neural net-
+                work. This is the basis for the convolutional neural network (Le Cun et al., 1989;
+                LeCun et al., 1998), which has been widely applied to image data.
+                     Consider the speciﬁc task of recognizing handwritten digits. Each input image
+                comprises a set of pixel intensity values, and the desired output is a posterior proba-
+                bility distribution over the ten digit classes. We know that the identity of the digit is
+                invariant under translations and scaling as well as (small) rotations. Furthermore, the
+                network must also exhibit invariance to more subtle transformations such as elastic
+                deformations of the kind illustrated in Figure 5.14. One simple approach would be to
+                treat the image as the input to a fully connected network, such as the kind shown in
+                Figure 5.1. Given a sufﬁciently large training set, such a network could in principle
+                yield a good solution to this problem and would learn the appropriate invariances by
+                example.
+                     However, this approach ignores a key property of images, which is that nearby
+                pixels are more strongly correlated than more distant pixels. Many of the modern
+                approaches to computer vision exploit this property by extracting local features that
+                depend only on small subregions of the image. Information from such features can
+                then be merged in later stages of processing in order to detect higher-order features
+
+[Page 285]
+268       5. NEURAL NETWORKS
+
+
+                                                                                            Sub-sampling
+                     Input image                         Convolutional layer
+                                                                                            layer
+      Figure 5.17   Diagram illustrating part of a convolutional neural network, showing a layer of convolu-
+                    tional units followed by a layer of subsampling units. Several successive pairs of such
+                    layers may be used.
+
+
+                    and ultimately to yield information about the image as whole. Also, local features
+                    that are useful in one region of the image are likely to be useful in other regions of
+                    the image, for instance if the object of interest is translated.
+                         These notions are incorporated into convolutional neural networks through three
+                    mechanisms: (i) local receptive ﬁelds, (ii) weight sharing, and (iii) subsampling. The
+                    structure of a convolutional network is illustrated in Figure 5.17. In the convolutional
+                    layer the units are organized into planes, each of which is called a feature map. Units
+                    in a feature map each take inputs only from a small subregion of the image, and all
+                    of the units in a feature map are constrained to share the same weight values. For
+                    instance, a feature map might consist of 100 units arranged in a 10 × 10 grid, with
+                    each unit taking inputs from a 5 × 5 pixel patch of the image. The whole feature map
+                    therefore has 25 adjustable weight parameters plus one adjustable bias parameter.
+                    Input values from a patch are linearly combined using the weights and the bias, and
+                    the result transformed by a sigmoidal nonlinearity using (5.1). If we think of the units
+                    as feature detectors, then all of the units in a feature map detect the same pattern but
+                    at different locations in the input image. Due to the weight sharing, the evaluation
+                    of the activations of these units is equivalent to a convolution of the image pixel
+                    intensities with a ‘kernel’ comprising the weight parameters. If the input image is
+                    shifted, the activations of the feature map will be shifted by the same amount but will
+                    otherwise be unchanged. This provides the basis for the (approximate) invariance of
+
+[Page 286]
+5.5. Regularization in Neural Networks              269
+
+
+                the network outputs to translations and distortions of the input image. Because we
+                will typically need to detect multiple features in order to build an effective model,
+                there will generally be multiple feature maps in the convolutional layer, each having
+                its own set of weight and bias parameters.
+                     The outputs of the convolutional units form the inputs to the subsampling layer
+                of the network. For each feature map in the convolutional layer, there is a plane of
+                units in the subsampling layer and each unit takes inputs from a small receptive ﬁeld
+                in the corresponding feature map of the convolutional layer. These units perform
+                subsampling. For instance, each subsampling unit might take inputs from a 2 × 2
+                unit region in the corresponding feature map and would compute the average of
+                those inputs, multiplied by an adaptive weight with the addition of an adaptive bias
+                parameter, and then transformed using a sigmoidal nonlinear activation function.
+                The receptive ﬁelds are chosen to be contiguous and nonoverlapping so that there
+                are half the number of rows and columns in the subsampling layer compared with
+                the convolutional layer. In this way, the response of a unit in the subsampling layer
+                will be relatively insensitive to small shifts of the image in the corresponding regions
+                of the input space.
+                     In a practical architecture, there may be several pairs of convolutional and sub-
+                sampling layers. At each stage there is a larger degree of invariance to input trans-
+                formations compared to the previous layer. There may be several feature maps in a
+                given convolutional layer for each plane of units in the previous subsampling layer,
+                so that the gradual reduction in spatial resolution is then compensated by an increas-
+                ing number of features. The ﬁnal layer of the network would typically be a fully
+                connected, fully adaptive layer, with a softmax output nonlinearity in the case of
+                multiclass classiﬁcation.
+                     The whole network can be trained by error minimization using backpropagation
+                to evaluate the gradient of the error function. This involves a slight modiﬁcation
+                of the usual backpropagation algorithm to ensure that the shared-weight constraints
+Exercise 5.28   are satisﬁed. Due to the use of local receptive ﬁelds, the number of weights in
+                the network is smaller than if the network were fully connected. Furthermore, the
+                number of independent parameters to be learned from the data is much smaller still,
+                due to the substantial numbers of constraints on the weights.
+
+                    5.5.7 Soft weight sharing
+                     One way to reduce the effective complexity of a network with a large number
+                of weights is to constrain weights within certain groups to be equal. This is the
+                technique of weight sharing that was discussed in Section 5.5.6 as a way of building
+                translation invariance into networks used for image interpretation. It is only appli-
+                cable, however, to particular problems in which the form of the constraints can be
+                speciﬁed in advance. Here we consider a form of soft weight sharing (Nowlan and
+                Hinton, 1992) in which the hard constraint of equal weights is replaced by a form
+                of regularization in which groups of weights are encouraged to have similar values.
+                Furthermore, the division of weights into groups, the mean weight value for each
+                group, and the spread of values within the groups are all determined as part of the
+                learning process.
+
+[Page 287]
+270         5. NEURAL NETWORKS
+
+
+                      Recall that the simple weight decay regularizer, given in (5.112), can be viewed
+                 as the negative log of a Gaussian prior distribution over the weights. We can encour-
+                 age the weight values to form several groups, rather than just one group, by consid-
+Section 2.3.9    ering instead a probability distribution that is a mixture of Gaussians. The centres
+                 and variances of the Gaussian components, as well as the mixing coefﬁcients, will be
+                 considered as adjustable parameters to be determined as part of the learning process.
+                 Thus, we have a probability density of the form
+                                                            
+                                                   p(w) =       p(wi )                          (5.136)
+                                                                    i
+
+                 where
+                                                         
+                                                         M
+                                              p(wi ) =          πj N (wi |µj , σj2 )               (5.137)
+                                                         j =1
+
+                 and πj are the mixing coefﬁcients. Taking the negative logarithm then leads to a
+                 regularization function of the form
+                                                        M                    
+                                                        
+                                     Ω(w) = −        ln    πj N (wi |µj , σj ) .
+                                                                           2
+                                                                                          (5.138)
+                                                    i           j =1
+
+                 The total error function is then given by
+
+                                                
+                                                E(w) = E(w) + λΩ(w)                                (5.139)
+
+                 where λ is the regularization coefﬁcient. This error is minimized both with respect
+                 to the weights wi and with respect to the parameters {πj , µj , σj } of the mixture
+                 model. If the weights were constant, then the parameters of the mixture model could
+                 be determined by using the EM algorithm discussed in Chapter 9. However, the dis-
+                 tribution of weights is itself evolving during the learning process, and so to avoid nu-
+                 merical instability, a joint optimization is performed simultaneously over the weights
+                 and the mixture-model parameters. This can be done using a standard optimization
+                 algorithm such as conjugate gradients or quasi-Newton methods.
+                      In order to minimize the total error function, it is necessary to be able to evaluate
+                 its derivatives with respect to the various adjustable parameters. To do this it is con-
+                 venient to regard the {πj } as prior probabilities and to introduce the corresponding
+                 posterior probabilities which, following (2.192), are given by Bayes’ theorem in the
+                 form
+                                                          πj N (w|µj , σj2 )
+                                              γj (w) =                        .                    (5.140)
+                                                           k πk N (w|µk , σk )
+                                                                             2
+
+
+                 The derivatives of the total error function with respect to the weights are then given
+Exercise 5.29    by
+                                        ∂E      ∂E                   (wi − µj )
+                                              =       +λ      γj (wi )            .             (5.141)
+                                        ∂wi      ∂wi                      σj2
+                                                                j
+
+[Page 288]
+5.5. Regularization in Neural Networks           271
+
+
+                The effect of the regularization term is therefore to pull each weight towards the
+                centre of the j th Gaussian, with a force proportional to the posterior probability of
+                that Gaussian for the given weight. This is precisely the kind of effect that we are
+                seeking.
+                     Derivatives of the error with respect to the centres of the Gaussians are also
+Exercise 5.30   easily computed to give
+
+                                            
+                                           ∂E               (µi − wj )
+                                               =λ   γj (wi )                                  (5.142)
+                                           ∂µj                   σj2
+                                                       i
+
+                which has a simple intuitive interpretation, because it pushes µj towards an aver-
+                age of the weight values, weighted by the posterior probabilities that the respective
+                weight parameters were generated by component j. Similarly, the derivatives with
+Exercise 5.31   respect to the variances are given by
+                                                                              
+                                       
+                                      ∂E                       1    (wi − µj )2
+                                           =λ       γj (wi )      −                           (5.143)
+                                      ∂σj                      σj       σj3
+                                                 i
+
+                which drives σj towards the weighted average of the squared deviations of the weights
+                around the corresponding centre µj , where the weighting coefﬁcients are again given
+                by the posterior probability that each weight is generated by component j. Note that
+                in a practical implementation, new variables ηj deﬁned by
+
+                                                     σj2 = exp(ηj )                           (5.144)
+
+                are introduced, and the minimization is performed with respect to the ηj . This en-
+                sures that the parameters σj remain positive. It also has the effect of discouraging
+                pathological solutions in which one or more of the σj goes to zero, corresponding
+                to a Gaussian component collapsing onto one of the weight parameter values. Such
+                solutions are discussed in more detail in the context of Gaussian mixture models in
+                Section 9.2.1.
+                     For the derivatives with respect to the mixing coefﬁcients πj , we need to take
+                account of the constraints
+                                           
+                                                πj = 1,        0 ⩽ πi ⩽ 1                    (5.145)
+                                            j
+
+                which follow from the interpretation of the πj as prior probabilities. This can be
+                done by expressing the mixing coefﬁcients in terms of a set of auxiliary variables
+                {ηj } using the softmax function given by
+
+                                                       exp(ηj )
+                                                πj = M            .                          (5.146)
+                                                      k=1 exp(ηk )
+
+                The derivatives of the regularized error function with respect to the {ηj } then take
+Exercise 5.32   the form
+
+[Page 289]
+272           5. NEURAL NETWORKS
+
+Figure 5.18 The left ﬁgure shows a two-link robot arm,                         (x1 , x2 )            (x1 , x2 )
+in which the Cartesian coordinates (x1 , x2 ) of the end ef-         L2
+fector are determined uniquely by the two joint angles θ1
+and θ2 and the (ﬁxed) lengths L1 and L2 of the arms. This                 θ2
+is know as the forward kinematics of the arm. In prac-                                      elbow
+tice, we have to ﬁnd the joint angles that will give rise to a
+                                                                                            up
+desired end effector position and, as shown in the right ﬁg-         L1                                elbow
+ure, this inverse kinematics has two solutions correspond-                     θ1                      down
+ing to ‘elbow up’ and ‘elbow down’.
+
+
+                                                         
+                                                        ∂E    
+                                                            =   {πj − γj (wi )} .                     (5.147)
+                                                        ∂ηj
+                                                                 i
+
+                        We see that πj is therefore driven towards the average posterior probability for com-
+                        ponent j.
+
+
+                5.6. Mixture Density Networks
+
+                        The goal of supervised learning is to model a conditional distribution p(t|x), which
+                        for many simple regression problems is chosen to be Gaussian. However, practical
+                        machine learning problems can often have signiﬁcantly non-Gaussian distributions.
+                        These can arise, for example, with inverse problems in which the distribution can be
+                        multimodal, in which case the Gaussian assumption can lead to very poor predic-
+                        tions.
+                             As a simple example of an inverse problem, consider the kinematics of a robot
+Exercise 5.33           arm, as illustrated in Figure 5.18. The forward problem involves ﬁnding the end ef-
+                        fector position given the joint angles and has a unique solution. However, in practice
+                        we wish to move the end effector of the robot to a speciﬁc position, and to do this we
+                        must set appropriate joint angles. We therefore need to solve the inverse problem,
+                        which has two solutions as seen in Figure 5.18.
+                             Forward problems often corresponds to causality in a physical system and gen-
+                        erally have a unique solution. For instance, a speciﬁc pattern of symptoms in the
+                        human body may be caused by the presence of a particular disease. In pattern recog-
+                        nition, however, we typically have to solve an inverse problem, such as trying to
+                        predict the presence of a disease given a set of symptoms. If the forward problem
+                        involves a many-to-one mapping, then the inverse problem will have multiple solu-
+                        tions. For instance, several different diseases may result in the same symptoms.
+                             In the robotics example, the kinematics is deﬁned by geometrical equations, and
+                        the multimodality is readily apparent. However, in many machine learning problems
+                        the presence of multimodality, particularly in problems involving spaces of high di-
+                        mensionality, can be less obvious. For tutorial purposes, however, we shall consider
+                        a simple toy problem for which we can easily visualize the multimodality. Data for
+                        this problem is generated by sampling a variable x uniformly over the interval (0, 1),
+                        to give a set of values {xn }, and the corresponding target values tn are obtained
+
+[Page 290]
+5.6. Mixture Density Networks       273
+
+Figure 5.19 On the left is the data
+set for a simple ‘forward problem’ in   1                                      1
+which the red curve shows the result
+of ﬁtting a two-layer neural network
+by minimizing the sum-of-squares
+error function. The corresponding
+inverse problem, shown on the right,
+is obtained by exchanging the roles
+of x and t. Here the same net-
+work trained again by minimizing the
+sum-of-squares error function gives
+a very poor ﬁt to the data due to the   0                                      0
+multimodality of the data set.
+                                            0                            1         0                   1
+
+                       by computing the function xn + 0.3 sin(2πxn ) and then adding uniform noise over
+                       the interval (−0.1, 0.1). The inverse problem is then obtained by keeping the same
+                       data points but exchanging the roles of x and t. Figure 5.19 shows the data sets for
+                       the forward and inverse problems, along with the results of ﬁtting two-layer neural
+                       networks having 6 hidden units and a single linear output unit by minimizing a sum-
+                       of-squares error function. Least squares corresponds to maximum likelihood under
+                       a Gaussian assumption. We see that this leads to a very poor model for the highly
+                       non-Gaussian inverse problem.
+                            We therefore seek a general framework for modelling conditional probability
+                       distributions. This can be achieved by using a mixture model for p(t|x) in which
+                       both the mixing coefﬁcients as well as the component densities are ﬂexible functions
+                       of the input vector x, giving rise to the mixture density network. For any given value
+                       of x, the mixture model provides a general formalism for modelling an arbitrary
+                       conditional density function p(t|x). Provided we consider a sufﬁciently ﬂexible
+                       network, we then have a framework for approximating arbitrary conditional distri-
+                       butions.
+                            Here we shall develop the model explicitly for Gaussian components, so that
+                                                           
+                                                           K
+                                                p(t|x) =         πk (x)N t|µk (x), σk2 (x) .         (5.148)
+                                                           k=1
+
+                       This is an example of a heteroscedastic model since the noise variance on the data
+                       is a function of the input vector x. Instead of Gaussians, we can use other distribu-
+                       tions for the components, such as Bernoulli distributions if the target variables are
+                       binary rather than continuous. We have also specialized to the case of isotropic co-
+                       variances for the components, although the mixture density network can readily be
+                       extended to allow for general covariance matrices by representing the covariances
+                       using a Cholesky factorization (Williams, 1996). Even with isotropic components,
+                       the conditional distribution p(t|x) does not assume factorization with respect to the
+                       components of t (in contrast to the standard sum-of-squares regression model) as a
+                       consequence of the mixture distribution.
+                            We now take the various parameters of the mixture model, namely the mixing
+                       coefﬁcients πk (x), the means µk (x), and the variances σk2 (x), to be governed by
+
+[Page 291]
+274       5. NEURAL NETWORKS
+
+                                                                    p(t|x)
+                           xD                         θM
+
+
+                                                                θ
+                            x1                        θ1
+
+                                                                                                     t
+      Figure 5.20   The mixture density network can represent general conditional probability densities p(t|x)
+                    by considering a parametric mixture model for the distribution of t whose parameters are
+                    determined by the outputs of a neural network that takes x as its input vector.
+
+
+                    the outputs of a conventional neural network that takes x as its input. The structure
+                    of this mixture density network is illustrated in Figure 5.20. The mixture density
+                    network is closely related to the mixture of experts discussed in Section 14.5.3. The
+                    principle difference is that in the mixture density network the same function is used
+                    to predict the parameters of all of the component densities as well as the mixing co-
+                    efﬁcients, and so the nonlinear hidden units are shared amongst the input-dependent
+                    functions.
+                         The neural network in Figure 5.20 can, for example, be a two-layer network
+                    having sigmoidal (‘tanh’) hidden units. If there are L components in the mixture
+                    model (5.148), and if t has K components, then the network will have L output unit
+                    activations denoted by aπk that determine the mixing coefﬁcients πk (x), K outputs
+                    denoted by aσk that determine the kernel widths σk (x), and L × K outputs denoted
+                    by aµkj that determine the components µkj (x) of the kernel centres µk (x). The total
+                    number of network outputs is given by (K + 2)L, as compared with the usual K
+                    outputs for a network, which simply predicts the conditional means of the target
+                    variables.
+                         The mixing coefﬁcients must satisfy the constraints
+
+                                            
+                                            K
+                                                  πk (x) = 1,         0 ⩽ πk (x) ⩽ 1                  (5.149)
+                                            k=1
+
+                    which can be achieved using a set of softmax outputs
+                                                               exp(aπk )
+                                                    πk (x) = K            .                          (5.150)
+                                                                         π
+                                                              l=1 exp(al )
+
+                    Similarly, the variances must satisfy σk2 (x) ⩾ 0 and so can be represented in terms
+                    of the exponentials of the corresponding network activations using
+
+                                                       σk (x) = exp(aσk ).                            (5.151)
+
+                    Finally, because the means µk (x) have real components, they can be represented
+
+[Page 292]
+5.6. Mixture Density Networks              275
+
+
+                directly by the network output activations
+
+                                                    µkj (x) = aµkj .                             (5.152)
+
+                     The adaptive parameters of the mixture density network comprise the vector w
+                of weights and biases in the neural network, that can be set by maximum likelihood,
+                or equivalently by minimizing an error function deﬁned to be the negative logarithm
+                of the likelihood. For independent data, this error function takes the form
+                                         k                                              
+                                N       
+                    E(w) = −        ln       πk (xn , w)N tn |µk (xn , w), σk2 (xn , w)     (5.153)
+                                n=1       k=1
+
+                where we have made the dependencies on w explicit.
+                     In order to minimize the error function, we need to calculate the derivatives of
+                the error E(w) with respect to the components of w. These can be evaluated by
+                using the standard backpropagation procedure, provided we obtain suitable expres-
+                sions for the derivatives of the error with respect to the output-unit activations. These
+                represent error signals δ for each pattern and for each output unit, and can be back-
+                propagated to the hidden units and the error function derivatives evaluated in the
+                usual way. Because the error function (5.153) is composed of a sum of terms, one
+                for each training data point, we can consider the derivatives for a particular pattern
+                n and then ﬁnd the derivatives of E by summing over all patterns.
+                     Because we are dealing with mixture distributions, it is convenient to view the
+                mixing coefﬁcients πk (x) as x-dependent prior probabilities and to introduce the
+                corresponding posterior probabilities given by
+                                                            πk Nnk
+                                                γk (t|x) = K                                    (5.154)
+                                                            l=1 πl Nnl
+
+                where Nnk denotes N (tn |µk (xn ), σk2 (xn )).
+                    The derivatives with respect to the network output activations governing the mix-
+Exercise 5.34   ing coefﬁcients are given by
+                                                  ∂En
+                                                         = πk − γk .                          (5.155)
+                                                   ∂aπk
+                Similarly, the derivatives with respect to the output activations controlling the com-
+Exercise 5.35   ponent means are given by
+
+                                                ∂En          µkl − tl
+                                                      = γk               .                       (5.156)
+                                                ∂aµkl          σk2
+
+                Finally, the derivatives with respect to the output activations controlling the compo-
+Exercise 5.36   nent variances are given by
+
+                                         ∂En              t − µk 2   1
+                                              = −γk                  −        .                  (5.157)
+                                         ∂aσk                  3
+                                                              σk       σk
+
+[Page 293]
+276           5. NEURAL NETWORKS
+
+Figure 5.21 (a) Plot of the mixing
+coefﬁcients πk (x) as a function of        1                                         1
+x for the three kernel functions in a
+mixture density network trained on
+the data shown in Figure 5.19. The
+model has three Gaussian compo-
+nents, and uses a two-layer multi-
+layer perceptron with ﬁve ‘tanh’ sig-
+moidal units in the hidden layer, and
+nine outputs (corresponding to the 3
+means and 3 variances of the Gaus-         0                                         0
+sian components and the 3 mixing                0                     1                  0               1
+coefﬁcients). At both small and large
+values of x, where the conditional                         (a)                                     (b)
+probability density of the target data
+is unimodal, only one of the ker-
+nels has a high value for its prior        1                                         1
+probability, while at intermediate val-
+ues of x, where the conditional den-
+sity is trimodal, the three mixing co-
+efﬁcients have comparable values.
+(b) Plots of the means µk (x) using
+the same colour coding as for the
+mixing coefﬁcients. (c) Plot of the
+contours of the corresponding con-
+ditional probability density of the tar-   0                                         0
+get data for the same mixture den-
+sity network. (d) Plot of the ap-               0                     1                  0               1
+proximate conditional mode, shown                          (c)                                     (d)
+by the red points, of the conditional
+density.
+
+
+                              We illustrate the use of a mixture density network by returning to the toy ex-
+                         ample of an inverse problem shown in Figure 5.19. Plots of the mixing coefﬁ-
+                         cients πk (x), the means µk (x), and the conditional density contours corresponding
+                         to p(t|x), are shown in Figure 5.21. The outputs of the neural network, and hence the
+                         parameters in the mixture model, are necessarily continuous single-valued functions
+                         of the input variables. However, we see from Figure 5.21(c) that the model is able to
+                         produce a conditional density that is unimodal for some values of x and trimodal for
+                         other values by modulating the amplitudes of the mixing components πk (x).
+                              Once a mixture density network has been trained, it can predict the conditional
+                         density function of the target data for any given value of the input vector. This
+                         conditional density represents a complete description of the generator of the data, so
+                         far as the problem of predicting the value of the output vector is concerned. From
+                         this density function we can calculate more speciﬁc quantities that may be of interest
+                         in different applications. One of the simplest of these is the mean, corresponding to
+                         the conditional average of the target data, and is given by
+                                                                             
+                                                                              K
+                                               E [t|x] =       tp(t|x) dt =         πk (x)µk (x)         (5.158)
+                                                                              k=1
+
+[Page 294]
+5.7. Bayesian Neural Networks             277
+
+
+                    where we have used (5.148). Because a standard network trained by least squares
+                    is approximating the conditional mean, we see that a mixture density network can
+                    reproduce the conventional least-squares result as a special case. Of course, as we
+                    have already noted, for a multimodal distribution the conditional mean is of limited
+                    value.
+                         We can similarly evaluate the variance of the density function about the condi-
+Exercise 5.37       tional average, to give
+                                                         2
+                             s2 (x) = E t − E[t|x] |x                                          (5.159)
+                                                     ⎧         '                           '  ⎫
+                                           K        ⎨         '           
+                                                                           K               '2 ⎬
+                                                               '                           '
+                                      =        πk (x) σk (x) + 'µk (x) −
+                                                        2
+                                                                               πl (x)µl (x)'     (5.160)
+                                                     ⎩         '                           ' ⎭
+                                         k=1                                l=1
+
+
+                    where we have used (5.148) and (5.158). This is more general than the corresponding
+                    least-squares result because the variance is a function of x.
+                         We have seen that for multimodal distributions, the conditional mean can give
+                    a poor representation of the data. For instance, in controlling the simple robot arm
+                    shown in Figure 5.18, we need to pick one of the two possible joint angle settings
+                    in order to achieve the desired end-effector location, whereas the average of the two
+                    solutions is not itself a solution. In such cases, the conditional mode may be of
+                    more value. Because the conditional mode for the mixture density network does not
+                    have a simple analytical solution, this would require numerical iteration. A simple
+                    alternative is to take the mean of the most probable component (i.e., the one with the
+                    largest mixing coefﬁcient) at each value of x. This is shown for the toy data set in
+                    Figure 5.21(d).
+
+
+                5.7. Bayesian Neural Networks
+                    So far, our discussion of neural networks has focussed on the use of maximum like-
+                    lihood to determine the network parameters (weights and biases). Regularized max-
+                    imum likelihood can be interpreted as a MAP (maximum posterior) approach in
+                    which the regularizer can be viewed as the logarithm of a prior parameter distribu-
+                    tion. However, in a Bayesian treatment we need to marginalize over the distribution
+                    of parameters in order to make predictions.
+                         In Section 3.3, we developed a Bayesian solution for a simple linear regression
+                    model under the assumption of Gaussian noise. We saw that the posterior distribu-
+                    tion, which is Gaussian, could be evaluated exactly and that the predictive distribu-
+                    tion could also be found in closed form. In the case of a multilayered network, the
+                    highly nonlinear dependence of the network function on the parameter values means
+                    that an exact Bayesian treatment can no longer be found. In fact, the log of the pos-
+                    terior distribution will be nonconvex, corresponding to the multiple local minima in
+                    the error function.
+                         The technique of variational inference, to be discussed in Chapter 10, has been
+                    applied to Bayesian neural networks using a factorized Gaussian approximation
+
+[Page 295]
+278   5. NEURAL NETWORKS
+
+
+           to the posterior distribution (Hinton and van Camp, 1993) and also using a full-
+           covariance Gaussian (Barber and Bishop, 1998a; Barber and Bishop, 1998b). The
+           most complete treatment, however, has been based on the Laplace approximation
+           (MacKay, 1992c; MacKay, 1992b) and forms the basis for the discussion given here.
+           We will approximate the posterior distribution by a Gaussian, centred at a mode of
+           the true posterior. Furthermore, we shall assume that the covariance of this Gaus-
+           sian is small so that the network function is approximately linear with respect to the
+           parameters over the region of parameter space for which the posterior probability is
+           signiﬁcantly nonzero. With these two approximations, we will obtain models that
+           are analogous to the linear regression and classiﬁcation models discussed in earlier
+           chapters and so we can exploit the results obtained there. We can then make use of
+           the evidence framework to provide point estimates for the hyperparameters and to
+           compare alternative models (for example, networks having different numbers of hid-
+           den units). To start with, we shall discuss the regression case and then later consider
+           the modiﬁcations needed for solving classiﬁcation tasks.
+
+               5.7.1 Posterior parameter distribution
+               Consider the problem of predicting a single continuous target variable t from
+           a vector x of inputs (the extension to multiple targets is straightforward). We shall
+           suppose that the conditional distribution p(t|x) is Gaussian, with an x-dependent
+           mean given by the output of a neural network model y(x, w), and with precision
+           (inverse variance) β
+
+                                     p(t|x, w, β) = N (t|y(x, w), β −1 ).                      (5.161)
+
+           Similarly, we shall choose a prior distribution over the weights w that is Gaussian of
+           the form
+                                        p(w|α) = N (w|0, α−1 I).                         (5.162)
+           For an i.i.d. data set of N observations x1 , . . . , xN , with a corresponding set of target
+           values D = {t1 , . . . , tN }, the likelihood function is given by
+
+                                                   
+                                                   N
+                                   p(D|w, β) =          N (tn |y(xn , w), β −1 )               (5.163)
+                                                  n=1
+
+           and so the resulting posterior distribution is then
+
+                                     p(w|D, α, β) ∝ p(w|α)p(D|w, β).                           (5.164)
+
+           which, as a consequence of the nonlinear dependence of y(x, w) on w, will be non-
+           Gaussian.
+                We can ﬁnd a Gaussian approximation to the posterior distribution by using the
+           Laplace approximation. To do this, we must ﬁrst ﬁnd a (local) maximum of the
+           posterior, and this must be done using iterative numerical optimization. As usual, it
+           is convenient to maximize the logarithm of the posterior, which can be written in the
+
+[Page 296]
+5.7. Bayesian Neural Networks             279
+
+
+                form
+
+                                             β
+                                                       N
+                                     α                           2
+                        ln p(w|D) = − wT w −    {y(xn , w) − tn } + const                     (5.165)
+                                     2       2
+                                                      n=1
+
+                which corresponds to a regularized sum-of-squares error function. Assuming for
+                the moment that α and β are ﬁxed, we can ﬁnd a maximum of the posterior, which
+                we denote wMAP , by standard nonlinear optimization algorithms such as conjugate
+                gradients, using error backpropagation to evaluate the required derivatives.
+                     Having found a mode wMAP , we can then build a local Gaussian approximation
+                by evaluating the matrix of second derivatives of the negative log posterior distribu-
+                tion. From (5.165), this is given by
+
+                                      A = −∇∇ ln p(w|D, α, β) = αI + βH                       (5.166)
+
+                where H is the Hessian matrix comprising the second derivatives of the sum-of-
+                squares error function with respect to the components of w. Algorithms for comput-
+                ing and approximating the Hessian were discussed in Section 5.4. The corresponding
+                Gaussian approximation to the posterior is then given from (4.134) by
+
+                                          q(w|D) = N (w|wMAP , A−1 ).                         (5.167)
+
+                     Similarly, the predictive distribution is obtained by marginalizing with respect
+                to this posterior distribution
+                                                      
+                                         p(t|x, D) = p(t|x, w)q(w|D) dw.                      (5.168)
+
+                However, even with the Gaussian approximation to the posterior, this integration is
+                still analytically intractable due to the nonlinearity of the network function y(x, w)
+                as a function of w. To make progress, we now assume that the posterior distribution
+                has small variance compared with the characteristic scales of w over which y(x, w)
+                is varying. This allows us to make a Taylor series expansion of the network function
+                around wMAP and retain only the linear terms
+
+                                    y(x, w)  y(x, wMAP ) + gT (w − wMAP )                    (5.169)
+
+                where we have deﬁned
+                                             g = ∇w y(x, w)|w=wMAP .                          (5.170)
+                With this approximation, we now have a linear-Gaussian model with a Gaussian
+                distribution for p(w) and a Gaussian for p(t|w) whose mean is a linear function of
+                w of the form
+
+                       p(t|x, w, β)  N t|y(x, wMAP ) + gT (w − wMAP ), β −1 .                (5.171)
+
+Exercise 5.38   We can therefore make use of the general result (2.115) for the marginal p(t) to give
+
+                                    p(t|x, D, α, β) = N t|y(x, wMAP ), σ 2 (x)                (5.172)
+
+[Page 297]
+280        5. NEURAL NETWORKS
+
+
+                where the input-dependent variance is given by
+
+                                              σ 2 (x) = β −1 + gT A−1 g.                       (5.173)
+
+                We see that the predictive distribution p(t|x, D) is a Gaussian whose mean is given
+                by the network function y(x, wMAP ) with the parameter set to their MAP value. The
+                variance has two terms, the ﬁrst of which arises from the intrinsic noise on the target
+                variable, whereas the second is an x-dependent term that expresses the uncertainty
+                in the interpolant due to the uncertainty in the model parameters w. This should
+                be compared with the corresponding predictive distribution for the linear regression
+                model, given by (3.58) and (3.59).
+
+                    5.7.2 Hyperparameter optimization
+                     So far, we have assumed that the hyperparameters α and β are ﬁxed and known.
+                We can make use of the evidence framework, discussed in Section 3.5, together with
+                the Gaussian approximation to the posterior obtained using the Laplace approxima-
+                tion, to obtain a practical procedure for choosing the values of such hyperparameters.
+                     The marginal likelihood, or evidence, for the hyperparameters is obtained by
+                integrating over the network weights
+                                                      
+                                         p(D|α, β) = p(D|w, β)p(w|α) dw.                       (5.174)
+
+Exercise 5.39   This is easily evaluated by making use of the Laplace approximation result (4.135).
+                Taking logarithms then gives
+                                                  1          W        N        N
+                 ln p(D|α, β)  −E(wMAP ) −         ln |A| +   ln α +   ln β −   ln(2π) (5.175)
+                                                  2          2        2        2
+                where W is the total number of parameters in w, and the regularized error function
+                is deﬁned by
+
+                                      β
+                                         N
+                                                              2 α T
+                       E(wMAP ) =        {y(xn , wMAP ) − tn } + wMAP wMAP .                   (5.176)
+                                      2                         2
+                                        n=1
+
+                We see that this takes the same form as the corresponding result (3.86) for the linear
+                regression model.
+                     In the evidence framework, we make point estimates for α and β by maximizing
+                ln p(D|α, β). Consider ﬁrst the maximization with respect to α, which can be done
+                by analogy with the linear regression case discussed in Section 3.5.2. We ﬁrst deﬁne
+                the eigenvalue equation
+                                                   βHui = λi ui                               (5.177)
+                where H is the Hessian matrix comprising the second derivatives of the sum-of-
+                squares error function, evaluated at w = wMAP . By analogy with (3.92), we obtain
+                                                             γ
+                                                 α=                                            (5.178)
+                                                       wMAP
+                                                        T
+                                                            wMAP
+
+[Page 298]
+5.7. Bayesian Neural Networks            281
+
+
+Section 3.5.3   where γ represents the effective number of parameters and is deﬁned by
+
+                                                         
+                                                         W
+                                                                 λi
+                                                  γ=                  .                         (5.179)
+                                                               α + λi
+                                                         i=1
+
+                Note that this result was exact for the linear regression case. For the nonlinear neural
+                network, however, it ignores the fact that changes in α will cause changes in the
+                Hessian H, which in turn will change the eigenvalues. We have therefore implicitly
+                ignored terms involving the derivatives of λi with respect to α.
+                    Similarly, from (3.95) we see that maximizing the evidence with respect to β
+                gives the re-estimation formula
+
+                                             1 
+                                                     N
+                                       1
+                                         =       {y(xn , wMAP ) − tn }2 .                       (5.180)
+                                       β   N −γ
+                                                    n=1
+
+                As with the linear model, we need to alternate between re-estimation of the hyper-
+                parameters α and β and updating of the posterior distribution. The situation with
+                a neural network model is more complex, however, due to the multimodality of the
+                posterior distribution. As a consequence, the solution for wMAP found by maximiz-
+                ing the log posterior will depend on the initialization of w. Solutions that differ only
+Section 5.1.1   as a consequence of the interchange and sign reversal symmetries in the hidden units
+                are identical so far as predictions are concerned, and it is irrelevant which of the
+                equivalent solutions is found. However, there may be inequivalent solutions as well,
+                and these will generally yield different values for the optimized hyperparameters.
+                     In order to compare different models, for example neural networks having differ-
+                ent numbers of hidden units, we need to evaluate the model evidence p(D). This can
+                be approximated by taking (5.175) and substituting the values of α and β obtained
+                from the iterative optimization of these hyperparameters. A more careful evaluation
+                is obtained by marginalizing over α and β, again by making a Gaussian approxima-
+                tion (MacKay, 1992c; Bishop, 1995a). In either case, it is necessary to evaluate the
+                determinant |A| of the Hessian matrix. This can be problematic in practice because
+                the determinant, unlike the trace, is sensitive to the small eigenvalues that are often
+                difﬁcult to determine accurately.
+                     The Laplace approximation is based on a local quadratic expansion around a
+                mode of the posterior distribution over weights. We have seen in Section 5.1.1 that
+                any given mode in a two-layer network is a member of a set of M !2M equivalent
+                modes that differ by interchange and sign-change symmetries, where M is the num-
+                ber of hidden units. When comparing networks having different numbers of hid-
+                den units, this can be taken into account by multiplying the evidence by a factor of
+                M !2M .
+
+                    5.7.3 Bayesian neural networks for classiﬁcation
+                   So far, we have used the Laplace approximation to develop a Bayesian treat-
+                ment of neural network regression models. We now discuss the modiﬁcations to
+
+[Page 299]
+282        5. NEURAL NETWORKS
+
+
+                this framework that arise when it is applied to classiﬁcation. Here we shall con-
+                sider a network having a single logistic sigmoid output corresponding to a two-class
+                classiﬁcation problem. The extension to networks with multiclass softmax outputs
+Exercise 5.40   is straightforward. We shall build extensively on the analogous results for linear
+                classiﬁcation models discussed in Section 4.5, and so we encourage the reader to
+                familiarize themselves with that material before studying this section.
+                     The log likelihood function for this model is given by
+                                        
+                          ln p(D|w) =       = 1N {tn ln yn + (1 − tn ) ln(1 − yn )}          (5.181)
+                                           n
+
+                where tn ∈ {0, 1} are the target values, and yn ≡ y(xn , w). Note that there is no
+                hyperparameter β, because the data points are assumed to be correctly labelled. As
+                before, the prior is taken to be an isotropic Gaussian of the form (5.162).
+                     The ﬁrst stage in applying the Laplace framework to this model is to initialize
+                the hyperparameter α, and then to determine the parameter vector w by maximizing
+                the log posterior distribution. This is equivalent to minimizing the regularized error
+                function                                              α
+                                           E(w) = − ln p(D|w) + wT w                            (5.182)
+                                                                      2
+                and can be achieved using error backpropagation combined with standard optimiza-
+                tion algorithms, as discussed in Section 5.3.
+                     Having found a solution wMAP for the weight vector, the next step is to eval-
+                uate the Hessian matrix H comprising the second derivatives of the negative log
+                likelihood function. This can be done, for instance, using the exact method of Sec-
+                tion 5.4.5, or using the outer product approximation given by (5.85). The second
+                derivatives of the negative log posterior can again be written in the form (5.166), and
+                the Gaussian approximation to the posterior is then given by (5.167).
+                     To optimize the hyperparameter α, we again maximize the marginal likelihood,
+Exercise 5.41   which is easily shown to take the form
+                                                         1          W
+                          ln p(D|α)  −E(wMAP ) −          ln |A| +   ln α + const             (5.183)
+                                                         2          2
+                where the regularized error function is deﬁned by
+
+                                   
+                                   N
+                                                                                α T
+                  E(wMAP ) = −           {tn ln yn + (1 − tn ) ln(1 − yn )} +    w    wMAP (5.184)
+                                                                                2 MAP
+                                   n=1
+
+                in which yn ≡ y(xn , wMAP ). Maximizing this evidence function with respect to α
+                again leads to the re-estimation equation given by (5.178).
+                     The use of the evidence procedure to determine α is illustrated in Figure 5.22
+                for the synthetic two-dimensional data discussed in Appendix A.
+                     Finally, we need the predictive distribution, which is deﬁned by (5.168). Again,
+                this integration is intractable due to the nonlinearity of the network function. The
+
+[Page 300]
+5.7. Bayesian Neural Networks                283
+
+Figure 5.22   Illustration of the evidence framework
+                                                         3
+              applied to a synthetic two-class data set.
+              The green curve shows the optimal de-
+              cision boundary, the black curve shows 2
+              the result of ﬁtting a two-layer network
+              with 8 hidden units by maximum likeli- 1
+              hood, and the red curve shows the re-
+              sult of including a regularizer in which 0
+              α is optimized using the evidence pro-
+              cedure, starting from the initial value −1
+              α = 0. Note that the evidence proce-
+              dure greatly reduces the over-ﬁtting of −2
+              the network.
+
+                                                             −2      −1       0        1       2
+
+
+              simplest approximation is to assume that the posterior distribution is very narrow
+              and hence make the approximation
+
+                                           p(t|x, D)  p(t|x, wMAP ).                         (5.185)
+
+              We can improve on this, however, by taking account of the variance of the posterior
+              distribution. In this case, a linear approximation for the network outputs, as was used
+              in the case of regression, would be inappropriate due to the logistic sigmoid output-
+              unit activation function that constrains the output to lie in the range (0, 1). Instead,
+              we make a linear approximation for the output unit activation in the form
+
+                                    a(x, w)  aMAP (x) + bT (w − wMAP )                       (5.186)
+
+              where aMAP (x) = a(x, wMAP ), and the vector b ≡ ∇a(x, wMAP ) can be found by
+              backpropagation.
+                   Because we now have a Gaussian approximation for the posterior distribution
+              over w, and a model for a that is a linear function of w, we can now appeal to the
+              results of Section 4.5.2. The distribution of output unit activation values, induced by
+              the distribution over network weights, is given by
+                                
+                  p(a|x, D) = δ a − aMAP (x) − bT (x)(w − wMAP ) q(w|D) dw (5.187)
+
+              where q(w|D) is the Gaussian approximation to the posterior distribution given by
+              (5.167). From Section 4.5.2, we see that this distribution is Gaussian with mean
+              aMAP ≡ a(x, wMAP ), and variance
+
+                                            σa2 (x) = bT (x)A−1 b(x).                         (5.188)
+
+              Finally, to obtain the predictive distribution, we must marginalize over a using
+                                                         
+                                      p(t = 1|x, D) = σ(a)p(a|x, D) da.                      (5.189)

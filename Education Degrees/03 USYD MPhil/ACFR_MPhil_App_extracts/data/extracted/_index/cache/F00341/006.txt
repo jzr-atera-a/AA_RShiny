@@ -1,0 +1,873 @@
+[Page 101]
+72                                                                     Chapter 3.           Solving Problems by Searching
+
+
+                   I function T l t ~ E - S ~ ~ n ~ ~ ( p r ofringe)   ,
+                                                               b l e mreturns a solution, or failure
+                        fringe + INSERT(MAKE-NODE(~NITIAL-STATE[~~~~~~~]),                  fringe)
+                        loop do
+                            if E MPTY ?( fringe) then return failure
+                            node c R E M O V E - F I R S T ( ~ ~ ~ ~ ~ ~ )
+                                                             e m ] to STATE[node]succeeds
+                            if G o ~ ~ - T ~ s T [ p r o b lapplied
+                                 then return S o ~ U ~ I o ~ ( n o d e )
+                                                                          ~ O ~ ~ , fringe)
+                             fringe t I N S E R T - A L L ( E X P A N D (problem),
+
+                                              O ~ ~ , returns a set of nodes
+                     function E X P A N D ( ~ problem)
+                        successors t the empty set
+                        for each (action,result) in S U C C E S S O R - F N [ ~ ~ ~ ~ ~ ~ ~ ] ( SdoT A T E [ ~ ~ ~ ~ ] )
+                            s t a new N ODE
+                            STATE[S]  +- result
+                            PARENT-NODE[S]      +- node
+                            ACTION[S]   t action
+
+                            PATH-COST[s]c P A T H - C O S T [+~ S~T~E~P]- C O S T ( S T A T E [ ~action,   ,
+                                                                                                   O ~ ~ ] result)
+                            DEPTH[s]+D ~ p T ~ [ n o d+e 1]
+                            add s to successors
+                        return successors
+
+                        Figure 3.9     The general tree-search algorithm. (Note that the fringe argument must be an
+                        empty queue, and the type of the queue will affect the order of the search.) The S OLUTION
+                        function returns the sequence of actions obtained by following parent pointers back to the
+                        root.
+
+
+                  Time and space complexity are always considered with respect to some measure of the prob-
+                  lem difficulty. In theoretical computer science, the typical measure is the size of the state
+                  space graph, because the graph is viewed as an explicit data structure that is input to the
+                  search program. (The map of Romania is an example of this.) In AI, where the graph is
+                  represented implicitly by the initial state and successor function and is frequently infinite,
+BRANCHINGFACTOR   complexity is expressed in terms of three quantities: 13,the branching factor or maximum
+                  number of successors of any node; d, the depth of the shallowest goal node; and m, the
+                  maximum length of any path in the state space.
+                        Time is often measured in terms of the number of nodes generated5 during the search,
+                  and space in terms of the maximum number of nodes stored in memory.
+SEARCH COST             To assess the effectiveness of a search algorithm, we can consider just the search cost-
+                  which typically depends on the time complexity but can also include a term for memory
+TOTAL COST        usage-or we can use the total cost, which combines the search cost and the path cost of the
+                  solution found. For the problem of finding a route from Arad to Bucharest, the search cost
+                     Some texts measure time in terms of the number of node expansions instead. The two measures differ by at
+                  most a factor of b. It seems to us that the execution time of a node expansion increases with the number of nodes
+                  generated in that expansion.
+
+[Page 102]
+Section 3.4.        Uninformed Search Strategies                                                               73
+
+                  is the amount of time taken by the search and the solution cost is the total length of the path
+                  in kilometers. Thus, to compute the total cost, we have to add kilometers and milliseconds.
+                  There is no "official exchange rate" between the two, but it might be reasonable in this case to
+                  convert kilometers into milliseconds by using an estimate of the car's average speed (because
+                  time is what the agent cares about). This enables the agent to find an optimal tradeoff point
+                  at which further computation to find a shorter path becomes counterproductive. The more
+                  general problem of tradeoffs between different goods will be taken up in Chapter 16.
+
+
+UNINFORMED
+SEARCH            This section covers five search strategies that come under the heading of uninformed search
+                  (also called blind search). The term means that they have no additional information about
+                  states beyond that provided in the problem definition. All they can do is generate successors
+                  and distinguish a goal state from a nongoal state. Strategies that know whether one non-
+INFORMED SEARCH   goal state is "more promising" than another are called informed search or heuristic search
+HEURISTICSEARCH   strategies; they will be covered in Chapter 4. All search strategies are distinguished by the
+                  order in which nodes are expanded.
+
+                  Breadth-first search
+SEARCH
+BREADTH-FIRST     Breadth-first search is a simple strategy in which the root node is expanded first, then all the
+                  successors of the root node are expanded next, then their successors, and so on. In general,
+                  all the nodes are expanded at a given depth in the search tree before any nodes at the next
+                  level are expanded.
+                         Breadth-first search can be implemented by calling T REE-S EARCH with an empty
+                  fringe that is a first-in-first-out (FIFO) queue, assuring that the nodes that are visited first
+                  will be expanded first. In other words, calling TREE-SEARCH(~~O~~~~,FIFO-QU~EUE(              re-
+                  sults in a breadth-first search. The FIFO queue puts all newly generated successors at the end
+                  of the queue, which means that shallow nodes are expanded before deeper nodes. Figure 3.10
+                  shows the progress of the search on a simple binary tree.
+                         We will evaluate breadth-first search using the four criteria from the previous section.
+                  We can easily see that it is complete-if the shallowest goal node is at some finite depth d,
+                  breadth-first search will eventually find it after expanding all shallower nodes (prolvided the
+                  branching factor b is finite). The shallowest goal node is not necessarily the optimal one;
+                  technically, breadth-first search is optimal if the path cost is a nondecreasing function of the
+                  depth of the node. (For example, when all actions have the same cost.)
+                         So far, the news about breadth-first search has been good. To see why it is not always the
+                  strategy of choice, we have to consider the amount of time and memory it takes to complete a
+                  search. To do this, we consider a hypothetical state space where every state has b successors.
+                  The root of the search tree generates b nodes at the first level, each of which generates b more
+                  nodes, for a total of b2 at the second level. Each of these generates b more nodes, yielding b3
+                  nodes at the third level, and so on. Now suppose that the solution is at depth d. In the worst
+
+[Page 103]
+74                                                Chapter 3.        Solving Problems by Searching
+
+     case, we would expand all but the last node at level d (since the goal itself is not expanded),
+     generating bdS1 - b nodes at level d f 1. Then the total number of nodes generated is
+
+
+     Every node that is generated must remain in memory, because it is either part of the fringe
+     or is an ancestor of a fringe node. The space complexity is, therefore, the same as the time
+     complexity (plus one node for the root).
+            Those who do complexity analysis are worried (or excited, if they like a challenge) by
+     exponential complexity bounds such as O(bdsl). Figure 3.11 shows why. It lists the time and
+     memory required for a breadth-first search with branching factor b = 10, for various values
+     of the solution depth d. The table assumes that 10,000 nodes can be generated per second and
+     that a node requires 1000 bytes of storage. Many search problems fit roughly within these
+     assumptions (give or take a factor of 100) when run on a modern personal computer.
+           There are two lessons to be learned from Figure 3.11. First, the memory requirements
+     are a bigger problem for breadth9rst search than is the execution time. 31 hours would not
+     be too long to wait for the solution to an important problem of depth 8, but few computers
+     have the terabyte of main memory it would take. Fortunately, there are other search strategies
+     that require less memory.
+           The second lesson is that the time requirements are still a major factor. If your problem
+     has a solution at depth 12, then (given our assumptions) it will take 35 years for breadth-first
+     search (or indeed any uninformed search) to find it. In general, exponential-complexity search
+     problems cannot be solved by uninformed methods for any but the smallest instances.
+
+
+       Depth                Nodes                    Time                      Memory
+            2               1100                   . l l seconds             1 megabyte
+            4             111,100                   11 seconds             106 megabytes
+            6                  lo7                  19 minutes              10 gigabytes
+            8                  lo9                  31 hours                 1 terabytes
+           10                 1011                129 days                 101 terabytes
+           12                 1013                  35 years                10 petabytes
+           14                 l0l5              3,523 years                  1 exabyte
+         Figure 3.11 Time and memory requirements for breadth-first search. The numbers shown
+         assume branching factor b = 10; 10,000 nodes/second; 1000 byteshode.
+
+[Page 104]
+Section 3.4.     Uninformed Search Strategies                                                               75
+
+               Uniform-cost search
+               Breadth-first search is optimal when all step costs are equal, because it always expands the
+               shallowest unexpanded node. By a simple extension, we can find an algorithm that is optimal
+UNIFORM-COST
+SEARCH         with any step cost function. Instead of expanding the shallowest node, uniform-cost search
+               expands the node n with the lowest path cost. Note that if all step costs are equal, this is
+               identical to breadth-first search.
+                      Uniform-cost search does not care about the number of steps a path has, but only about
+               their total cost. Therefore, it will get stuck in an infinite loop if it ever expands a node that
+               has a zero-cost action leading back to the same state (for example, a NoOp action). We can
+               guarantee completeness provided the cost of every step is greater than or equal to siome small
+               positive constant c. This condition is also sufficient to ensure optimality. It means that the
+               cost of a path always increases as we go along the path. From this property, it is easy to see
+               that the algorithm expands nodes in order of increasing path cost. Therefore, the: first goal
+               node selected for expansion is the optimal solution. (Remember that T REE -S EARCH applies
+               the goal test only to the nodes that are selected for expansion.) We recommend trying the
+               algorithm out to find the shortest path to Bucharest.
+                      Uniform-cost search is guided by path costs rather than depths, so its complexity cannot
+               easily be characterized in terms of b and d. Instead, let C* be the cost of the optimal solution,
+               and assume that every action costs at least E . Then the algorithm's worst-case time and space
+               complexity is O(bl+Lc*l"l), which can be much greater than b d . This is because uniform-cost
+               search can, and often does, explore large trees of small steps before exploring paths involving
+                large and perhaps useful steps. When all step costs are equal, of course, bl+LC*/" is just b d .
+
+               Depth-first search
+               Depth-first search always expands the deepest node in the current fringe of the search tree.
+               The progress of the search is illustrated in Figure 3.12. The search proceeds immediately
+               to the deepest level of the search tree, where the nodes have no successors. As those nodes
+               are expanded, they are dropped from the fringe, so then the search "backs up" to the next
+               shallowest node that still has unexplored successors.
+                      This strategy can be implemented by T REE -S EARCH with a last-in-first-out (LIFO)
+               queue, also known as a stack. As an alternative to the T REE -S EARCH implementation, it is
+               common to implement depth-first search with a recursive function that calls itself oln each of
+               its children in turn. (A recursive depth-first algorithm incorporating a depth limit is shown in
+               Figure 3.13.)
+                      Depth-first search has very modest memory requirements. It needs to store only a single
+               path from the root to a leaf node, along with the remaining unexpanded sibling nodes for each
+               node on the path. Once a node has been expanded, it can be removed from memory as soon
+               as all its descendants have been fully explored. (See Figure 3.12.) For a state space with
+               branching factor b and maximum depth m, depth-first search requires storage of only b m + 1
+               nodes. Using the same assumptions as Figure 3.11, and assuming that nodes at the same
+               depth as the goal node have no successors, we find that depth-first search would require 118
+               kilobytes instead of 10 petabytes at depth d = 12, a factor of 10 billion times less space.
+
+[Page 105]
+76                                                 Chapter    3.     Solving Problems by Searching
+
+
+          Figure 3.12 Depth-first search on a binary tree. Nodes that have been expanded and have
+          no descendants in the fringe can be removed from memory; these are shown in black. Nodes
+          at depth 3 are assumed to have no successors and M is the only goal node.
+
+
+            A variant of depth-first search called backtracking search uses still less memory. In
+     backtracking, only one successor is generated at a time rather than all successors; each par-
+     tially expanded node remembers which successor to generate next. In this way, only O ( m )
+     memory is needed rather than O(bm).Backtracking search facilitates yet another memory-
+     saving (and time-saving) trick: the idea of generating a successor by modifying the current
+     state description directly rather than copying it first. This reduces the memory requirements
+     to just one state description and O(m) actions. For this to work, we must be able to undo
+     each modification when we go back to generate the next successor. For problems with large
+     state descriptions, such as robotic assembly, these techniques are critical to success.
+            The drawback of depth-first search is that it can make a wrong choice and get stuck
+     going down a very long (or even infinite) path when a different choice would lead to a solution
+     near the root of the search tree. For example, in Figure 3.12, depth-first search will explore
+     the entire left subtree even if node C is a goal node. If node J were also a goal node, then
+     depth-first search would return it as a solution; hence, depth-first search is not optimal. If
+
+[Page 106]
+Section 3.4.    Uninformed Search Strategies                                                                77
+
+
+                function D E P T H - L I M I T E D - S E A R Climit) ~ O ~ ~ a~solution,
+                                                               H ( ~returns    ~,        or failurelcutoff
+                  return RECURSIVE-]L~LS(~AKE-NODE(INITIAL-STATE[~~O~~~]),             problem, limit)
+                function R E C U R S I V E - D L Sproblem,
+                                                    ( ~ O ~ ~limit)
+                                                              ,     returns a solution, or failurelcutoff
+                  cuto8-occurred? tfalse
+                  if G o A L - T E s T [ ~ ~ o ~ ~ ~ ~ ] (then    A T E [S ~O OL ~
+                                                              S Treturn          U~T I]O)N ( ~ O ~ ~ )
+                  else if DEp~H[node]   = limit then return cut08
+                                                                ~ O ~ ~ do
+                  else for each successor in E X P A N D ( problem)     ,
+                      result + RECURSIVE-DLS(successor,problem, limit)
+                      if result = cut08 then cutog-occurred? +true
+                      else if result # failure then return result
+                  if cutofl-occurred? then return cut08 else return failure
+
+                   Figure 3.13     A recursive implementation of depth-limited search.
+                                                                                                            1
+               the left subtree were of unbounded depth but contained no solutions, depth-first search would
+               never terminate; hence, it is not complete. In the worst case, depth-first search will generate
+               all of the O(bm) nodes in the search tree, where m is the maximum depth of any niode. Note
+               that m can be much larger than d (the depth of the shallowest solution), and is infinite if the
+               tree is unbounded.
+
+               Depth-limited search
+               The problem of unbounded trees can be alleviated by supplying depth-first search with a pre-
+               determined depth limit l. That is, nodes at depth l are treated as if they have no successors.
+SEARCH         This approach is called depth-limited search. The depth limit solves the infinite-path prob-
+               lem. Unfortunately, it also introduces an additional source of incompleteness if we choose
+               t < d, that is, the shallowest goal is beyond the depth limit. (This is not unlikeky when d
+               is unknown.) Depth-limited search will also be nonoptimal if we choose !> d. Its time
+               complexity is O(be)and its space complexity is O(bl).Depth-first search can be viewed as a
+               special case of depth-limited search with != GO.
+                     Sometimes, depth limits can be based on knowledge of the problem. For example, on
+               the map of Romania there are 20 cities. Therefore, we know that if there is a solutiom, it must
+               be of length 19 at the longest, so != 19 is a possible choice. But in fact if we studied the
+               map carefully, we would discover that any city can be reached from any other city ity at most
+ DIAMETER      9 steps. This number, known as the diameter of the state space, gives us a better depth limit,
+               which leads to a more efficient depth-limited search. For most problems, however, we will
+                not know a good depth limit until we have solved the problem.
+                      Depth-limited search can be implemented as a simple modification to the general tree-
+               search algorithm or to the recursive depth-first search algorithm. We show the pseudocode for
+               I-ecursive depth-limited search in Figure 3.13. Notice that depth-limited search can terminate
+               with two kinds of failure: the standard failure value indicates no solution; the cutclff value
+               indicates no solution within the depth limit.
+
+[Page 107]
+78                                                          Chapter 3.         Solving Problems by Searching
+
+            Iterative deepening depth-first search
+ITERATIVE   Iterative deepening search (or iterative deepening depth-first search) is a general strategy,
+            often used in combination with depth-first search, that finds the best depth limit. It does this
+            by gradually increasing the limit-first 0, then 1, then 2, and so on-until a goal is found.
+            This will occur when the depth limit reaches d, the depth of the shallowest goal node. The
+            algorithm is shown in Figure 3.14. Iterative deepening combines the benefits of depth-first
+            and breadth-first search. Like depth-first search, its memory requirements are very modest:
+            O(bd) to be precise. Like breadth-first search, it is complete when the branching factor is
+            finite and optimal when the path cost is a nondecreasing function of the depth of the node.
+            Figure 3.15 shows four iterations of I TERATIVE-D EEPENING-S EARCH on a binary search
+            tree, where the solution is found on the fourth iteration.
+                   Iterative deepening search may seem wasteful, because states are generated multiple
+            times. It turns out this is not very costly. The reason is that in a search tree with the same
+            (or nearly the same) branching factor at each level, most of the nodes are in the bottom level,
+            so it does not matter much that the upper levels are generated multiple times. In an iterative
+            deepening search, the nodes on the bottom level (depth d) are generated once, those on the
+            next to bottom level are generated twice, and so on, up to the children of the root, which are
+            generated d times. So the total number of nodes generated is
+                  N(1DS) = (d) b    + (d - l)b 2 + . . . + (1) bd ,
+            which gives a time complexity of O(bd). We can compare this to the nodes generated by a
+            breadth-first search:
+                  N(BFS) = b     + b2 + . . . + bd + (bdtl - b) .
+            Notice that breadth-first search generates some nodes at depth d+ 1,whereas iterative deepen-
+            ing does not. The result is that iterative deepening is actually faster than breadth-first search,
+            despite the repeated generation of states. For example, if b = 10 and d = 5 , the numbers are
+
+
+            In general, iterative deepening is the preferred uninformed search method when there is a
+            large search space and the depth of the solution is not known.
+
+
+                                              returns a solution, or failure
+              function ITERATIVE-DEEPENING-SEARCH(~~O~~~~)
+                 inputs: problem, a problem
+                 for depth t 0 to oo do
+                                                                   H(~~~~~~~,
+                    result t D E P T H - L I M I T E D - S E A R Cdepth)
+                   if result # cutoff then return result
+
+                Figure 3.14 The iterative deepening search algorithm, which repeatedly applies depth-
+                limited search with increasing limits. It terminates when a solution is found or if the depth-
+                limited search returns failure, meaning that no solution exists.
+
+[Page 108]
+Section 3.4.    Uninformed Search Strategies                                                                                              79
+
+
+               ~ i m i=t o                         ,!@.-                                                            ,,ab.
+
+
+               Limit = 3                           ,>@,.
+                                   ,.                                   .,.
+                                       ;:<                                .-.
+
+                                                                  .
+                                                                         ,-LI
+                                                                         8   $
+
+
+                          ,.'      ,           \
+                                                   .             '.,
+                                                                 *.
+                                                                      ,,      <
+                                                                                 ,
+                                                                                     :::...
+                                                                                                         ,     *
+                                                                                                                   ,I.
+                         .; !I:                    i                              \                    *I(                " /,   ,^
+                         j                                                                                                       :"'
+                                                                 :                    ,r             ::>I
+                                                                                                     ,r i,
+                                                                                                                   < )
+                               /                                                                                   , >
+                                                                                                                          ,,
+                      ,.. ,. !'>
+                         ;>:                         ,'-
+                                          ,, <,<; ,., ,;vT$                  >.<'>,>.'   >
+                                                                                                   2          ".!    :.
+                                                                                                   ~F; :;; '>> ',?> (.;)
+                                                                                                         "%
+
+
+                      !.<*
+                       ?<  <<*.;        ;:,:           r.>   ~
+                                                             (
+                                                             ;        ~",><: \               .9;
+
+
+                     Figure 3.15                                        Four iterations of iterative deepening search on a binary tree.
+                                                                                                                                          I
+                      Iterative deepening search is analogous to breadth-first search in that it explores a com-
+               plete layer of new nodes at each iteration before going on to the next layer. It would seem
+               worthwhile to develop an iterative analog to uniform-cost search, inheriting the latter algo-
+               rithm's optimality guarantees while avoiding its memory requirements. The idea is to use
+               increasing path-cost limits instead of increasing depth limits. The resulting algorithm, called
+ ITERATIVE:
+ LENGTHENING
+ SEARCH
+               iterative lengthening search, is explored in Exercise 3.11. It turns out, unfortunately, that
+               iterative lengthening incurs substantial overhead compared to uniform-cost search.
+
+               Bidirectional search
+               The idea behind bidirectional search is to run two simultaneous searches-one forward from
+               the initial state and the other backward from the goal, stopping when the two searches meet
+
+[Page 109]
+80                                                            Chapter 3.         Solving Problems by Searching
+
+
+                    Figure 3.16    A schematic view of a bidirectional search that is about to succeed, when a
+                    branch from the start node meets a branch from the goal node.
+
+
+                                                                           +
+               in the middle (Figure 3.16). The motivation is that bd12 bdI2 is much less than bd, or in the
+               figure, the area of the two small circles is less than the area of one big circle centered on the
+               start and reaching to the goal.
+                      Bidirectional search is implemented by having one or both of the searches check each
+               node before it is expanded to see if it is in the fringe of the other search tree; if so, a solution
+               has been found. For example, if a problem has solution depth d = 6, and each direction runs
+               breadth-first search one node at a time, then in the worst case the two searches meet when
+               each has expanded all but one of the nodes at depth 3. For b = 10, this means a total of 22,200
+               node generations, compared with 11,111,100 for a standard breadth-first search. Checking a
+               node for membership in the other search tree can be done in constant time with a hash table,
+               so the time complexity of bidirectional search is 0(bd12).At least one of the search trees must
+               be kept in memory so that the membership check can be done, hence the space complexity
+               is also 0(bd12). This space requirement is the most significant weakness of bidirectional
+               search. The algorithm is complete and optimal (for uniform step costs) if both searches are
+               breadth-first; other combinations may sacrifice completeness, optimality, or both.
+                      The reduction in time complexity makes bidirectional search attractive, but how do
+PREDECESSORS   we search backwards? This is not as easy as it sounds. Let the predecessors of a state x,
+               Pred(x), be all those states that have x as a successor. Bidirectional search requires that
+               Pred (x) be efficiently computable. The easiest case is when all the actions in the state space
+               are reversible, so that Pred (x) = Succ(x).Other cases may require substantial ingenuity.
+                      Consider the question of what we mean by "the goal" in searching "backward from the
+               goal." For the 8-puzzle and for finding a route in Romania, there is just one goal state, so the
+               backward search is very much like the forward search. If there are several explicitly listed goal
+               states-for example, the two dirt-free goal states in Figure 3.3-then we can construct a new
+               dummy goal state whose immediate predecessors are all the actual goal states. Alternatively,
+               some redundant node generations can be avoided by viewing the set of goal states as a single
+               state, each of whose predecessors is also a set of states-specifically, the set of states having
+               a corresponding successor in the set of goal states. (See also Section 3.6.)
+                      The most difficult case for bidirectional search is when the goal test gives only an im-
+               plicit description of some possibly large set of goal states-for example, all the states satisfy-
+
+[Page 110]
+Section 3.5.        Avoiding Repeated States                                                                               81
+
+                  ing the "checkmate" goal test in chess. A backward search would need to construct compact
+                  descriptions of "all states that lead to checkmate by move ml" and so on; and those descrip-
+                  tions would have to be tested against the states generated by the forward search. There is no
+                  general way to do this efficiently.
+
+                  Comparing uninformed search strategies
+                  Figure 3.17 compares search strategies in terms of the four evaluation criteria set forth in
+                  Section 3.4.
+
+                                  Breadth-        Uniform-         Depth-      Depth-        Iterative       Bidirectional
+                   Criterion
+                                   First           Cost             First      Limited      Deepening       (if applicable)
+                   Complete?       Yesa            Y ~ s ~ , ~ No                No           Yesa              Jlesald
+                   Time           O(bdfl )      0(b1+LC*/'l) O(b m )            O(be)         O(bd)            0 (bd/')
+                   Space          O(bd+l)       O(bl+LC'lel)  O(bm)             O(bt)         0 (bd)           ~ ( b ~ / ~ )
+                   Optimal?        YesC             Yes        No                No           Yesc              ~les~>~
+
+                      Figure 3.17 Evaluation of search strategies. b is the branching factor; d is the depth of
+                      the shallowest solution; m is the maximum depth of the search tree; 1 is the depth limit.
+                      Superscript caveats are as follows: a complete if b is finite; complete if step costs 2 E for
+                      positive E ; optimal if step costs are all identical; if both directions use breadth-first search.
+
+
+                  Up to this point, we have all but ignored one of the most important complications to the
+                  search process: the possibility of wasting time by expanding states that have alre,ady been
+                  encountered and expanded before. For some problems, this possibility never comes up; the
+                  state space is a tree and there is only one path to each state. The efficient formulation of the 8-
+                  queens problem (where each new queen is placed in the leftmost empty column) is efficient in
+                  large part because of this--each state can be reached only through one path. If we formulate
+                  the 8-queens problem so that a queen can be placed in any column, then each state with n
+                  'queens can be reached by n! different paths.
+                         For some problems, repeated states are unavoidable. This includes all problen~swhere
+                  the actions are reversible, such as route-finding problems and sliding-blocks puzzles. The
+                  :search trees for these problems are infinite, but if we prune some of the repeated states,
+                  we can cut the search tree down to finite size, generating only the portion of the tree that
+                  spans the state-space graph. Considering just the search tree up to a fixed depth, it is easy to
+                  jind cases where eliminating repeated states yields an exponential reduction in search cost.
+                                                                       +
+                  In the extreme case, a state space of size d 1 (Figure 3.18(a)) becomes a tree with 2d
+RECTANG~IMRGRID   leaves (Figure 3.18(b)). k more realistic example is the rectangular grid as illustrated in
+                  Figure 3.18(c). On a grid, each state has four successors, so the search tree including repeated
+
+[Page 111]
+82                                                            Chapter 3.         Solving Problems by Searching
+
+               states has 4d leaves; but there are only about 2d 2 distinct states within d steps of any given
+               state. For d = 20, this means about a trillion nodes but only about 800 distinct states.
+                      Repeated states, then, can cause a solvable problem to become unsolvable if the al-
+               gorithm does not detect them. Detection usually means comparing the node about to be
+               expanded to those that have been expanded already; if a match is found, then the algorithm
+              has discovered two paths to the same state and can discard one of them.
+                     For depth-first search, the only nodes in memory are those on the path from the root to
+              the current node. Comparing those nodes to the current node allows the algorithm to detect
+              looping paths that can be discarded immediately. This is fine for ensuring that finite state
+              spaces do not become infinite search trees because of loops; unfortunately, it does not avoid
+              the exponential proliferation of nonlooping paths in problems such as those in Figure 3.18.
+              The only way to avoid these is to keep more nodes in memory. There is a fundamental tradeoff
+              between space and time. Algorithms that forget their history are doomed to repeat it.
+                     If an algorithm remembers every state that it has visited, then it can be viewed as ex-
+              ploring the state-space graph directly. We can modify the general T REE -S EARCH algorithm
+CLOSED LIST   to include a data structure called the closed list, which stores every expanded node. (The
+OPEN LIST     fringe of unexpanded nodes is sometimes called the open list.) If the current node matches a
+              node on the closed list, it is discarded instead of being expanded. The new algorithm is called
+              G RAPH -S EARCH (Figure 3.19). On problems with many repeated states, G RAPH -S EARCH
+              is much more efficient than T REE-S EARCH. Its worst-case time and space requirements are
+              proportional to the size of the state space. This may be much smaller than O(bd).
+                     Optimality for graph search is a tricky issue. We said earlier that when a repeated
+              state is detected, the algorithm has found two paths to the same state. The G RAPH -S EARCH
+              algorithm in Figure 3.19 always discards the newly discovered path; obviously, if the newly
+              discovered path is shorter than the original one, G RAPH-S EARCH could miss an optimal
+              solution. Fortunately, we can show (Exercise 3.12) that this cannot happen when using either
+
+
+                      f
+                            (a>                               (b)                                 (c>
+
+                  Figure 3.18 State spaces that generate an exponentially larger search tree. (a) A state
+                  space in which there are two possible actions leading from A to B, two from B to C, and so on.
+                                             +
+                  The state space contains d 1 states, where d is the maximum depth. (b) The corresponding
+                  search tree, which has 2d branches corresponding to the 2d paths through the space. (c) A
+                  rectangular grid space. States within 2 steps of the initial state (A) are shown in gray.
+
+[Page 112]
+Section 3.6.    Searching with Partial Information                                                                              83
+
+
+                                                        O ~ ~ returns
+                function G R A P H - S E A R C H ( ~ ~fringe) ~ ~ , a solution, or failure
+                   closed t an empty set
+                   fringe t INSERT(MAKE-NoDE(INITIAL-STATE[~~O~~~~]),                               fringe)
+                   loop do
+                       if E MPTY ?( fringe) then return failure
+                       node c R E M O V E - F I R S T ( ~ ~ ~ ~ ~ ~ )
+                       if G o A L - T E s T [ ~ ~ o ~ ~ ~ ~ ] ( then     S T Areturn
+                                                                                  T E [ ~S O ~      LU ~] T I)O N ( ~ O ~ ~ )
+                       if s T A T ~ [ n o d eis] not in closed then
+                            add S T A T E [ ~ Oto~closed~]
+                             fringe +- I N S E R T - A L L ( E X P A N D ( ~pOr o~b~l,e m ) , b i n g e )
+
+
+                   Figure 3.19 The general graph-search algorithm. The set closed can be implemented with
+                   a hash table to allow efficient checking for repeated states. This algorithm assumes that the
+                   first path to a state s is the cheapest (see text).
+
+
+               uniform-cost search or breadth-first search with constant step costs; hence, these two optimal
+               tree-search strategies are also optimal graph-search strategies. Iterative deepening search,
+               on the other hand, uses depth-first expansion and can easily follow a suboptimal path to a
+               node before finding the optimal one. Hence, iterative deepening graph search needs to check
+               whether a newly discovered path to a node is better than the original one, and if so, it might
+               need to revise the depths and path costs of that node's descendants.
+                     Note that the use of a closed list means that depth-first search and iterative deepening
+               search no longer have linear space requirements. Because the G RAPH -S EARCH algorithm
+               keeps every node in memory, some searches are infeasible because of memory limitations.
+
+3.6 S E A RC HI N G WITH PARTIAL INFORMATION
+
+               In Section 3.3 we assumed that the environment is fully observable and deterministic and that
+               the agent knows what the effects of each action are. Therefore, the agent can calcula.teexactly
+               which state results from any sequence of actions and always knows which state it is in. Its
+               percepts provide no new information after each action. What happens when knowle~dgeof the
+               states or actions is incomplete? We find that different types of incompleteness lead to three
+               distinct problem types:
+                  1. Sensorless problems (also called conformant problems): If the agent has no sensors
+                     at all, then (as far as it knows) it could be in one of several possible initial states, and
+                     each action might therefore lead to one of several possible successor states.
+                  2. Contingency problems: If the environment is partially observable or if actions are
+                     uncertain, then the agent's percepts provide new information after each action. Each
+                     possible percept defines a contingency that must be planned for. A problem is called
+                     adversarial if the uncertainty is caused by the actions of another agent.
+
+[Page 113]
+84                                                           Chapter    3.     Solving Problems by Searching
+
+
+               I     Figure 3.20   The eight possible states of the vacuum world.                                 I
+                   3. Exploration problems: When the states and actions of the environment are unknown,
+                      the agent must act to discover them. Exploration problems can be viewed as an extreme
+                      case of contingency problems.
+               As an example, we will use the vacuum world environment. Recall that the state space has
+               eight states, as shown in Figure 3.20. There are three actions-Left, Right, and Suck-and the
+               goal is to clean up all the dirt (states 7 and 8). If the environment is observable, deterministic,
+               and completely known, then the problem is trivially solvable by any of the algorithms we
+               have described. For example, if the initial state is 5, then the action sequence [Right,Suck]
+               will reach a goal state, 8. The remainder of this section deals with the sensorless and contin-
+               gency versions of the problem. Exploration problems are covered in Section 4.5, adversarial
+               problems in Chapter 6.
+
+               Sensorless problems
+               Suppose that the vacuum agent knows all the effects of its actions, but has no sensors. Then
+               it knows only that its initial state is one of the set {1,2,3,4,5,6,7,8). One might suppose
+               that the agent's predicament is hopeless, but in fact it can do quite well. Because it knows
+               what its actions do, it can, for example, calculate that the action Right will cause it to be in
+               one of the states {2,4,6,8), and the action sequence [Right,Suck] will always end up in one
+               of the states {4,8}. Finally, the sequence [Right,Suck,Left,Suck] is guaranteed to reach the
+COERCION       goal state 7 no matter what the start state. We say that the agent can coerce the world into
+               state 7, even when it doesn't know where it started. To summarize: when the world is not
+               fully observable, the agent must reason about sets of states that it might get to, rather than
+BELIEF STATE   single states. We call each such set of states a belief state, representing the agent's current
+               belief about the possible physical states it might be in. (In a fully observable environment,
+               each belief state contains one physical state.)
+
+[Page 114]
+Section 3.6.    Searching with Partial Information                                                              85
+
+
+                   Figure 3.21 The reachable portion of the belief state space for the deterministic, 'sensor-
+                   less vacuum world. Each shaded box corresponds to a single belief state. At any given point,
+                   the agent is in a particular belief state but does not know which physical state it is in. The
+                   initial belief state (complete ignorance) is the top center box. Actions are represented by
+                   labeled arcs. Self-loops are omitted for clarity.
+
+
+                     To solve sensorless problems, we search in the space of belief states rather than physical
+               states. The initial state is a belief state, and each action maps from a belief state to another
+               belief state. An action is applied to a belief state by unioning the results of applying the
+               action to each physical state in the belief state. A path now connects several belief states,
+               and a solution is now a path that leads to a belief state, all of whose members are goal states.
+               Figure 3.21 shows the reachable belief-state space for the deterministic, sensorless vacuum
+               world. There are only 12 reachable belief states, but the entire belief state space contains
+               every possible set of physical states, i.e., 28 = 256 belief states. In general, if the physical
+               state space has S states, the belief state space has 2' belief states.
+                      Our discussion of sensorless problems so far has assumed deterministic actions, but the
+               analysis is essentially un~changedif the environment is nondeterministic-that is, if actions
+               may have several possible outcomes. The reason is that, in the absence of sensors, the agent
+
+[Page 115]
+86                                                              Chapter     3.      Solving Problems by Searching
+
+               has no way to tell which outcome actually occurred, so the various possible outcomes are
+              just additional physical states in the successor belief state. For example, suppose the environ-
+              ment obeys Murphy's Law: the so-called Suck action sometimes deposits dirt on the carpet
+              but only if there is no dirt there already.6 Then, if Suck is applied in physical state 4 (see
+              Figure 3.20), there are two possible outcomes: states 2 and 4. Applied to the initial belief
+              state, { 1 , 2 , 3 , 4 , 5 , 6 , 7 , 8 ) , Suck now leads to the belief state that is the union of the out-
+              come sets for the eight physical states. Calculating this, we find that the new belief state is
+              { 1 , 2 , 3 , 4 , 5 , 6 , 7 , 8 ) . So, for a sensorless agent in the Murphy's Law world, the Suck action
+              leaves the belief state unchanged! In fact, the problem is unsolvable. (See Exercise 3.18.) In-
+              tuitively, the reason is that the agent cannot tell whether the current square is dirty and hence
+              cannot tell whether the Suck action will clean it up or create more dirt.
+
+              Contingency problems
+              When the environment is such that the agent can obtain new information from its sensors
+CONTINGENCY   after acting, the agent faces a contingency problem. The solution to a contingency problem
+PROBLEM
+              often takes the form of a tree, where each branch may be selected depending on the percepts
+              received up to that point in the tree. For example, suppose that the agent is in the Murphy's
+              Law world and that it has a position sensor and a local dirt sensor, but no sensor capable of
+              detecting dirt in other squares. Thus, the percept [L, Dirty]means that the agent is in one of
+              the states {1,3). The agent might formulate the action sequence [Suck,Right, Suck]. Suclung
+              would change the state to one of {5,7), and moving right would then change the state to one
+              of {6,8). Executing the final Suck action in state 6 takes us to state 8, a goal, but executing it
+              in state 8 might take us back to state 6 (by Murphy's Law), in which case the plan fails.
+                    By examining the belief-state space for this version of the problem, it can easily be
+              determined that no fixed action sequence guarantees a solution to this problem. There is,
+              however, a solution if we don't insist on aJixed action sequence:
+                     [Suck,Right, if[R,Dirtyj then Suck]
+              This extends the space of solutions to include the possibility of selecting actions based on
+              contingencies arising during execution. Many problems in the real, physical world are con-
+              tingency problems, because exact prediction is impossible. For this reason, many people keep
+              their eyes open while walking around or driving.
+                    Contingency problems sometimes allow purely sequential solutions. For example, con-
+              sider a fully observable Murphy's Law world. Contingencies arise if the agent performs a
+              Suck action in a clean square, because dirt might or might not be deposited in the square.
+              As long as the agent never does this, no contingencies arise and there is a sequential solution
+              from every initial state (Exercise 3.18).
+                    The algorithms for contingency problems are more complex than the standard search
+              algorithms in this chapter; they are covered in Chapter 12. Contingency problems also lend
+              themselves to a somewhat different agent design, in which the agent can act before it has
+              found a guaranteed plan. This is useful because rather than considering in advance every
+                We assume that most readers face similar problems and can sympathize with our agent. We apologize to
+              owners of modem, efficient home appliances who cannot take advantage of this pedagogical device.
+
+[Page 116]
+Section 3.7.    Summary                                                                                        87
+
+               possible contingency that might arise during execution, it is often better to start acting and
+               see which contingencies do arise. The agent can then continue to solve the problem, taking
+INTERLEAVING   into account the additional information. This type of interleaving of search and execution is
+               also useful for exploration problems (see Section 4.5) and for game playing (see Chapter 6).
+
+
+               This chapter has introduced methods that an agent can use to select actions in environments
+               that are deterministic, observable, static, and completely known. In such cases, the: agent can
+               construct sequences of actions that achieve its goals; this process is called search.
+                     Before an agent can start searching for solutions, it must formulate a goal and then use
+                     the goal to formulate a problem.
+                     A problem consists of four parts: the initial state, a set of actions, a goal test function,
+                     and a path cost function. The environment of the problem is represented by a state
+                     space. A path through the state space from the initial state to a goal state is a solution.
+                     A single, general TREE-SEARCH algorithm can be used to solve any problem; specific
+                     variants of the algorithm embody different strategies.
+                     Search algorithms are judged on the basis of completeness, optimality, time complex-
+                     ity, and space complexity. Complexity depends on b, the branching factor in the state
+                     space, and d, the depth of the shallowest solution.
+                     Breadth-first search selects the shallowest unexpanded node in the search tree for
+                     expansion. It is complete, optimal for unit step costs, and has time and space complexity
+                     of O(bd+l).The space complexity makes it impractical in most cases. Uniform-cost
+                     search is similar to breadth-first search but expands the node with lowest path cost,
+                      g ( n ) . It is complete and optimal if the cost of each step exceeds some positive bound E .
+                      Depth-first search selects the deepest unexpanded node in the search tree for expan-
+                      sion. It is neither complete nor optimal, and has time complexity of O(b m ) and space
+                      complexity of O(bm),where m is the maximum depth of any path in the state space.
+                      Depth-limited search imposes a fixed depth limit on a depth-first search.
+                      Iterative deepening search calls depth-limited search with increasing limits until a
+                      goal is found. It is complete, optimal for unit step costs, and has time complexity of
+                      0(b d ) and space complexity of 0(bd).
+                      Bidirectional search can enormously reduce time complexity, but it is not always ap-
+                      plicable and may require too much space.
+                      When the state space is a graph rather than a tree, it can pay off to check for repeated
+                      states in the search tree. The G RAPH -S EARCH algorithm eliminates all duplicate states.
+                      When the environment is partially observable, the agent can apply search algorithms in
+                      the space of belief states, or sets of possible states that the agent might be in. In some
+                      cases, a single solution sequence can be constructed; in other. cases, the agent needs a
+                      contingency plan to handle unknown circumstances that may arise.
+
+[Page 117]
+88                                                      Chapter 3.        Solving Problems by Searching
+
+                                                          -                      --   -
+
+
+             AND H I S T O RI C A L NOTES
+BIBLIOGRAPHICAL
+
+            Most of the state-space search problems analyzed in this chapter have a long history in the
+           literature and are less trivial than they might seem. The missionaries and cannibals prob-
+           lem used in Exercise 3.9 was analyzed in detail by Amarel (1968). It had been considered
+           earlier in A1 by Simon and Newel1 (1961), and in operations research by Bellman and Drey-
+           fus (1962). Studies such as these and Newel1 and Simon's work on the Logic Theorist (1957)
+           and GPS (1961) led to the establishment of search algorithms as the primary weapons in the
+           armory of 1960s A1 researchers and to the establishment of problem solving as the canonical
+           A1 task. Unfortunately, very little work was done on the automation of the problem formu-
+           lation step. A more recent treatment of problem representation and abstraction, including
+           A1 programs that themselves perform these tasks (in part), is in Knoblock (1990).
+                 The 8-puzzle is a smaller cousin of the 15-puzzle, which was invented by the famous
+           American game designer Sam Loyd (1959) in the 1870s. The 15-puzzle quickly achieved
+           immense popularity in the United States, comparable to the more recent sensation caused by
+          Rubik's Cube. It also quickly attracted the attention of mathematicians (Johnson and Story,
+           1879; Tait, 1880). The editors of the American Journal of Mathematics stated "The '15'
+          puzzle for the last few weeks has been prominently before the American public, and may
+          safely be said to have engaged the attention of nine out of ten persons of both sexes and all
+          ages and conditions of the community. But this would not have weighed with the editors to
+          induce them to insert articles upon such a subject in the American Journal ofMathematics, but
+          for the fact that . . ." (there follows a summary of the mathematical interest of the 15-puzzle).
+          An exhaustive analysis of the 8-puzzle was carried out with computer aid by Schofield (1967).
+          Ratner and Warmuth (1986) showed that the general n x n version of the 15-puzzle belongs
+          to the class of NP-complete problems.
+                 The 8-queens problem was first published anonymously in the German chess maga-
+          zine Schach in 1848; it was later attributed to one Max Bezzel. It was republished in 1850
+          and at that time drew the attention of the eminent mathematician Carl Friedrich Gauss, who
+          attempted to enumerate all possible solutions, but found only 72. Nauck published all 92
+          solutions later in 1850. Netto (1901) generalized the problem to n queens, and Abramson
+          and Yung (1989) found an O ( n )algorithm.
+                 Each of the real-world search problems listed in the chapter has been the subject of
+          a good deal of research effort. Methods for selecting optimal airline flights remain propri-
+          etary for the most part, but Carl de Marcken (personal communication) has shown that airline
+          ticket pricing and restrictions have become so convoluted that the problem of selecting an
+          optimal flight is formally undecidable. The traveling-salesperson problem is a standard com-
+          binatorial problem in theoretical computer science (Lawler, 1985; Lawler et al., 1992). Karp
+          (1972) proved the TSP to be NP-hard, but effective heuristic approximation methods were de-
+          veloped (Lin and Kernighan, 1973). Arora (1998) devised a fully polynomial approximation
+          scheme for Euclidean TSPs. VLSI layout methods are surveyed by Shahookar and Mazumder
+          (1991), and many layout optimization papers appear in VLSI journals. Robotic navigation
+          and assembly problems are discussed in Chapter 25.
+
+[Page 118]
+Section 3.7.    Summary                                                                                    89
+
+                      Uninformed search algorithms for problem solving are a central topic of classical com-
+               puter science (Horowitz and Sahni, 1978) and operations research (Dreyfus, 1969); Deo and
+               Pang (1984) and Gallo and Pallottino (1988) give more recent surveys. Breadth-first search
+               was formulated for solving mazes by Moore (1959). The method of dynamic program-
+               ming (Bellman and Dreyfus, 1962), which systematically records solutions for all subprob-
+               lems of increasing lengths, can be seen as a form of breadth-first search on graphs. The
+               two-point shortest-path algorithm of Dijkstra (1959) is the origin of uniform-cost search.
+                      A version of iterative deepening designed to make efficient use of the chess clock was
+               first used by Slate and Atkin (1977) in the C HESS 4.5 game-playing program, but the appli-
+               cation to shortest path graph search is due to Korf (1985a). Bidirectional search, which was
+               introduced by Pohl(1969, 1971), can also be very effective in some cases.
+                      Partially observable and nondeterministic environments have not been studied in great
+               depth within the problem-solving approach. Some efficiency issues in belief-state search
+               have been investigated by Genesereth and Nourbakhsh (1993). Koenig and Simmons (1998)
+               studied robot navigation from an unknown initial position, and Erdmann and Mason (1988)
+                studied the problem of robotic manipulation without sensors, using a continuou~sform of
+                belief-state search. Contingency search has been studied within the planning subfield. (See
+                Chapter 12.) For the most part, planning and acting with uncertain information have been
+                handled using the tools of probability and decision theory (see Chapter 17).
+                      The textbooks by Nilsson (1971, 1980) are good general sources of information about
+                classical search algorithms. A comprehensive and more up-to-date survey can be found
+                in Korf (1988). Papers about new search algorithms-which, remarkably, continue to be
+                discovered-appear in journals such as Artijicial Intelligence.
+
+
+               3.1 Define in your own words the following terms: state, state space, search tree, search
+               node, goal, action, successor function, and branching factor.
+               3.2   Explain why problem formulation must follow goal formulation.
+               3.3 Suppose that L EGAL -A CTIONS (~)denotes the set of actions that are legal in state s ,
+               and RESULT(^, s) denotes the state that results from performing a legal action a i~nstate s.
+               Define S UCCESSOR -F N in terms of L EGAL-A CTIONS and RESULT, and vice versa.
+               3.4 Show that the 8-puzzle states are divided into two disjoint sets, such that n'o state in
+               one set can be transformed into a state in the other set by any number of moves. (~Yint:See
+               Berlekamp et al. (1982).) Devise a procedure that will tell you which class a given state is in,
+               and explain why this is a good thing to have for generating random states.
+               3.5 Consider the n-queens problem using the "efficient" incremental formulation given on
+               page 67. Explain why the state space size is at least $'%and estimate the largest n for which
+               exhaustive exploration is feasible. (Hint: Derive a lower bound on the branching factor by
+               considering the maximum number of squares that a queen can attack in any column.)
+
+[Page 119]
+90                                                     Chapter    3.     Solving Problems by Searching
+
+          3.6 Does a finite state space always lead to a finite search tree? How about a finite state
+          space that is a tree? Can you be more precise about what types of state spaces always lead to
+          finite search trees? (Adapted from Bender, 1996.)
+          3.7 Give the initial state, goal test, successor function, and cost function for each of the
+          following. Choose a formulation that is precise enough to be implemented.
+            a. You have to color a planar map using only four colors, in such a way that no two
+               adjacent regions have the same color.
+            b. A 3-foot-tall monkey is in a room where some bananas are suspended from the 8-foot
+               ceiling. He would like to get the bananas. The room contains two stackable, movable,
+               climbable 3-foot-high crates.
+            c. You have a program that outputs the message "illegal input record" when fed a certain
+               file of input records. You know that processing of each record is independent of the
+               other records. You want to discover what record is illegal.
+            d. You have three jugs, measuring 12 gallons, 8 gallons, and 3 gallons, and a water faucet.
+               You can fill the jugs up or empty them out from one to another or onto the ground. You
+               need to measure out exactly one gallon.
+
+          3.8 Consider a state space where the start state is number 1 and the successor function for
+          state n returns two states, numbers 2n and 2n 1.+
+            a. Draw the portion of the state space for states 1 to 15.
+            b. Suppose the goal state is 11. List the order in which nodes will be visited for breadth-
+               first search, depth-limited search with limit 3, and iterative deepening search.
+            c. Would bidirectional search be appropriate for this problem? If so, describe in detail
+               how it would work.
+            d. What is the branching factor in each direction of the bidirectional search?
+            e. Does the answer to (c) suggest a reformulation of the problem that would allow you to
+               solve the problem of getting from state 1 to a given goal state with almost no search?
+
+/gasjEp   3.9 The missionaries and cannibals problem is usually stated as follows. Three mission-
+          aries and three cannibals are on one side of a river, along with a boat that can hold one or two
+          people. Find a way to get everyone to the other side, without ever leaving a group of rnis-
+          sionaries in one place outnumbered by the cannibals in that place. This problem is famous in
+          A1 because it was the subject of the first paper that approached problem formulation from an
+          analytical viewpoint (Amarel, 1968).
+            a. Formulate the problem precisely, making only those distinctions necessary to ensure a
+               valid solution. Draw a diagram of the complete state space.
+            b. Implement and solve the problem optimally using an appropriate search algorithm. Is it
+               a good idea to check for repeated states?
+            c. Why do you think people have a hard time solving this puzzle, given that the state space
+               is so simple?
+
+[Page 120]
+Section3.7.    Summary                                                                                       91
+
+
+IgigigF       3.10 Implement two versions of the successor function for the 8-puzzle: one that generates
+              all the successors at once by copying and editing the 8-puzzle data structure, and one that
+              generates one new successor each time it is called and works by modifying the parent state
+              directly (and undoing the modifications as needed). Write versions of iterative deepening
+              depth-first search that use these functions and compare their performance.
+
+I-ggEp        3.11 On page 79, we mentioned iterative lengthening search, an iterative analog of uni-
+              form cost search. The idea is to use increasing limits on path cost. If a node is generated
+              whose path cost exceeds the current limit, it is immediately discarded. For each new itera-
+              tion, the limit is set to the lowest path cost of any node discarded in the previous iteration.
+                 a. Show that this algorithm is optimal for general path costs.
+                 b. Consider a uniform tree with branching factor b, solution depth d, and unit step costs.
+                     How many iterations will iterative lengthening require?
+                 c. Now consider step costs drawn from the continuous range [ O , l ] with a minimum posi-
+                     tive cost E . How many iterations are required in the worst case?
+                 d. Implement the algorithm and apply it to instances of the 8-puzzle and traveling sales-
+                     person problems. Compare the algorithm's performance to that of uniform-cost search,
+                     and comment on your results.
+
+              3.12 Prove that uniform-cost search and breadth-first search with constant step costs are
+              optimal when used with the G RAPH -S EARCH algorithm. Show a state space with varying step
+              costs in which G RAPH-S EARCH using iterative deepening finds a suboptimal solutj~on.
+              3.13 Describe a state space in which iterative deepening search performs much worse than
+              depth-first search (for example, O(n 2 ) vs. O ( n ) ) .
+
+\jfEiJEp      3.14 Write a program that will take as input two Web page URLs and find a path of links
+              from one to the other. What is an appropriate search strategy? Is bidirectional search a good
+              idea? Could a search engine be used to implement a predecessor function?
+
+=             3.15 Consider the problem of finding the shortest path between two points on a plane that
+              has convex polygonal obstacles as shown in Figure 3.22. T h s is an idealization of the problem
+              that a robot has to solve to navigate its way around a crowded environment.
+                 a. Suppose the state space consists of all positions (x, y) in the plane. How many states
+                    are there? How many paths are there to the goal?
+                 b. Explain briefly why the shortest path from one polygon vertex to any other in the scene
+                     must consist of straight-line segments joining some of the vertices of the polygons.
+                     Define a good state space now. How large is this state space?
+                 c. Define the necessary functions to implement the search problem, including a successor
+                     function that takes a vertex as input and returns the set of vertices that can be reached in
+                     a straight line from the given vertex. (Do not forget the neighbors on the same polygon.)
+                     Use the straight-line distance for the heuristic function.
+                 d. Apply one or more of the algorithms in this chapter to solve a range of problems in the
+                     domain, and comment on their performance.

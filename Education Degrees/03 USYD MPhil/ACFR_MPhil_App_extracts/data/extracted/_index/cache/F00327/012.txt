@@ -1,0 +1,650 @@
+[Page 221]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                      221
+
+tasks and the input features, pairwise correlations between tasks) that might suggest that
+there is an opportunity for structural sharing, but these are only heuristics. Furthermore,
+even if we could reliably predict structural overlap between tasks, we don't know whether
+some particular algorithm such as backprop would be able to discover and exploit it.
+    We may never have an operational theory of what tasks will help or hurt for MTL. For
+now, the safest approach is to treat MTL as a tool that must be tested on each problem.
+Fortunately, on most problems where we have tried it, MTL helps. There are several reasons
+for this: First, the intuition about what are useful extra tasks is often correct. (Chapter 4
+is our attempt to collect these heuristics in one place.) Second, most tasks that do not help
+the main task do not appear to hurt the main task either. We can easily create harmful
+extra tasks for synthetic problems, but tasks like these don't seem to arise often in practice.
+Finally, the bene t from the helpful extra tasks seems to be larger than the loss due to
+harmful or not helpful extra tasks.
+
+9.2.6 What are RELATED Tasks?
+One of the most important open problems in inductive transfer is to characterize, either
+formally or heuristically, how tasks need to be related for MTL to improve generalization
+accuracy. The lack of an adequate operational de nition of task relatedness is one of the
+obstacles standing in the way of the development of more useful theories of inductive trans-
+fer. Some characteristics of task relatedness are already clear. If two di erent tasks are each
+the same function, but have independent noise added to their task signals, clearly the two
+tasks are related. If two tasks are to predict di erent aspects of the health of the same indi-
+vidual, these tasks are more related than two tasks to predict di erent aspects of the health
+of di erent individuals. Two tasks that are negatively correlated or have negative mutual
+information are still related. Tasks which have no correlation or mutual information can
+still be related (see Section 3.2.1) if there is correlation between the representations learn
+for each one by some learning algorithm.
+     We must be careful. There is a di erence between tasks being related to each other
+and tasks being helpful to each other. Some related tasks may be harmful when trained
+with some MTL algorithms. This does not mean the tasks are not related, just that that
+
+[Page 222]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                      222
+
+MTL algorithm was unable to bene t from the relationship. The algorithm needs to be
+improved. On the other hand, some unrelated tasks may be helpful. Just because two tasks
+help each other when trained together does not necessarily mean they are related. For
+example, sometimes injecting noise through an extra output on a backprop net improves
+generalization on other outputs by regularizing the hidden layer, but this does not mean the
+noise task is related to the other tasks it helps. And tasks that are most strongly related are
+not necessarily the ones that are most helpful to each other. For example, two identical tasks
+are maximally related, yet neither provides additional information for the other. Finally,
+while relatedness is symmetric, bene t may not be. For some MTL algorithm, Task A
+might help Task B, but Task B might hurt Task A (see Section 4.5). Although Task A and
+B are related to each other, one bene ts the other, but not vice-versa.
+    The most precise de nition for relatedness we have been able to devise so far is the
+following: Tasks A and B are related if there exists an algorithm M such that M learns
+better when given training data for B as well, and if there is no modi cation to M that
+allows it to learn A this well when not given the training data for B. While precise, this
+de nition is not very operational. It may be easy to demonstrate that the training signals
+for B improve learning on A with any particular algorithm, but it is dicult to show that
+there do not exist other algorithms (modi cations to M) that might perform as well or
+better given just the training signals for A.
+    It might seem that this notion of task relatedness misses the mark. That we don't care
+what tasks are related. We just care what tasks help each other. This is shortsighted. What
+we really want are MTL algorithms that bene t whenever tasks are related. To attempt to
+achieve this, we need a notion of task relatedness that goes beyond statements like \Task
+A improves the performance of Task B when trained with Method M." If Task A does not
+improve the performance of Task B when trained with Method M-, we want to know why M
+bene ts and M- does not. And we may want to improve M- so it bene ts, too. Furthermore,
+if Task A helps Task B on Method M just because Task A injects noise into Method M, or
+just because Task A reduces the capacity Method M has left for Task B, or just because
+Task A increases the e ective learning rate of Method M, or for any similar reason, but not
+because Task A and Task B are related, we want to know this. There probably are better,
+
+[Page 223]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                     223
+
+more controllable ways of introducing this e ect into Method M, and once we have that
+control we won't need the training signals for Task A to train Task B.
+    We may never have a theory of relatedness that allows us to reliably predict which
+tasks will help or hurt each other when used for inductive transfer. Because of this, we
+are focusing part of our e ort on ways to eciently determine which tasks are bene cially
+related to each other (task selection) and on developing methods robust to interference from
+unrelated extra tasks. Algorithms that automatically adjust the MTL bias using heuristics
+or cross-validation are important steps for making MTL more useful in practice. It is
+important, however, to continue developing heuristics that better enable us to characterize
+and recognize related tasks in real problems.
+
+9.2.7 Is MTL Psychologically Plausible?
+MTL is not intended as a cognitive model. To use a well worn analogy, MTL is intended
+to help planes y better, not to explain how birds y. Nevertheless, it is interesting to ask
+if there is evidence for MTL-like mechanisms in natural learning, or if MTL might suggest
+directions for cognitive or neurophysiological research.
+    That inductive transfer occurs in human learning is probably not subject to debate.
+The common saying is you can't learn something unless you almost already know it. Since
+you need to have learned something to almost already know it, this suggests you can't learn
+something unless you have already learned something very much like it. When humans
+tackle new problems, they bring to bear what they have learned before for related problems.
+    It is interesting to speculate about how natural intelligences de ne related problems.
+There may be some evidence in psychology as to how natural intelligences cluster tasks.
+Natural intelligences usually use context information as cues for learning, recall, and future
+performance. As a contrived example, if you learn to do all your math while scuba diving,
+you will learn to do proofs better underwater than on dry land. The context of being
+underwater while learning an activity is somehow linked to future performance of that
+activity. Contextual clues like these might be essential elements of a system in natural
+intelligences that attempts to predict what tasks are related to each other. This heuristic
+may help prevent natural intelligences from trying to share representations between tasks
+
+[Page 224]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                       224
+
+that are not strongly related. Learning to cluster tasks using auxiliary information such
+as the context in which the data is collected, or the kind of task the data is for (e.g.,
+recognition tasks vs. speaking tasks vs. positioning tasks), may provide valuable heuristics
+for nding related tasks for MTL. As one example example, if all tasks in machine learning
+had associated with them a short text description, methods like those used in information
+retrieval might be useful for clustering the tasks for MTL.
+    One seemingly large di erence between MTL and natural intelligence is that animals
+don't save up all their experiences and then learn all the things they need to learn in parallel
+at one point in time. MTL emphasizes parallel learning and transfer, not the serial process
+that seems evident in natural learning. Does this make MTL psychologically implausible?
+Not necessarily. In natural intelligences, experience for di erent tasks is usually interleaved.
+We do not learn everything about one task before moving on to the next task. (Though
+there is a general trend to learning simpler tasks before learning more complex tasks, a
+phenomenon MTL addresses only obliquely.) The learning algorithms used for MTL in this
+thesis are memoryless batch algorithms. They do not themselves store experience, and they
+do all learning during a single explicit training phase. The algorithms depend on the system
+they are embedded in to collect training data and present it in a coherent fashion during
+training. But learning systems that use memory and interleave learning and experience for
+multiple tasks can perform parallel learning and transfer. An online (i.e., non-batch) model
+of MTL can easily perform interleaved learning of and transfer between related tasks. The
+key to parallel transfer is that learning never completely nishes for any one task, and all
+tasks have the potential to share what is learned with other related tasks.
+    This brief discussion is not an attempt to argue that MTL is plausible psychologically.
+Given how little is known about the mechanisms underlying natural intelligence, we prefer
+not to make any claims about the psychological plausibility of MTL. Nonetheless, given
+how easy it is to do MTL online, and the observation that experience in nature rarely
+comes in monolithic single-task chunks, we see little reason to believe that MTL is less
+psychologically plausible than other inductive transfer methods. Perhaps the only statement
+we are con dent in making is that if natural intelligences do MTL, the mechanisms they
+use will be much more complex than the simple ones we explore in this thesis.
+
+[Page 225]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                         225
+
+9.2.8 Why PARALLEL Transfer?
+Inductive transfer is a good idea. But why try to do it by learning all the related tasks at
+one time? Wouldn't it be easier to learn tasks one-at-a-time, and save learning the main
+task until last?
+    Probably not. There are several reasons why parallel transfer can work better than serial
+transfer. Perhaps the most important is that if you are doing tabula rasa learning, almost
+everything you know about a task is contained in the training data for that task. If you
+train tasks independently, and then do transfer using only the models learned for each task
+(instead of the training signals for those tasks), you have probably lost information contained
+in the training signals but not captured by the models. The representations learned to
+achieve good performance on tasks trained individually may not be the representations
+that a learner learning a related task will nd most useful. Since it is dicult to know
+what information in the training data is useful for another task, doing inductive transfer
+from models trained without considering the main task risks losing valuable information
+compared with training the tasks at the same time. This problem becomes more important
+if the technique is being optimized to maximize performance on the main task. How do
+you optimize the learning of extra tasks if the extra tasks are learned before training on the
+main task begins? What is the advantage of sequential transfer if the steps in the sequence
+need to be optimized to maximize the performance of the last step?
+    Another advantage to parallel learning is that each task has access to the representation
+for other tasks as they evolve during learning. MTL allows tasks to see the full trajectory
+of other tasks during learning, not just the nal state after learning completes. It is the
+di erence between dancing with a partner, and dancing alone after your partner has nished.
+The advantages of this are subtle, but potentially signi cant. For example, tasks might
+become entwined early in search in ways that lead to more complex representation shaping
+and sharing later in search. This can only happen if the tasks have access to each other's
+representation early in search.
+    A related diculty is that sometimes there are several di erent representations that
+learning could use for a given problem. Where the learning system must make choices like
+these, it is better to select the representation that is most useful for inductive transfer (i.e.,
+
+[Page 226]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                       226
+
+most useful to other tasks). It is not possible to do this if all learning for the previous task
+is completed before learning for the related task is attempted.
+    The key to MTL is that the two tasks must share substructure. To detect this shared
+substructure, it is best to search the space of hypotheses to nd hypotheses that t both
+tasks. Searching a space of hypothesis for one task before considering how these hypotheses
+perform on another task reduces transfer. If we choose one particular structural hypothesis
+for A and it is not one that shares substructure with task B, then we lose the transfer.
+    One signi cant advantage of parallel learning over serial learning is that tasks often
+bene t each other mutually. Task A learns better when trained with Task B, and Task B
+learns better when trained with Task A. Sequential transfer, by being forced to train these
+tasks in a sequence, cannot achieve both bene ts. It might seem that this is a problem
+only if we are interested in both tasks. If Task A is there only to help the main task, Task
+B, then maybe this doesn't matter. Just train A before B. But this is not necessarily the
+case. We expect that Task A will help Task B more if Task A is learned better (otherwise
+we wouldn't worry about training Task A well, or at all). One way to learn Task A better
+is to train it in parallel with Task B. When task signals are available simultaneously, it is
+probably suboptimal to de ne a sequence on those tasks to train them serially.
+    Serial transfer, however, does seem to t more naturally than parallel transfer in domains
+where tasks naturally arrive in sequences. This is the principle motivation behind life-long
+learning. Although we showed in Section 4.10 how parallel transfer can be used for serial
+transfer by using previously learned models to generate synthetic data to use for extra MTL
+outputs when learning the current task, it is unfortunate to incur the expense of training
+new models as each new task arrives. Can we reuse the old models and just add the new
+models to them?
+    O'Sullivan is exploring techniques that combine serial and parallel transfer in his thesis.
+One approach that may be worth trying is to use net growing algorithms such as cascade-
+correlation and C2 [Fahlmann 1992, 1997] which have the potential to not only be e ective
+at growing MTL nets, but to be able to grow MTL nets dynamically as new tasks arise. The
+beauty of methods like C2 is that they freeze the hidden units learned previously, making
+them available to subsequent learning as new features. It may be that methods like C2
+
+[Page 227]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                   227
+
+would have to be modi ed to work well with MTL. For example, adding one hidden unit
+at a time might promote sharing too aggressively. Perhaps hidden units need to be added
+N at a time, one new unit for each MTL task.
+
+9.2.9 Intelligibility
+The main goal in MTL is to improve generalization performance, not to learn more intel-
+ligible models. Breiman recently suggested the following \uncertainty" principle relating
+model intelligibility and accuracy:
+
+                     Intelligibilty  Accuracy  Breiman0 sConstant                    (9.1)
+     This principle says you can't have it both ways. Models that are more accurate are also
+going to be less intelligible. Because MTL models are usually more accurate, this relation
+suggests they may often be less intelligible. The nets used for MTL-backprop usually have
+more hidden units and connection weights than those used for STL, and this probably
+makes understanding the net model more dicult. The main reason we have not attempted
+to \open up" more MTL nets trained in this thesis is because optimal MTL performance
+usually requires the nets to be large, and this makes analyzing the nets very hard. Even
+in domains where there are natural one or two dimensional representations for the input
+variables (e.g., image recognition domains where retinas are used for inputs), it is dicult
+to interpret the kind of hidden unit activation diagrams others have used when the nets are
+as large as most MTL nets. Even if a few of the hidden units in an MTL net appear to have
+sensible activation patterns, this does not necessarily mean we understand how the net as
+a whole makes predictions. When there are few hidden units (say 10 or less) this problem
+is less severe and we can attempt to understand the role of each hidden unit and how they
+are combined to form the nal prediction.
+     Rather than trying to understand STL and MTL nets, we are currently trying to use
+methods like rule extraction to try to understand the di erence between STL and MTL
+nets. That is, rather than learn rules that mimic the STL net and the MTL net and look
+for di erences between those rules, we are trying to learn rules that directly represent the
+di erence between the STL and MTL nets. If we are successful, this approach should give
+
+[Page 228]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                    228
+
+us insight into what the MTL net learns that makes it generalize better than the STL net.
+
+9.2.10 MTL Thrives on Complexity
+Perhaps the most important lesson we have learned from applying MTL to real problems
+is that the MTL practitioner must get involved before the problem and data have been
+sanitized. MTL bene ts from the extra information that often would be engineered away
+because traditional STL techniques would not be able to use it. Few of the standard
+problems in collections such as the UCI Machine Learning Repository are suitable for MTL
+research; most of them have been carefully simpli ed to make them suitable for STL.
+    The opportunities for applying MTL often decrease as one becomes further removed from
+the raw data or the data collection process. MTL provides new ways of using information
+that are not obvious from the traditional STL point-of-view. Sometimes it is necessary to
+\nudge" (sometimes not so gently!) those in charge of data collection and data management
+to provide the extra information MTL can use. It is not uncommon to be told \You can't
+use that because..." or asked \What can you do with that?"
+    Even someone experienced in applying MTL can easily miss opportunities for using it.
+Our best suggestion for applying MTL to a new domain is to collect, or at least consider
+collecting, every bit of information that you can possibly imagine collecting, and then throw
+away (or don't collect) only those pieces which you are absolutely certain you can't use.
+Even then you'll probably be wrong half the time. Part of what makes MTL and inductive
+transfer so exciting is that it provides hooks for so many di erent kinds of information that
+traditionally have been dicult to exploit.
+
+9.2.11 Combining MTL and Boosting
+Bagging [Breiman 1994], Boosting [Schapire 1990][Freund 1995], Error-Correcting Codes
+[Dietterich & Bakiri 1995], and other voting schemes that combine multiple predictions for
+a task from di erent learned models are an exciting recent advance in machine learning.
+Hopefully the bene ts provided by these mechanisms are partially orthogonal to the bene ts
+of MTL. If this is the case, combining MTL with boosting methods should generalize better
+than either method alone. One interesting direction to explore along these lines is the
+
+[Page 229]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                      229
+
+discovery in this thesis that training multiple copies of the same task on an MTL-backprop
+net can improve the performance. We suspect that this may be due to a boosting-like
+mechanism that arises because the net is initialized with di erent random weights from the
+copies of the task on the outputs to the shared hidden units.
+
+9.2.12 MTL With Other Learning Methods
+This thesis discusses MTL mainly in the context of arti cial neural nets trained with back-
+propagation and in methods like k-nearest neighbor and kernel regression. MTL is not any
+particular algorithm. It is an approach to learning that attempts to improve accuracy by
+leveraging the information contained in the training signals of related tasks. MTL can be
+applied to many di erent learning algorithms, and often there are many ways to do MTL
+with each algorithm.
+
+Sketch of an Algorithm for MTL in Decision Trees
+The basic recursive step in the top-down induction of decision trees (TDIDT) is to determine
+which of the available splits to add to the current node in a growing decision tree. Typically
+this is done using an information gain metric that measures how much class purity is
+improved by the available splits. Class purity is a measure of how much accuracy on the
+task is improved by adding the split.
+    Decision trees are usually single task: leaves assign cases to one class for one task.
+Multitask decision trees are possible if leaves assign cases to classes for many tasks. For
+example, a leaf might assign cases to class A for Task 1, class C for Task 2, etc... What
+is the advantage of multiclass decision trees? Because decision trees are induced top-down
+in greedy fashion, signi cant e ort is spent during the greedy induction process to nd
+good splits. Once a split is installed in the tree, all subsequent decisions are a ected by it.
+Moreover, splits in a decision tree cause data rapidly to become sparse. We usually cannot
+a ord to install useless or suboptimal splits if we do not have a large training set.
+    Usually, the only information available is how well the splits separate classes on a single
+task. In a multitask decision tree one evaluates splits by how well they separate classes
+from multiple tasks. If the multiple tasks are related, preferring splits that have utility to
+
+[Page 230]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                     230
+
+multiple tasks should improve the quality of the selected splits. The basic assumption is
+that the boundaries between classes for di erent but related tasks tend to lay in similar
+regions of the input space. Preferring splits that bene t multiple tasks should help class
+boundaries be found more reliably.
+     The bene t of preferring splits that have utility across multiple tasks should be most
+dramatic when inducing decision trees from small samples. When there is little training
+data it is important to nd splits that properly discriminate the underlying structure of the
+problem. Failure to do this results in leaf classes with high purity on the training data that
+do not represent regions of high purity for the real problem distribution.
+     How do we select splits good for multiple tasks? The basic approach is straightforward:
+compute the information gain of each split for each task individually, combine the gains,
+and select the split with the best aggregate performance. The MTL decision tree algorithm
+presented in [Caruana 1993] combines task gains by averaging them; the selected splits are
+the ones whose average utility across all tasks is highest.
+     There is a problem, however, with simple averaging. Splits good for Task 1 are not
+necessarily good for Task 2. Because each split in a decision tree a ects all nodes below
+it, it is dicult for a multitask decision tree to isolate tasks that di er. This is something
+MTL-backprop nets can do if there is enough capacity for hidden units to specialize to
+di erent tasks. MTL backprop often worsens performance if there is insucient capacity
+for this specialization.
+     As the number of tasks grows large, fewer splits in the tree will be optimal for any one
+task. Recursive splitting dilutes the data before the structure needed for any one task is
+learned. In other words, tasks can starve in a multiclass decision tree. This is bad if the
+task that starves is the main task.
+     The goal of MTL is to improve performance on one task by leveraging information
+contained in the training signals of other tasks. We do not care if the MTL decision tree
+grown for Task 1 performs well on Task 2. If Task 2 is also important, we can grow a
+separate MTL decision tree for it. This gives us freedom to use the splits preferred by other
+tasks only if they help the main task.
+     Averaging the information gain across all tasks places all tasks on equal footing. Using
+
+[Page 231]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                      231
+
+a weighted average allows us to bias splits in favor of speci c tasks. Assume the main task
+has weight 1. If the weight for some extra task is near 0, that task is ignored because it
+contributes little to the aggregate information gain. Conversely, if a task has weight  1,
+the installed splits are very sensitive to how much they gain for this task.
+    Hillclimbing on a hold-out set can be used to learn task weights that yield good gen-
+eralization on the main task. Unfortunately, the partial derivatives of performance with
+respect to task weights are discontinuous and thus not di erentiable: small weight changes
+often have no a ect on the learned tree, and large changes in performance sometimes occur
+when the test installed at some node suddenly changes. So we can't use gradient descent.
+Fortunately, there are simple accounting tricks that can be used at interior nodes in the
+decision tree to keep track of the smallest weight changes that will alter the learned tree.
+This allows us to use steepest descent hillclimbing to learn the task weights.
+    This approach to learning task weights requires decision tree induction be fast enough
+to run many times. It may not be practical for problems with large data sets and many
+attributes. There is also a danger of over tting the test set if it is too small. An attractive
+feature of this scheme is that after the weights have been learned, they can be inspected to
+see which extra tasks are most bene cially related to the main task.
+
+9.2.13 Combining MTL With Other Learning Methods
+There are other learning methods that also might bene t from MTL. As one example, rein-
+forcement learning is a challenging learning method where the supervisory signals received
+from the environment are infrequent rewards (success or failure, or a positive or negative
+reward on some scale). This makes learning very dicult because the learner may need to
+perform a complex series of actions before a reward is received. (By contrast, in traditional
+supervised learning each action has an associated training signal that guides the learner
+towards good performance.) Training a reinforcement learner on multiple related reinforce-
+ment learning problems that give rewards in di erent states and for di erent sequences of
+behavior might be one way to guide reinforcement learning to learn good behaviors. For
+example, a reinforcement learner that is learning to navigate from a start position to a goal
+position, might also be given rewards for related tasks such as crossing the room, following
+
+[Page 232]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                     232
+
+a wall, passing through a doorway, crossing its own trajectory a second time (a negative
+reward), trajectories that are smooth, trajectories that do not hit objects, trajectories that
+do not go too close to objects, etc. These extra tasks can be viewed as a way of giving re-
+inforcement learning partial credit for successfully executing behaviors bene cial to success
+on the main task.
+    Applying MTL to other learning methods is an important direction of future research.
+The two learning areas we are most interested in applying MTL to are methods for scienti c
+discovery and methods for unsupervised learning. We were led to rst consider MTL by
+trying to answer the simple question \how could one use a backprop net to do scienti c
+discovery?" A backprop net trained on a single set of data, say data points for a planet
+orbiting the sun, would likely learn a simple interpolating model for the data. It would not
+discover anything general such as the law of gravitation. But a backprop net trained on
+dozens of di erent problems, all of which depended on gravity in some way (e.g., planets
+orbiting the sun, stars orbiting the galactic center, moons orbiting planets, apples falling
+to earth) might, if biased to learn a single comprehensive model that captured all these
+discovery tasks, discover something like gravity. This is, of course, a fanciful example. But
+it was the original motivation for this thesis, and still poses a challenging and potentially
+rewarding direction for future research.
+    Forging a stronger connection between MTL and unsupervised learning is important
+because it is now clear that MTL depends implicitly on unsupervised learning. We may
+have supervisory training signals for each task individually, but we are not given training
+signals or supervision about how tasks are related and what should be shared between them.
+This must be discovered by the MTL algorithm via an unsupervised learning mechanism.
+Better understanding the role of this unsupervised learning in MTL, and learning how to
+make it work better, are important directions for improving MTL.
+
+[Page 233]
+Chapter 10
+Bibliography
+Abu-Mostafa, Y. S., \Learning from Hints in Neural Networks," Journal of Complexity,
+1990, 6(2), pp. 192{198.
+Abu-Mostafa, Y. S., \Hints and the VC Dimension," Neural Computation, 1993, 5(2).
+Abu-Mostafa, Y. S., \Hints," Neural Computation, 1995, 7, pp. 639-671.
+Baluja, S., \Expectation-Based Selective Attention," Doctoral Thesis, Carnegie Mellon Uni-
+versity, CMU-CS-96-182, 1996.
+Baluja, S. and Pomerleau, D. A., \Using the Representation in a Neural Network's Hidden
+Layer for Task-Speci c Focus of Attention," Proceedings of the International Joint Confer-
+ence on Arti cial Intelligence 1995, IJCAI-95, Montreal, Canada, 1995, pp. 133-139.
+Baum, E. B. and Haussler, D., \What Size net gives valid Generalization?," Neural Com-
+putation, 1989, 1:1, pp. 151-160.
+Baxter, J., \Learning Internal Representations," Ph.D. Thesis, The Flinders Univeristy of
+South Australia, Dec. 1994.
+Baxter, J., \Learning Internal Representations," Proceedings of the 8th ACM Conference
+on Computational Learning Theory, (COLT-95), Santa Cruz, CA, 1995.
+Baxter, J., \A Bayesian/Information Theoretic Model of Bias Learning,", Proceedings of the
+9th International Conference on Computational Learning Theory, (COLT-96), Desenzano
+del Gardo, Italy, 1996.
+Becker, S. and Hinton, G. E., \A Self-organizing Neural Network that Discovers Surfaces
+in Random-dot Stereograms," Nature, 1992, 355, pp. 161-163.
+Breiman, L., \Bagging Predictors," TR No. 421 (1994), Department of Statistics, University
+of California, Berkeley, 1994.
+
+                                           233
+
+[Page 234]
+CHAPTER 10. BIBLIOGRAPHY                                                              234
+
+Breiman, L. and Friedman, J. H., \Predicting Multivariate Responses in Multiple Linear
+Regression," 1995, ftp://ftp.stat.berkeley.edu/pub/users/breiman/curds-whey-all.ps.Z.
+Caruana, R., \Multitask Learning: A Knowledge-Based Source of Inductive Bias," Pro-
+ceedings of the 10th International Conference on Machine Learning, ML-93, University of
+Massachusetts, Amherst, 1993, pp. 41-48.
+Caruana, R., \Multitask Connectionist Learning," Proceedings of the 1993 Connectionist
+Models Summer School, 1994, pp. 372-379.
+Caruana, R., \Learning Many Related Tasks at the Same Time with Backpropagation,"
+Advances in Neural Information Processing Systems 7, (Proceedings of NIPS-94), 1995, pp.
+656-664.
+Caruana, R., Baluja, S., and Mitchell, T., \Using the Future to \Sort Out" the Present:
+Rankprop and Multitask Learning for Medical Risk Prediction," Advances in Neural Infor-
+mation Processing Systems 8, (Proceedings of NIPS-95), 1996, pp. 959-965.
+Caruana, R. and de Sa, V. R., \Promoting Poor Features to Supervisors: Some Inputs Work
+Better As Outputs," to appear in Advances in Neural Information Processing Systems 9,
+(Proceedings of NIPS-96), 1997.
+Cooper, G. F., Aliferis, C. F., Ambrosino, R., Aronis, J., Buchanan, B. G., Caruana, R.,
+Fine, M. J., Glymour, C., Gordon, G., Hanusa, B. H., Janosky, J. E., Meek, C., Mitchell,
+T., Richardson, T., and Spirtes, P., \An Evaluation of Machine Learning Methods for
+Predicting Pneumonia Mortality," Arti cial Intelligence in Medicine 9, 1997, pp. 107-138.
+Craven, M. and Shavlik, J., \Using Sampling and Queries to Extract Rules from Trained
+Neural Networks," Proceedings of the 11th International Conference on Machine Learning,
+ML-94, Rutgers University, New Jersey, 1994, pp. 37-45.
+Davis, I. and Stentz, A., \Sensor Fusion for Autonomous Outdoor Navigation Using Neural
+Networks," Proceedings of IEEE's Intelligent Robots and Systems Conference, 1995.
+Dent, L., Boticario, J., McDermott, J., Mitchell, T., and Zabowski, D., \A Personal Learn-
+ing Apprentice," Proceedings of 1992 National Conference on Arti cial Intelligence, 1992.
+de Sa, V. R., \Learning Classi cation with Unlabelled Data," Advances in Neural Informa-
+tion Processing Systems 6, (Proceedings of NIPS-93), 1994, pp. 112-119.
+Dietterich, T. G., Hild, H., and Bakiri, G., \A Comparative Study of ID3 and Backpropa-
+gation for English Text-to-speech Mapping," Proceedings of the Seventh International Con-
+ference on Arti cial Intelligence, 1990, pp. 24-31.
+Dietterich, T. G., Hild, H., and Bakiri, G., \A Comparison of ID3 and Backpropagation for
+English Text-to-speech Mapping," Machine Learning, 18(1), 1995, pp. 51-80.
+
+[Page 235]
+CHAPTER 10. BIBLIOGRAPHY                                                                235
+
+Dietterich, T. G. and Bakiri, G., \Solving Multiclass Learning Problems via Error-Correcting
+Output Codes," Journal of Arti cial Intelligence Research, 1995, 2, pp. 263-286.
+Fine, M. J., Singer, D., Hanusa, B. H., Lave, J., and Kapoor, W., \Validation of a Pneumo-
+nia Prognostic Index Using the MedisGroups Comparative Hospital Database," American
+Journal of Medicine, 1993.
+Fisher, D. H., \Conceptual Clustering, Learning from Examples, and Inference," Proceedings
+of the 4th International Workshop on Machine Learning, 1987.
+Freund, Y., \Boosting a Weak Learning Algorithm by Majority," Information and Compu-
+tation, 121(2):256-285, 1995.
+Ghahramani, Z. and Jordan, M. I., \Supervised Learning from Incomplete Data Using an
+EM Approach," Advances in Neural Information Processing Systems 6, (Proceedings of
+NIPS-93,) 1994, pp. 120-127.
+Ghahramani, Z. and Jordan, M. I., \Mixture Models for Learning from Incomplete Data,"
+Computational Learning Theory and Natural Learning Systems, Vol. IV, R. Greiner, T. Petsche
+and S.J. Hanson (eds.), Cambridge, MA, MIT Press, 1997, pp. 67-85.
+Ghosn, J. and Bengio, Y., \Multi-Task Learning for Stock Selection," Advances in Neural
+Information Processing Systems 9, (Proceedings of NIPS-96), 1997.
+Hinton, G. E., \Learning Distributed Representations of Concepts," Proceedings of the 8th
+International Conference of the Cognitive Science Society, 1986, pp. 1-12.
+Holmstrom, L. and Koistinen, P., \Using Additive Noise in Back-propagation Training,"
+IEEE Transactions on Neural Networks, 1992, 3(1), pp. 24-38.
+Hsu, G. T. and Simmons, R., \Learning Footfall Evaluation for a Walking Robot," Pro-
+ceedings of the 8th International Conference on Machine Learning, 1991, pp. 303-307.
+Lang, K. \NewsWeeder: Learning to Filter News," Proceedings of the 12th International
+Conference on Machine Learning, 1995, pp. 331-339.
+Le Cun, Y., Boser, B., Denker, J. S., Henderson, D., Howard, R. E., Hubbard, W., and
+Jackal, L. D., \Backpropagation Applied to Handwritten Zip-Code Recognition," Neural
+Computation, 1989, 1, pp. 541-551.
+Little, R. J. A. and Rubin, D. B., Statistical Analysis with Missing Data, 1987, Wiley, New
+York.
+Liu, H. and Setiono, R., \A Probibilistic Approach to Feature Selection|A Filter Solution,"
+Proceedings of the 13th International Conference on Machine Learning, ICML-96, Bari,
+Italy, 1996, pp. 319-327.
+Martin, G. L. and Pittman, J. A., \Recognizing Hand-Printed Letters and Digits Using
+
+[Page 236]
+CHAPTER 10. BIBLIOGRAPHY                                                                236
+
+Backpropagation Learning," Neural Computation, 1991, 3, pp. 258-267.
+Martin, J. D., \Goal-directed Clustering," Proceedings of the 1994 AAAI Spring Symposium
+on Goal-directed Learning, 1994.
+Martin, J. D. and Billman, D. O., \Acquiring and Combining Overlapping Concepts,"
+Machine Learning, 1994, 16, pp. 1-37.
+Mitchell, T., \The Need for Biases in Learning Generalizations," Rutgers University: CBM-
+TR-117, 1980.
+Mitchell, T., Caruana, R., Freitag, D., McDermott, J., and Zabowski, D., \Experience with
+a Learning Personal Assistant," Communications of the ACM: Special Issue on Agents, July
+1994, 37(7), pp. 80-91.
+Munro, P. W. and Parmanto, B., \Competition Among Networks Improves Committee
+Performance," to appear in Advances in Neural Information Processing Systems 9, (Pro-
+ceedings of NIPS-96), 1997.
+O'Sullivan, J. and Thrun, S., \Discovering Structure in Multiple Learning Tasks: The TC
+Algorithm," Proceedings of the 13th International Conference on Machine Learning, ICML-
+96, Bari, Italy, 1996, pp. 489-497.
+Pomerleau, D. A., \Neural Network Perception for Mobile Robot Guidance," Doctoral
+Thesis, Carnegie Mellon University: CMU-CS-92-115, 1992.
+Pratt, L. Y., Mostow, J., and Kamm, C. A., \Direct Transfer of Learned Information Among
+Neural Networks," Proceedings of AAAI-91, 1991.
+Pratt, L. Y., \Non-literal Transfer Among Neural Network Learners," Colorado School of
+Mines: MCS-92-04, 1992.
+Pratt, L. Y., Mostow, J., and Kamm, C. A., \Direct Transfer of Learned Information Among
+Neural Networks," Proceedings of AAAI-91, 1991.
+Quinlan, J. R., \Induction of Decision Trees," Machine Learning, 1986, 1, pp. 81-106.
+Quinlan, J. R., C4.5: Programs for Machine Learning, Morgan Kaufman Publishers, 1992.
+Rumelhart, D. E., Hinton, G. E., and Williams, R. J., \Learning Representations by Back-
+propagating Errors," Nature, 1986, 323, pp. 533-536.
+Sejnowski, T. J. and Rosenberg, C. R., \NETtalk: A Parallel Network that Learns to Read
+Aloud," John Hopkins: JHU/EECS-86/01, 1986.
+Schapire, R., \The Strength of Weak Learnability," Machine Learning, 5(20:197-227, 1990.
+Sharkey, N. E. and Sharkey, A. J. C., \Adaptive Generalisation and the Transfer of Knowl-
+
+[Page 237]
+CHAPTER 10. BIBLIOGRAPHY                                                              237
+
+edge," University of Exeter: R257, 1992.
+Sill, J. and Abu-Mostafa, Y., \Monotonicity Hints," to appear in Neural Information Pro-
+cessing Systems 9, (Proceedings of NIPS-96), 1997.
+Simard, P., Victorri, B., LeCun, Y., and Denker, J., \Tangent Prop|A Formalism for
+Specifying Selected Invariances in an Adaptive Neural Network," Advances in Neural In-
+formation Processing Systems 4, (Proceedings of NIPS-91) 1992, pp. 895-903.
+Suddarth, S. C. and Holden, A. D. C., \Symbolic-neural Systems and the Use of Hints
+for Developing Complex Systems," International Journal of Man-Machine Studies, 1991,
+35(3), pp. 291-311.
+Suddarth, S. C. and Kergosien, Y. L., \Rule-injection Hints as a Means of Improving
+Network Performance and Learning Time," Proceedings of the 1990 EURASIP Workshop
+on Neural Networks, 1990, pp. 120-129.
+Sutton, R., \Adapting Bias by Gradient Descent: An Incremental Version of Delta-Bar-
+Delta,", Proceedings of the 1-th International Conference on Arti cial Intelligence (AAAI-
+92), 1992, pp. 171-176.
+Thrun, S. and Mitchell, T., \Learning One More Thing," Carnegie Mellon University: CS-
+94-184, 1994.
+Thrun, S., \Lifelong Learning: A Case Study," Carnegie Mellon University: CS-95-208,
+1995.
+Thrun, S., \Is Learning the N-th Thing Any Easier Than Learning The First?," Advances
+in Neural Information Processing Systems 8, (Proceedings of NIPS-95), 1996, pp. 640-646.
+Thrun, S., Explanation-Based Neural Network Learning: A Lifelong Learning Approach,
+1996, Kluwer Academic Publisher.
+Tresp, V., Ahmad, S., and Neuneier, R., \Training Neural Networks with De cient Data,"
+Advances in Neural Information Processing Systems 6, (Proceedings of NIPS-93), 1994, pp.
+128-135.
+Utgo , P. and Saxena, S. \Learning a Preference Predicate," Proceedings of the 4th Inter-
+national Conference on Machine Learning, 1987, pp. 115-121.
+Valdes-Perez, R., and Simon, H., \A Powerful Heuristic for the Discovery of Complex Pat-
+terned Behavior," Proceedings of the 11th International Conference on Machine Learning,
+ML-94, Rutgers University, New Jersey, 1994, pp. 326-334.
+Waibel, A., Sawai, H., and Shikano, K., \Modularity and Scaling in Large Phonemic Neural
+Networks," IEEE Transactions on Acoustics, Speech and Signal Processing, 1989, 37(12),
+pp. 1888-1898.
+
+[Page 238]
+CHAPTER 10. BIBLIOGRAPHY                                                          238
+
+Weigend, A., Rumelhart, D., and Huberman, B., \Generalization by Weight-Elimination
+with Application to Forecasting," Advances in Neural Information Processing Systems 3,
+(Proceedings of NIPS-90), 1991, pp. 875-882.
+
+[Page 239]
+Appendix A
+Net Size and Generalization in
+Backprop Nets
+A.1 Introduction
+This appendix summarizes the results from experiments we ran in 1992 and 1993.
+     The conventional wisdom is that arti cial neural networks that are too big generalize poorly.
+In this appendix we present empirical results that suggest otherwise: if early stopping is used to
+prevent over tting, excess capacity does not signi cantly reduce the generalization performance
+of fully connected feed-forward backprop nets. Moreover, too little capacity hurts generalization
+performance more than too much capacity.
+     Analysis suggests that all backprop nets, regardless of size, learn task subcomponents in similar
+sequence. Big nets pass through intermediate stages similar to those learned by small nets. Thus
+early stopping can stop big nets at a point that yields generalization performance comparable to
+smaller nets. If the big net is too large, the penalty is higher computational cost, not poorer
+generalization. But if a small net is too small, bigger nets will generalize better.
+     This work is important for this thesis because an MTL net being trained on multiple tasks needs
+more capacity than the STL net being trained on one of those tasks. If we are to perform a fair
+comparison between the results obtained with STL and MTL, we need to train STL and MTL using
+net sizes appropriate to each method. Unfortunately, because backprop nets are expensive to train,
+it is often infeasible to search for the optimal net size. Fortunately|and quite unexpectedly|our
+experiments suggest that generalization performance is remarkably insensitive to net size as long
+as the net is large enough. Excess capacity rarely hurts generalization if early stopping is used to
+
+                                                 239
+
+[Page 240]
+APPENDIX A. NET SIZE AND GENERALIZATION IN BACKPROP NETS                                           240
+
+prevent over tting. This is great news. It means we can do a fair comparison between STL and
+MTL as long as we don't use nets that are too small with either method. It is more feasible to
+determine what net size is large enough than to determine what net size is optimal. In fact, if this
+work had suggested generalization performance was so sensitive to net size that it was necessary to
+ nd the optimal net size before each experiment, we would not have pursued this thesis using neural
+nets.
+
+
+A.2 Why Nets that are \Too Big" Should Generalize Poorly
+It is commonly believed that arti cial neural networks that are too big will generalize poorly. The
+argument for this is that if the net has too much capacity, then it is more likely to learn to do
+table lookup on the training data than to generalize on it. The way to obtain good generalization
+is to restrict capacity so that the net is forced to generalize because it has insucient capacity to
+memorize the training data.
+     This argument is consistent with a VC-dimension analysis of net capacity and generalization.
+The more free parameters in the net the larger the VC-dimension of the hypothesis space for the net
+(i.e., the larger the number of hypotheses the net could represent by changing weights). The higher
+the VC-dimension, the less likely the training sample is large enough to select a correct or nearly
+correct net hypothesis. [Baum & Haussler 1989]
+
+
+A.3 An Empirical Study of Generalization vs. Net Capacity
+A.3.1 Goals
+Several groups using backprop have noted that performance on their task does not worsen (and
+sometimes continues to improve) as they try larger networks.
+      We nd only marginal and inconsistent indications that constraining net capacity im-
+      proves generalization. [Martin & Pittman 1991]
+    Unfortunately, the anecdotal evidence su ers methodological aws. It comes from experiments
+that use questionable criteria to halt training and that do not consider large enough networks. This
+is not a critique of the studies. The studies were motivated to achieve performance on their respective
+tasks, not to investigate capacity e ects.
+    Our goal is to do a methodologically sound investigation of capacity e ects in backprop nets.
+We want to empirically answer these questions:

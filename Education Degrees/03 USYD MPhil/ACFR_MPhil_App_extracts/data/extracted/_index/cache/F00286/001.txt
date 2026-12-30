@@ -1,0 +1,604 @@
+[Document properties] Title: A Sparse Covariance Function for Exact Gaussian Process Inference in Large Datasets | Author: Arman Melkumyan and Fabio Ramos | Subject: Gaussian Processes | Keywords: Gaussian processes, covariance functions, probabilistic inference
+
+[Page 1]
+A Sparse Covariance Function for Exact Gaussian Process Inference
+                                  in Large Datasets
+                       Arman Melkumyan                                             Fabio Ramos
+               Australian Centre for Field Robotics                     Australian Centre for Field Robotics
+                    The University of Sydney                                 The University of Sydney
+                      NSW 2006, Australia                                       NSW 2006, Australia
+                a.melkumyan@acfr.usyd.edu.au                                 f.ramos@acfr.usyd.edu.au
+
+                          Abstract                                  propose a new covariance function which provides intrinsi-
+                                                                    cally sparse covariance matrices. This allows exact inference
+     Despite the success of Gaussian processes (GPs)                in GPs using conventional methods. As the new sparse co-
+     in modelling spatial stochastic processes, dealing             variance function can be multiplied by any other valid covari-
+     with large datasets is still challenging. The problem          ance function and the result is a sparse covariance matrix, a
+     arises by the need to invert a potentially large co-           lot of flexibility is given to practitioners to accurately model
+     variance matrix during inference. In this paper we             their problems while still preserving sparseness properties.
+     address the complexity problem by constructing a               We call the GPs constructed using our sparse covariance func-
+     new stationary covariance function (Mercer kernel)             tion Exact Sparse Gaussian Processes (ESGPs). The main
+     that naturally provides a sparse covariance matrix.            idea behind is the formulation of a valid and smooth co-
+     The sparseness of the matrix is defined by hyper-              variance function whose output equals to zero whenever the
+     parameters optimised during learning. The new co-              distance between input observations is larger than a hyper-
+     variance function enables exact GP inference and               parameter. As with other hyper-parameters, this can be esti-
+     performs comparatively to the squared-exponential              mated by maximising the marginal likelihood to better model
+     one, at a lower computational cost. This allows the            the properties of the data such as smoothness, characteristic
+     application of GPs to large-scale problems such as             length-scale, and noise. Additionally, the proposed covari-
+     ore grade prediction in mining or 3D surface mod-              ance function in much resembles the popular squared expo-
+     elling. Experiments show that using the proposed               nential in terms of smoothness, being four times continuously
+     covariance function, very sparse covariance matri-             differentiable. We empirically compare ESGP with local ap-
+     ces are normally obtained which can be effectively             proximation techniques and demonstrate how other covari-
+     used for faster inference and less memory usage.               ance functions can be integrated in the same framework. Our
+                                                                    method results in very sparse covariance matrices (up to 90%
+1   Introduction                                                    of the elements are zeros in in-ground grade estimation prob-
+Gaussian processes (GPs) are a useful and powerful tool             lems) which requires significantly less memory while provid-
+for regression in supervised machine learning [Rasmussen            ing similar performance.
+and Williams, 2006]. The range of applications includes                This paper is organised as follows. In Section 2 we review
+geophysics, mining, hydrology, reservoir engineering and            the basics of GP regression and introduce notation. Section
+robotics. Despite its increasing popularity, modelling large-       3 summarises previous work on approximate inference with
+scale spatial stochastic processes is still challenging. The dif-   GPs. Section 4 presents our new intrinsically sparse covari-
+ficulty comes from the fact that inference in GPs is usually        ance function and its main properties. We evaluate the frame-
+computationally expensive due to the need to invert a poten-        work providing experimental results in both artificial and real
+tially large covariance matrix during inference time, which        data in Section 6. Finally, Section 7 concludes the paper and
+has O N 3 cost. For problems with thousands of observa-             discusses further developments.
+tions, exact inference in normal GPs is intractable and ap-
+proximation algorithms are required.                                2    Gaussian Processes
+   Most of the approximation algorithms employ a subset             In this section we briefly review Gaussian Processes for re-
+of points to approximate the posterior distribution at a new        gression and introduce notation. We consider the supervised
+point given the training data and hyper-parameters. These ap-       learning problem where given a training set D = {xi , yi }N
+                                                                                                                              i=1
+proximations rely on heuristics to select the subset of points      consisting of N input points xi ∈ RD and the correspond-
+[Lawrence et al., 2003; Seeger et al., 2003], or use pseudo         ing outputs yi ∈ R the objective is to compute the predictive
+targets obtained during the optimisation of the log-marginal        distribution f (x∗ ) at a new test point x∗ . A Gaussian pro-
+likelihood of the model [Snelson and Ghahramani, 2006].             cess model places a multivariate Gaussian distribution over
+   In this work, we address the complexity problem differ-          the space of function variables f (x) mapping input to output
+ently. Instead of relying on sparse GP approximations, we           spaces. The model is specified by defining a mean function
+
+[Page 2]
+m(x) and the covariance function k(x, x0 ) resulting in the                      function from some training dataset. In a Bayesian frame-
+Gaussian process written as                                                      work this can be performed by maximising the log of the
+                                                                                 marginal likelihood w.r.t. θ:
+                    f (x) ∼ GP (m(x), k(x, x0 )) .
+  Denoting groups of these points as (X, f , y) =                                                         1             1              N
+                     N
+                                                                                   log p (y | X, θ) = − yT Ky−1 y − log |Ky | −          log 2π
+({xi }, {fi }, {yi })i=1 for the training set and (X∗ , f∗ , y∗ ) =                                       2             2              2
+                           N                                                                                                                  (6)
+({x∗,i }, {f∗,i }, {y∗,i })i=1 for the testing points, the joint                 where Ky = K(X, X) + σ 2 I is the covariance matrix for
+Gaussian distribution with m(x) = 0 is                                           the targets y. The marginal likelihood has three terms (from
+                                                                                 left to right), the first accounts for the data fit; the second
+      
+          f
+                               
+                                     K(X, X) K(X, X∗ )
+                                                                               is a complexity penalty term (encoding the Occam’s Razor
+                   ∼N       0,                                    ,        (1)   principle) and the last is a normalisation constant.
+          f∗                         K(X∗ , X) K(X∗ , X∗ )
+                                                                                     Eq. (6) is a non-convex function on the hyper-parameters
+where N (µ, Σ) is a multivariate Gaussian distribution with                      θ and therefore only local maxima can be obtained. In prac-
+mean µ and covariance Σ, and K is used to denote the co-                         tice, this is not a major issue since good local maxima can
+variance matrix computed between all points in the set. If we                    be obtained with gradient descent techniques by using multi-
+assume observations with Gaussian noise  and variance σ 2                       ple starting points. However, this requires the computation of
+such that y = f (x) + , the joint distribution becomes                          partial derivatives resulting in:
+                                                                                                                                              
+  
+      y
+                  
+                      K(X, X) + σ 2 I              K(X, X∗ )
+                                                                                ∂                       1 T −1 ∂K −1           1     −1 ∂K
+               ∼ N 0,                                                      .          log p (y | X, θ) = y K            K y− tr K                .
+      f∗                K(X∗ , X)                  K(X∗ , X∗ )                   ∂θj                      2         ∂θj          2        ∂θ
+                                                          (2)                                                                             (7)
+  A popular choice for the covariance function is the squared                    Note that this expression requires the computation of partial
+exponential used in this paper for comparisons in the experi-                    derivatives of the covariance function w.r.t θ.
+ment section:
+                                                                               3   Related Work
+            0      2         1        0 T           0
+      k(x, x ) = σ f exp − (x − x ) M (x − x )            (3)                    Recently, there have been several methods proposed to tackle
+                             2
+                                                                                 the problem of GP inference in large datasets. However, most
+with M = diag(l)−2 where l is a vector of positive numbers                       of these approaches rely on approximation techniques. A
+representing the length-scales in each dimension.                                common and simple procedure is to select a subset of data
+                                                                                 points and perform inference using only these points. This is
+2.1       Inference for New Points                                               equivalent to ignoring part of the data which makes the selec-
+By conditioning on the observed training points, the predic-                     tion of the subset very important. In [Lawrence et al., 2003],
+tive distribution can be obtained as                                             the selection of points is based on the differential entropy.
+                                                                                 Similarly, [Seeger et al., 2003] suggest the use of another in-
+                                                                                 formation theory quantity, the information gain.
+                   p (f∗ | X∗ , X, y) = N (µ∗ , Σ∗ ) ,                     (4)
+                                                                                    Another interesting procedure is to select a subset of data
+where                                                                            points to act as an inducing set and project this set up to all the
+                                          −1
+ µ∗ =        K (X∗ , X) K (X, X) + σ 2 I        y                                data points available. This is known as sparse GP approxima-
+ Σ∗ =
+                                        
+             K (X∗ , X∗ ) − K (X∗ , X) K (X, X) + σ 2 I
+                                                             −1                 tion [Williams and Seeger, 2001; Smola and Bartlett, 2001;
+                                                                                 Candela and Rasmussen, 2005] which usually performs bet-
+             K (X, X∗ ) + σ 2 I.
+                                                                                 ter than simply selecting a subset of data points. However,
+                                                              (5)
+                                                                                 the definition of the inducing set is difficult and can involve
+   From Equation 5, it can be observed that the predictive
+                                                                                 non-convex optimisations [Snelson and Ghahramani, 2006].
+mean is a linear combination of N P kernel functions each cen-
+                                       N                                            Local methods have been applied in geostatistics for a long
+tred on a training point, µ∗ =         i=1 αi k (xi , x∗ ), where
+                           −1                                                   time [Wackernagel, 2003]. The idea is to perform inference
+α = K (X, X) + σ 2 I           y. A GP is also a best unbiased                   by evaluating the covariance function only at points in the
+linear estimator [Cressie, 1993; Kitanidis, 1997] in the mean                    neighbourhood of a query point. This method can be effec-
+squared error sense. During inference, most of the computa-                      tive but the definition of the neighbourhood is crucial. Our
+tional cost takes place while
+                              computing the inversion in Equa-                  method is inspired by this approach but rather than defining
+tion 5, which is O N 3 if implemented naïvely.                                   the neighbourhood manually, we obtain it automatically dur-
+                                                                                 ing learning. An interesting idea on combining local and
+2.2       Learning Hyper-Parameters                                              global methods (such as the sparse Gaussian process) was
+Commonly, the covariance function k(x, x0 ) is parametrised                      proposed in [Snelson and Ghahramani, 2007]. We compare
+by set of hyper-parameters θ, and we can write k (x, x0 ; θ).                    our method to theirs in Section 6.
+These parameters allow for more flexibility in modelling the                        This work differs from other studies by not addressing the
+properties of the data. Thus, learning a GP model is equiv-                      GP inference problem through an approximation technique.
+alent to determining the hyper-parameters of the covariance                      Rather, it proposes a new covariance function that naturally
+
+[Page 3]
+1
+generates sparse covariance matrices. This idea was used in
+                                                                                                                          sparse l=1
+[Wendland, 2005] with piecewise polynomials but extensions                        0.8                                     sparse l=2
+to multiple dimensions is difficult due to the need to guaran-                                                            sparse l=3
+                                                                                                                          sqexp l=0.75
+tee positive definiteness. A similar formulation to ours was                      0.6
+
+
+                                                                       k1(x,x’)
+proposed in [Storkey, 1999]. However, there is no hyper-
+parameter learning and the main properties are not analysed.                      0.4
+
+   To the best of our knowledge, this work is the first to                                                          l=3
+                                                                                  0.2
+demonstrate with real examples how the complexity problem                                                           l=2
+can be addressed through the construction of a new sparse                                                           l=1
+                                                                                   0
+covariance function allowing for exact GP inference in large                        −5                     0                             5
+                                                                                                          x−x’
+datasets.
+                                                                     Figure 1: Plot showing the output of the covariance function
+                                                                     for different values of ∆x.
+4     Exactly Sparse Gaussian Processes
+For very large datasets, the inversion or even storage of a full     Due to the chosen form of the basis functions, the integral
+matrix K(X, X) + σ 2 I can be prohibitive. In geology prob-          in Eq. (8) can be analytically evaluated (see Appendix A for
+lems for example, it is not uncommon to have datasets with           details) to result in:
+100K points or more. To deal with such large problems while
+still being able to perform exact inference in the GP model,
+                                                                               0
+we develop the covariance function below. First, note that the        1 (x, x
+                                                                      k        ; l, σ 0 ) =                   
+mean prediction in Eq. 5 can be rewritten as a linear com-             σ 2+cos(2π dl ) 1 − d  + 1 sin 2π d                 if d < l
+                                                                            0          3     l    2π       l
+bination of N evaluations of the covariancePN function, each
+one centred on a training point, µ∗ =         i=1 αi k (x∗ , xi ),        0                                                   if d ≥ l
+                                                                      
+                              2 −1                                                                                               (9)
+                                
+where α = K (X, X) + σ I             y. To avoid the inversion
+of the full matrix, we can instead develop a covariance func-        where σ 0 > 0 is a constant coefficient, l > 0 is a given scale
+tion whose output vanishes outside some region R, so that            and d is the distance between the points:
+k(x∗ , xi ) = 0 when xi is outside a region R. In this way,                                       d = |x − x0 | .                        (10)
+only a subset of α would need to be computed which effec-
+                                                             −1
+tively means that only few columns of K (X, X) + σ 2 I               From Eq. (8) it follows that for any points xi and any
+need to be computed, significantly reducing the computa-             real numbers ai where i = 1, 2, ... , n the inequality
+                                                                                                                x  2
+                                                                       n                                n
+                                                                                                                        !
+tional and storage costs as R diminishes. As we shall see,            X                            Z ∞ X
+                                                                                                                   i
+the region can be specified automatically during learning.                 ai aj k1 (xi , xj ) = σ         ai h      ;u   du ≥ 0
+                                                                     i,j=1                          −∞ i=1
+                                                                                                                  l
+4.1    Intrinsically Sparse Covariance Function                      holds, so that the constructed covariance function is positive
+The covariance function we are looking for must vanish               semi-definite.
+out of some finite region R for exact sparse GP regres-                Based on Eqs. (9)-(10) we calculate that
+sion. It must produce smooth curves but it should not be in-
+finitely differentiable so that it can be applicable to problems                         ∂k       ∂2k       ∂3k       ∂4k
+with some discontinuities. For our derivation, the function              k|d=l =                =         =         =         = 0,
+                                                                                         ∂d d=l   ∂d2 d=l   ∂d3 d=l   ∂d4 d=l
+g (x) = cos2 (πx) H (0.5 − |x|) was chosen, which due to
+cos2 (πx) = (cos (2πx) + 1) /2 is actually the cosine func-                                                ∂5k
+                                                                                                                   = −4π 4 6= 0 (11)
+tion shifted up, normalised and set to zero out of the interval                                            ∂d5 d=l
+x ∈ (−0.5, 0.5). The cosine function was selected as the
+basis function due to the following reasons: 1) it is analyti-       which shows that the covariance function k1 is continuous
+cally well tractable; 2) integrals with finite limits containing     and has continuous 4th derivative at d = l.
+combinations of its basic form can be calculated in closed              The function k1 (∆x, 0; l, 1) is compared with squared ex-
+form; and 3) the cosine function usually provides good ap-           ponential in Figure 1. Note that it follows the squared expo-
+proximations for different functions, being the core element         nential covariance function closely but vanishes when |∆x| ≥
+for Fourier analysis. Here and afterwards H (·) represents           l.
+the Heaviside unit step function. As it stands, the chosen           4.2           Extending to Multiple Dimensions
+basis function g (x) is smooth on the whole real axis, van-          This covariance function can be extended to multiple dimen-
+ishes out of the interval x ∈ (−0.5, 0.5) and has disconti-          sions in the following ways:
+nuities in the second derivative. To derive a valid covariance       1. Using direct products for all axes:
+function we conduct calculations analogous to presented in                                            YD
+[Rasmussen and Williams, 2006]. Using the transfer function                 (1)
+                                                                           kM (x, x0 ; l, σ 0 ) = σ 0     k1 (xi , x0i ; li , 1) (12)
+h (x; u) = g (x − u) the following 1D covariance function is                                               i=1
+
+obtained:                                                            where D is the dimensionality of the points and l is the vector
+                      Z ∞                0                                                                               T
+               0                 x        x                         of the characteristic lengths, l = (l1 , l2 , ..., lD ) .
+       k1 (x, x ) = σ       h      ;u h       ; u du.         (8)    2. Using Mahalanobis distance:
+                        −∞       l          l
+
+[Page 4]
+where i = 1, 2, ..., D.
+     (2)
+    kM (r;h σ 0 , Ω) =                                                          For the second case, if Ω is diagonal and positive definite,
+    (                                         i                              it can be expressed via the characteristic lengths as follows:
+       σ 0 2+cos(2πr)
+                  3    (1 − r) +  1
+                                 2π sin (2πr)             if r < 1                                                      
+                                                                                                           1 1         1
+       0                                                  if r ≥ 1                            Ω = diag 2 , 2 , ..., 2 .                 (19)
+                                                                     (13)                                 l1 l2       lD
+where σ 0 > 0, Ω is positive semi-definite and                               From Eqs. (14), (19) it follows that
+               q
+                           T
+           r = (x − x0 ) Ω (x − x0 ), Ω ≥ 0.
+                                                                                                 s
+                                                                     (14)                           XD  xk − x0 2
+                                                                                                                     k
+  After this point we will frequently use the short notation                                r=                         .                      (20)
+                                                                                                        k=1       lk
+                     (2)
+kM for the function kM (r; σ 0 , Ω).
+                                                                             Based on Eqs. (13), (19)-(20) the following gradient compo-
+4.3        Important properties of the new covariance                        nents of this multi-dimensional covariance function kM can
+           function                                                          be obtained:
+The developed multi-dimensional covariance function in both
+         (1)     (2)                                                         ∂kM    2 + cos (2πr)           1
+forms kM and kM has the following remarkable properties:                          =               (1 − r)+    sin (2πr) , if 0 ≤ r < 1
+  1. It vanishes out of some finite region R:                                ∂σ 0         3                2π
+                          n                    o                                                                                  (21)
+                                        (1)
+               R1 =        r ∈ RD : kM (r) 6= 0        (15)
+                                                                                 ∂kM    4σ 0
+                          n                    o
+                                        (2)
+               R2 =        r ∈ RD : kM (r) 6= 0        (16)                           =      [π (1 − r) cos (πr) + sin (πr)]
+                                                                                  ∂lj    3
+       Sizes of the regions R1 and R2 can be controlled via the                                                  2
+                                                                                           sin (πr) 1 xj − x0j
+                                                                                                       
+       characteristic lengths li . Moreover, these sizes can be                         ×                            , if 0 < r < 1. (22)
+       learnt from data by maximising the marginal likelihood                                  r    lj       lj
+       as common in the GP framework.
+                                                                                                  grad kM = 0, if r ≥ 1.                  (23)
+    2. All the derivatives up to (and including) the fourth or-
+       der derivative are continuous, which guarantees mean                  In Eq. (22), r is in the denominator, so that direct calculations
+       square differentiability up to the corresponding order of             cannot be carried out using Eq. (22) when r = 0. However,
+       the sample curves in GPs. There are discontinuities for               using the equality
+       the fifth order gradient.                                                                       sin (µr)
+    3. The region R1 is a D dimensional rectangle and the re-                                       lim         =µ                            (24)
+                                                                                                    r→0    r
+       gion R2 is a D dimensional ellipsoid.
+                                         (1)        (2)
+                                                                             one can directly show that
+    4. In the case of 1 dimension kM and kM become identi-                                                                             2
+                                                                                                                            xj − x0j
+                                                                                                                        
+       cal.                                                                          ∂kM (r; σ 0 , Ω)       4σ 0 2 1
+                                                                                 lim                  = lim     π                           = 0.
+    5. The covariance function is anisotropic, i.e. has different                r→0      ∂lj           r→0 3      lj          lj
+       inner properties for different dimensions.                                                                                             (25)
+    6. This covariance function leads to sparse covariance ma-               Based on Eq. (25) it must be taken directly
+       trices and allows GP inference in large datasets without                              ∂kM
+       the need for approximations.                                                                   = 0, j = 1, 2, ..., D.                  (26)
+                                                                                              ∂lj r=0
+5     Partial Derivatives for Learning                                       Eqs. (21)-(23), (26) fully define the gradient of the new co-
+Learning the GP requires the computation of the covariance                   variance function kM at every point and can be directly used
+function partial derivatives w.r.t. the hyper-parameters (Eq.                in the learning procedure.
+(7)). Based on Eqs.(9), (12), the following expressions for
+                            (1)
+the partial derivatives of kM (x, x0 ; l, σ 0 ) can be calculated:           6     Experiments
+                               (1)                                           This section provides empirical comparisons between exact
+                            ∂kM    1 (1)                                     sparse GP, conventional GP with squared exponential and ap-
+                                 =   k                               (17)
+                            ∂σ 0   σ0 M                                      proximation procedures.
+        (1)                            (1)
+    ∂kM (xi , x0i ; li , σ 0 )   4σ 0 kM (xi , x0i ; li , σ 0 ) di           6.1    Artificial Dataset
+                               =
+          ∂li                     3           k1                l2           In this experiment we compare the exact GP with the pro-
+                                                 i                 posed covariance function against the approach proposed in
+                 di              di               di               di
+    × π 1−               cos π        + sin π               sin π            [Snelson and Ghahramani, 2007]. The data is essentially the
+                 li              li               li               li        same as presented in the experiment section in [Snelson and
+                                                                      (18)   Ghahramani, 2007]. As can be observed in Figure 2, the
+
+[Page 5]
+0.09
+
+
+                                                                                                  0.08                                                                     Sparse
+                                                                                                                                                                           SqExp
+                                                                                                                                                                           Sparse*SqExp
+                                                                                                  0.07
+
+
+                                                                  Normalized MSE (mean and std)
+                                                                                                  0.06
+
+
+                                                                                                  0.05
+
+
+                                                                                                  0.04
+
+
+                                                                                                  0.03
+
+
+                                                                                                  0.02
+
+
+                                                                                                  0.01
+
+
+                                                                                                    0
+Figure 2: Comparison between exact sparse GP and the lo-                                                 0      50   100   150       200        250       300        350   400     450    500
+                                                                                                                                 Number of points used for inference
+cal and global approximation. FI(T)C stands for Fully inde-
+pendent (training) conditional approximation. Details can be      Figure 3: Normalised Mean Square Error for the SIC dataset.
+found in [Snelson and Ghahramani, 2007]. Note that exact          The error is essentially the same for both covariance func-
+sparse GP provides a much smoother curve.                         tions, with the exact sparse performing slightly worse with
+                                                                  fewer inference points but similar with more inference points
+                                                                  (at a much lower computation cost).
+sparse covariance function provides a much smoother pre-
+diction for the underlying function than the combination of
+local and global approximations. This example shows qual-         number of inference points. Also worth noticing is the per-
+itatively that in some situations approximation methods can       formance of the multiplication between the two covariance
+lead to discontinuities. The same does not occur in the exact     functions. The error is essentially the same as for the sparse
+sparse GP inference.                                              covariance function alone but the percentage of zeros is sig-
+                                                                  nificantly smaller. This example demonstrates the benefits of
+6.2   Rainfall Dataset                                            the proposed approach in reducing storage and number of op-
+In this experiment we compare the exact sparse GP with the        erations for similar accuracy.
+exact GP with the squared exponential covariance function
+and the covariance function obtained by the multiplication of     6.3                                        Iron Ore Dataset
+both of them. The dataset used is a popular dataset in geo-       In this dataset the goal is to estimate iron ore grade in 3D
+statistics for comparing inference procedures and is known        space over a region of 2.5 cubic kilometres. The dataset is
+as the Spatial Interpolation Comparison dataset [Dubois et        from an open pit iron mine in Western Australia. About 17K
+al., 2003](SIC) 1 . The dataset consists of 467 points measur-    samples were collected and the iron concentration measured
+ing rainfall in 2D space. We divide these points into two sets,   with X-Ray systems. We divide the 17K dataset points into
+inference and testing. The inference set contains the points      inference and testing sets. The inference set is taken arbitrar-
+used to perform inference on the testing points. For each         ily from the dataset and from the remaining points the testing
+case the experiment is repeated 1500 times with randomly          points are arbitrarily chosen. The experiments are repeated
+selected inference and testing sets. Figure 3 shows the nor-      500 times. Figure 5 shows the normalised mean squared error
+malised squared error for the different covariance functions      and the standard deviation (one sigma for each part of the bar)
+and the standard deviation (one sigma for each part of the        in the cases of squared exponential, sparse covariance func-
+bar) as a function of the number of inference points. As the      tions and their product. The results demonstrate that all the
+number of inference points increases, so does the size of the     three lead to similar errors with the sparse covariance function
+covariance matrix. The results demonstrate that very similar      performing slightly better with the increase of the number of
+errors are obtained for the different covariances. However,       inference points. Figure 6 shows that although they result in
+the sparse covariance function produces sparse matrices thus      similar errors, the sparse and the product lead to about 48%
+requiring much less floating point operations. Figure 4 shows     of zeros in the covariance matrix, which is 120K to 12M cells
+the percentage of zeros in the covariance matrix as a function    exactly equal to zero when the number of inference points
+of the number of inference points. As can be observed, the        varies from 500 to 5000. This example demonstrates that the
+percentage of zeros grows quickly as more inference points        proposed method provides greater savings for bigger datasets.
+are added and it reaches its limit around 100 inference points.
+Although the percentage of zeros reaches its limit, the num-      6.4                                        Speed Comparison
+ber of zeros in the covariance matrix continues to increase
+because the size of the covariance matrix increases with the      This experiment demonstrates the computational gains in
+                                                                  using the proposed sparse covariance function. Synthetic
+   1                                                              datasets containing 1000, 2000, 3000 and 4000 points were
+     The SIC dataset can be downloaded at:       http://www.ai-
+geostats.org                                                      generated by sampling a polynomial function with white
+
+[Page 6]
+60
+
+
+                                                                                                                                                                                                             50
+
+
+                                                                                                                                                                   Percentage of zeros in K (mean and std)
+                                                     70
+
+                                                                                                                                                                                                             40
+
+                                                     60
+                                                                                                                                                                                                                                                                                 SqExp: Exact
+ Percentage of number of zeros in K (mean and std)
+
+
+                                                                                                                                                                                                             30                                                                  Sparse*SqExp
+                                                     50                                                                                                                                                                                                                          Sparse
+                                                                                                                     Sparse
+                                                                                                                     SqExp
+                                                     40                                                              Sparse*SqExp                                                                            20
+
+
+                                                     30
+                                                                                                                                                                                                             10
+
+
+                                                     20
+
+                                                                                                                                                                                                              0
+                                                                                                                                                                                                                  0   500   1000   1500   2000   2500 3000         3500   4000   4500   5000    5500
+                                                     10                                                                                                                                                                                     Number of inference points
+
+
+                                                                                                                                                                   Figure 6: Percentage of zeros for the iron ore grade estimation
+                                                      0
+                                                          0       50     100      150        200          250         300       350           400          450     problem.
+                                                                                           Number of inference points
+
+
+Figure 4: Percentage of zeros in the covariance matrix as a
+                                                                                                                                                                   noise. We compare the speed of a GP with the sparse co-
+function of the number of inference points.
+                                                                                                                                                                   variance function to a GP with the squared exponential co-
+                                                                                                                                                                   variance function for different length scales and correspond-
+                                                                                                                                                                   ing number of non-zero elements in the covariance matrix.
+                                                                                                                                                                   The results are presented in Figure 7. The code is imple-
+                                                                                                                                                                   mented in Matlab and uses the sparse matrix implementation
+                                                                                                                                                                   package provided. Further gains could be obtained in more
+                                                                                                                                                                   efficient sparse matrix packages. As the number of points
+                                                                                                                                                                   in the datasets increases, the speed up becomes more evident.
+                                                                                                                                                                   With 4000 points, the sparse covariance function is faster than
+                                                                                                                                                                   the squared exponential for up to 70% of non-zeros elements
+                                                     0.014
+                                                                                                                                                                   in the covariance matrix. After this point, the computational
+                                                                                                                                    Exact SqExp
+                                                                                                                                    Sparse*SqExp
+                                                                                                                                                                   cost of the sparse matrix implementation becomes dominant.
+                                                     0.013
+                                                                                                                                    Sparse                         As in general the sparse covariance function provides covari-
+                                                                                                                                                                   ance matrices much sparser, speed gains can be quite substan-
+                                                     0.012
+                                                                                                                                                                   tial (in addition to storage gains).
+Normalized MSE (mean and std)
+
+
+                                                     0.011
+                                                                                                                                                                   7                                              Conclusions
+                                                      0.01
+                                                                                                                                                                   This paper proposed a new covariance function constructed
+                                                                                                                                                                   upon the cosine function for analytical tractability that natu-
+                                                     0.009
+                                                                                                                                                                   rally provides sparse covariance matrices. The sparseness of
+                                                                                                                                                                   the data is controlled by a hyper-parameter that can be learnt
+                                                                                                                                                                   from data. The sparse covariance function enables exact in-
+                                                     0.008
+                                                                                                                                                                   ference in GPs even for large datasets, providing both storage
+                                                                                                                                                                   and computational benefits. Although the main focus of this
+                                                     0.007
+                                                              0   500   1000   1500     2000    2500        3000
+                                                                                            Number of inference points
+                                                                                                                      3500   4000      4500         5000    5500   paper was on GPs, it is important to emphasise that the co-
+                                                                                                                                                                   variance function proposed is also a Mercer kernel and there-
+Figure 5: Normalised Mean Square Error for the iron ore                                                                                                            fore can be applied to kernel machines such as support vec-
+dataset. The performance of the sparse covariance function                                                                                                         tor machines, kernel principal component analysis and others
+is equivalent to squared exponential. Due to the computa-                                                                                                          [Schölkopf and Smola, 2002]. The use of the sparse covari-
+tional cost using the squared exponential, we stop the exper-                                                                                                      ance function in other kernel methods is objective of our fu-
+iment with 5000 inference points although the sparse covari-                                                                                                       ture work.
+ance function could accommodate all the 17K points.
+                                                                                                                                                                   Acknowledgements
+                                                                                                                                                                   We thank Edward Snelson for providing the pictures for the
+                                                                                                                                                                   comparison with local and global sparse Gaussian process ap-
+                                                                                                                                                                   proximation. This work has been supported by the Rio Tinto
+
+[Page 7]
+1
+                                                                                                                        [Snelson and Ghahramani, 2006] E. Snelson and Z. Ghahramani.
+                                0.9                                                                                        Sparse gaussian processes using pseudo-inputs. In Advances in
+                                                                                                                           Neural Information Processing Systems 18, pages 1257–1264.
+                                0.8        SqExp: 1000 points                                                              MIT press, 2006.
+                                           Sparse: 1000 points
+                                0.7        SqExp: 2000 points                                                           [Snelson and Ghahramani, 2007] E. Snelson and Z. Ghahramani.
+Normalized computational time
+
+
+                                           Sparse: 2000 points
+                                                                                                                           Local and global sparse Gaussian process approximations. In
+                                0.6        SqExp: 3000 points
+                                           Sparse: 3000 points                                                             AISTATS, 2007.
+                                           SqExp: 4000 points
+                                0.5        Sparse: 4000 points
+                                                                                                                        [Storkey, 1999] A. J. Storkey. Truncated covariance matrices and
+                                                                                                                           toeplitz methods in gaussian processes. In 9th International Con-
+                                0.4                                                                                        ference on Artificial Neural Networks, 1999.
+                                0.3
+                                                                                                                        [Wackernagel, 2003] H. Wackernagel. Multivariate Geostatistics.
+                                                                                                                           Springer, 2003.
+                                0.2                                                                                     [Wendland, 2005] H. Wendland. Scattered Data Approximation.
+                                0.1
+                                                                                                                           Cambridge Monographs on Applied and Computational Math-
+                                                                                                                           ematics. Cambridge University Press, 2005.
+                                 0                                                                                      [Williams and Seeger, 2001] C. K. I. Williams and M. Seeger. Us-
+                                      0   10        20         30         40           50         60          70   80
+                                            Percentage of non−zero elements for the sparse covariance function             ing the Nyström method to speed up kernel machines. In Ad-
+                                                                                                                           vances in Neural Information Processing Systems 13, pages 682–
+Figure 7: Normalised computational time versus number                                                                      688. MIT Press, 2001.
+of non-zero elements for the sparse covariance function in
+datasets of different sizes. The performance of the (non-                                                               A Detailed Derivation
+sparse) squared exponential covariance function is also in-                                                             The covariance function is constructed by evaluating the integral
+cluded for comparison. Note that the computational gains                                                                                        Z ∞ “           ” „ x0       «
+increase with the size of the datasets.                                                                                                                   x
+                                                                                                                                k1 x, x0 = σ
+                                                                                                                                   `     ´
+                                                                                                                                                      g     −u g         − u du         (27)
+                                                                                                                                                  −∞      l           l
+                                                                                                                        where
+Centre for Mine Automation and the ARC Centre of Excel-                                                                                   g (x) = cos2 (πx) H (0.5 − |x|)               (28)
+lence programme, funded by the Australian Research Council
+                                                                                                                        and H (x) is the Heaviside unit step function. From Eq. (28) it
+(ARC) and the New South Wales State Government.                                                                         follows that g (x) = 0 if |x| ≥ 0.5 so that from Eq. (27) we have
+                                                                                                                                          k1 x, x0 = 0 if ˛x − x0 ˛ ≥ l.
+                                                                                                                                             `     ´          ˛       ˛
+                                                                                                                                                                                        (29)
+References
+                                                                                                                              − x0 | < l then the integrand of Eq. «
+                                                                                                                        If |x „                                    (27) is nonzero only when
+[Candela and Rasmussen, 2005] J. Quiñonero Candela and C. E.                                                                    max(x,x0 )         min(x,x0 )
+  Rasmussen. A unifying view of sparse Gaussian process re-                                                             u∈           l
+                                                                                                                                           − 0.5,      l
+                                                                                                                                                              + 0.5 therefore
+  gression. Journal of Machine Learning Research, 6:1939–1959,
+                                                                                                                                                  0
+  2005.                                                                                                                                Z min(x,x ) + 1         “ x                 „ 0        «
+                                                                                                                                              l       2
+                                                                                                                                                                           ”          x
+                                                                                                                        k1 x, x0 = σ                       2                     2
+                                                                                                                          `     ´
+[Cressie, 1993] N. Cressie. Statistics for Spatial Data. Wiley, 1993.                                                                                     cos π − πu cos π − πu du
+                                                                                                                                           max(x,x0 )             l                    l
+                                                                                                                                               l
+                                                                                                                                                      −12
+[Dubois et al., 2003] G. Dubois, J. Malczewski, and M. De Cort.                                                                                                                           (30)
+  Mapping radioactivity in the environment. spatial interpolation                                                       Using the identities cos2 (x)           =       (cos (2x) + 1) /2 and
+  comparison 1997. In Office for Official Publications of the Euro-                                                     2 cos (x) cos (y) = cos (x − y) + cos (x + y) the indefinite
+  pean Communities, Luxembourg, 2003.                                                                                   integral of the integrand of Eq. (30) can be analytically calculated:
+                                                                                                                                                                 „ 0
+[Kitanidis, 1997] P. K. Kitanidis. Introdcution to Geostatistics: Ap-
+                                                                                                                                     Z       “ x                               «
+                                                                                                                                                          ”         x
+   plications in Hydrogeology. Cambridge University Press, 1997.                                                           J (u) = cos2 π − πu cos2 π − πu du
+                                                                                                                                                  l                   l
+[Lawrence et al., 2003] N. Lawrence, M. Seeger, and R. Herbrich.                                                                     “
+                                                                                                                                          x−x0
+                                                                                                                                                ”
+                                                                                                                            2 + cos 2π l                1
+                                                                                                                                                              „
+                                                                                                                                                                 x − x0
+                                                                                                                                                                          «     „
+                                                                                                                                                                                          x + x0
+                                                                                                                                                                                                 «
+   Fast sparse gaussian process methods: The information vector                                                          =                        u+      cos π             sin 2πu − π
+   machine. In S. Becker, S. Thrun, and K. Obermayer, editors,                                                                        8                4π           l                       l
+   Advances in Neural Information Processing Systems 15, pages                                                                                             1
+                                                                                                                                                                  „
+                                                                                                                                                                                x + x0
+                                                                                                                                                                                       «
+   625–632. MIT Press, 2003.                                                                                                                           +      sin 4πu − 2π                (31)
+                                                                                                                                                          32π                      l
+[Rasmussen and Williams, 2006] C. E. Rasmussen and C. K. I.
+                                                                                                                        From Eqs. (31) and (30) one has that if |x − x0 | < l then
+  Williams. Gaussian Processes for Machine Learning. MIT Press,
+                                                                                                                                             min (x, x0 )               max (x, x0 )
+                                                                                                                                       » „                    «       „                   «–
+  2006.                                                                                                                    `    0´                          1                           1
+                                                                                                                        k1 x, x = σ J                     +      −J                  −
+[Schölkopf and Smola, 2002] B. Schölkopf and A. J. Smola.                                                                                         l         2                 l         2
+   Learning with Kernels. MIT Press, 2002.                                                                                                                                              (32)
+                                                                                                                        which after algebraic manipulations becomes
+[Seeger et al., 2003] M. Seeger, C. K. I. Williams, and                                                                                   "                                             «#
+                                                                                                                                            2 + cos 2π dl
+                                                                                                                                                     `    ´„         «           „
+                                                                                                                                                                   d       1          d
+   N. Lawrence.       Fast forward selection to speed up sparse                                                          k1 x, x0 = σ 0
+                                                                                                                            `     ´
+                                                                                                                                                             1−        +      sin 2π
+   gaussian process regression. In AISTATS, 2003.                                                                                                 3                l      2π          l
+[Smola and Bartlett, 2001] A. Smola and P. Bartlett. Sparse greedy                                                                                                                      (33)
+  gaussian process regression. In Advances in Neural Information                                                        where d = |x − x0 | and σ 0 = 3σ/8. Finally, combining Eqs. (29)
+  Processing Systems 13, pages 619–625. MIT Press, 2001.                                                                and (33), we obtain Eq. (9).

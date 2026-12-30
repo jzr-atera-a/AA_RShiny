@@ -1,0 +1,327 @@
+[Page 21]
+Planning and Scheduling for Multi-Autonomous Vehicles   457
+
+
+Fig. 10. Task allocation results obtained from ACO based approach
+
+
+3.3 Auction algorithm based STAMC
+
+An Auction algorithm (AA), which is derived from a typical auction process
+has been used in many applications such as assignment, transportation, short-
+est path search problems and recently for mobile robots applications [3, 7, 17].
+For task allocation process in the STAMC approach, an adapted version of the
+auction algorithm, called first cycle auction process is used due to its ability to
+produce results quickly.
+   The main steps of the auction based simultaneous task allocation and path
+and motion planning algorithm are: (1) initially, the task sequence is gener-
+ated randomly by the task generator; (2) The first task is broadcast to all
+autonomous vehicles to allow everyone to place a bid for the task; (3) After
+every vehicle has offered a bid, a winner is determined and allocated the task;
+(4) The second task is then broadcast, followed by bidding from vehicles and
+selecting winner. This auction process continues until all tasks are allocated.
+   For every vehicle, the calculation of a bid is based on the travel time to
+complete the current broadcast task and any previously allocated (as the win-
+ner) tasks. Once the travel time has been calculated it is used to post a bid
+(e.g. B1,j to Bi,j in Fig. 11). The traveling time and collision free paths are ob-
+tained using the SiPaMoP algorithm. A winner is then determined based on
+the lowest travel time to perform the task. In the completion time calculation
+for an autonomous vehicle, previous task commitments of this vehicle are also
+considered. This will balance the load of vehicles. For example, if a previous
+task is allocated to a particular vehicle, then there will be fewer tendencies for
+the same vehicle to win the next task. In addition, load balancing of the vehi-
+cles can be achieved partially. After all tasks of the current task sequence are
+allocated, the makespan is calculated. This process continues for a fixed num-
+ber of cycles with a different task sequence generated randomly in each cycle.
+
+[Page 22]
+458      D.K. Liu and A.K. Kulatunga
+
+
+The best task sequence is then determined, which provides the minimum
+makespan.
+
+
+Fig. 11. Auction Process
+
+
+Table 9. Simulation results obtained by AA based STAMC method
+                    Start Destination Allocated Planning Processing time
+         Task No
+                    node    node       vehicle    order    (unit time)
+             8       4        76         V1         1        35.37
+             7       85       33         V2         2        45.34
+             3      113      115         V3         3        10.90
+             1      177      153         V4         4        15.02
+             2       43       83         V3         5        23.42
+             4       91      148         V4         6        15.04
+             5      166      172         V5         7        12.26
+             6      142      138         V3         8        10.25
+
+
+Fig. 12. Task allocation results obtained from AA based approach
+
+   The simulation example in Section 3.1 is also used in the simulation study
+of the AA based STAMC. The simulation results of task allocation by the AA
+
+[Page 23]
+Planning and Scheduling for Multi-Autonomous Vehicles            459
+
+
+based method are listed in Table 9 and Fig.12. For the 8T-4V problem, vehi-
+cle V1 is assigned to task 8, V2 to task 7, V3 to tasks 3, 2 and 6, and V4 tasks
+1, 4 and 5. The Gantt chart of the allocated task-vehicle pairs are shown in
+Fig.12. The planning order of the 8 tasks is optimized as 8, 7, 3, 1, 2, 4, 5 and
+6. The processing time of each task is also listed in the last column in Table 9.
+The makespan obtained from this AA based approach is 45.34 (unit time)
+which is the completion time of vehicle V2.
+
+
+3.4 Comparison and discussion
+
+In the STAMC approach studied above, task allocation is based on three algo-
+rithms namely ant colony optimization (ACO), simulated Annealing (SA) and
+auction Algorithm (AA). The three algorithms were applied for the same
+simulation case, i.e. 8 tasks and 4 vehicles. The same parameter values are
+used in this simulation. It can be seen from the discussions above that the task
+allocation results are different, but their makespans are similar (Table 10).
+The makespans obtained from SA and AA are 45.96 (unit time) and 45.34
+(unit time), respectively, but the one from ACO is 59.94 (unit time) which is
+about 4 (unit time) more than the other two. The vehicle utilizations (i.e. the
+total travel time of all 4 vehicles for performing the 8 tasks) are also given in
+Table 10. Vehicle utilization in SA based STAMC (168.87 (unit time)) is very
+close to that of the AA base approach (167.6 (unit time)), the ACO based ap-
+proach results in more vehicle utilization (185.6 (unit time)).
+
+Table 10. Comparison of Makespans and vehicle utilization of the three methods (unit time)
+
+                        Parameter                           Approach
+                                                 SA           ACO            AA
+             Makespan (unit time)               45.96        59.94          45.34
+             Vehicle utilization (unit time)    168.87       185.60         167.60
+
+   Since a task processing time includes two components, namely the travel
+time from a vehicle’s initial node to a task’s start node and the time taken
+from the task start node to its destination node, task processing time varies
+even if the same task is allocated to different vehicles. This is clearly visible
+from task 8, where SA and ACO methods take approximately 30 (unit time) to
+process it and AA method takes 35 (unit time) to process the same task. In ad-
+dition to this, the processing time of the same task can also change when the
+vehicle performs it at different time due to traffic congestion.
+   In order to extensively test the performance of the proposed STAMC
+method for multi-autonomous vehicle task allocation and motion coordina-
+tion, more simulation studies are conducted and the results are shown in Table
+11. Two task-vehicle pairs, i.e. 20 tasks and 5 vehicles (20T-5V) and 40 tasks
+
+[Page 24]
+460     D.K. Liu and A.K. Kulatunga
+
+
+and 10 vehicles (40T-10V), are used. In each task-vehicle pair, there are six
+cases, each case has different tasks and vehicle positions. The number of runs
+of each algorithm for each task-vehicle pair is given in the second column of
+Table 11. Out of the makespans calculated in all the runs in each case of each
+pair, the minimum value is selected as the makespan for the given task-
+vehicle-case. It can be seen from Table 11 that the proposed STAMC is scal-
+able and the makespans obtained from the three algorithms are similar.
+
+Table 11. Makespan comparisons of ACO, SA and AA methods
+
+           Tasks-Vehicles No. of runs      ACO        SA      AA
+            20T-5V-case 1    400           130.1     124.0   125.7
+            20T-5V-case 2    400           107.3     112.6   108.7
+            20T-5V-case 3    400           137.8     141.1   141.1
+            20T-5V-case 4    400           118.8     112.6   106.1
+            20T-5V-case 5    400            94.4     95.2    89.5
+            20T-5V-case 6    400           110.4     105.2   105.6
+           40T-10V-case 1    200           108.3     105.4   100.0
+           40T-10V-case 2    200           119.0     109.4   107.0
+           40T-10V-case 3    200           121.1     127.4   112.0
+           40T-10V-case 4    200           133.3     115.5   116.0
+           40T-10V-case 5    200           124.1     119.7   115.0
+           40T-10V-case 6    200           125.3     107.6   110.0
+
+
+4 Conclusions and Remarks
+
+In this research, a simultaneous path and motion planning (SiPaMoP) method
+is first presented for multi-autonomous vehicle collision-free path and motion
+planning. This method is demonstrated to be able to efficiently coordinate the
+motion of multiple autonomous vehicles in strictly constrained environments
+by conducting vehicle path and motion planning and collision avoidance si-
+multaneously. It can also efficiently manage congestion and bottleneck areas,
+avoid collisions and handle dynamic changes in traffic conditions and envi-
+ronments.
+    A simultaneous task allocation and motion coordination (STAMC) ap-
+proach is then studied. Integration of task allocation with the SiPaMoP
+method provides a way to dispatch vehicles by taking collision-free path and
+motion planning into account. Two metaheuristic algorithms, i.e. simulated
+annealing and ant colony, and an auction algorithm are investigated for task
+allocation in the STAMC approach. Simulation studies and performance com-
+
+[Page 25]
+Planning and Scheduling for Multi-Autonomous Vehicles     461
+
+
+parison of the three algorithms demonstrated the effectiveness and efficiency
+of those algorithms in autonomous vehicle planning and scheduling.
+   Comparison of the STAMC to the sequential approach (Fig.1) and dis-
+patching rule based approaches, and application of the proposed method in a
+fully automated container terminal with over 15 autonomous vehicles are cur-
+rently being conducted. Combination of this approach with the scheduling and
+optimization of other machines such as cranes is another important issue and
+will be studied.
+
+
+5 Acknowledgements
+
+This work is supported by the ARC Centre of Excellence programme, funded
+by the Australian Research Council (ARC) and the New South Wales State
+Government, Australia. The authors like to acknowledge Professor G. Dis-
+sanayake and Dr. X. Wu for their contributions to this research.
+
+
+References
+
+ [1] Asef-Vaziri A, Laporte G (2005) Loop based facility planning and material han-
+     dling. European Journal of Operational Research, 164: 1-11
+ [2] Baker B, Ayechew M (2003) A genetic algorithm for the vehicle routing prob-
+     lem. Computers and Operations Research, 30: 787-800
+ [3] Bertsekas DP, Castanon DA (1989) The Auction Algorithm for Transportation
+     Problems. Annals of Operations Research, 20: 67-96
+ [4] Bish EK, Leong TY, Li CL, Cheong Ng JW, Simchi-Levi D (2001) Analysis of
+     a new vehicle scheduling and location problem. Naval Research Logistics 48:
+     363-385
+ [5] Bish EK, Chen FY, Leong YT, Nelson BL, Ng WC, Simchi-Levi D (2005) Dis-
+     patching vehicles in a mega container terminal. OR Spectrum 27: 491-506
+ [6] Boddy MS, Bennett BH, Isle BA, Isle RA (2004) NASA Planning and Schedul-
+     ing Applications: Emerging Technologies and Mission Trends. Final Report,
+     28/03/2004, Adventium Labs, USA
+ [7] Botelho SC, Alami R (1999) M+: A scheme for multi-robot cooperation through
+     negotiated task allocation and achievement. Proceedings of the IEEE Interna-
+     tional Conference on Robotics and Automation (ICRA’99) Detroit, Michigan,
+     pp1234-1239
+ [8] Buriol LS, Ressende MGC, Thorup, M (2003) Speeding up Dynamic Shortest
+     Path Algorithms. At&T Labs Research Technical Report TD-5RJ8B
+ [9] Chiba R, Ota J, Arai T (2004) Integrated design for AGV systems using coop-
+     erative co-evolution. Proceedings of IEEE/RSJ International Conference on In-
+     telligent Robots and Systems, September 28-October 2, 2004, Sendai, Japan,
+     pp3791-3796
+
+[Page 26]
+462     D.K. Liu and A.K. Kulatunga
+
+[10] Colorni A, Dorigo M, Maniezzo V (1991) Distributed Optimization by Ant
+     Colonies. Proceedings of the First European Conference on Artificial Life
+     (ECAL 91), pp134-142
+[11] De Koster RBM, Le-Anh T, Van der Meer JR (2004) Testing and classifying
+     vehicle dispatching rules in three real-world settings. Journal of Operations
+     Management 22:369-386
+[12] Ebben M, Van der Heijden M, Hurink J, Schutten M (2004) Modeling of capaci-
+     tated transportation systems for integral scheduling. OR Spectrum 26: 263-282.
+[13] Egbelu PJ, Tanchoco JMA (1984) Characterization of automatic guided vehicle
+     dispatching rules. International Journal of Production Research 22: 359-374.
+[14] Farling BE, Mosier CT, Mahmoodi F (2001) Analysis of automated guided ve-
+     hicle configurations in flexible manufacturing systems. International Journal of
+     Production Research, 39: 4222-4239
+[15] Ferguson D, Stentz A (2005) The Delayed D* algorithm for efficient path re-
+     planning. Proceedings of the 2005 IEEE International Conference on Robotics
+     and Automation Barcelona, Spain, pp2057-2062
+[16] Fu L, Rilett LR (1996) Expected shortest paths in dynamic and stochastic traffic
+     networks. Transportation Research, Part B: Methodological 32: 499-516
+[17] Gerkey BP, Mataric MJ (2001) Sold! Auction methods for multi-robot coordina-
+     tion. IEEE Transactions on Robotics and Automation, 18: 758-768
+[18] Grunow M, Gunther
+                    ¨       HO, Lehmann M (2004) Dispatching multi-load AGVs in
+     highly automated seaport container terminals. OR Spectrum 26: 211-235
+[19] Horn MET, Efficient modelling of travel in networks with time-varying link
+     speeds. CSIRO Mathematical and Information Sciences Technical Report CMIS
+     99/97 http://www.cmis.csiro.au/Mark.Horn/
+[20] Hsieh S, Kang TP (1998) Developing AGVs Petri Net Control Models from
+     Flowpath Nets. Journal of Manufacturing Systems, 17: 237-250
+[21] Husdal J (2000) Fastest path problems in dynamic transportation networks. Uni-
+     versity of Leicester, UK http://www.husdal.com/mscgis/research.htm
+[22] Hussain T, Montana D, Vidaver G (2004) Evolution-based deliberative plan-
+     ning for cooperating unmanned ground vehicles in a dynamic environment. Pro-
+     ceedings of the Genetic and Evolutionary Computation Conference (GECCO)
+[23] Kirkpatrick S, Vecchi MP (1983) Optimization by Simulated Annealing. Sci-
+     ence, 220- 4598: 671-680
+[24] Koo PH, Lee WS, Jang DW (2004) Fleet sizing and vehicle routing for con-
+     tainer transportation in a static environment. OR Spectrum 26: 193-209
+[25] Kulatunga AK, Liu DK, Dissanayake G (2004) Simulated Annealing Algorithm
+     based Multi-Robot Coordination. Proceedings of the 3rd IFAC Symposium on
+     Mechatronic Systems, Sydney, Australia, September, 2004, pp411-416
+[26] Kulatunga AK, Liu DK, Dissanayake G, Siyambalapitiya SB (2006) Ant colony
+     optimization technique for simultaneous task allocation and path planning of
+     autonomous vehicles. Proceedings of the IEEE International Conference on Cy-
+     bernetics and Intelligent Systems (CIS), 7-9 June, 2006, Bankok, Thailand,
+     pp823-828
+[27] Leong C Y (2001) Simulation study of dynamic AGV-container job deployment
+     scheme. Master of science, National University of Singapore
+
+[Page 27]
+Planning and Scheduling for Multi-Autonomous Vehicles      463
+
+[28] Lim JK, Kim KH, Yoshimoto K, Lee JH (2003) A dispatching method for
+     automated guided vehicles by using a bidding concept. OR Spectrum 25: 25-44
+[29] Liu DK, Wu X, Kulatunga AK, Dissanayake G (2006) Motion Coordination of
+     Multi-Autonomous Vehicles in Dynamic and Strictly Constrained Environ-
+     ments. Proceedings of the IEEE International Conference on Cybernetics and
+     Intelligent Systems, 7-9 June 2006, Thailand, pp204-209
+[30] Meersmans PJM, Wagelmans APM (2001) Dynamic Scheduling of Handling
+     Equipment at Automated Container Terminals https://ep.eur.nl/handle/1765/137
+[31] Moorthy RL, Hock-Guan W (2000) Deadlock prediction and avoidance in an
+     AGV system. Master of science, Sri Ramakrishna Engineering College, Na-
+     tional University of Singapore
+[32] Moorthy RL, Hock-Guan W, Ng WC, Chung-Piaw T (2003) Cyclic deadlock
+     prediction and avoidance for zone-controlled AGV system. International Journal
+     of Production Economics, 83: 309-324
+[33] Müller T (1983) Automated Guided Vehicles. IFS (Publications) Ltd. Springer-
+     Verlag, K/Berlin
+[34] Oboth CB, Karwan MR (1999) Dynamic conflict-free routing of automated
+     guided vehicles. International Journal of Production Research, 37: 2003- 2028
+[35] Philippsen R, Siegwart R (2005) An interpolated dynamic navigation function.
+     Proceedings of the 2005 IEEE International Conference on Robotics and Auto-
+     mation Barcelona, Spain, April 2005, pp3793-3800
+[36] Powell WB, Carvalho TA (1998) Real-time optimization of containers and flat-
+     cars for intermodal operations. Transportation Science 32:110-126
+[37] Qin Y, Sun D, Li N, Cen Y (2004) Path planning for mobile robot using the par-
+     ticle swarm optimization with mutation Operator. Proceedings of the 2004 In-
+     ternational Conference on Machine Learning and Cybernetics, Aug. 2004,
+     pp2473-2478
+[38] Qiu L, HsuW-J (2001) Scheduling of AGVs in a mesh-like path topology: a case
+     study in a container terminal, Technical Report CAIS-TR-01-35, School of
+     Computer Engineering, Nanyang Technological University
+[39] Qiu L, Hsu WJ, Huang SY, Wang H (2002) Scheduling and Routing Algorithms
+     for AGVs: a survey. International Journal of Production research 40: 745-760
+[40] Seifert RW, Kay MG, Wilson JR (1998) Evaluation of AGV routeing strategies
+     using hierarchical simulation. International Journal of Production Research 36:
+     1961-1976
+[41] Srinivasan MM, Bozer YA, Cho M (1994) Trip-based material handling sys-
+     tems: Throughput capacity analysis. IIE Transactions 26: 70-89.
+[42] Stentz A (1994) Optimal and efficient path planning for partially-known envi-
+     ronments. Proceedings of the IEEE International Conference on Robotics and
+     Automation, San Diego, CA, USA, May 1994
+[43] Taghaboni-Dutta F, Tanchoco JM (1995) Comparison of dynamic routing tech-
+     niques for automated guided vehicle system. International Journal of Production
+     Research, 33: 2653-2617
+[44] Ulusoy GU, Bilge U   ¨ (1993) Simultaneous scheduling of machines and auto-
+     mated guided vehicles. International Journal of Production Research 31: 2857-
+     2873
+
+[Page 28]
+464     D.K. Liu and A.K. Kulatunga
+
+[45] Ulusoy GU, Sivrikaya SF, Bilge U (1997) A genetic algorithm approach to the
+     simultaneous scheduling of machines and automated guided vehicles. Com-
+     puters & Operations Research, 24: 335-351
+[46] Vis IFA (2006) Survey of research in the design and control of automated
+     guided vehicle systems. European Journal of Operational Research 170: 677-
+     709
+[47] Wagner D, Willhalm T, Zaroliagis C (2003) Dynamic Shortest Paths Containers.
+     Theoretical Computer Science, 92 http://www.elsevier.nl/locate/entcs/volume92.
+     html
+[48] Yamashita H (2001) Analysis of dispatching rules of AGV systems with multi-
+     ple vehicles. IIE Transactions 33: 889-895
+[49] Zhan FB, Noon CE (1996) Shortest Path Algorithms: An Evaluation using Real
+     Road. Transportation Science, 32: 65-73

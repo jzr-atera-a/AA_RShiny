@@ -1,0 +1,1211 @@
+[Page 81]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.7 Experiments                                                                                                  63
+
+
+Another sign of this effect is that the uncertainty in the latent function, which
+is closely related to the “effective” local density of the data, is very small in
+the region around x = 1; the small uncertainty reveals a high effective density,
+which is caused by all data points in the region contributing with full weight. It
+should be emphasized that the example was artificially constructed specifically
+to highlight this effect.
+    Finally, Figure 3.6 also shows clearly the effects of uncertainty in the latent
+function on Eq [π∗ |y]. In the region between x = 2 to x = 4, the latent mean
+in panel (b) increases slightly, but the predictive probability decreases in this
+region in panel (a). This is caused by the increase in uncertainty for the latent
+function; when the widely varying functions are squashed through the non-
+linearity it is possible for both classes to get high probability, and the average
+prediction becomes less extreme.
+
+
+3.7.3      Binary Handwritten Digit Classification Example
+Handwritten digit and character recognition are popular real-world tasks for
+testing and benchmarking classifiers, with obvious application e.g. in postal
+services. In this section we consider the discrimination of images of the digit
+3 from images of the digit 5 as an example of binary classification; the specific
+choice was guided by the experience that this is probably one of the most
+difficult binary subtasks. 10-class classification of the digits 0-9 is described in
+the following section.
+    We use the US Postal Service (USPS) database of handwritten digits which                          USPS dataset
+consists of 9298 segmented 16 × 16 greyscale images normalized so that the
+intensity of the pixels lies in [−1, 1]. The data was originally split into a training
+set of 7291 cases and a testset of the remaining 2007 cases, and has often been
+used in this configuration. Unfortunately, the data in the two partitions was
+collected in slightly different ways, such that the data in the two sets did not
+stem from the same distribution.17 Since the basic underlying assumption for
+most machine learning algorithms is that the distribution of the training and
+test data should be identical, the original data partitions are not really suitable
+as a test bed for learning algorithms, the interpretation of the results being
+hampered by the change in distribution. Secondly, the original test set was
+rather small, sometimes making it difficult to differentiate the performance of
+different algorithms. To overcome these two problems, we decided to pool the                    USPS repartitioned
+two partitions and randomly split the data into two identically sized partitions
+of 4649 cases each. A side-effect is that it is not trivial to compare to results
+obtained using the original partitions. All experiments reported here use the
+repartitioned data. The binary 3s vs. 5s data has 767 training cases, divided
+406/361 on 3s vs. 5s, while the test set has 773 cases split 418/355.
+   We present results of both Laplace’s method and EP using identical ex-                       squared exponential
+perimental setups. The squared exponential covariance function k(x, x0 ) =                       covariance function
+  17 It is well known e.g. that the original test partition had more difficult cases than the
+
+training set.
+
+[Page 82]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+64                                                                                                                                                                Classification
+
+
+                                                              Log marginal likelihood                                                 Information about test targets in bits
+                                                  5                                                                            5
+                                                                                 −115
+                                                                                                                                                                      0.8
+                                                  4                                                                            4
+                         log magnitude, log(σf)
+
+
+                                                                                                      log magnitude, log(σf)
+                                                                        −105
+                                                                                               −115
+                                                  3                                                                            3 0.25                  0.7
+                                                                                                                                                               0.84
+                                                                         −100
+                                                      −200                                     −150
+                                                                                                                                                                             0.8
+                                                  2                                                                            2
+                                                                                                                                     0.5
+                                                                                                                                                                              0.7
+                                                                          −130
+                                                  1                                                                            1                                                    0.5
+                                                                             −200
+                                                  0                                                                            0                                             0.25
+                                                             2            3          4            5                                            2            3          4                  5
+                                                                 log lengthscale, log(l)                                                           log lengthscale, log(l)
+                                                                       (a)                                                                               (b)
+                                                             Training set latent means                                                     Number of test misclassifications
+                                                                                                                               5 19 18 15 17 15 18 19 20 23 24 28 29 30 30 30 29 30
+                                                                                                                                 19 18 16 17 15 18 19 20 22 24 28 29 30 30 29 30 30
+                         frequency
+
+
+                                         20                                                                                        19 18 16 17 15 18 19 20 22 24 28 29 30 29 30 30 29
+                                                                                                                                   19 18 16 17 15 18 18 20 22 25 28 28 29 30 30 26 28
+                                                                                                                               4 19 18 16 17 15 17 18 20 22 26 28 28 30 28 29 28 29
+                                                                                                                                 19 18 16 17 15 17 18 20 22 26 27 28 28 27 28 29 28
+                                         10
+                                                                                                      log magnitude, log(σf)
+
+                                                                                                                                 19 18 16 17 15 17 18 21 23 26 26 25 26 28 28 28 31
+                                                                                                                                 19 18 16 17 16 17 18 20 24 26 25 25 26 27 28 31 31
+                                                  0                                                                            3 19 18 16 17 16 17 18 21 23 25 25 26 27 29 31 31 33
+                                                                                                                                 19 18 16 17 16 17 18 21 24 25 27 27 29 31 31 33 32
+                                                             −5               0            5                                     19 18 16 17 16 17 19 22 24 25 26 29 31 31 33 32 36
+                                                                    latent means, f                                              18 17 15 17 16 17 20 22 25 26 29 31 31 33 32 36 37
+                                                                 Test set latent means                                         2 18 17 15 16 16 18 21 22 27 30 31 31 32 32 36 37 36
+                                                                                                                                 18 17 16 16 16 19 22 23 29 30 31 32 32 36 37 36 38
+                                                                                                                                 19 17 16 16 15 20 23 26 30 31 32 32 36 36 36 38 39
+                                                                                                                                 19 17 16 16 17 23 24 27 31 32 32 36 36 36 38 39 40
+                         frequency
+
+
+                                         20                                                                                    1 19 18 17 17 18 23 27 30 32 32 36 36 36 38 39 40 42
+                                                                                                                                 19 19 18 17 19 25 29 30 32 36 35 36 38 39 40 42 45
+                                                                                                                                 19 19 18 18 23 26 30 32 35 35 36 38 39 40 42 45 51
+                                         10                                                                                      19 18 18 20 24 28 30 34 34 36 38 39 40 42 45 51 60
+                                                                                                                               0 19 18 21 22 26 30 34 34 36 37 39 40 42 45 51 60 88
+                                                                                                                                 19 20 23 26 29 34 34 35 36 39 40 42 45 51 60 88
+                                                                                                                                 21 22 23 29 33 34 35 36 39 41 42 45 51 60 89
+                                                  0
+                                                             −5              0             5                                                   2         3          4                 5
+                                                                    latent means, f                                                             log lengthscale, log(l)
+                                                                       (c)                                                                               (d)
+                       Figure 3.7: Binary Laplace approximation: 3s vs. 5s discrimination using the USPS
+                       data. Panel (a) shows a contour plot of the log marginal likelihood as a function of
+                       log(`) and log(σf ). The marginal likelihood has an optimum at log(`) = 2.85 and
+                       log(σf ) = 2.35, with an optimum value of log p(y|X, θ) = −99. Panel (b) shows a
+                       contour plot of the amount of information (in excess of a simple base-line model, see
+                       text) about the test cases in bits as a function of the same variables. The statistical
+                       uncertainty (because of the finite number of test cases) is about ±0.03 bits (95%
+                       confidence interval). Panel (c) shows a histogram of the latent means for the training
+                       and test sets respectively at the values of the hyperparameters with optimal marginal
+                       likelihood (from panel (a)). Panel (d) shows the number of test errors (out of 773)
+                       when predicting using the sign of the latent mean.
+
+
+                       σf2 exp(−|x − x0 |2 /2`2 ) was used, so there are two free parameters, namely σf
+                       (the process standard deviation, which controls its vertical scaling), and the
+hyperparameters        length-scale ` (which controls the input length-scale). Let θ = (log(`), log(σf ))
+                       denote the vector of hyperparameters. We first present the results of Laplace’s
+                       method in Figure 3.7 and discuss these at some length. We then briefly compare
+                       these with the results of the EP method in Figure 3.8.
+
+[Page 83]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.7 Experiments                                                                                                                                                                           65
+
+
+                                        Log marginal likelihood                                                       Information about test targets in bits
+                           5                                                                                   5
+                                                                       −105
+                               −160
+                                                                                                                                                      0.84
+                                                                                                                    0.8
+                           4                       −92                                                         4     0.84
+  log magnitude, log(σf)
+
+
+                                                                                      log magnitude, log(σf)
+                                                         −95
+                           −200                                −100
+                           3                                                                                   3
+                                                                                                                                                                    0.8
+                                −130                                       −160
+                           2                                                                                   2              0.89
+
+
+                                          −105                                                                               0.88                          0.7
+                           1                                                                                   10.7
+                                       −115                                                                                                                   0.5
+                                                                                                                             0.86
+                                                     −200
+                           0                                                                                   0                                             0.25
+
+                                        2            3          4                 5                                          2            3          4                    5
+                                            log lengthscale, log(l)                                                              log lengthscale, log(l)
+                                                  (a)                                                                                  (b)
+                                       Training set latent means                                                        Number of test misclassifications
+                                                                                                               5 19 19 17 18 18 18 21 25 26 27 27 27 28 27 27 28 28
+                                                                                                                 19 19 17 18 18 18 21 25 26 27 27 28 27 27 28 28 29
+  frequency
+
+
+                  20                                                                                               19 19 17 18 18 18 21 25 26 27 27 28 28 28 29 29 27
+                                                                                                                   19 19 17 18 18 18 21 25 26 27 27 28 28 29 29 27 28
+                                                                                                               4 19 19 17 18 18 18 21 25 26 27 27 28 28 28 27 27 28
+                                                                                                                 19 19 17 18 18 18 21 24 26 27 27 26 28 27 27 28 29
+                  10
+                                                                                      log magnitude, log(σf)
+
+
+                                                                                                                 19 19 17 18 18 18 21 24 26 27 27 25 25 27 28 29 31
+                                                                                                                 19 19 17 18 18 18 20 24 25 26 26 24 26 28 29 31 31
+                      0                                                                                        3 19 19 17 18 18 18 20 24 25 26 23 26 28 29 31 31 33
+                                                                                                                 19 19 17 18 18 18 20 24 26 24 26 28 29 31 31 33 32
+                     −100               −50              0        50                                             19 19 17 18 18 18 20 23 23 24 29 29 31 31 33 32 36
+                                               latent means, f                                                   19 19 17 18 18 19 21 23 24 29 29 31 31 33 32 36 36
+                                            Test set latent means                                              2 19 19 17 18 17 19 23 23 27 29 31 31 33 32 36 36 36
+                                                                                                                 19 19 17 18 16 19 23 25 30 30 31 33 32 36 36 36 38
+                                                                                                                 19 19 17 18 17 20 24 30 30 32 32 32 36 36 36 38 39
+                                                                                                                 19 19 17 18 17 21 26 31 32 32 32 36 36 36 38 39 40
+  frequency
+
+
+                  20
+                                                                                                               1 19 19 17 18 19 24 27 31 32 32 36 36 36 38 39 40 42
+                                                                                                                 19 19 17 18 21 25 29 31 32 36 35 36 38 39 40 42 45
+                                                                                                                 19 19 18 20 23 26 29 32 34 35 36 38 39 40 42 45 51
+                  10                                                                                             19 18 19 22 25 29 31 34 34 36 37 39 40 42 45 51 60
+                                                                                                               0 19 19 21 23 25 30 34 34 36 37 39 40 42 45 51 60 87
+                                                                                                                 20 20 23 26 30 35 34 35 36 39 40 42 45 51 60 88
+                                                                                                                 21 22 24 29 33 34 35 36 39 41 42 45 51 60 89
+                      0
+                     −100               −50             0             50                                                      2         3          4                  5
+                                               latent means, f                                                                 log lengthscale, log(l)
+                                                  (c)                                                                                  (d)
+Figure 3.8: The EP algorithm on 3s vs. 5s digit discrimination task from the USPS
+data. Panel (a) shows a contour plot of the log marginal likelihood as a function of
+the hyperparameters log(`) and log(σf ). The marginal likelihood has an optimum
+at log(`) = 2.6 at the maximum value of log(σf ), but the log marginal likelihood is
+essentially flat as a function of log(σf ) in this region, so a good point is at log(σf ) =
+4.1, where the log marginal likelihood has a value of −90. Panel (b) shows a contour
+plot of the amount of information (in excess of the baseline model) about the test cases
+in bits as a function of the same variables. Zero bits corresponds to no information
+and one bit to perfect binary generalization. The 773 test cases allows the information
+to be determined within ±0.035 bits. Panel (c) shows a histogram of the latent means
+for the training and test sets respectively at the values of the hyperparameters with
+optimal marginal likelihood (from panel a). Panel (d) shows the number of test errors
+(out of 773) when predicting using the sign of the latent mean.
+
+
+    In Figure 3.7(a) we show a contour plot of the approximate log marginal                                                                                                   Laplace results
+likelihood (LML) log q(y|X, θ) as a function of log(`) and log(σf ), obtained
+from runs on a grid of 17 evenly-spaced values of log(`) and 23 evenly-spaced
+values of log(σf ). Notice that there is a maximum of the marginal likelihood
+
+[Page 84]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+66                                                                                        Classification
+
+
+                       near log(`) = 2.85 and log(σf ) = 2.35. As will be explained in chapter 5, we
+                       would expect that hyperparameters that yield a high marginal likelihood would
+                       give rise to good predictions. Notice that an increase of 1 unit on the log scale
+                       means that the probability is 2.7 times larger, so the marginal likelihood in
+                       Figure 3.7(a) is fairly well peaked.
+                           There are at least two ways we can measure the quality of predictions at the
+test log predictive    test points. The first is the test log predictive probability log2 p(y∗ |x∗ , D, θ).
+probability            In Figure 3.7(b) we plot the average over the test set of the test log predictive
+                       probability for the same range of hyperparameters. We express this as the
+                       amount of information in bits about the targets, by using log to the base 2.
+                       Further, we off-set the value by subtracting the amount of information that a
+base-line method       simple base-line method would achieve. As a base-line model we use the best
+                       possible model which does not use the inputs; in this case, this model would
+                       just produce a predictive distribution reflecting the frequency of the two classes
+                       in the training set, i.e.
+                           − 418/773 log2 (406/767) − 355/773 log2 (361/767) = 0.9956 bits,         (3.76)
+                       essentially 1 bit. (If the classes had been perfectly balanced, and the training
+                       and test partitions also exactly balanced, we would arrive at exactly 1 bit.)
+                       Thus, our scaled information score used in Figure 3.7(b) would be zero for a
+                       method that did random guessing and 1 bit for a method which did perfect
+interpretation of      classification (with complete confidence). The information score measures how
+information score      much information the model was able to extract from the inputs about the
+                       identity of the output. Note that this is not the mutual information between
+                       the model output and the test targets, but rather the Kullback-Leibler (KL)
+                       divergence between them. Figure 3.7 shows that there is a good qualitative
+                       agreement between the marginal likelihood and the test information, compare
+                       panels (a) and (b).
+                           The second (and perhaps most commonly used) method for measuring the
+error rate             quality of the predictions is to compute the number of test errors made when
+                       using the predictions. This is done by computing Eq [π∗ |y] (see eq. (3.25)) for
+                       each test point, thresholding at 1/2 to get “hard” predictions and counting the
+                       number of errors. Figure 3.7(d) shows the number of errors produced for each
+                       entry in the 17 × 23 grid of values for the hyperparameters. The general trend
+                       in this table is that the number of errors is lowest in the top left-hand corner
+                       and increases as one moves right and downwards. The number of errors rises
+                       dramatically in the far bottom righthand corner. However, note in general that
+                       the number of errors is quite small (there are 773 cases in the test set).
+                          The qualitative differences between the two evaluation criteria depicted in
+                       Figure 3.7 panels (b) and (d) may at first sight seem alarming. And although
+                       panels (a) and (b) show similar trends, one may worry about using (a) to select
+                       the hyperparameters, if one is interested in minimizing the test misclassification
+                       rate. Indeed a full understanding of all aspects of these plots is quite involved,
+                       but as the following discussion suggests, we can explain the major trends.
+                          First, bear in mind that the effect of increasing ` is to make the kernel
+                       function broader, so we might expect to observe effects like those in Figure 3.5
+
+[Page 85]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.7 Experiments                                                                                67
+
+
+where large widths give rise to a lack of flexibility. Keeping ` constant, the
+effect of increasing σf is to increase the magnitude of the values obtained for
+f̂ . By itself this would lead to “harder” predictions (i.e. predictive probabilities
+closer to 0 or 1), but we have to bear in mind that the variances associated
+will also increase and this increased uncertainty for the latent variables tends
+to “soften” the predictive probabilities, i.e. move them closer to 1/2.
+    The most marked difference between Figure 3.7(b) and (d) is the behaviour
+in the the top left corner, where classification error rate remains small, but
+the test information and marginal likelihood are both poor. In the left hand
+side of the plots, the length scale ` is very short. This causes most points to
+be deemed “far away” from most other points. In this regime the prediction
+is dominated by the class-label of the nearest neighbours, and for the task at
+hand, this happens to give a low misclassification rate. In this parameter region
+the test latent variables f∗ are very close to zero, corresponding to probabilities
+very close to 1/2. Consequently, the predictive probabilities carry almost no
+information about the targets. In the top left corner, the predictive probabilities
+for all 773 test cases lie in the interval [0.48, 0.53]. Notice that a large amount
+of information implies a high degree of correct classification, but not vice versa.
+At the optimal marginal likelihood values of the hyperparameters, there are 21
+misclassifications, which is slightly higher that the minimum number attained
+which is 15 errors.
+     In exercise 3.10.6 readers are encouraged to investigate further the behaviour
+of f̂ and the predictive probabilities etc. as functions of log(`) and log(σf ) for
+themselves.
+    In Figure 3.8 we show the results on the same experiment, using the EP              EP results
+method. The findings are qualitatively similar, but there are significant dif-
+ferences. In panel (a) the approximate log marginal likelihood has a different
+shape than for Laplace’s method, and the maximum of the log marginal likeli-
+hood is about 9 units on a natural log scale larger (i.e. the marginal probability
+is exp(9) ' 8000 times higher). Also note that the marginal likelihood has a
+ridge (for log ` = 2.6) that extends into large values of log σf . For these very
+large latent amplitudes (see also panel (c)) the probit likelihood function is well
+approximated by a step function (since it transitions from low to high values
+in the domain [−3, 3]). Once we are in this regime, it is of course irrelevant
+exactly how large the magnitude is, thus the ridge. Notice, however, that this
+does not imply that the prediction will always be “hard”, since the variance of
+the latent function also grows.
+    Figure 3.8 shows a good qualitative agreement between the approximate
+log marginal likelihood and the test information, compare panels (a) and (b).
+The best value of the test information is significantly higher for EP than for
+Laplace’s method. The classification error rates in panel (d) show a fairly
+similar behaviour to that of Laplace’s method. In Figure 3.8(c) we show the
+latent means for training and test cases. These show a clear separation on
+the training set, and much larger magnitudes than for Laplace’s method. The
+absolute values of the entries in f∗ are quite large, often well in excess of 50,
+which may suggest very “hard” predictions (probabilities close to zero or one),
+
+[Page 86]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+68                                                                                                         Classification
+
+
+                                      1
+                                                                                       25
+
+
+                                                                           frequency
+                                                                                       20
+                                                                                       15
+                                     0.8
+                                                                                       10
+                                                                                        5
+                                                                                        0
+                        π averaged
+                                     0.6                                                 0   0.2   0.4    0.6   0.8   1
+                                                                                                     π* MAP
+
+                                     0.4
+                               *
+
+
+                                                                                       25
+
+
+                                                                           frequency
+                                                                                       20
+                                     0.2                                               15
+                                                                                       10
+                                                                                        5
+                                      0                                                 0
+                                           0   0.2   0.4   0.6   0.8   1                 0   0.2   0.4    0.6   0.8   1
+                                                       π MAP                                       π averaged
+                                                       *                                            *
+                                                     (a)                                            (b)
+                       Figure 3.9: MAP vs. averaged predictions for the EP algorithm for the 3’s vs. 5’s
+                       digit discrimination using the USPS data. The optimal values of the hyperparameters
+                       from Figure 3.8(a) log(`) = 2.6 and log(σf ) = 4.1 are used. The MAP predictions
+                       σ(Eq [f∗ |y]) are “hard”, mostly being very close to zero or one. On the other hand,
+                       the averaged predictions Eq [π∗ |y] from eq. (3.25) are a lot less extreme. In panel (a)
+                       the 21 cases that were misclassified are indicated by crosses (correctly classified cases
+                       are shown by points). Note that only 4 of the 21 misclassified points have confident
+                       predictions (i.e. outside [0.1, 0.9]). Notice that all points fall in the triangles below
+                       and above the horizontal line, confirming that averaging does not change the “most
+                       probable” class, and that it always makes the probabilities less extreme (i.e. closer to
+                       1/2). Panel (b) shows histograms of averaged and MAP predictions, where we have
+                       truncated values over 30.
+
+
+                       since the sigmoid saturates for smaller arguments. However, when taking the
+                       uncertainties in the latent variables into account, and computing the predictions
+                       using averaging as in eq. (3.25) the predictive probabilities are “softened”. In
+                       Figure 3.9 we can verify that the averaged predictive probabilities are much less
+                       extreme than the MAP predictions.
+                           In order to evaluate the performance of the two approximate methods for
+                       GP classification, we compared to a linear probit model, a support vector ma-
+                       chine, a least-squares classifier and a nearest neighbour approach, all of which
+error-reject curve     are commonly used in the machine learning community. In Figure 3.10 we show
+                       error-reject curves for both misclassification rate and the test information mea-
+                       sure. The error-reject curve shows how the performance develops as a function
+                       of the fraction of test cases that is being rejected. To compute these, we first
+                       modify the methods that do not naturally produce probabilistic predictions to
+                       do so, as described below. Based on the predictive probabilities, we reject test
+                       cases for which the maximum predictive probability is smaller than a threshold.
+                       Varying the threshold produces the error-reject curve.
+                           The GP classifiers applied in Figure 3.10 used the hyperparameters which
+                       optimized the approximate marginal likelihood for each of the two methods.
+                       For the GP classifiers there were two free parameters σf and `. The linear pro-
+linear probit model    bit model (linear logistic models are probably more common, but we chose the
+                       probit here, since the other likelihood based methods all used probit) can be
+
+[Page 87]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.7 Experiments                                                                                                                                                69
+
+
+                                                     EP
+                                                                                             1
+                                                     Laplace
+                          0.03
+                                                     SVM
+ misclassification rate
+
+
+                                                                  test information, bits
+                                                     P1NN
+                                                     LSC                                   0.95
+                                                     lin probit
+                          0.02
+                                                                                            0.9
+                                                                                                                          EP
+                                                                                                                          Laplace
+                          0.01
+                                                                                                                          SVM
+                                                                                           0.85                           P1NN
+                                                                                                                          LSC
+                                                                                                                          lin probit
+                            0
+                             0   0.1           0.2         0.3                                0   0.2    0.4      0.6    0.8           1
+                                    rejection rate                                                      rejection rate
+                                     (a)                                                                 (b)
+Figure 3.10: Panel (a) shows the error-reject curve and panel (b) the amount of
+information about the test cases as a function of the rejection rate. The probabilistic
+one nearest neighbour (P1NN) method has much worse performance than the other
+methods. Gaussian processes with EP behaves similarly to SVM’s although the clas-
+sification rate for SVM for low rejection rates seems to be a little better. Laplace’s
+method is worse than EP and SVM. The GP least squares classifier (LSC) described
+in section 6.5 performs the best.
+
+
+implemented as GP model using Laplace’s method, which is equivalent to (al-
+though not computationally as efficient as) iteratively reweighted least squares
+(IRLS). The covariance function k(x, x0 ) = θ2 x> x0 has a single hyperparam-
+eter, θ, which was set by maximizing the log marginal likelihood. This gives
+log p(y|X, θ) = −105, at θ = 2.0, thus the marginal likelihood for the linear
+covariance function is about 6 units on a natural log scale lower than the max-
+imum log marginal likelihood for the Laplace approximation using the squared
+exponential covariance function.
+    The support vector machine (SVM) classifier (see section 6.4 for further de-                                                           support vector machine
+tails on the SVM) used the same SE kernel as the GP classifiers. For the SVM
+the rôle of ` is identical, and the trade-off parameter C in the SVM formulation
+(see eq. (6.37)) plays a similar rôle to σf2 . We carried out 5-fold cross validation
+on a grid in parameter space to identify the best combination of parameters
+w.r.t. the error rate; this turned out to be at C = 1, ` = 10. Our experiments
+were conducted using the SVMTorch software [Collobert and Bengio, 2001].
+In order to compute probabilistic predictions, we squashed the test-activities
+through a cumulative Gaussian, using the methods proposed by Platt [2000]:
+we made a parameterized linear transformation of the test-activities and fed
+this through the cumulative Gaussian.18 The parameters of the linear trans-
+formation were chosen to maximize the log predictive probability, evaluated on
+the hold-out sets of the 5-fold cross validation.
+   The probabilistic one nearest neighbour (P1NN) method is a simple nat-                                                                            probabilistic
+ural extension to the classical one nearest neighbour method which provides                                                                 one nearest neighbour
+probabilistic predictions. It computes the leave-one-out (LOO) one nearest
+neighbour prediction on the training set, and records the fraction of cases π
+where the LOO predictions were correct. On test cases, the method then pre-
+  18 Platt [2000] used a logistic whereas we use a cumulative Gaussian.
+
+[Page 88]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+70                                                                                                  Classification
+
+
+                       dicts the one nearest neighbour class with probability π, and the other class
+                       with probability 1 − π. Rejections are based on thresholding on the distance to
+                       the nearest neighbour.
+                           The least-squares classifier (LSC) is described in section 6.5. In order to
+                       produce probabilistic predictions, the method of Platt [2000] was used (as de-
+                       scribed above for the SVM) using the predictive means only (the predictive
+                       variances were ignored19 ), except that instead of the 5-fold cross validation,
+                       leave-one-out cross-validation (LOO-CV) was used, and the kernel parameters
+                       were also set using LOO-CV.
+                           Figure 3.10 shows that the three best methods are the EP approximation for
+                       GPC, the SVM and the least-squares classifier (LSC). Presenting both the error
+                       rates and the test information helps to highlight differences which may not be
+                       apparent from a single plot alone. For example, Laplace’s method and EP seem
+                       very similar on error rates, but quite different in test information. Notice also,
+                       that the error-reject curve itself reveals interesting differences, e.g. notice that
+                       although the P1NN method has an error rate comparable to other methods at
+                       zero rejections, things don’t improve very much when rejections are allowed.
+                       Refer to section 3.8 for more discussion of the results.
+
+
+                       3.7.4      10-class Handwritten Digit Classification Example
+                       We apply the multi-class Laplace approximation developed in section 3.5 to the
+                       10-class handwritten digit classification problem from the (repartitioned) USPS
+                       dataset, having n = 4649 training cases and n∗ = 4649 cases for testing, see
+                       page 63. We used a squared exponential covariance function with two hyper-
+                       parameters: a single signal amplitude σf , common to all 10 latent functions,
+                       and a single length-scale parameter `, common to all 10 latent functions and
+                       common to all 256 input dimensions.
+                           The behaviour of the method was investigated on a grid of values for the
+                       hyperparameters, see Figure 3.11. Note that the correspondence between the
+                       log marginal likelihood and the test information is not as close as for Laplace’s
+                       method for binary classification in Figure 3.7 on page 64. The maximum value
+                       of the log marginal likelihood attained is -1018, and for the hyperparameters
+                       corresponding to this point the error rate is 3.1% and the test information
+                       2.67 bits. As with the binary classification problem, the test information is
+                       standardized by subtracting off the negative entropy (information) of the targets
+                       which is −3.27 bits. The classification error rate in Figure 3.11(c) shows a clear
+                       minimum, and this is also attained at a shorter length-scale than where the
+                       marginal likelihood and test information have their maxima. This effect was
+                       also seen in the experiments on binary classification.
+                           To gain some insight into the level of performance we compared these re-
+                       sults with those obtained with the probabilistic one nearest neighbour method
+                       P1NN, a multiple logistic regression model and a SVM. The P1NN first uses an
+                        19 Of course, one could also have tried a variant where the full latent predictive distribution
+
+                       was averaged over, but we did not do that here.
+
+[Page 89]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.7 Experiments                                                                                                                                                                                71
+
+
+                                                                                                   Log marginal likelihood
+                                                                                    5
+
+
+                                                                                    4
+                                                           log magnitude, log(σf)
+
+
+                                                                                                              −1100
+                                                                                                          −1050                                  −1300
+                                                                                    3
+                                                                                    −3000
+
+                                                                                            −1200                                                −1500
+
+                                                                                    2
+                                                                                                                                             −2000
+
+                                                                                    1
+
+                                                                                                              −3000
+                                                                                    0−3000
+
+                                                                                                2            3          4                                            5
+                                                                                                    log lengthscale, log(l)
+                                                                                                              (a)
+                               Information about the test targets in bits                                                                          Test set misclassification percentage
+                           5                                                                                                                 5
+                                                                1
+                                                       2
+                                                                                              2.8
+                           4                                                        2.95                                                     4
+                                                                                                                                                                 10 4
+  log magnitude, log(σf)
+
+
+                                                                                                                    log magnitude, log(σf)
+
+
+                                                 2.5
+
+                           3                                                                                                                 3
+                                                                                                                                                         2.8
+                                                                                                      2.8
+
+                           2                                                                                                                 2         2.7
+                                                                                                                                                     2.6
+                                                                                                    2.5                                                                    5
+                                              2.99
+                           1                                                                                                                 1
+                                                                                                                                                     3
+                                                                                               2                                                      3.3
+                                                                                                      1                                                                         10
+                           0                                                                                                                 0
+
+                                       2            3          4                                          5                                                  2            3          4     5
+                                           log lengthscale, log(l)                                                                                               log lengthscale, log(l)
+                                                 (b)                                                                                                                     (c)
+Figure 3.11: 10-way digit classification using the Laplace approximation. Panel
+(a) shows the approximate log marginal likelihood, reaching a maximum value of
+log p(y|X, θ) = −1018 at log ` = 2.35 and log σf = 2.6. In panel (b) information
+about the test cases is shown. The maximum possible amount of information about
+the test targets, corresponding to perfect classification, would be 3.27 bits (the entropy
+of the targets). At the point of maximum marginal likelihood, the test information is
+2.67 bits. In panel (c) the test set misclassification rate is shown in percent. At the
+point of maximum marginal likelihood the test error rate is 3.1%.
+
+
+internal leave-one-out assessment on the training set to estimate its probabil-
+ity of being correct, π. For the test set it then predicts the nearest neighbour
+with probability π and all other classes with equal probability (1 − π)/9. We
+obtained π = 0.967, a test information of 2.98 bits and a test set classification
+error rate of 3.0%.
+  We also compare to multiple linear logistic regression. One way to imple-
+ment this method is to view it as a Gaussian process with a linear covariance
+
+[Page 90]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+72                                                                                         Classification
+
+
+                       function, although it is equivalent and computationally more efficient to do the
+                       Laplace approximation over the “weights” of the linear model. In our case there
+                       are 10×257 weights (256 inputs and one bias), whereas there are 10×4696 latent
+                       function values in the GP. The linear covariance function k(x, x0 ) = θ2 x> x0 has
+                       a single hyperparameter θ (used for all 10 latent functions). Optimizing the log
+                       marginal likelihood w.r.t. θ gives log p(y|X, θ) = −1339 at θ = 1.45. Using this
+                       value for the hyperparameter, the test information is 2.95 bits and the test set
+                       error rate is 5.7%.
+                           Finally, a support vector machine (SVM) classifier was trained using the
+                       same SE kernel as the Gaussian process classifiers. (See section 6.4 for further
+                       details on the SVM.) As in the binary SVM case there were two free parameters
+                       ` (the length-scale of the kernel), and the trade-off parameter C (see eq. (6.37)),
+                       which plays a similar rôle to σf2 . We carried out 5-fold cross-validation on a grid
+                       in parameter space to identify the best combination of parameters w.r.t. the
+                       error rate; this turned out to be at C = 1, ` = 5. Our experiments were
+                       conducted using the SVMTorch software [Collobert and Bengio, 2001], which
+                       implements multi-class SVM classification using the one-versus-rest method de-
+                       scribed in section 6.5. The test set error rate for the SVM is 2.2%; we did not
+                       attempt to evaluate the test information for the multi-class SVM.
+
+
+                       3.8      Discussion
+                       In the previous section we presented several sets of experiments comparing the
+                       two approximate methods for inference in GPC models, and comparing them to
+                       other commonly-used supervised learning methods. In this section we discuss
+                       the results and attempt to relate them to the properties of the models.
+                           For the binary examples from Figures 3.7 and 3.8, we saw that the two ap-
+                       proximations showed quite different qualitative behaviour of the approximated
+                       log marginal likelihood, although the exact marginal likelihood is of course iden-
+                       tical. The EP approximation gave a higher maximum value of the log marginal
+                       likelihood (by about 9 units on the log scale) and the test information was
+                       somewhat better than for Laplace’s method, although the test set error rates
+                       were comparable. However, although this experiment seems to favour the EP
+                       approximation, it is interesting to know how close these approximations are to
+Monte Carlo results    the exact (analytically intractable) solutions. In Figure 3.12 we show the results
+                       of running a sophisticated Markov chain Monte Carlo method called Annealed
+                       Importance Sampling [Neal, 2001] carried out by Kuss and Rasmussen [2005].
+                       The USPS dataset for these experiments was identical to the one used in Fig-
+                       ures 3.7 and 3.8, so the results are directly comparable. It is seen that the
+                       MCMC results indicate that the EP method achieves a very high level of accu-
+                       racy, i.e. that the difference between EP and Laplace’s method is caused almost
+                       exclusively by approximation errors in Laplace’s method.
+                          The main reason for the inaccuracy of Laplace’s method is that the high
+                       dimensional posterior is skew, and that the symmetric approximation centered
+                       on the mode is not characterizing the posterior volume very well. The posterior
+
+[Page 91]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.8 Discussion                                                                                                                                                                  73
+
+
+                                       Log marginal likelihood                                                  Information about test targets in bits
+                           5                                                                             5
+                                                                     −105
+                               −160                                                                                                         0.84
+                                                                                                           0.8
+                           4−200                                                                         4
+                                                  −92                                                       0.84
+  log magnitude, log(σf)
+
+
+                                                                                log magnitude, log(σf)
+                                                        −95
+                                −130                          −100
+                                                                                                                           0.89
+                           3                                                                             3
+                                                                                                                                  0.88
+                                                              −105                                                                                    0.8
+                                                                     −160                                                            0.86
+                           2                             −115                                            2
+                                                                                                                                                    0.7
+
+                           1                                                                             1
+                                                                                                                                                     0.5
+                                                                                                          0.7
+
+                                                 −200                                                                                                0.25
+                           0                                                                             0
+
+                                       2            3          4            5                                         2            3          4            5
+                                           log lengthscale, log(l)                                                        log lengthscale, log(l)
+                                                 (a)                                                                              (b)
+Figure 3.12: The log marginal likelihood, panel (a), and test information, panel
+(b), for the USPS 3’s vs. 5’s binary classification task computed using Markov chain
+Monte Carlo (MCMC). Comparing this to the Laplace approximation Figure 3.7 and
+Figure 3.8 shows that the EP approximation is surprisingly accurate. The slight
+wiggliness of the contour lines are caused by finite sample effects in the MCMC runs.
+
+
+is a combination of the (correlated) Gaussian prior centered on the origin and
+the likelihood terms which (softly) cut off half-spaces which do not agree with
+the training set labels. Therefore the posterior looks like a correlated Gaussian
+restricted to the orthant which agrees with the labels. Its mode will be located
+close to the origin in that orthant, and it will decrease rapidly in the direction
+towards the origin due to conflicts from the likelihood terms, and decrease only
+slowly in the opposite direction (because of the prior). Seen in this light it is
+not surprising that the Laplace approximation is somewhat inaccurate. This
+explanation is corroborated further by Kuss and Rasmussen [2005].
+     It should be noted that all the methods compared on the binary digits clas-
+sification task except for the linear probit model are using the squared distance
+between the digitized digit images measured directly in the image space as the                                                                                   suitablility of the
+sole input to the algorithm. This distance measure is not very well suited for                                                                                 covariance function
+the digit discrimination task—for example, two similar images that are slight
+translations of each other may have a huge squared distance, although of course
+identical labels. One of the strengths of the GP formalism is that one can use
+prior distributions over (latent, in this case) functions, and do inference based
+on these. If however, the prior over functions depends only on one particular as-
+pect of the data (the squared distance in image space) which is not so well suited
+for discrimination, then the prior used is also not very appropriate. It would be
+more interesting to design covariance functions (parameterized by hyperparame-
+ters) which are more appropriate for the digit discrimination task, e.g. reflecting
+on the known invariances in the images, such as the “tangent-distance” ideas
+from Simard et al. [1992]; see also Schölkopf and Smola [2002, ch. 11] and section
+9.10. The results shown here follow the common approach of using a generic
+
+[Page 92]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+74                                                                                        Classification
+
+
+                       covariance function with a minimum of hyperparameters, but this doesn’t allow
+                       us to incorporate much prior information about the problem. For an example
+                       in the GP framework for doing inference about multiple hyperparameters with
+                       more complex covariance functions which provide clearly interpretable infor-
+                       mation about the data, see the carbon dioxide modelling problem discussed on
+                       page 118.
+
+
+                   ∗ 3.9        Appendix: Moment Derivations
+                       Consider the integral of a cumulative Gaussian, Φ, with respect to a Gaussian
+                               Z ∞                                            Z x
+                                       x − m           2
+                          Z=        Φ          N (x|µ, σ ) dx, where Φ(x) =        N (y) dy,  (3.77)
+                                −∞        v                                    −∞
+
+                       initially for the special case v > 0. Writing out in full, substituting z = y − x +
+                       µ − m and w = x − µ and interchanging the order of the integrals
+                                               Z ∞Z x
+                                           1                     (y − m)2     (x − µ)2 
+                               Zv>0 =                    exp −             −             dy dx
+                                         2πσv −∞ −∞                 2v 2         2σ 2
+                                               Z µ−mZ ∞                                              (3.78)
+                                           1                      (z + w)2     w2 
+                                      =                    exp −            − 2 dw dz,
+                                         2πσv −∞ −∞                  2v 2      2σ
+                       or in matrix notation
+                                          Z µ−mZ ∞           >  1      1    1
+                                                                                   
+                                      1                   1 w        2 + σ2     2   w 
+                            Zv>0 =                 exp −           v
+                                                                       1
+                                                                              v
+                                                                               1        dw dz
+                                    2πσv −∞ −∞            2   z        v2     v2    z
+                                    Z µ−mZ ∞ h i        h 2
+                                                  w         σ    −σ 2
+                                                                         i
+                                 =            N       0,                    dw dz,          (3.79)
+                                     −∞    −∞     z       −σ 2 v 2 + σ 2
+
+                       i.e. an (incomplete) integral over a joint Gaussian. The inner integral corre-
+                       sponds to marginalizing over w (see eq. (A.6)), yielding
+                                                    Z µ−m
+                                           1                          z2               µ−m 
+                            Zv>0 = p                     exp −        2 + σ2 )
+                                                                                 dz = Φ √          ,
+                                           2     2
+                                      2π(v + σ ) −∞               2(v                     v2 + σ2
+                                                                                                 (3.80)
+                       which assumed v > 0. If v is negative, we can substitute the symmetry Φ(−z) =
+                       1 − Φ(z) into eq. (3.77) to get
+                                                     µ−m          µ−m 
+                                       Zv<0 = 1 − Φ √        = Φ −√         .                       (3.81)
+                                                       2
+                                                      v +σ 2        v2 + σ2
+                       Collecting the two cases, eq. (3.80) and eq. (3.81) we arrive at
+                                   x − m                                             µ−m
+                              Z
+                        Z = Φ             N (x|µ, σ 2 ) dx = Φ(z), where z = √                   , (3.82)
+                                      v                                           v 1 + σ 2 /v 2
+                       for general v 6= 0. We wish to compute the moments of
+                                                               x − m
+                                              q(x) = Z −1 Φ           N (x|µ, σ 2 ),                (3.83)
+                                                                 v
+
+[Page 93]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.10 Exercises                                                                                    75
+
+
+where Z is given in eq. (3.82). Perhaps the easiest way to do this is to differ-
+entiate w.r.t. µ on both sides of eq. (3.82)
+                   x − µ x − m
+                 Z
+        ∂Z                                              ∂
+             =           Φ          N (x|µ, σ 2 ) dx =    Φ(z) ⇐⇒        (3.84)
+        ∂µ           σ2        v                       ∂µ
+                      x − m                               N (z)
+               Z
+            1                                   µZ
+             2
+                  xΦ         N (x|µ, σ 2 ) dx − 2 = √                 ,
+           σ            v                        σ     v 1 + σ 2 /v 2
+where we have used ∂Φ(z)/∂µ = N (z)∂z/∂µ. We recognize the first term in
+the integral in the top line of eq. (3.84) as Z/σ 2 times the first moment of q
+which we are seeking. Multiplying through by σ 2 /Z and rearranging we obtain            first moment
+
+                                           σ 2 N (z)
+                        Eq [x] = µ +        √             .                  (3.85)
+                                       Φ(z)v 1 + σ 2 /v 2
+
+Similarly, the second moment can be obtained by differentiating eq. (3.82) twice
+
+   ∂2Z
+             Z h 2
+                 x    2µx µ2      1 i x − m                          zN (z)
+         =          −     +    −     Φ         N (x|µ, σ 2 ) dx = − 2
+   ∂µ2           σ4    σ4   σ4   σ2        v                         v + σ2
+                                               σ 4 zN (z)
+         ⇐⇒ Eq [x2 ] = 2µEq [x] − µ2 + σ 2 −                  ,           (3.86)
+                                             Φ(z)(v 2 + σ 2 )
+
+where the first and second terms of the integral in the top line of eq. (3.86) are
+multiples of the first and second moments. The second central moment after
+reintroducing eq. (3.85) into eq. (3.86) and simplifying is given by                   second moment
+
+                                                   σ 4 N (z)       N (z) 
+ Eq (x−Eq [x])2 = Eq [x2 ]−Eq [x]2 = σ 2 −
+              
+                                                                z +         . (3.87)
+                                               (v 2 + σ 2 )Φ(z)     Φ(z)
+
+
+3.10      Exercises
+  1. For binary GPC, show the equivalence of using a noise-free latent process
+     combined with a probit likelihood and a latent process with Gaussian
+     noise combined with a step-function likelihood. Hint: introduce explicitly
+     additional noisy latent variables f˜i , which differ from fi by Gaussian noise.
+     Write down the step function likelihood for a single case as a function of
+     f˜i , integrate out the noisy variable, to arrive at the probit likelihood as a
+     function of the noise-free process.
+  2. Consider a multinomial random variable y having C states, with yc = 1 if
+     the variable is in state c, and 0 otherwise. State c occurs with probability
+     πc . Show that cov(y) = E[(y − π)(y − π)> ] = diag(π) − ππ > . Ob-
+     serve that cov(y), being a covariance matrix, must necessarily be positive
+     semidefinite. Using this fact show that the matrix W = diag(π) − ΠΠ>
+     from eq. (3.38) is positive semidefinite. By showing that the vector of all
+     ones is an eigenvector of cov(y) with eigenvalue zero, verify that the ma-
+     trix is indeed positive semidefinite, and not positive definite. (See section
+     4.1 for definitions of positive semidefinite and positive definite matrices.)
+
+[Page 94]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+76                                                                                               Classification
+
+
+                                                                          z3
+                                            3
+
+                                                                 R
+                                                                  3
+
+
+                                            0
+                                                                                         z2
+                                                                                R2
+
+
+                                                         R1
+                                            −3
+
+
+                                                    −3                0              3
+
+
+                       Figure 3.13: The decision regions for the three-class softmax function in z2 -z3 space.
+
+                          3. Consider the 3-class softmax function
+                                                                         exp(fc )
+                                                 p(Cc ) =                                    ,
+                                                              exp(f1 ) + exp(f2 ) + exp(f3 )
+
+                             where c = 1, 2, 3 and f1 , f2 , f3 are the corresponding activations. To
+                             more easily visualize the decision boundaries, let z2 = f2 − f1 and z3 =
+                             f3 − f1 . Thus
+                                                                      1
+                                                  p(C1 ) =                          ,           (3.88)
+                                                            1 + exp(z2 ) + exp(z3 )
+                             and similarly for the other classes. The decision boundary relating to
+                             p(C1 ) > 1/3 is the curve exp(z2 ) + exp(z3 ) = 2. The decision regions for
+                             the three classes are illustrated in Figure 3.13. Let f = (f1 , f2 , f3 )> have
+                                                                                      R ) = softmax(f ).
+                             a Gaussian distribution centered on the origin, and let π(f
+                             We now consider the effect of this distribution on π̄ = π(f )p(f ) df . For
+                             a Gaussian with given covariance structure this integral is easily approxi-
+                             mated by drawing samples from p(f ). Show that the classification can be
+                             made to fall into any of the three categories depending on the covariance
+                             matrix. Thus, by considering displacements of the mean of the Gaussian
+                             by  from the origin into each of the three regions we have shown that
+                             overall classification depends not only on the mean of the Gaussian but
+                             also on its covariance. Show that this conclusion is still valid when it is
+                             recalled that z is derived from f as z = T f where
+                                                                           
+                                                                 1 0 −1
+                                                         T =                  ,
+                                                                 0 1 −1
+
+                             so that cov(z) = T cov(f )T > .
+
+                          4. Consider the update equation for f new given by eq. (3.18) when some of
+                             the training points are well-explained under f so that ti ' πi and Wii ' 0
+
+[Page 95]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.10 Exercises                                                                                 77
+
+
+     for these points. Break f into two subvectors, f1 that corresponds to
+     points that are not well-explained, and f2 to those that are. Re-write
+     (K −1 + W )−1 from eq. (3.18) as K(I + W K)−1 and let K be partitioned
+     as K11 , K12 , K21 , K22 and similarly for the other matrices. Using the
+     partitioned matrix inverse equations (see section A.3) show that
+
+           f1new = K11 (I11 + W11 K11 )−1 W11 f1 + ∇ log p(y1 |f1 ) ,
+                                                                   
+
+                          −1 new
+                                                                       (3.89)
+           f2new = K21 K11  f1 .
+
+     See section 3.4.1 for the consequences of this result.
+
+  5. Show that the expressions in eq. (3.56) for the cavity mean µ−i and vari-
+            2
+     ance σ−i  do not depend on the approximate likelihood terms µ̃i and σ̃i2
+     for the corresponding case, despite the appearance of eq. (3.56).
+
+  6. Consider the USPS 3s vs. 5s prediction problem discussed in section 3.7.3.
+     Use the implementation of the Laplace binary GPC provided to investi-
+     gate how f̂ and the predictive probabilities etc. vary as functions of log(`)
+     and log(σf ).
+
+[Page 96]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+[Page 97]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Chapter 4
+
+Covariance Functions
+
+We have seen that a covariance function is the crucial ingredient in a Gaussian
+process predictor, as it encodes our assumptions about the function which we
+wish to learn. From a slightly different viewpoint it is clear that in supervised
+learning the notion of similarity between data points is crucial; it is a basic                         similarity
+assumption that points with inputs x which are close are likely to have similar
+target values y, and thus training points that are near to a test point should
+be informative about the prediction at that point. Under the Gaussian process
+view it is the covariance function that defines nearness or similarity.
+    An arbitrary function of input pairs x and x0 will not, in general, be a valid                valid covariance
+covariance function.1 The purpose of this chapter is to give examples of some                            functions
+commonly-used covariance functions and to examine their properties. Section
+4.1 defines a number of basic terms relating to covariance functions. Section 4.2
+gives examples of stationary, dot-product, and other non-stationary covariance
+functions, and also gives some ways to make new ones from old. Section 4.3
+introduces the important topic of eigenfunction analysis of covariance functions,
+and states Mercer’s theorem which allows us to express the covariance function
+(under certain conditions) in terms of its eigenfunctions and eigenvalues. The
+covariance functions given in section 4.2 are valid when the input domain X is
+a subset of RD . In section 4.4 we describe ways to define covariance functions
+when the input domain is over structured objects such as strings and trees.
+
+
+4.1       Preliminaries
+A stationary covariance function is a function of x − x0 . Thus it is invariant                       stationarity
+to translations in the input space.2 For example the squared exponential co-
+   1 To be a valid covariance function it must be positive semidefinite, see eq. (4.2).
+   2 In stochastic process theory a process which has constant mean and whose covariance
+
+function is invariant to translations is called weakly stationary. A process is strictly sta-
+tionary if all of its finite dimensional distributions are invariant to translations [Papoulis,
+1991, sec. 10.1].
+
+[Page 98]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+80                                                                                      Covariance Functions
+
+
+                         variance function given in equation 2.16 is stationary. If further the covariance
+isotropy                 function is a function only of |x − x0 | then it is called isotropic; it is thus in-
+                         variant to all rigid motions. For example the squared exponential covariance
+                         function given in equation 2.16 is isotropic. As k is now only a function of
+                         r = |x − x0 | these are also known as radial basis functions (RBFs).
+dot product covariance       If a covariance function depends only on x and x0 through x · x0 we call it
+                         a dot product covariance function. A simple example is the covariance function
+                         k(x, x0 ) = σ02 + x · x0 which can be obtained from linear regression by putting
+                         N (0, 1) priors on the coefficients of xd (d = 1, . . . , D) and a prior of N (0, σ02 )
+                         on the bias (or constant function) 1, see eq. (2.15). Another important example
+                         is the inhomogeneous polynomial kernel k(x, x0 ) = (σ02 + x · x0 )p where p is a
+                         positive integer. Dot product covariance functions are invariant to a rotation
+                         of the coordinates about the origin, but not translations.
+kernel                      A general name for a function k of two arguments mapping a pair of inputs
+                         x ∈ X , x0 ∈ X into R is a kernel. This term arises in the theory of integral
+                         operators, where the operator Tk is defined as
+                                                           Z
+                                              (Tk f )(x) =    k(x, x0 )f (x0 ) dµ(x0 ),          (4.1)
+                                                                  X
+
+                         where µ denotes a measure; see section A.7 for further explanation of this point.3
+                         A real kernel is said to be symmetric if k(x, x0 ) = k(x0 , x); clearly covariance
+                         functions must be symmetric from the definition.
+                             Given a set of input points {xi |i = 1, . . . , n} we can compute the Gram
+Gram matrix              matrix K whose entries are Kij = k(xi , xj ). If k is a covariance function we
+covariance matrix        call the matrix K the covariance matrix.
+                            A real n × n matrix K which satisfies Q(v) = v> Kv ≥ 0 for all vectors
+positive semidefinite    v ∈ Rn is called positive semidefinite (PSD). If Q(v) = 0 only when v = 0
+                         the matrix is positive definite. Q(v) is called a quadratic form. A symmetric
+                         matrix is PSD if and only if all of its eigenvalues are non-negative. A Gram
+                         matrix corresponding to a general kernel function need not be PSD, but the
+                         Gram matrix corresponding to a covariance function is PSD.
+                            A kernel is said to be positive semidefinite if
+                                              Z
+                                                k(x, x0 )f (x)f (x0 ) dµ(x) dµ(x0 ) ≥ 0,                        (4.2)
+
+                         for all f ∈ L2 (X , µ). Equivalently a kernel function which gives rise to PSD
+                         Gram matrices for any choice of n ∈ N and D is positive semidefinite. To
+                         see this let f be the weighted sum of delta functions at each xi . Since such
+                         functions are limits of functions in L2 (X , µ) eq. (4.2) implies that the Gram
+                         matrix corresponding to any D is PSD.
+                             For a one-dimensional Gaussian process one way to understand the charac-
+upcrossing rate          teristic length-scale of the process (if this exists) is in terms of the number of
+                         upcrossings of a level u. Adler [1981, Theorem 4.1.1] states that the expected
+                           3 Informally speaking, readers will usually be able to substitute dx or p(x)dx for dµ(x).
+[Visual content - page 98: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 99]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+4.2 Examples of Covariance Functions                                                                           81
+
+
+number of upcrossings E[Nu ] of the level u on the unit interval by a zero-mean,
+stationary, almost surely continuous Gaussian process is given by
+                                  s
+                                1   −k 00 (0)       u2 
+                    E[Nu ] =                  exp −         .               (4.3)
+                               2π     k(0)          2k(0)
+
+If k 00 (0) does not exist (so that the process is not mean square differentiable)
+then if such a process has a zero at x0 then it will almost surely have an infinite
+number of zeros in the arbitrarily small interval (x0 , x0 + δ) [Blake and Lindsey,
+1973, p. 303].
+
+
+4.1.1     Mean Square Continuity and Differentiability                                     ∗
+We now describe mean square continuity and differentiability of stochastic pro-
+cesses, following Adler [1981, sec. 2.2]. Let x1 , x2 , . . . be a sequence of points
+and x∗ be a fixed point in RD such that |xk − x∗ | → 0 as k → ∞. Then a
+process f (x) is continuous in mean square at x∗ if E[|f (xk ) − f (x∗ )|2 ] → 0 as        mean square continuity
+k → ∞. If this holds for all x∗ ∈ A where A is a subset of RD then f (x) is said
+to be continuous in mean square (MS) over A. A random field is continuous in
+mean square at x∗ if and only if its covariance function k(x, x0 ) is continuous
+at the point x = x0 = x∗ . For stationary covariance functions this reduces
+to checking continuity at k(0). Note that MS continuity does not necessarily
+imply sample function continuity; for a discussion of sample function continuity
+and differentiability see Adler [1981, ch. 3].
+   The mean square derivative of f (x) in the ith direction is defined as
+
+                        ∂f (x)           f (x + hei ) − f (x)
+                               = l. i. m                      ,                   (4.4)
+                         ∂xi      h→0            h
+when the limit exists, where l.i.m denotes the limit in mean square and ei                           mean square
+is the unit vector in the ith direction. The covariance function of ∂f (x)/∂xi                    differentiability
+is given by ∂ 2 k(x, x0 )/∂xi ∂x0i . These definitions can be extended to higher
+order derivatives. For stationary processes, if the 2kth-order partial derivative
+∂ 2k k(x)/∂ 2 xi1 . . . ∂ 2 xik exists and is finite at x = 0 then the kth order partial
+derivative ∂ k f (x)/∂xi1 . . . xik exists for all x ∈ RD as a mean square limit.
+Notice that it is the properties of the kernel k around 0 that determine the
+smoothness properties (MS differentiability) of a stationary process.
+
+
+4.2      Examples of Covariance Functions
+In this section we consider covariance functions where the input domain X is
+a subset of the vector space RD . More general input spaces are considered in
+section 4.4. We start in section 4.2.1 with stationary covariance functions, then
+consider dot-product covariance functions in section 4.2.2 and other varieties
+of non-stationary covariance functions in section 4.2.3. We give an overview
+of some commonly used covariance functions in Table 4.1 and in section 4.2.4
+
+[Page 100]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+82                                                                               Covariance Functions
+
+
+                       we describe general methods for constructing new kernels from old. There
+                       exist several other good overviews of covariance functions, see e.g. Abrahamsen
+                       [1997].
+
+
+                       4.2.1     Stationary Covariance Functions
+                       In this section (and section 4.3) it will be convenient to allow kernels to be a map
+                       from x ∈ X , x0 ∈ X into C (rather than R). If a zero-mean process f is complex-
+                       valued, then the covariance function is defined as k(x, x0 ) = E[f (x)f ∗ (x0 )],
+                       where ∗ denotes complex conjugation.
+                           A stationary covariance function is a function of τ = x − x0 . Sometimes in
+                       this case we will write k as a function of a single argument, i.e. k(τ ).
+                          The covariance function of a stationary process can be represented as the
+                       Fourier transform of a positive finite measure.
+
+Bochner’s theorem      Theorem 4.1 (Bochner’s theorem) A complex-valued function k on RD is the
+                       covariance function of a weakly stationary mean square continuous complex-
+                       valued random process on RD if and only if it can be represented as
+                                                         Z
+                                                k(τ ) =       e2πis·τ dµ(s)                 (4.5)
+                                                                 RD
+
+                       where µ is a positive finite measure.                                             
+
+                       The statement of Bochner’s theorem is quoted from Stein [1999, p. 24]; a proof
+spectral density       can be found in Gihman and Skorohod [1974, p. 208]. If µ has a density S(s)
+power spectrum         then S is known as the spectral density or power spectrum corresponding to k.
+                          The construction given by eq. (4.5) puts non-negative power into each fre-
+                       quency s; this is analogous to the requirement that the prior covariance matrix
+                       Σp on the weights in equation 2.4 be non-negative definite.
+                           In the case that the spectral density S(s) exists, the covariance function and
+                       the spectral density are Fourier duals of each other as shown in eq. (4.6);4 this
+                       is known as the Wiener-Khintchine theorem, see, e.g. Chatfield [1989]
+                                           Z                               Z
+                                  k(τ ) =     S(s)e 2πis·τ
+                                                           ds,    S(s) =       k(τ )e−2πis·τ dτ .    (4.6)
+                                                                        R
+                       Notice that the variance of the process is k(0) = S(s) ds so the power spectrum
+                       must be integrable to define a valid Gaussian process.
+                           To gain some intuition for the definition of the power spectrum given in
+                       eq. (4.6) it is important to realize that the complex exponentials e2πis·x are
+                       eigenfunctions of a stationary kernel with respect to Lebesgue measure (see
+                       section 4.3 for further details). Thus S(s) is, loosely speaking, the amount of
+                       power allocated on average to the eigenfunction e2πis·x with frequency s. S(s)
+                       must eventually decay sufficiently fast as |s| → ∞ so that it is integrable; the
+                         4 See Appendix A.8 for details of Fourier transforms.

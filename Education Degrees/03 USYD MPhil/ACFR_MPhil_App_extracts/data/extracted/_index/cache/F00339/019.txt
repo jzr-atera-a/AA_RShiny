@@ -1,0 +1,1009 @@
+[Page 361]
+7.2. Relevance Vector Machines              345
+
+
+    case, because they apply to any choice for the distribution p(x, t), so long as both
+    the training and the test examples are drawn (independently) from the same distribu-
+    tion, and for any choice for the function f (x) so long as it belongs to F. In real-world
+    applications of machine learning, we deal with distributions that have signiﬁcant reg-
+    ularity, for example in which large regions of input space carry the same class label.
+    As a consequence of the lack of any assumptions about the form of the distribution,
+    the PAC bounds are very conservative, in other words they strongly over-estimate
+    the size of data sets required to achieve a given generalization performance. For this
+    reason, PAC bounds have found few, if any, practical applications.
+         One attempt to improve the tightness of the PAC bounds is the PAC-Bayesian
+    framework (McAllester, 2003), which considers a distribution over the space F of
+    functions, somewhat analogous to the prior in a Bayesian treatment. This still con-
+    siders any possible choice for p(x, t), and so although the bounds are tighter, they
+    are still very conservative.
+
+
+7.2. Relevance Vector Machines
+
+    Support vector machines have been used in a variety of classiﬁcation and regres-
+    sion applications. Nevertheless, they suffer from a number of limitations, several
+    of which have been highlighted already in this chapter. In particular, the outputs of
+    an SVM represent decisions rather than posterior probabilities. Also, the SVM was
+    originally formulated for two classes, and the extension to K > 2 classes is prob-
+    lematic. There is a complexity parameter C, or ν (as well as a parameter  in the case
+    of regression), that must be found using a hold-out method such as cross-validation.
+    Finally, predictions are expressed as linear combinations of kernel functions that are
+    centred on training data points and that are required to be positive deﬁnite.
+         The relevance vector machine or RVM (Tipping, 2001) is a Bayesian sparse ker-
+    nel technique for regression and classiﬁcation that shares many of the characteristics
+    of the SVM whilst avoiding its principal limitations. Additionally, it typically leads
+    to much sparser models resulting in correspondingly faster performance on test data
+    whilst maintaining comparable generalization error.
+         In contrast to the SVM we shall ﬁnd it more convenient to introduce the regres-
+    sion form of the RVM ﬁrst and then consider the extension to classiﬁcation tasks.
+
+        7.2.1 RVM for regression
+        The relevance vector machine for regression is a linear model of the form studied
+    in Chapter 3 but with a modiﬁed prior that results in sparse solutions. The model
+    deﬁnes a conditional distribution for a real-valued target variable t, given an input
+    vector x, which takes the form
+
+                               p(t|x, w, β) = N (t|y(x), β −1 )                       (7.76)
+
+[Page 362]
+346   7. SPARSE KERNEL MACHINES
+
+
+            where β = σ −2 is the noise precision (inverse noise variance), and the mean is given
+            by a linear model of the form
+
+                                                
+                                                M
+                                       y(x) =         wi φi (x) = wT φ(x)                     (7.77)
+                                                i=1
+
+            with ﬁxed nonlinear basis functions φi (x), which will typically include a constant
+            term so that the corresponding weight parameter represents a ‘bias’.
+                The relevance vector machine is a speciﬁc instance of this model, which is in-
+            tended to mirror the structure of the support vector machine. In particular, the basis
+            functions are given by kernels, with one kernel associated with each of the data
+            points from the training set. The general expression (7.77) then takes the SVM-like
+            form
+                                                 N
+                                         y(x) =      wn k(x, xn ) + b                       (7.78)
+                                                  n=1
+
+            where b is a bias parameter. The number of parameters in this case is M = N + 1,
+            and y(x) has the same form as the predictive model (7.64) for the SVM, except that
+            the coefﬁcients an are here denoted wn . It should be emphasized that the subsequent
+            analysis is valid for arbitrary choices of basis function, and for generality we shall
+            work with the form (7.77). In contrast to the SVM, there is no restriction to positive-
+            deﬁnite kernels, nor are the basis functions tied in either number or location to the
+            training data points.
+                 Suppose we are given a set of N observations of the input vector x, which we
+            denote collectively by a data matrix X whose nth row is xT  n with n = 1, . . . , N . The
+            corresponding target values are given by t = (t1 , . . . , tN )T . Thus, the likelihood
+            function is given by
+
+                                                       
+                                                       N
+                                    p(t|X, w, β) =          p(tn |xn , w, β −1 ).             (7.79)
+                                                      n=1
+
+                Next we introduce a prior distribution over the parameter vector w and as in
+            Chapter 3, we shall consider a zero-mean Gaussian prior. However, the key differ-
+            ence in the RVM is that we introduce a separate hyperparameter αi for each of the
+            weight parameters wi instead of a single shared hyperparameter. Thus the weight
+            prior takes the form
+                                                 M
+                                      p(w|α) =       N (wi |0, αi−1 )                  (7.80)
+                                                      i=1
+
+            where αi represents the precision of the corresponding parameter wi , and α denotes
+            (α1 , . . . , αM )T . We shall see that, when we maximize the evidence with respect
+            to these hyperparameters, a signiﬁcant proportion of them go to inﬁnity, and the
+            corresponding weight parameters have posterior distributions that are concentrated
+            at zero. The basis functions associated with these parameters therefore play no role
+
+[Page 363]
+7.2. Relevance Vector Machines            347
+
+
+                in the predictions made by the model and so are effectively pruned out, resulting in
+                a sparse model.
+                     Using the result (3.49) for linear regression models, we see that the posterior
+                distribution for the weights is again Gaussian and takes the form
+
+                                          p(w|t, X, α, β) = N (w|m, Σ)                           (7.81)
+
+                where the mean and covariance are given by
+
+                                            m = βΣΦT t                                           (7.82)
+                                                                     −1
+                                             Σ =        A + βΦ ΦT
+                                                                                                 (7.83)
+
+                where Φ is the N × M design matrix with elements Φni = φi (xn ), and A =
+                diag(αi ). Note that in the speciﬁc case of the model (7.78), we have Φ = K, where
+                K is the symmetric (N + 1) × (N + 1) kernel matrix with elements k(xn , xm ).
+                    The values of α and β are determined using type-2 maximum likelihood, also
+Section 3.5     known as the evidence approximation, in which we maximize the marginal likeli-
+                hood function obtained by integrating out the weight parameters
+                                                     
+                                    p(t|X, α, β) = p(t|X, w, β)p(w|α) dw.                    (7.84)
+
+Exercise 7.10   Because this represents the convolution of two Gaussians, it is readily evaluated to
+                give the log marginal likelihood in the form
+
+                            ln p(t|X, α, β) = ln N (t|0, C)
+                                                1                              
+                                            = −     N ln(2π) + ln |C| + tT C−1 t                 (7.85)
+                                                2
+                where t = (t1 , . . . , tN )T , and we have deﬁned the N × N matrix C given by
+
+                                             C = β −1 I + ΦA−1 ΦT .                              (7.86)
+
+                     Our goal is now to maximize (7.85) with respect to the hyperparameters α and
+                β. This requires only a small modiﬁcation to the results obtained in Section 3.5 for
+                the evidence approximation in the linear regression model. Again, we can identify
+                two approaches. In the ﬁrst, we simply set the required derivatives of the marginal
+Exercise 7.12   likelihood to zero and obtain the following re-estimation equations
+                                                             γi
+                                                αinew    =                                       (7.87)
+                                                             m2i
+                                                             t − Φm2
+                                           (β new )−1    =                                      (7.88)
+                                                             N − i γi
+
+                where mi is the ith component of the posterior mean m deﬁned by (7.82). The
+                quantity γi measures how well the corresponding parameter wi is determined by the
+Section 3.5.3   data and is deﬁned by
+
+[Page 364]
+348         7. SPARSE KERNEL MACHINES
+
+
+                                                       γi = 1 − αi Σii                                (7.89)
+                  in which Σii is the i diagonal component of the posterior covariance Σ given by
+                                        th
+
+                  (7.83). Learning therefore proceeds by choosing initial values for α and β, evalu-
+                  ating the mean and covariance of the posterior using (7.82) and (7.83), respectively,
+                  and then alternately re-estimating the hyperparameters, using (7.87) and (7.88), and
+                  re-estimating the posterior mean and covariance, using (7.82) and (7.83), until a suit-
+                  able convergence criterion is satisﬁed.
+                       The second approach is to use the EM algorithm, and is discussed in Sec-
+                  tion 9.3.4. These two approaches to ﬁnding the values of the hyperparameters that
+Exercise 9.23     maximize the evidence are formally equivalent. Numerically, however, it is found
+                  that the direct optimization approach corresponding to (7.87) and (7.88) gives some-
+                  what faster convergence (Tipping, 2001).
+                       As a result of the optimization, we ﬁnd that a proportion of the hyperparameters
+Section 7.2.2     {αi } are driven to large (in principle inﬁnite) values, and so the weight parameters
+                  wi corresponding to these hyperparameters have posterior distributions with mean
+                  and variance both zero. Thus those parameters, and the corresponding basis func-
+                  tions φi (x), are removed from the model and play no role in making predictions for
+                  new inputs. In the case of models of the form (7.78), the inputs xn corresponding to
+                  the remaining nonzero weights are called relevance vectors, because they are iden-
+                  tiﬁed through the mechanism of automatic relevance determination, and are analo-
+                  gous to the support vectors of an SVM. It is worth emphasizing, however, that this
+                  mechanism for achieving sparsity in probabilistic models through automatic rele-
+                  vance determination is quite general and can be applied to any model expressed as
+                  an adaptive linear combination of basis functions.
+                       Having found values α and β  for the hyperparameters that maximize the
+                  marginal likelihood, we can evaluate the predictive distribution over t for a new
+Exercise 7.14     input x. Using (7.76) and (7.81), this is given by
+                                                        
+                                              
+                             p(t|x, X, t, α , β ) =        p(t|x, w, β  )p(w|X, t, α , β  ) dw
+
+                                                    = N t|mT φ(x), σ 2 (x) .                          (7.90)
+
+                  Thus the predictive mean is given by (7.76) with w set equal to the posterior mean
+                  m, and the variance of the predictive distribution is given by
+
+                                             σ 2 (x) = (β  )−1 + φ(x)T Σφ(x)                         (7.91)
+
+                  where Σ is given by (7.83) in which α and β are set to their optimized values α and
+                  β  . This is just the familiar result (3.59) obtained in the context of linear regression.
+                  Recall that for localized basis functions, the predictive variance for linear regression
+                  models becomes small in regions of input space where there are no basis functions.
+                  In the case of an RVM with the basis functions centred on data points, the model will
+                  therefore become increasingly certain of its predictions when extrapolating outside
+                  the domain of the data (Rasmussen and Quiñonero-Candela, 2005), which of course
+Section 6.4.2     is undesirable. The predictive distribution in Gaussian process regression does not
+
+[Page 365]
+7.2. Relevance Vector Machines       349
+
+Figure 7.9   Illustration of RVM regression us-
+             ing the same data set, and the
+             same Gaussian kernel functions,
+                                                        1
+             as used in Figure 7.8 for the
+             ν-SVM regression model. The            t
+             mean of the predictive distribu-
+             tion for the RVM is shown by the
+             red line, and the one standard-            0
+             deviation predictive distribution is
+             shown by the shaded region.
+             Also, the data points are shown
+             in green, and the relevance vec-       −1
+             tors are indicated by blue circles.
+             Note that there are only 3 rele-
+             vance vectors compared to 7 sup-               0                                    1
+             port vectors for the ν-SVM in Fig-                                              x
+             ure 7.8.
+
+
+             suffer from this problem. However, the computational cost of making predictions
+             with a Gaussian processes is typically much higher than with an RVM.
+                  Figure 7.9 shows an example of the RVM applied to the sinusoidal regression
+             data set. Here the noise precision parameter β is also determined through evidence
+             maximization. We see that the number of relevance vectors in the RVM is signif-
+             icantly smaller than the number of support vectors used by the SVM. For a wide
+             range of regression and classiﬁcation tasks, the RVM is found to give models that
+             are typically an order of magnitude more compact than the corresponding support
+             vector machine, resulting in a signiﬁcant improvement in the speed of processing on
+             test data. Remarkably, this greater sparsity is achieved with little or no reduction in
+             generalization error compared with the corresponding SVM.
+                  The principal disadvantage of the RVM compared to the SVM is that training
+             involves optimizing a nonconvex function, and training times can be longer than for a
+             comparable SVM. For a model with M basis functions, the RVM requires inversion
+             of a matrix of size M × M , which in general requires O(M 3 ) computation. In the
+             speciﬁc case of the SVM-like model (7.78), we have M = N +1. As we have noted,
+             there are techniques for training SVMs whose cost is roughly quadratic in N . Of
+             course, in the case of the RVM we always have the option of starting with a smaller
+             number of basis functions than N + 1. More signiﬁcantly, in the relevance vector
+             machine the parameters governing complexity and noise variance are determined
+             automatically from a single training run, whereas in the support vector machine the
+             parameters C and  (or ν) are generally found using cross-validation, which involves
+             multiple training runs. Furthermore, in the next section we shall derive an alternative
+             procedure for training the relevance vector machine that improves training speed
+             signiﬁcantly.
+
+                 7.2.2 Analysis of sparsity
+                 We have noted earlier that the mechanism of automatic relevance determination
+             causes a subset of parameters to be driven to zero. We now examine in more detail
+
+[Page 366]
+350          7. SPARSE KERNEL MACHINES
+
+                        t2                                                      t2
+
+                                         t                                     ϕ                 t
+                 C                                                     C
+
+
+                                             t1                                                      t1
+
+
+Figure 7.10 Illustration of the mechanism for sparsity in a Bayesian linear regression model, showing a training
+set vector of target values given by t = (t1 , t2 )T , indicated by the cross, for a model with one basis vector
+ϕ = (φ(x1 ), φ(x2 ))T , which is poorly aligned with the target data vector t. On the left we see a model having
+only isotropic noise, so that C = β −1 I, corresponding to α = ∞, with β set to its most probable value. On
+the right we see the same model but with a ﬁnite value of α. In each case the red ellipse corresponds to unit
+Mahalanobis distance, with |C| taking the same value for both plots, while the dashed green circle shows the
+contrition arising from the noise term β −1 . We see that any ﬁnite value of α reduces the probability of the
+observed data, and so for the most probable solution the basis vector is removed.
+
+
+                      the mechanism of sparsity in the context of the relevance vector machine. In the
+                      process, we will arrive at a signiﬁcantly faster procedure for optimizing the hyper-
+                      parameters compared to the direct techniques given above.
+                           Before proceeding with a mathematical analysis, we ﬁrst give some informal
+                      insight into the origin of sparsity in Bayesian linear models. Consider a data set
+                      comprising N = 2 observations t1 and t2 , together with a model having a single
+                      basis function φ(x), with hyperparameter α, along with isotropic noise having pre-
+                      cision β. From (7.85), the marginal likelihood is given by p(t|α, β) = N (t|0, C) in
+                      which the covariance matrix takes the form
+                                                               1    1
+                                                         C=      I + ϕϕT                                  (7.92)
+                                                               β    α
+                      where ϕ denotes the N -dimensional vector (φ(x1 ), φ(x2 ))T , and similarly t =
+                      (t1 , t2 )T . Notice that this is just a zero-mean Gaussian process model over t with
+                      covariance C. Given a particular observation for t, our goal is to ﬁnd α and β  by
+                      maximizing the marginal likelihood. We see from Figure 7.10 that, if there is a poor
+                      alignment between the direction of ϕ and that of the training data vector t, then the
+                      corresponding hyperparameter α will be driven to ∞, and the basis vector will be
+                      pruned from the model. This arises because any ﬁnite value for α will always assign
+                      a lower probability to the data, thereby decreasing the value of the density at t, pro-
+                      vided that β is set to its optimal value. We see that any ﬁnite value for α would cause
+                      the distribution to be elongated in a direction away from the data, thereby increasing
+                      the probability mass in regions away from the observed data and hence reducing the
+                      value of the density at the target data vector itself. For the more general case of M
+
+[Page 367]
+7.2. Relevance Vector Machines           351
+
+
+                basis vectors ϕ1 , . . . , ϕM a similar intuition holds, namely that if a particular basis
+                vector is poorly aligned with the data vector t, then it is likely to be pruned from the
+                model.
+                     We now investigate the mechanism for sparsity from a more mathematical per-
+                spective, for a general case involving M basis functions. To motivate this analysis
+                we ﬁrst note that, in the result (7.87) for re-estimating the parameter αi , the terms on
+                the right-hand side are themselves also functions of αi . These results therefore rep-
+                resent implicit solutions, and iteration would be required even to determine a single
+                αi with all other αj for j = i ﬁxed.
+                     This suggests a different approach to solving the optimization problem for the
+                RVM, in which we make explicit all of the dependence of the marginal likelihood
+                (7.85) on a particular αi and then determine its stationary points explicitly (Faul and
+                Tipping, 2002; Tipping and Faul, 2003). To do this, we ﬁrst pull out the contribution
+                from αi in the matrix C deﬁned by (7.86) to give
+                                                        
+                                      C = β −1 I +           αj−1 ϕj ϕT     −1
+                                                                      j + αi ϕi ϕi
+                                                                                    T
+
+                                                           j =i
+
+                                         = C−i + αi−1 ϕi ϕT
+                                                          i                                        (7.93)
+
+                where ϕi denotes the ith column of Φ, in other words the N -dimensional vector with
+                elements (φi (x1 ), . . . , φi (xN )), in contrast to φn , which denotes the nth row of Φ.
+                The matrix C−i represents the matrix C with the contribution from basis function i
+                removed. Using the matrix identities (C.7) and (C.15), the determinant and inverse
+                of C can then be written
+
+                                         |C| = |C−i ||1 + αi−1 ϕT  −1
+                                                                i C−i ϕi |                         (7.94)
+                                                          −1   C−       T −1
+                                                                 −i ϕi ϕi C−i
+                                                                   1
+                                        C−1     =        C−i −            −1   .                   (7.95)
+                                                               αi + ϕTi C−i ϕi
+
+                Using these results, we can then write the log marginal likelihood function (7.85) in
+Exercise 7.15   the form
+                                             L(α) = L(α−i ) + λ(αi )                           (7.96)
+                where L(α−i ) is simply the log marginal likelihood with basis function ϕi omitted,
+                and the quantity λ(αi ) is deﬁned by
+                                                                                
+                                              1                            qi2
+                                   λ(αi ) =      ln αi − ln (αi + si ) +                     (7.97)
+                                              2                          αi + si
+                and contains all of the dependence on αi . Here we have introduced the two quantities
+                                                                 −1
+                                                    si        i C−i ϕi
+                                                           = ϕT                                    (7.98)
+                                                    qi     =      ϕi C−
+                                                                   T   1
+                                                                      −i t.                        (7.99)
+
+                Here si is called the sparsity and qi is known as the quality of ϕi , and as we shall
+                see, a large value of si relative to the value of qi means that the basis function ϕi
+
+[Page 368]
+352          7. SPARSE KERNEL MACHINES
+
+Figure 7.11 Plots of the log             2                                    2
+marginal likelihood λ(αi ) versus
+ln αi showing on the left, the single
+maximum at a ﬁnite αi for qi2 = 4        0                                    0
+and si = 1 (so that qi2 > si ) and on
+the right, the maximum at αi = ∞        −2                                   −2
+for qi2 = 1 and si = 2 (so that
+qi2 < si ).
+                                        −4                                   −4
+
+                                             −5          0          5             −5          0          5
+
+
+                       is more likely to be pruned from the model. The ‘sparsity’ measures the extent to
+                       which basis function ϕi overlaps with the other basis vectors in the model, and the
+                       ‘quality’ represents a measure of the alignment of the basis vector ϕn with the error
+                       between the training set values t = (t1 , . . . , tN )T and the vector y−i of predictions
+                       that would result from the model with the vector ϕi excluded (Tipping and Faul,
+                       2003).
+                            The stationary points of the marginal likelihood with respect to αi occur when
+                       the derivative
+                                                   dλ(αi )    α−1 s2 − (qi2 − si )
+                                                           = i i                                         (7.100)
+                                                     dαi            2(αi + si )2
+                       is equal to zero. There are two possible forms for the solution. Recalling that αi ⩾ 0,
+                       we see that if qi2 < si , then αi → ∞ provides a solution. Conversely, if qi2 > si , we
+                       can solve for αi to obtain
+                                                                     s2
+                                                           αi = 2 i .                                  (7.101)
+                                                                  qi − si
+                       These two solutions are illustrated in Figure 7.11. We see that the relative size of
+                       the quality and sparsity terms determines whether a particular basis vector will be
+                       pruned from the model or not. A more complete analysis (Faul and Tipping, 2002),
+                       based on the second derivatives of the marginal likelihood, conﬁrms these solutions
+Exercise 7.16          are indeed the unique maxima of λ(αi ).
+                            Note that this approach has yielded a closed-form solution for αi , for given
+                       values of the other hyperparameters. As well as providing insight into the origin of
+                       sparsity in the RVM, this analysis also leads to a practical algorithm for optimizing
+                       the hyperparameters that has signiﬁcant speed advantages. This uses a ﬁxed set
+                       of candidate basis vectors, and then cycles through them in turn to decide whether
+                       each vector should be included in the model or not. The resulting sequential sparse
+                       Bayesian learning algorithm is described below.
+
+                           Sequential Sparse Bayesian Learning Algorithm
+
+                              1. If solving a regression problem, initialize β.
+                              2. Initialize using one basis function ϕ1 , with hyperparameter α1 set using
+                                 (7.101), with the remaining hyperparameters αj for j = i initialized to
+                                 inﬁnity, so that only ϕ1 is included in the model.
+
+[Page 369]
+7.2. Relevance Vector Machines            353
+
+
+                      3. Evaluate Σ and m, along with qi and si for all basis functions.
+                      4. Select a candidate basis function ϕi .
+                      5. If qi2 > si , and αi < ∞, so that the basis vector ϕi is already included in
+                         the model, then update αi using (7.101).
+                      6. If qi2 > si , and αi = ∞, then add ϕi to the model, and evaluate hyperpa-
+                         rameter αi using (7.101).
+                      7. If qi2 ⩽ si , and αi < ∞ then remove basis function ϕi from the model,
+                         and set αi = ∞.
+                      8. If solving a regression problem, update β.
+                      9. If converged terminate, otherwise go to 3.
+
+                Note that if qi2 ⩽ si and αi = ∞, then the basis function ϕi is already excluded
+                from the model and no action is required.
+                    In practice, it is convenient to evaluate the quantities
+                                                           −1
+                                               Qi       i C
+                                                     = ϕT     t                              (7.102)
+                                                        T −1
+                                               Si    = ϕi C ϕi .                             (7.103)
+
+                The quality and sparseness variables can then be expressed in the form
+                                                           αi Qi
+                                                 qi =                                        (7.104)
+                                                          αi − S i
+                                                           αi S i
+                                                 si =              .                         (7.105)
+                                                          αi − S i
+Exercise 7.17   Note that when αi = ∞, we have qi = Qi and si = Si . Using (C.7), we can write
+
+                                                 i t − β ϕi ΦΣΦ t
+                                                               T
+                                       Qi    = βϕT      2 T
+                                                                                             (7.106)
+                                                 i ϕi − β ϕi ΦΣΦ ϕi
+                                                                 T
+                                       Si    = βϕT       2 T
+                                                                                             (7.107)
+
+                where Φ and Σ involve only those basis vectors that correspond to ﬁnite hyperpa-
+                rameters αi . At each stage the required computations therefore scale like O(M 3 ),
+                where M is the number of active basis vectors in the model and is typically much
+                smaller than the number N of training patterns.
+
+                    7.2.3 RVM for classiﬁcation
+                    We can extend the relevance vector machine framework to classiﬁcation prob-
+                lems by applying the ARD prior over weights to a probabilistic linear classiﬁcation
+                model of the kind studied in Chapter 4. To start with, we consider two-class prob-
+                lems with a binary target variable t ∈ {0, 1}. The model now takes the form of a
+                linear combination of basis functions transformed by a logistic sigmoid function
+
+                                              y(x, w) = σ wT φ(x)                            (7.108)
+
+[Page 370]
+354           7. SPARSE KERNEL MACHINES
+
+
+                    where σ(·) is the logistic sigmoid function deﬁned by (4.59). If we introduce a
+                    Gaussian prior over the weight vector w, then we obtain the model that has been
+                    considered already in Chapter 4. The difference here is that in the RVM, this model
+                    uses the ARD prior (7.80) in which there is a separate precision hyperparameter
+                    associated with each weight parameter.
+                        In contrast to the regression model, we can no longer integrate analytically over
+                    the parameter vector w. Here we follow Tipping (2001) and use the Laplace ap-
+Section 4.4         proximation, which was applied to the closely related problem of Bayesian logistic
+                    regression in Section 4.5.1.
+                        We begin by initializing the hyperparameter vector α. For this given value of
+                    α, we then build a Gaussian approximation to the posterior distribution and thereby
+                    obtain an approximation to the marginal likelihood. Maximization of this approxi-
+                    mate marginal likelihood then leads to a re-estimated value for α, and the process is
+                    repeated until convergence.
+                        Let us consider the Laplace approximation for this model in more detail. For
+                    a ﬁxed value of α, the mode of the posterior distribution over w is obtained by
+                    maximizing
+
+                             ln p(w|t, α) = ln {p(t|w)p(w|α)} − ln p(t|α)
+                                    
+                                    N
+                                                                              1
+                               =          {tn ln yn + (1 − tn ) ln(1 − yn )} − wT Aw + const (7.109)
+                                                                              2
+                                    n=1
+
+                    where A = diag(αi ). This can be done using iterative reweighted least squares
+                    (IRLS) as discussed in Section 4.3.3. For this, we need the gradient vector and
+Exercise 7.18       Hessian matrix of the log posterior distribution, which from (7.109) are given by
+
+                                            ∇ ln p(w|t, α) = ΦT (t − y) − Aw                       (7.110)
+                                          ∇∇ ln p(w|t, α) = − Φ BΦ + A  T
+                                                                                                   (7.111)
+
+                    where B is an N × N diagonal matrix with elements bn = yn (1 − yn ), the vector
+                    y = (y1 , . . . , yN )T , and Φ is the design matrix with elements Φni = φi (xn ). Here
+                    we have used the property (4.88) for the derivative of the logistic sigmoid function.
+                    At convergence of the IRLS algorithm, the negative Hessian represents the inverse
+                    covariance matrix for the Gaussian approximation to the posterior distribution.
+                        The mode of the resulting approximation to the posterior distribution, corre-
+                    sponding to the mean of the Gaussian approximation, is obtained setting (7.110) to
+                    zero, giving the mean and covariance of the Laplace approximation in the form
+
+                                                w = A−1 ΦT (t − y)                                (7.112)
+                                                                            −1
+                                                 Σ =        Φ BΦ + A
+                                                              T
+                                                                                 .                 (7.113)
+
+                        We can now use this Laplace approximation to evaluate the marginal likelihood.
+                    Using the general result (4.135) for an integral evaluated using the Laplace approxi-
+
+[Page 371]
+7.2. Relevance Vector Machines            355
+
+
+                mation, we have
+                                                 
+                                   p(t|α) =          p(t|w)p(w|α) dw
+
+                                             p(t|w )p(w |α)(2π)M/2 |Σ|1/2 .                 (7.114)
+
+                If we substitute for p(t|w ) and p(w |α) and then set the derivative of the marginal
+Exercise 7.19   likelihood with respect to αi equal to zero, we obtain
+                                            1           1  1
+                                           − (wi )2 +    − Σii = 0.                           (7.115)
+                                            2          2αi 2
+                Deﬁning γi = 1 − αi Σii and rearranging then gives
+                                                                 γi
+                                                     αinew =                                   (7.116)
+                                                               (wi )2
+
+                which is identical to the re-estimation formula (7.87) obtained for the regression
+                RVM.
+                   If we deﬁne
+                                             t = Φw + B−1 (t − y)                        (7.117)
+                we can write the approximate log marginal likelihood in the form
+                                                1                               
+                               ln p(t|α, β) = −   N ln(2π) + ln |C| + (t)T C−1t              (7.118)
+                                                2
+                where
+                                                 C = B + ΦAΦT .                                (7.119)
+                This takes the same form as (7.85) in the regression case, and so we can apply the
+                same analysis of sparsity and obtain the same fast learning algorithm in which we
+                fully optimize a single hyperparameter αi at each step.
+                     Figure 7.12 shows the relevance vector machine applied to a synthetic classiﬁ-
+Appendix A      cation data set. We see that the relevance vectors tend not to lie in the region of the
+                decision boundary, in contrast to the support vector machine. This is consistent with
+                our earlier discussion of sparsity in the RVM, because a basis function φi (x) centred
+                on a data point near the boundary will have a vector ϕi that is poorly aligned with
+                the training data vector t.
+                     One of the potential advantages of the relevance vector machine compared with
+                the SVM is that it makes probabilistic predictions. For example, this allows the RVM
+                to be used to help construct an emission density in a nonlinear extension of the linear
+Section 13.3    dynamical system for tracking faces in video sequences (Williams et al., 2005).
+                     So far, we have considered the RVM for binary classiﬁcation problems. For
+                K > 2 classes, we again make use of the probabilistic approach in Section 4.3.4 in
+                which there are K linear models of the form
+
+                                                      ak = wkT x                               (7.120)
+
+[Page 372]
+356          7. SPARSE KERNEL MACHINES
+
+
+  2
+
+
+  0
+
+
+ −2
+
+      −2                   0                   2
+
+Figure 7.12 Example of the relevance vector machine applied to a synthetic data set, in which the left-hand plot
+shows the decision boundary and the data points, with the relevance vectors indicated by circles. Comparison
+with the results shown in Figure 7.4 for the corresponding support vector machine shows that the RVM gives a
+much sparser model. The right-hand plot shows the posterior probability given by the RVM output in which the
+proportion of red (blue) ink indicates the probability of that point belonging to the red (blue) class.
+
+
+                      which are combined using a softmax function to give outputs
+
+                                                                 exp(ak )
+                                                       yk (x) =            .                           (7.121)
+                                                                   exp(aj )
+                                                                  j
+
+                      The log likelihood function is then given by
+                                                                            N 
+                                                                             K
+                                                                                       tnk
+                                               ln p(T|w1 , . . . , wK ) =             ynk               (7.122)
+                                                                            n=1 k=1
+
+                      where the target values tnk have a 1-of-K coding for each data point n, and T is a
+                      matrix with elements tnk . Again, the Laplace approximation can be used to optimize
+                      the hyperparameters (Tipping, 2001), in which the model and its Hessian are found
+                      using IRLS. This gives a more principled approach to multiclass classiﬁcation than
+                      the pairwise method used in the support vector machine and also provides probabilis-
+                      tic predictions for new data points. The principal disadvantage is that the Hessian
+                      matrix has size M K ×M K, where M is the number of active basis functions, which
+                      gives an additional factor of K 3 in the computational cost of training compared with
+                      the two-class RVM.
+                           The principal disadvantage of the relevance vector machine is the relatively long
+                      training times compared with the SVM. This is offset, however, by the avoidance of
+                      cross-validation runs to set the model complexity parameters. Furthermore, because
+                      it yields sparser models, the computation time on test points, which is usually the
+                      more important consideration in practice, is typically much less.
+[Visual content - page 372: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 373]
+Exercises         357
+
+
+Exercises
+            7.1 ( ) www Suppose we have a data set of input vectors {xn } with corresponding
+                target values tn ∈ {−1, 1}, and suppose that we model the density of input vec-
+                tors within each class separately using a Parzen kernel density estimator (see Sec-
+                tion 2.5.1) with a kernel k(x, x ). Write down the minimum misclassiﬁcation-rate
+                decision rule assuming the two classes have equal prior probability. Show also that,
+                if the kernel is chosen to be k(x, x ) = xT x , then the classiﬁcation rule reduces to
+                simply assigning a new input vector to the class having the closest mean. Finally,
+                show that, if the kernel takes the form k(x, x ) = φ(x)T φ(x ), that the classiﬁcation
+                is based on the closest mean in the feature space φ(x).
+            7.2 ( ) Show that, if the 1 on the right-hand side of the constraint (7.5) is replaced by
+                some arbitrary constant γ > 0, the solution for the maximum margin hyperplane is
+                unchanged.
+            7.3 ( ) Show that, irrespective of the dimensionality of the data space, a data set
+                consisting of just two data points, one from each class, is sufﬁcient to determine the
+                location of the maximum-margin hyperplane.
+            7.4 ( ) www Show that the value ρ of the margin for the maximum-margin hyper-
+                plane is given by
+
+                                                      1     N
+                                                         =   an                                 (7.123)
+                                                      ρ2
+                                                            n=1
+
+                 where {an } are given by maximizing (7.10) subject to the constraints (7.11) and
+                 (7.12).
+            7.5 (    ) Show that the values of ρ and {an } in the previous exercise also satisfy
+                                                      1     
+                                                         = 2L(a)                                (7.124)
+                                                      ρ2
+                       
+                 where L(a) is deﬁned by (7.10). Similarly, show that
+                                                      1
+                                                         = w2 .                               (7.125)
+                                                      ρ2
+
+            7.6 ( ) Consider the logistic regression model with a target variable t ∈ {−1, 1}. If
+                we deﬁne p(t = 1|y) = σ(y) where y(x) is given by (7.1), show that the negative
+                log likelihood, with the addition of a quadratic regularization term, takes the form
+                (7.47).
+            7.7 ( ) Consider the Lagrangian (7.56) for the regression support vector machine. By
+                setting the derivatives of the Lagrangian with respect to w, b, ξn , and 
+                                                                                         ξn to zero and
+                then back substituting to eliminate the corresponding variables, show that the dual
+                Lagrangian is given by (7.61).
+
+[Page 374]
+358   7. SPARSE KERNEL MACHINES
+
+
+        7.8 ( ) www For the regression support vector machine considered in Section 7.1.4,
+            show that all training data points for which ξn > 0 will have an = C, and similarly
+            all points for which 
+                                 ξn > 0 will have an = C.
+        7.9 ( ) Verify the results (7.82) and (7.83) for the mean and covariance of the posterior
+            distribution over weights in the regression RVM.
+       7.10 ( ) www Derive the result (7.85) for the marginal likelihood function in the
+            regression RVM, by performing the Gaussian integral over w in (7.84) using the
+            technique of completing the square in the exponential.
+       7.11 (    ) Repeat the above exercise, but this time make use of the general result (2.115).
+       7.12 ( ) www Show that direct maximization of the log marginal likelihood (7.85) for
+            the regression relevance vector machine leads to the re-estimation equations (7.87)
+            and (7.88) where γi is deﬁned by (7.89).
+       7.13 ( ) In the evidence framework for RVM regression, we obtained the re-estimation
+            formulae (7.87) and (7.88) by maximizing the marginal likelihood given by (7.85).
+            Extend this approach by inclusion of hyperpriors given by gamma distributions of
+            the form (B.26) and obtain the corresponding re-estimation formulae for α and β by
+            maximizing the corresponding posterior probability p(t, α, β|X) with respect to α
+            and β.
+       7.14 ( ) Derive the result (7.90) for the predictive distribution in the relevance vector
+            machine for regression. Show that the predictive variance is given by (7.91).
+       7.15 ( ) www Using the results (7.94) and (7.95), show that the marginal likelihood
+            (7.85) can be written in the form (7.96), where λ(αn ) is deﬁned by (7.97) and the
+            sparsity and quality factors are deﬁned by (7.98) and (7.99), respectively.
+       7.16 ( ) By taking the second derivative of the log marginal likelihood (7.97) for the
+            regression RVM with respect to the hyperparameter αi , show that the stationary
+            point given by (7.101) is a maximum of the marginal likelihood.
+       7.17 ( ) Using (7.83) and (7.86), together with the matrix identity (C.7), show that
+            the quantities Sn and Qn deﬁned by (7.102) and (7.103) can be written in the form
+            (7.106) and (7.107).
+       7.18 ( ) www Show that the gradient vector and Hessian matrix of the log poste-
+            rior distribution (7.109) for the classiﬁcation relevance vector machine are given by
+            (7.110) and (7.111).
+       7.19 ( ) Verify that maximization of the approximate log marginal likelihood function
+            (7.114) for the classiﬁcation relevance vector machine leads to the result (7.116) for
+            re-estimation of the hyperparameters.
+
+[Page 375]
+8
+                      Graphical
+                       Models
+
+
+Probabilities play a central role in modern pattern recognition. We have seen in
+Chapter 1 that probability theory can be expressed in terms of two simple equations
+corresponding to the sum rule and the product rule. All of the probabilistic infer-
+ence and learning manipulations discussed in this book, no matter how complex,
+amount to repeated application of these two equations. We could therefore proceed
+to formulate and solve complicated probabilistic models purely by algebraic ma-
+nipulation. However, we shall ﬁnd it highly advantageous to augment the analysis
+using diagrammatic representations of probability distributions, called probabilistic
+graphical models. These offer several useful properties:
+  1. They provide a simple way to visualize the structure of a probabilistic model
+     and can be used to design and motivate new models.
+  2. Insights into the properties of the model, including conditional independence
+     properties, can be obtained by inspection of the graph.
+
+
+                                                                                359
+[Visual content - page 375: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 376]
+360   8. GRAPHICAL MODELS
+
+
+              3. Complex computations, required to perform inference and learning in sophis-
+                 ticated models, can be expressed in terms of graphical manipulations, in which
+                 underlying mathematical expressions are carried along implicitly.
+                 A graph comprises nodes (also called vertices) connected by links (also known
+           as edges or arcs). In a probabilistic graphical model, each node represents a random
+           variable (or group of random variables), and the links express probabilistic relation-
+           ships between these variables. The graph then captures the way in which the joint
+           distribution over all of the random variables can be decomposed into a product of
+           factors each depending only on a subset of the variables. We shall begin by dis-
+           cussing Bayesian networks, also known as directed graphical models, in which the
+           links of the graphs have a particular directionality indicated by arrows. The other
+           major class of graphical models are Markov random ﬁelds, also known as undirected
+           graphical models, in which the links do not carry arrows and have no directional
+           signiﬁcance. Directed graphs are useful for expressing causal relationships between
+           random variables, whereas undirected graphs are better suited to expressing soft con-
+           straints between random variables. For the purposes of solving inference problems,
+           it is often convenient to convert both directed and undirected graphs into a different
+           representation called a factor graph.
+                 In this chapter, we shall focus on the key aspects of graphical models as needed
+           for applications in pattern recognition and machine learning. More general treat-
+           ments of graphical models can be found in the books by Whittaker (1990), Lauritzen
+           (1996), Jensen (1996), Castillo et al. (1997), Jordan (1999), Cowell et al. (1999),
+           and Jordan (2007).
+
+
+       8.1. Bayesian Networks
+           In order to motivate the use of directed graphs to describe probability distributions,
+           consider ﬁrst an arbitrary joint distribution p(a, b, c) over three variables a, b, and c.
+           Note that at this stage, we do not need to specify anything further about these vari-
+           ables, such as whether they are discrete or continuous. Indeed, one of the powerful
+           aspects of graphical models is that a speciﬁc graph can make probabilistic statements
+           for a broad class of distributions. By application of the product rule of probability
+           (1.11), we can write the joint distribution in the form
+
+                                        p(a, b, c) = p(c|a, b)p(a, b).                         (8.1)
+
+           A second application of the product rule, this time to the second term on the right-
+           hand side of (8.1), gives
+
+                                      p(a, b, c) = p(c|a, b)p(b|a)p(a).                        (8.2)
+
+           Note that this decomposition holds for any choice of the joint distribution. We now
+           represent the right-hand side of (8.2) in terms of a simple graphical model as follows.
+           First we introduce a node for each of the random variables a, b, and c and associate
+           each node with the corresponding conditional distribution on the right-hand side of
+
+[Page 377]
+8.1. Bayesian Networks               361
+
+Figure 8.1   A directed graphical model representing the joint probabil-          a
+             ity distribution over three variables a, b, and c, correspond-                          b
+             ing to the decomposition on the right-hand side of (8.2).
+
+
+                                                                                                c
+
+
+             (8.2). Then, for each conditional distribution we add directed links (arrows) to the
+             graph from the nodes corresponding to the variables on which the distribution is
+             conditioned. Thus for the factor p(c|a, b), there will be links from nodes a and b to
+             node c, whereas for the factor p(a) there will be no incoming links. The result is the
+             graph shown in Figure 8.1. If there is a link going from a node a to a node b, then we
+             say that node a is the parent of node b, and we say that node b is the child of node a.
+             Note that we shall not make any formal distinction between a node and the variable
+             to which it corresponds but will simply use the same symbol to refer to both.
+                  An interesting point to note about (8.2) is that the left-hand side is symmetrical
+             with respect to the three variables a, b, and c, whereas the right-hand side is not.
+             Indeed, in making the decomposition in (8.2), we have implicitly chosen a particular
+             ordering, namely a, b, c, and had we chosen a different ordering we would have
+             obtained a different decomposition and hence a different graphical representation.
+             We shall return to this point later.
+                  For the moment let us extend the example of Figure 8.1 by considering the joint
+             distribution over K variables given by p(x1 , . . . , xK ). By repeated application of
+             the product rule of probability, this joint distribution can be written as a product of
+             conditional distributions, one for each of the variables
+
+                           p(x1 , . . . , xK ) = p(xK |x1 , . . . , xK−1 ) . . . p(x2 |x1 )p(x1 ).   (8.3)
+
+             For a given choice of K, we can again represent this as a directed graph having K
+             nodes, one for each conditional distribution on the right-hand side of (8.3), with each
+             node having incoming links from all lower numbered nodes. We say that this graph
+             is fully connected because there is a link between every pair of nodes.
+                  So far, we have worked with completely general joint distributions, so that the
+             decompositions, and their representations as fully connected graphs, will be applica-
+             ble to any choice of distribution. As we shall see shortly, it is the absence of links
+             in the graph that conveys interesting information about the properties of the class of
+             distributions that the graph represents. Consider the graph shown in Figure 8.2. This
+             is not a fully connected graph because, for instance, there is no link from x1 to x2 or
+             from x3 to x7 .
+                  We shall now go from this graph to the corresponding representation of the joint
+             probability distribution written in terms of the product of a set of conditional dis-
+             tributions, one for each node in the graph. Each such conditional distribution will
+             be conditioned only on the parents of the corresponding node in the graph. For in-
+             stance, x5 will be conditioned on x1 and x3 . The joint distribution of all 7 variables
+
+[Page 378]
+362        8. GRAPHICAL MODELS
+
+        Figure 8.2   Example of a directed acyclic graph describing the joint                    x1
+                     distribution over variables x1 , . . . , x7 . The corresponding
+                     decomposition of the joint distribution is given by (8.4).          x2                  x3
+
+
+                                                                                            x4               x5
+
+
+                                                                                       x6                         x7
+
+
+                     is therefore given by
+
+                           p(x1 )p(x2 )p(x3 )p(x4 |x1 , x2 , x3 )p(x5 |x1 , x3 )p(x6 |x4 )p(x7 |x4 , x5 ).    (8.4)
+
+                     The reader should take a moment to study carefully the correspondence between
+                     (8.4) and Figure 8.2.
+                          We can now state in general terms the relationship between a given directed
+                     graph and the corresponding distribution over the variables. The joint distribution
+                     deﬁned by a graph is given by the product, over all of the nodes of the graph, of
+                     a conditional distribution for each node conditioned on the variables corresponding
+                     to the parents of that node in the graph. Thus, for a graph with K nodes, the joint
+                     distribution is given by
+                                                            K
+                                                     p(x) =     p(xk |pak )                         (8.5)
+                                                                 k=1
+
+                     where pak denotes the set of parents of xk , and x = {x1 , . . . , xK }. This key
+                     equation expresses the factorization properties of the joint distribution for a directed
+                     graphical model. Although we have considered each node to correspond to a single
+                     variable, we can equally well associate sets of variables and vector-valued variables
+                     with the nodes of a graph. It is easy to show that the representation on the right-
+                     hand side of (8.5) is always correctly normalized provided the individual conditional
+Exercise 8.1         distributions are normalized.
+                          The directed graphs that we are considering are subject to an important restric-
+                     tion namely that there must be no directed cycles, in other words there are no closed
+                     paths within the graph such that we can move from node to node along links follow-
+                     ing the direction of the arrows and end up back at the starting node. Such graphs are
+Exercise 8.2         also called directed acyclic graphs, or DAGs. This is equivalent to the statement that
+                     there exists an ordering of the nodes such that there are no links that go from any
+                     node to any lower numbered node.
+
+                         8.1.1 Example: Polynomial regression
+                         As an illustration of the use of directed graphs to describe probability distri-
+                     butions, we consider the Bayesian polynomial regression model introduced in Sec-
+
+[Page 379]
+8.1. Bayesian Networks               363
+
+Figure 8.3   Directed graphical model representing the joint                        w
+             distribution (8.6) corresponding to the Bayesian
+             polynomial regression model introduced in Sec-
+             tion 1.2.6.
+                                                                     t1                               tN
+
+
+             tion 1.2.6. The random variables in this model are the vector of polynomial coefﬁ-
+             cients w and the observed data t = (t1 , . . . , tN )T . In addition, this model contains
+             the input data x = (x1 , . . . , xN )T , the noise variance σ 2 , and the hyperparameter α
+             representing the precision of the Gaussian prior over w, all of which are parameters
+             of the model rather than random variables. Focussing just on the random variables
+             for the moment, we see that the joint distribution is given by the product of the prior
+             p(w) and N conditional distributions p(tn |w) for n = 1, . . . , N so that
+                                                             
+                                                             N
+                                           p(t, w) = p(w)          p(tn |w).                        (8.6)
+                                                             n=1
+
+             This joint distribution can be represented by a graphical model shown in Figure 8.3.
+
+                  When we start to deal with more complex models later in the book, we shall ﬁnd
+             it inconvenient to have to write out multiple nodes of the form t1 , . . . , tN explicitly as
+             in Figure 8.3. We therefore introduce a graphical notation that allows such multiple
+             nodes to be expressed more compactly, in which we draw a single representative
+             node tn and then surround this with a box, called a plate, labelled with N indicating
+             that there are N nodes of this kind. Re-writing the graph of Figure 8.3 in this way,
+             we obtain the graph shown in Figure 8.4.
+                  We shall sometimes ﬁnd it helpful to make the parameters of a model, as well as
+             its stochastic variables, explicit. In this case, (8.6) becomes
+                                                               
+                                                               N
+                                 p(t, w|x, α, σ ) = p(w|α)
+                                                2
+                                                                     p(tn |w, xn , σ 2 ).
+                                                               n=1
+
+             Correspondingly, we can make x and α explicit in the graphical representation. To
+             do this, we shall adopt the convention that random variables will be denoted by open
+             circles, and deterministic parameters will be denoted by smaller solid circles. If we
+             take the graph of Figure 8.4 and include the deterministic parameters, we obtain the
+             graph shown in Figure 8.5.
+                  When we apply a graphical model to a problem in machine learning or pattern
+             recognition, we will typically set some of the random variables to speciﬁc observed
+
+Figure 8.4   An alternative, more compact, representation of the graph                               w
+             shown in Figure 8.3 in which we have introduced a plate
+             (the box labelled N ) that represents N nodes of which only       tn
+             a single example tn is shown explicitly.                                       N
+
+[Page 380]
+364      8. GRAPHICAL MODELS
+
+      Figure 8.5   This shows the same model as in Figure 8.4 but                         xn         α
+                   with the deterministic parameters shown explicitly
+                   by the smaller solid nodes.
+
+
+                                                                                                         w
+                                                                           σ2
+                                                                                     tn
+                                                                                               N
+
+
+                   values, for example the variables {tn } from the training set in the case of polynomial
+                   curve ﬁtting. In a graphical model, we will denote such observed variables by shad-
+                   ing the corresponding nodes. Thus the graph corresponding to Figure 8.5 in which
+                   the variables {tn } are observed is shown in Figure 8.6. Note that the value of w is
+                   not observed, and so w is an example of a latent variable, also known as a hidden
+                   variable. Such variables play a crucial role in many probabilistic models and will
+                   form the focus of Chapters 9 and 12.
+                        Having observed the values {tn } we can, if desired, evaluate the posterior dis-
+                   tribution of the polynomial coefﬁcients w as discussed in Section 1.2.5. For the
+                   moment, we note that this involves a straightforward application of Bayes’ theorem
+
+                                                                   
+                                                                   N
+                                                p(w|T) ∝ p(w)             p(tn |w)                   (8.7)
+                                                                  n=1
+
+                   where again we have omitted the deterministic parameters in order to keep the nota-
+                   tion uncluttered.
+                        In general, model parameters such as w are of little direct interest in themselves,
+                   because our ultimate goal is to make predictions for new input values. Suppose we
+                   are given a new input value   x and we wish to ﬁnd the corresponding probability dis-
+                   tribution for t conditioned on the observed data. The graphical model that describes
+                   this problem is shown in Figure 8.7, and the corresponding joint distribution of all
+                   of the random variables in this model, conditioned on the deterministic parameters,
+                   is then given by
+                                                   N
+                                                     
+                         p(t, t, w|         2
+                                    x, x, α, σ ) =      p(tn |xn , w, σ 2 ) p(w|α)p(t|
+                                                                                       x, w, σ 2 ).   (8.8)
+                                                   n=1
+
+
+      Figure 8.6   As in Figure 8.5 but with the nodes {tn } shaded                       xn         α
+                   to indicate that the corresponding random vari-
+                   ables have been set to their observed (training set)
+                   values.
+
+                                                                                                         w
+                                                                               2
+                                                                           σ
+                                                                                     tn
+                                                                                               N

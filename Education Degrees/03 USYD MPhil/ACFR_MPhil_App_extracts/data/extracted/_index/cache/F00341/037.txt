@@ -1,0 +1,871 @@
+[Page 721]
+692                                                                              Chapter            19.                  Knowledge in Learning
+
+
+                         Rewrite(1 x (O+X),v)
+                           Yes. Iv/O+Xl
+                                                             Rewrite(O+X,vf)
+                                                              Yes, { v ' / X ]
+
+
+                                                                                                                     I
+                                                                                                   ArithmeticUnknown(X)
+                                                   Simplify(x x Cy+z),w)                                       Yes, { }
+
+
+                         Rewrite(x x Cy+z),v)
+                                                                            1 ~ i m p l i f ~ ( y + z , w1 )
+                          Yes, {x/l, v / y + z ]
+                                                                                                         Simplzfi(z,w )
+                                                           Yes, { y / O , i ~ ' / z }                                    {w/z)
+                                                                                                         Primitive(z)
+                                                                                                                 I
+
+
+            Figure 19.7 Proof trees for the simplification problem. The first tree shows the proof for
+            the original problem instance, from which we can derive
+
+      I            Arithmetic Unknown(z) =+ Simplify(1 x (0                             + z),z)
+            The second shows the proof for a problem instance with all constants replaced by variables,
+            from which we can derive a variety of other rules.
+
+
+      In general, conditions can be dropped from the final rule if they impose no constraints on the
+      variables on the right-hand side of the rule, because the resulting rule will still be true and
+      will be more efficient. Notice that we cannot drop the condition ArithmeticUnknown(z),
+      because not all possible values of x are arithmetic unknowns. Values other than arithmetic
+      unknowns might require different forms of simplification: for example, if z were 2 x 3, then
+                                                      +
+      the correct simplification of 1 x (0 (2 x 3 ) ) would be 6 and not 2 x 3.
+            To recap, the basic EBL process works as follows:
+          1. Given an example, construct a proof that the goal predicate applies to the example using
+             the available background knowledge.
+          2. In parallel, construct a generalized proof tree for the variabilized goal using the same
+             inference steps as in the original proof.
+          3. Construct a new rule whose left-hand side consists of the leaves of the proof tree and
+             whose right-hand side is the variabilized goal (after applying the necessary bindings
+             from the generalized proof).
+          4. Drop any conditions that are true regardless of the values of the variables in the goal.
+
+[Page 722]
+Section 19.3.       Explanation-Based Learning                                                               693
+
+                 Improving efficiency
+                 The generalized proof tree in Figure 19.7 actually yields more than one generalized rule. For
+                 example, if we terminate, or prune, the growth of the right-hand branch in the proof tree
+                 when it reaches the Primitive step, we get the rule
+                       Prirnitive(z) + Simplify(1 x (0 + z ) , z ) .
+                 This rule is as valid as, but more general than, the rule using Arithmetic Unknown,because
+                 it covers cases where z is a number. We can extract a still more general rule by pruning after
+                                      +
+                 the step Simplify(y 2 , w ) , yielding the rule
+                       Simplzfy(y   + z , w ) + Simplify(1 x ( y + x ) , w ) .
+                 In general, a rule can be extracted from any partial subtree of the generalized proof tree. Now
+                 we have a problem: which of these rules do we choose?
+                       The choice of which rule to generate comes down to the question of efficiency. There
+                 are three factors involved in the analysis of efficiency gains from EBL:
+                    1. Adding large numbers of rules can slow down the reasoning process, because the in-
+                       ference mechanism must still check those rules even in cases where they do riot yield a
+                       solution. In other words, it increases the branching factor in the search space.
+                    2. To compensate for the slowdown in reasoning, tlhe derived rules must offer significant
+                       increases in speed for the cases that they do cover. These increases come about mainly
+                       because the derived rules avoid dead ends that would otherwise be taken, but also be-
+                       cause they shorten the proof itself.
+                    3. Deriv~edrules should be as general as possible, SCI that they apply to the largest possible
+                       set of cases.
+                 A common approach to ensuring that derived rules are efficient is to insist on the operational-
+OPERATIONALITY   ity of each subgoal in the rule. A subgoal is operational if it is "easy" to solve. For example,
+                 the subgoal Primitive(z) is easy to solve, requiring at most two steps, whereas th~esubgoal
+                             +
+                 Simplify(y z , w) could lead to an arbitrary amount of inference, depending on the values
+                 of y and z. If a test for operationality is carried out at each step in the construction of the
+                 generalized proof, then we can prune the rest of a branch as soon as an operational subgoal is
+                 found, keeping just the operational subgoal as a conjur~ctof he new rule.
+                        Unfortunately, there is usually a tradeoff between operationality and generality. More
+                 specific subgoals are generally easier to solve but cover fewer cases. Also, ope]-ationality
+                 is a matter of degree: one or 2 steps is definitely operational, but what about 110 or loo?
+                 Finally, the cost of solving a given subgoal depends om what other rules are available in the
+                 knowledge base. It can go up or down as more rules are added. Thus, EBL systems really
+                 face a very complex optimization problem in trying to maximize the efficiency of a given
+                 initial knowledge base. It is sometimes possible to derive a mathematical model of the effect
+                 on overall efficiency of adding a given rule and to use this model to select the best rule to
+                 add. The analysis can become very complicated, however, especially when recursive rules
+                 are involved. One promising approach is to address the problem of efficiency empirically,
+                 simply by adding several rules and seeing which ones are useful and actually speed things up.
+
+[Page 723]
+694                                                                           Chapter      19.       Knowledge in Learning
+
+                       Empirical analysis of efficiency is actually at the heart of EBL. What we have been
+                 calling loosely the "efficiency of a given knowledge base" is actually the average-case com-
+                 plexity on a distribution of problems. By generalizing from past example problems, EBL
+                 makes the knowledge base more eficient for the kind of problems that it is reasonable to
+                 expect. This works as long as the distribution of past examples is roughly the same as for
+                 future examples-the same assumption used for PAC-learning in Section 18.5. If the EBL
+                 system is carefully engineered, it is possible to obtain significant speedups. For example, a
+                 very large Prolog-based natural language system designed for speech-to-speech translation
+                 between Swedish and English was able to achieve real-time performance only by the appli-
+                 cation of EBL to the parsing process (Samuelsson and Rayner, 1991).
+
+
+                 Our traveler in Brazil seems to be able to make a confident generalization concerning the lan-
+                 guage spoken by other Brazilians. The inference is sanctioned by her background knowledge,
+                 namely, that people in a given country (usually) speak the same language. We can express
+                 this in first-order logic as follow^:^
+
+
+                 (Literal translation: "If x and y have the same nationality n and x speaks language 1, then y
+                 also speaks it.") It is not difficult to show that, from this sentence and the observation that
+                         Nationality(Fernando, Brazil) A Language(Fernand0, Portuguese) ,
+                 the following conclusion is entailed (see Exercise 19.1):
+                         Nationality(x, Brazil) + Language ( x , Portuguese) .
+                        Sentences such as (19.6) express a strict form of relevance: given nationality, language
+                 is fully determined. (Put another way: language is a function of nationality.) These sentences
+FUNCTIONAL       are called functional dependencies or determinations. They occur so commonly in certain
+DETERMINATIONS   kinds of applications (e.g., defining database designs) that a special syntax is used to write
+                 them. We adopt the notation of Davies (1985):
+                        Nationality ( x ,n ) + Language(x,1 )
+                 As usual, this is simply a syntactic sugaring, but it makes it clear that the determination is
+                 really a relationship between the predicates: nationality determines language. The relevant
+                 properties determining conductance and density can be expressed similarly:
+                        Material(x,m ) A Temperature(x,t ) F Conductance(x, p) ;
+                        Material(x,m ) A Temperature(x,t ) F Density(x,d ) .
+                 The corresponding generalizations follow logically from the determinations and observations.
+                    We assume for the sake of simplicity that a person speaks only one language. Clearly, the rule also would have
+                 to be amended for countries such as Switzerland and India.
+
+[Page 724]
+Section 19.4.      Learning Using Relevance Information                                                            695
+
+                Determining the hypothesis space
+                Although the determinations sanction general conclusions concerning all Brazilians, or all
+                pieces of copper at a given temperature, they cannot, of course, yield a general predictive
+                theory for all nationalities, or for all temperatures and materials, from a single example.
+                Their main (effectcan be seen as limiting the space of hypotheses that the learning agent need
+                consider. In predicting conductance, for example, one need consider only material and tem-
+                perature and can ignore mass, ownership, day of the week, the current president, and so on.
+                Hypotheses can certainly include terms that are in turn determined by material and temper-
+                ature, such as molecular structure, thermal energy, or free-electron density. Determinations
+                specib a suficient basis vocabulary from which to construct hypotlzeses concerning the target
+                 predicate. This statement can be proven by showing that a given determination is logically
+                equivalent to a statement that the correct definition of the target predicate is one of the set of
+                all definitioins expressible using the predicates on the left-hand side of the determination.
+                       Intuitively, it is clear that a reduction in the hypothesis space size should make it eas-
+                ier to learn the target predicate. Using the basic results of computational learning theory
+                 (Section 18.5), we can quantify the possible gains. First, recall that for Boolean Functions,
+                 log(lH1) examples are required to converge to a reasonable hypothesis, where jH1 is the size
+                 of the hypothesis space. If the learner has n Boolean features with which to construct hy-
+                 potheses, then, in the absence of further restrictions, JEII= 0 ( 2 " ) , so the number of exam-
+                 ples is 0 ( 2 n ) . If the determination contains d predicates in th~eleft-hand side, the learner will
+                 require only ~ ( 2examples, ~ )     a reduction of 0 ( 2 n - d ) . For biased hypothesis spaces, such as
+                 a conjunctively biased space, the reduction will be less dramatic, but still significant.
+
+                Learning and using relevance information
+                As we stated in the introduction to this chapter, prior knowledge is useful in learning, but it too
+                has to be learned. In order to provide a complete story of relevance-based learning, we must
+                therefore provide a learning algorithm for determinations. 'The learning algorithm we now
+                present is based on a straightforward attempt to find the simplest determination consistent
+                with the observations. A determination P + Q says that if any examples match on P, then
+                they must also match on Q. A determination is therefore consistent with a set of examples
+                if every pail. that matches on the predicates on the left-hand side also matches on the target
+                predicate-that is, has the same classification. For example, suppose we have the following
+                examples of conductance measurements on material samples:
+
+
+                                                                     Copper
+
+
+                                                           100         Lead               0.04
+                                                           26          Lead               0.05
+
+[Page 725]
+696                                                            Chapter 19.            Knowledge in Learning
+
+
+         function MINIMAL-CONSISTENT-DET(E,          A) returns a set of attributes
+           inputs: E, a set of examples
+                   A, a set of attributes, of size n
+           forii-0, . . . , ndo
+              for each subset Ai of A of size i do
+                  if CONSISTENT-DET?(A~,     E) then return Ai
+
+         function CONSISTENT-DET?(A,      E) returns a h-uth-value
+           inputs: A, a set of attributes
+                   E, a set of examples
+           local variables: H. a hash table
+           for each example e in E do
+               if some example in H has the same values as e for the attributes A
+                  but a different classification then return false
+               store the class of e in H, indexed by the values for attributes A of the example e
+           return true
+
+           Figure 19.8     An algorithm for finding a minimal consistent determination.
+
+
+      The minimal consistent determination is Material A Temperature > Conductance. There
+      is a nonminimal but consistent determination, namely, Mass A Size A Temperature >
+       Conductance. This is consistent with the examples because mass and size determine density
+      and, in our data set, we do not have two different materials with the same density. As usual,
+      we would need a larger sample set in order to eliminate a nearly correct hypothesis.
+            There are several possible algorithms for finding minimal consistent determinations.
+      The most obvious approach is to conduct a search through the space of determinations, check-
+      ing all determinations with one predicate, two predicates, and so on, until a consistent deter-
+      mination is found. We will assume a simple attribute-based representation, like that used
+      for decision-tree learning in Chapter 18. A determination d will be represented by the set
+      of attributes on the left-hand side, because the target predicate is assumed fixed. The basic
+      algorithm is outlined in Figure 19.8.
+            The time complexity of this algorithm depends on the size of the smallest consistent
+      determination. Suppose this determination has p attributes out of the n total attributes. Then
+      the algorithm will not find it until searching the subsets of A of size p. There are    (F)
+                                                                                           = O(nP)
+      such subsets; hence the algorithm is exponential in the size of the minimal determination. It
+      turns out that the problem is NP-complete, so we cannot expect to do better in the general
+      case. In most domains, however, there will be sufficient local structure (see Chapter 14 for a
+      definition of locally structured domains) that p will be small.
+            Given an algorithm for learning determinations, a learning agent has a way to construct
+      a minimal hypothesis within which to learn the target predicate. For example, we can combine
+      M INIMAL-C ONSISTENT-D ET with the D ECISION -T REE -L EARNING algorithm. This yields
+      a relevance-based decision-tree learning algorithm RBDTL that first identifies a minimal
+
+[Page 726]
+Section 19.5.        Inductive Logic Programming                                                                               697
+
+
+                                                   1          d               RBDTL -
+                                                                                DTL .- - - - - -.
+
+
+                                               0.4 1                         --
+                                                   0 20 40 60 80 100 120 140
+                                                                  Training set size
+
+                        Figure       19.9     A        performance         comparison               between   RBDTL
+                        DECIS~ON-TREE-LEARNING
+                                         on randomly generatled data for a target function that
+                        depends on only 5 of 16 attributes.
+
+
+                   set of relevant attributes and then passes this set to the decision tree algorithm for learning.
+                   Unlike D ECISION-T REE-L EARNING, RBDTL simultaneously learns and uses relevance in-
+                   formation in order to minimize its hypothesis space. We expect that RBDTL will learn faster
+                   than D ECISION -T REE -L EARNING , and this is in fact the case. Figure 19.9 shows the learning
+                   performance for the two algorithms on randomly generated data for a function that depends
+                   on only 5 of 16 attributes. Obviously, in cases where all the available attributes are relevant,
+                   RBDTL will show no advantage.
+DECLARATIVE BIAS         This section has only scratched the surface of the: field of declarative bias, which aims
+                   to understand how prior knowledge can be used to identify the appropriate hypothesis space
+                   within which to search for the correct target definition. There are many unanswered questions:
+                         How can the algorithms be extended to handle noise?
+                         Can we handle continuous-valued variables?
+                         How can other kinds of prior knowledge be used, besides determinations?
+                         How (canthe algorithms be generalized to cover any first-order theory, rather than just
+                         an attribute-based representation?
+                   Some of these questions are addressed in the next section.
+
+
+                   Inductive logic programming (ILP) combines inductive: methods with the power of first-order
+                   representations, concentrating in particular on the relpresentati~onof theories as logic pro-
+                   g r a m ~ .It~lhas gained popularity for three reasons. First, IL,P offers a rigorous approach to
+                      It might be appropriate at this point for the reader to refer to Chapter 9 for some of the underlying concepts,
+                   including Horn clauses, conjunctive normal form, unification, and resolution.
+
+[Page 727]
+698                                                           Chapter    19.          Knowledge in Learning
+
+
+                  Zmhr - Four-helical up-and-down bundle                    lomd - EF-Hand
+
+
+                                        (a)                                         (b)
+           Figure 19.10 (a) and (b) show positive and negative examples, respectively, of the
+           "four-helical up-and-down bundle" concept in the domain of protein folding. Each
+           example structure is coded into a logical expression of about 100 conjuncts such as
+            TotalLength (D2mhr,118) A NumberHelices (D2mhr,6) A. . .. From these descriptions and
+           from classifications such as Fold(F0~~-HELICAL-UP-AND-DOWN-BUNDLE,           D2mhr),
+           the inductive logic programming system PROGOL(Muggleton, 1995) learned the following
+           rule:
+                  Fold(Fou~-HELICAL-UP-AND-DOWN-BUNDLE,                 p) e
+                       Helix(p,h l ) A Length(hl, H IGH ) A Position(p,h l , n )
+                        A (1 5 n                <
+                                    3) A Adjacent(p, h l , h z ) A Helix(p,ha).
+           This kind of rule could not be learned, or even represented, by an attribute-based mechanism
+           such as we saw in previous chapters. The rule can be translated into English as
+                 The protein P has fold class "Four helical up and down bundle" if it contains a
+                 long helix hl at a secondary structure position between 1 and 3 and hl is next to
+                 a second helix.
+
+
+      the general knowledge-based inductive learning problem. Second, it offers complete algo-
+      rithms for inducing general, first-order theories from examples, which can therefore learn
+      successfully in domains where attribute-based algorithms are hard to apply. An example is
+      in learning how protein structures fold (Figure 19.10). The three-dmensional configuration
+      of a protein molecule cannot be represented reasonably by a set of attributes, because the
+      configuration inherently refers to relationships between objects, not to attributes of a single
+
+[Page 728]
+Section 19.5.      Inductive Logic Programming                                                                699
+
+                object. First-order logic is an appropriate language for describing the relationships. Third,
+                inductive logic programming produces hypotheses that are (relatively) easy for humans to
+                read. For example, the English translation in Figure 19.10 can be scrutinized and criticized
+                by working biologists. This means that inductive logic programming systems can participate
+                in the scien1:ific cycle of experimentation, hypothesis generation, debate, and refutation. Such
+                participatioin would not be possible for systems that generate "black-box" classifiers, such as
+                neural networks.
+
+                An example
+                Recall from Equation (19.5) that the general knowledge-based induction problem is to "solve"
+                the entailment constraint
+                       Background A Hypothesis A Descriptions                 + (7lasszfications
+                for the unknown Hypothesis, given the Background kaowledge and examples described by
+                Descriptions and Classifications. To illustrate this, we will use the problem of learning
+                family relafionships from examples. The descriptions will consist of an extended family
+                tree, described in terms of Mother, Father, and Married relations and Male and Female
+                properties. As an example, we will use the family tree from Exercise 8.11, shown here in
+                Figure 19.11. The corresponding descriptions are as follows:
+                       Father (Philip, Charles) Father (Philip, Anne)     ...
+                       Mother(Mum, Margaret) Mother(Mum, Elizabeth) . . .
+                       Married(Diana, Charles) Married(Elixabeth, Philip) . . .
+                       Male (Philip)            Male( Charles)            ...
+                       Fenaale (Beatrice)       Female (Margaret:)        ...
+                The sentences in Classifications depend on the target concept being learned. We might want
+                to learn Grandparent, BrotherInLaw, or Ancestor, for example. For Grandparent, the
+                complete set of Classifications contains 20 x 20 = 400 conjuncts of the form
+                      Grandparent(Mum, Charles) Grandparent(Elizabeth, Beatrice) . . .
+                        Grandparent(Mum, Harry) Grandparent(Spencer,Peter) . . .
+                        7                                        1
+
+
+                We could of course learn from a subset of this complet~eset.
+
+
+                                                         &>.-
+                                    Spencer W Kydd Elizabeth W Philip
+
+                                            \  Diana W Charles       Anne W Mark   Andrew W Sarah    Edward
+
+
+                                                 A A /\
+                                               William Harry     Peter       Zara Beatrice Eugenie
+
+                     Figure 19.11      A typical family tree.
+
+[Page 729]
+700                                                                  Chapter 19.         Knowledge in Learning
+
+                      The object of an inductive learning program is to come up with a set of sentences for
+                the Hypothesis such that the entailment constraint is satisfied. Suppose, for the moment, that
+                the agent has no background knowledge: Background is empty. Then one possible solution
+                for Hypothesis is the following:
+                        Grandparent(x, y)            [3z Mother(x, z ) A Mother ( z ,y)]
+                                              V      [3z Mother(x,z ) A Father(z,y)]
+                                              V      [3z Father(x, z ) A Mother(z, y)]
+                                              V      [3z Father(x, z ) A Father(x,y)].
+                Notice that an attribute-based learning algorithm, such as D ECISION-T REE-L EARNING, will
+                get nowhere in solving this problem. In order to express Grandparent as an attribute (i.e., a
+                unary predicate), we would need to make pairs of people into objects:
+                       Grandparent((Mum,Charles)). . .
+                Then we get stuck in trying to represent the example descriptions. The only possible attributes
+                are horrible things such as
+                                                          Charles)).
+                       FzrstElementIsMotherOfElixabeth((Mum,
+                The definition of Grandparent in terms of these attributes simply becomes a large disjunc-
+                tion of specific cases that does not generalize to new examples at all. Attribute-based learning
+                algorithms are incapable of learning relational predicates. Thus, one of the principal advan-
+                tages of ILP algorithms is their applicability to a much wider range of problems, including
+                relational problems.
+                      The reader will certainly have noticed that a little bit of background knowledge would
+                help in the representation of the Grandparent definition. For example, if Background in-
+                cluded the sentence
+                       Parent ( x , y) H [Mother(x,y) V Father(x, y)],
+                then the definition of Grandparent would be reduced to
+                       Grandparent(x, y)    * [3z Parent ( x ,z ) A Parent ( z ,y)].
+                This shows how background knowledge can dramatically reduce the size of hypotheses re-
+                quired to explain the observations.
+                       It is also possible for ILP algorithms to create new predicates in order to facilitate the
+                expression of explanatory hypotheses. Given the example data shown earlier, it is entirely
+                reasonable for the ILP program to propose an additional predicate, which we would call
+                "Parent," in order to simplify the definitions of the target predicates. Algorithms that can
+ NDUCTION
+ICoNsTRUCTIVE   generate new predicates are called constructive induction algorithms. Clearly, constructive
+                induction is a necessary part of the picture of cumulative learning sketched in the introduction.
+                It has been one of the hardest problems in machine learning, but some ILP techniques provide
+                effective mechanisms for achieving it.
+                       In the rest of this chapter, we will study the two principal approaches to ILP. The first
+                uses a generalization of decision-tree methods, and the second uses techniques based on
+                inverting a resolution proof.
+
+[Page 730]
+Section 19.5.      Inductive Logic Programming                                                                701
+
+                Top-down inductive learning methods
+                The first approach to ILP works by starting with a very general rule and gradually specializing
+                it so that it fits the data. This is essentially what happens in decision-tree learning, where a
+                decision tree is gradually grown until it is consistent with the observations. To do ILP we
+                use first-order literals instead of attributes, and the hypothesis is a set of clauses instead of a
+                decision tree. This section describes F OIL (Quinlan, 1990), one of the first ILP programs.
+                       Suppose we are trying to learn a definition of the Grandfzther(x,y) predicate, using
+                the same fanily data as before. As with decision-tree learning, we can divide the examples
+                into positive and negative examples. Positive examples are
+                       (George, Anne), (Philip, Peter), (Spencer, Harry): . .
+                and negative examples are
+                       (George, Elizabeth), (Harry, Zara), (Charles, Philzp), . . .
+                Notice that each example is a p a i r of objects, because grandfather is a binary predicate. In
+                all, there are 12 positive examples in the family tree and 388 negative examples (all the other
+                pairs of people).
+                       FOIL constructs a set of clauses, each with Grandfather(x, y) as the head. The clauses
+                must classify the 12 positive examples as instances of the (:randfather(x, y) relationship,
+                while ruling out the 388 negative examples. The clauses are Horn clauses, extended with
+                negated literals using negation as failure, as in Prolog. The initial clause has an empty body:
+                              + Grandfather(x, y) .
+                This clause classifies every example as positive, so it needs to be specialized. We do this by
+                adding literals one at a time to the left-hand side. Here are three potential additions:
+                       Father(%,y) + Grandfather(x, y) .
+                       Parent(x, z ) + Grandfather(x, y) .
+                       Father(x, z ) =+ Grandfather(x, y ) .
+                (Notice that we are assuming that a clause defining Parent is already part of the batckground
+                knowledge.)l The first of these three clauses incorrectly classifies all of the 12 positive exam-
+                ples as negative and can thus be ignored. The second and third agree with all of the positive
+                examples, but the second is incorrect on a larger fraction of the negative examples--twice as
+                many, because it allows mothers as well as fathers. Hence, we prefer the third clause.
+                      Now we need to specialize this clause further, to rule out the cases in which x is the
+                father of some x , but z is not a parent of y. Adding the single literal Parent(z, y) gives
+                       Father(x, z ) A Parent(z, y) + Grandfather(%,y) ,
+                which correctly classifies all the examples. F OIL will find (and choose this literal, thereby
+                solving the learning task. In general, F OIL will have to search through many unsuccessful
+                clauses before finding a correct solution.
+                      This example is a very simple illustration of how FOIL operates. A sketch of the com-
+                plete algorithm is shown in Figure 19.12. Essentially, ithe algorithm repeatedly constructs a
+                clause, literal by literal, until it agrees with some subset of the positive examples and none of
+
+[Page 731]
+702                                                          Chapter 19.      Knowledge in Learning
+
+
+         function For~(examples,target) returns a set of Horn clauses
+           inputs: examples, set of examples
+                   target, a literal for the goal predicate
+           local variables: clauses, set of clauses, initially empty
+           while examples contains positive examples do
+                                                  ~ ~ ~ ~ ~ ~ ~ ~ ,
+               clause + N E W - C L A U S E ( target)
+               remove examples covered by clause from examples
+               add clause to clauses
+           return clauses
+
+        function NEW-CLAus~(examples,          target) returns a Horn clause
+          local variables: clause, a clause with target as head and an empty body
+                           1, a literal to be added to the clause
+                           extended-examples, a set of examples with values for new variables
+           eztended-examples +- examples
+           while extended-examples contains negative examples do
+               1 + CHOOSE-LITERAL(NEW-LITERALS(~~~~~~),      extended-examples)
+               append 1 to the body of clause
+               extended-examples +set of examples created by applying E XTEND -E XAMPLE
+                  to each example in extended-examples
+           return clause
+
+                                                   ( ~ ~ ~returns
+        function E X T E N D - E X A M P L Eliteral)        ~~~~,
+          if example satisfies literal
+              then return the set of examples created by extending example with
+                 each possible constant value for each new variable in literal
+          else return the empty set
+
+           Figure 19.12 Sketch of the F OIL algorithm for learning sets of first-order Horn clauses
+           from examples. N EW -L ITERAL and C HOOSE -L ITERAL are explained in the text.
+
+
+      the negative examples. Then the positive examples covered by the clause are removed from
+      the training set, and the process continues until no positive examples remain. The two main
+      subroutines to be explained are NEW-LITERALS, which constructs all possible new literals to
+      add to the clause, and C HOOSE-L ITERAL, which selects a literal to add.
+            N EW -L ITERALS takes a clause and constructs all possible "useful" literals that could
+      be added to the clause. Let us use as an example the clause
+
+
+      There are three kinds of literals that can be added:
+         1. Literals using predicates: the literal can be negated or unnegated, any existing predicate
+            (including the goal predicate) can be used, and the arguments must all be variables. Any
+            variable can be used for any argument of the predicate, with one restriction: each literal
+
+[Page 732]
+Section 19.5.     Inductive Logic Programming                                                              703
+
+                     must include at least one variable from an earlier literal or from the head of the clause.
+                     Literals such as Mother(%,u ) , Married ( z , z ) , -1Male ( y ) ,and Grandfather(v,x) are
+                     allowed, whereas Married(u, v) is not. Notice that the use of the predicate from the
+                     head of the clause allows F OIL to learn recursive definitions.
+                  2. Equality and inequality literals: these relate variables already appearing in the clause.
+                     For example, we might add z # x. These literals can also include user-specified con-
+                     stants. For learning arithmetic we might use 0 antd I, and for learning list functions we
+                     might use the empty list  [I.
+                  3. Arithmetic comparisons: when dealing with functions of continuous variables, literals
+                     such as x > y and y       < z can be added. As in decision-tree learning, a constant
+                     threshold value can be chosen to maximize the di~scriminatorypower of the test.
+                The resulting branching factor in this search space is very large (see Exercise 19.6),but F OIL
+                can also use type information to reduce it. For example, if the domain included numbers as
+                well as people, type restrictions would prevent N EW -L ITERALS from generating literals such
+                as Parent(x, n), where x is a person and n is a number.
+                      C HOOSE -L ITERAL uses a heuristic somewhat similar to information gain (see page 660)
+                to decide which literal to add. The exact details are not so important here, and a number of
+                different variations have been tried. One interesting additional feature of FOIL is the use of
+                Ockham's razor to eliminate some hypotheses. If a clause becomes longer (according to some
+                metric) than the total length of the positive examples that the clause explains, that clause is
+                not considered as a potential hypothesis. This technique provides a way to avoid overcom-
+                plex clauses that fit noise in the data. For an explanation of the connection between noise and
+                clause lengt.h, see page 715.
+                      F OIL and its relatives have been used to learn a wide variety of definitions. One of the
+                most impressive demonstrations (Quinlan and Cameron-Jones, 1993) involved solving a long
+                sequence of exercises on list-processing functions fronn Bratko's (1986) Prolog textbook. In
+                each case, the program was able to learn a correct defiinition of the function from a1 small set
+                of examples, using the previously learned functions as background knowledge.
+
+                Inductive learning with inverse deduction
+                The second major approach to ILP involves inverting the normal deductive proof process.
+INVERSE
+RESOLUTION      Inverse resolution is based on the observation that if the example Classifications follow
+                from Background A Hypothesis A Descriptions, then one must be able to prove this fact by
+                resolution (lbecause resolution is complete). If we can "run the proof backward," then we can
+                find a Hypothesis such that the proof goes through. Tihe key, then, is to find a way to invert
+                the resolution process.
+                       We will show a backward proof process for inverse resolution that consists of individual
+                backward steps. Recall that an ordinary resolution step takes two clauses C1 and C2 and
+                resolves them to produce the resolvent C . An inverse resolution step takes a resolvent C
+                and produces two clauses C1 and C2, such that C is the result of resolving C1 and C2.
+                Alternatively, it may take a resolvent C and clause C1 and produce a clause C2 such that C
+                is the result of resolving C1 and Cz.
+
+[Page 733]
+704                                                        Chapter 19.        Knowledge in Learning
+
+            The early steps in an inverse resolution process are shown in Figure 19.13, where we
+      focus on the positive example Grandparent ( George, Anne). The process begins at the end
+      of the proof (shown at the bottom of the figure). We take the resolvent C to be empty
+      clause (i.e. a contradiction) and C 2 to be 1Grandparent ( George, Anne),which is the nega-
+      tion of the goal example. The first inverse step takes C and C2 and generates the clause
+      Grandparent(George, Anne) for C1. The next step takes this clause as C and the clause
+      Parent(Elizabeth, Anne) as C2,and generates the clause
+            1 Parent (Elizabeth, y) V Grandparent (George, y)
+      as C l . The final step treats this clause as the resolvent. With Parent(George,Elizabeth) as
+      C2,one possible clause C1 is the hypothesis
+            Parent(x, z ) A Parent ( z , y) + Grandparent(x, y)
+      Now we have a resolution proof that the hypothesis, descriptions, and background knowledge
+      entail the classification Grandparent (George, Anne).
+            Clearly, inverse resolution involves a search. Each inverse resolution step is nonde-
+      terministic, because for any C , there can be many or even an infinite number of clauses
+      C1 and C2 that resolve to C. For example, instead of choosing iParent(Elizabeth,y) V
+      Grandparent (George, y) for C1 in the last step of Figure 19.13, the inverse resolution step
+      might have chosen any of the following sentences:
+            1Parent (Elizabeth, Anne) V Grandparent (George, Anne) .
+            lParent(z, Anne) V Grandparent (George, Anne) .
+            1Parent ( z ,y) V Grandparent (George, y) .
+
+
+      (See Exercises 19.4 and 19.5.) Furthermore, the clauses that participate in each step can be
+      chosen from the Background knowledge, from the example Descriptions, from the negated
+
+
+          Figure 19.13 Early steps in an inverse resolution process. The shaded clauses are gen-
+          erated by inverse resolution steps from the clause to the right and the clause below. The
+          unshaded clauses are from the Descriptions and Classifications.
+
+[Page 734]
+Section 19.5.      Inductive Logic Programming                                                               705
+
+                Classifications, or from hypothesized clauses that have, already been generated in the inverse
+                resolution tree. The large number of possibilities means a large branching factor (and there-
+                fore an inefficient search) without additional controls. 12 number of approaches to taming the
+                search have been tried in implemented ILP systems:
+                   I. Redundant choices can be eliminated-for example, by generating only the most spe-
+                      cific hypotheses possible and by requiring that all the hypothesized clauses be consistent
+                      with each other, and with the observations. This last criterion would rule out Ithe clause
+                      1Parent (x,y ) V Grandparent ( George, y ) , listed befolre.
+
+
+                   2. The proof strategy can be restricted. For example, we saw in Chapter 9 that linear
+                      resolution is a complete, restricted strategy that alllows proof trees to have only a linear
+                      branching structure (as in Figure 19.13).
+                   3. The representation language can be restricted, for example by eliminating function sym-
+                      bols or by allowing only Horn clauses. For instance, PROGOLoperates vvith Horn
+INVERSE
+ENTAILMENT            clauses using inverse entailment. The idea is to (changethe entailment constraint
+                             Background A Hypothesis A Descriptions         + (?lassifications
+                      to the logically equivalent form
+                             Background A Descriptions A 1 classification,^       + ~Hypothesis.
+                      From this, one can use a process similar to the normal Prolog Horn-clause deduction,
+                      with negation-as-failure to derive Hypothesis. B~ecauseit is restricted to Horn clauses,
+                      this is an incomplete method, but it can be more (efficientthan full resolution. It is also
+                      possible to apply complete inference with inverse: entailment Inoue (2001).
+                   4. Inference can be done with model checking rather than theorem proving. The PROGOL
+                      system (Muggleton, 1995) uses a form of model checking to limit the search. That
+                      is, like answer set programming, it generates possible values for logical variables, and
+                      checks. for consistency.
+                   5. Inference can be done with ground propositional clauses rather than in first-order logic.
+                      The LINUSsystem (LavraC and Dieroski, 1994) works by translating first-order theories
+                      into p~ropositionallogic, solving them with a propositional learning system, and then
+                      translating back. Working with propositional formulas can be more efficient on some
+                      problems, as we saw with SATPLANin Chapter 11.
+
+                Making discoveries with inductive logic prograimming
+                An inverse resolution procedure that inverts a complete resolution strategy is, in principle, a
+                complete algorithm for learning first-order theories. That is, if some unknown Hypothesis
+                generates a set of examples, then an inverse resolution procedure can generate Hypothesis
+                from the examples. This observation suggests an inte:resting possibility: Suppose that the
+                available examples include a variety of trajectories of falling bodies. Would an inverse reso-
+                lution program be theoretically capable of inferring the law of gravity? The answer is clearly
+                yes, because the law of gravity allows one to explain the examples, given suitable background
+                mathematics. Similarly, one can imagine that electromagnetism, quantum mechanics, and the
+
+[Page 735]
+706                                                             Chapter 19.         Knowledge in Learning
+
+           theory of relativity are also within the scope of ILP programs. Of course, they are also within
+           the scope of a monkey with a typewriter; we still need better heuristics and new ways to
+           structure the search space.
+                  One thing that inverse resolution systems will do for you is invent new predicates. This
+           ability is often seen as somewhat magical, because computers are often thought of as "merely
+           working with what they are given." In fact, new predicates fall directly out of the inverse
+          resolution step. The simplest case arises in hypothesizing two new clauses C1 and C2, given
+          a clause C. The resolution of C1 and C2eliminates a literal that the two clauses share; hence,
+          it is quite possible that the eliminated literal contained a predicate that does not appear in C .
+          Thus, when working backward, one possibility is to generate a new predicate from which to
+          reconstruct the missing literal.
+                 Figure 19.14 shows an example in which the new predicate P is generated in the process
+          of learning a definition for Ancestor. Once generated, P can be used in later inverse resolu-
+          tion steps. For example, a later step might hypothesize that Mother(x, y ) =+ P ( x ,y ) . Thus,
+          the new predicate P has its meaning constrained by the generation of hypotheses that involve
+          it. Another example might lead to the constraint Father(x, y) + P(x,y ) . In other words,
+          the predicate P is what we usually think of as the Parent relationship. As we mentioned
+          earlier, the invention of new predicates can significantly reduce the size of the definition of
+          the goal predicate. Hence, by including the ability to invent new predicates, inverse resolution
+          systems can often solve learning problems that are infeasible with other techniques.
+
+
+      /       Figure 19.14     An inverse resolution step that generates a new predicate P
+
+
+            Some of the deepest revolutions in science come from the invention of new predicates
+      and functions-for example, Galileo's invention of acceleration or Joule's invention of ther-
+      mal energy. Once these terms are available, the discovery of new laws becomes (relatively)
+      easy. The difficult part lies in realizing that some new entity, with a specific relationship
+      to existing entities, will allow an entire body of observations to be explained with a much
+      simpler and more elegant theory than previously existed.
+            As yet, ILP systems have not made discoveries on the level of Galileo or Joule, but their
+      discoveries have been deemed publishable in the scientific literature. For example, in the
+      Journal of Molecular Biology, Turcotte et al. (2001) describe the automated discovery of rules
+      for protein folding by the ILP program PROGOL. Many of the rules discovered by PROGOL
+      could have been derived from known principles, but most had not been previously published
+      as part of a standard biological database. (See Figure 19.10 for an example.). In related
+      work, Srinivasan et al. (1994) dealt with the problem of discovering molecular-structure-
+      based rules for the mutagenicity of nitroaromatic compounds. These compounds are found in
+
+[Page 736]
+Section 19.6.      Summary                                                                                707
+
+                automobile exhaust fumes. For 80% of the compounds in a standard database, it is possible
+                to identify four important features, and linear regression on these features outperforms ILP.
+                For the remaining 20%, the features alone are not predictive, and ILP identifies relationships
+                which allow it to outperform linear regression, neural nets, and decision trees. King et al.
+                (1992) showed how to predict the therapeutic efficacy of various drugs from their ~nolecular
+                structures. ]For all these examples it appears that both the ability to represent rela.tions and
+                to use background knowledge contribute to ILP's high perfa~rmance.The fact that the rules
+                found by ILP can be interpreted by humans contributes to the: acceptance of these techniques
+                in biology journals rather than just computer science journals.
+                      ILP has made contributions to other sciences besides biology. One of the most impor-
+                tant is natural language processing, where ILP has been used to extract complex relational
+                information from text. These results are summarized in Chapter 23.
+
+
+                This chapter has investigated various ways in which prior knowledge can help an agent to
+                learn from new experiences. Because much prior knowledge is expressed in terms of rela-
+                tional models rather than attribute-based models, we have also covered systems that allow
+                learning of relational models. The important points are:
+                    0 The use of prior knowledge in learning leads to a picture of cumulative learning, in
+
+                      which learning agents improve their learning ability as they acquire more knowledge.
+                    o Prior knowledge helps learning by eliminating otlherwise consistent hypotheses and by
+                      "filling in" the explanation of examples, thereby allowin~gfor shorter hypotheses. These
+                      contributions often result in faster learning from fewer examples.
+                    o Understanding the different logical roles played by prior knowledge, as expiressed by
+                      entailment constraints, helps to define a variety of leaning techniques.
+                    e Explanation-based learning (EBL) extracts general rules from single examples by ex-
+                      plaining the examples and generalizing the explanlation. It provides a deductive method
+                      turning first-principles knowledge into useful, efficient, special-purpose expertise.
+                    0 Relevance-based learning (RBL) uses prior knowledge in the form of determinations
+
+                      to identify the relevant attributes, thereby generating a reduced hypothesis space and
+                      speeding up learning. RBL also allows deductive generalizations from single examples.
+                    e Knowledge-based inductive learning (KBIL) finds inductive hypotheses that explain
+                      sets of observations with the help of background knowledge.
+                    o Inductive logic programming (ILP) techniques perform KBIL on knowledge that is
+                      expressed in first-order logic. ILP methods can learn relational knowledge that is not
+                      expressible in attribute-based systems.
+                    o ILP can be done with a top-down approach of refi~ninga very general rule or through a
+                      bottom-up approach of inverting the deductive process.
+                    o ILP methods naturally generate new predicates with which concise new theories can be
+                      expressed and show promise as general-purpose scientific theory formation systems.
+
+[Page 737]
+708                                                              Chapter 19.        Knowledge in Learning
+
+
+              AND H I S T O R I C AL NOTES
+ BIBLIOGRAPHICAL
+
+              Although the use of prior knowledge in learning would seem to be a natural topic for philoso-
+              phers of science, little formal work was done until quite recently. Fact, Fiction, and Forecast,
+              by the philosopher Nelson Goodman (1954), refuted the earlier supposition that induction
+              was simply a matter of seeing enough examples of some universally quantified proposition
+              and then adopting it as a hypothesis. Consider, for example, the hypothesis "All emeralds are
+GRUE          grue," where grue means "green if observed before time t, but blue if observed thereafter."
+              At any time up to t , we might have observed millions of instances confirming the rule that
+              emeralds are grue, and no disconfirming instances, and yet we are unwilling to adopt the rule.
+              This can be explained only by appeal to the role of relevant prior knowledge in the induction
+              process. Goodman proposes a variety of different kinds of prior knowledge that might be use-
+             ful, including a version of determinations called overhypotheses. Unfortunately, Goodman's
+              ideas were never pursued in machine learning.
+                    EBL had its roots in the techniques used by the S TRIPS planner (Fikes et al., 1972).
+             When a plan was constructed, a generalized version of it was saved in a plan library and
+             used in later planning as a macro-operator. Similar ideas appeared in Anderson's ACT*
+             architecture, under the heading of knowledge compilation (Anderson, 1983), and in the
+             S OAR architecture, as chunking (Laird et al., 1986). Schema acquisition (DeJong, 1981),
+             analytical generalization (Mitchell, 1982), and constraint-based generalization (Minton,
+             1984) were immediate precursors of the rapid growth of interest in EBL stimulated by the
+             papers of Mitchell et al. (1986) and DeJong and Mooney (1986). Hirsh (1987) introduced
+             the EBL algorithm described in the text, showing how it could be incorporated directly into a
+             logic programming system. Van Harmelen and Bundy (1988) explain EBL as a variant of the
+             partial evaluation method used in program analysis systems (Jones et al., 1993).
+                    More recently, rigorous analysis has led to a better understanding of the potential costs
+             and benefits of EBL in terms of problem-solving speed. Minton (1988) showed that, with-
+             out extensive extra work, EBL could easily slow down a program significantly. Tambe et
+             al. (1990) found a similar problem with chunking and proposed a reduction in the expressive
+             power of the rule language in order to minimize the cost of matching rules against working
+             memory. This work has strong parallels with recent results on the complexity of inference
+             in restricted versions of first-order logic. (See Chapter 9.) Formal probabilistic analysis of
+             the expected payoff of EBL can be found in Greiner (1989) and Subramanian and Feldman
+             (1990). An excellent survey appears in Dietterich (1990).
+                    Instead of using examples as foci for generalization, one can use them directly to solve
+ANALOGICAL
+REASONING    new problems, in a process known as analogical reasoning. This form of reasoning ranges
+             from a form of plausible reasoning based on degree of similarity (Gentner, 1983), through
+             a form of deductive inference based on determinations but requiring the participation of the
+             example (Davies and Russell, 1987), to a form of "lazy" EBL that tailors the direction of
+             generalization of the old example to fit the needs of the new problem. This latter form of
+             analogical reasoning is found most commonly in case-based reasoning (Kolodner, 1993)
+             and derivational analogy (Veloso and Carbonell, 1993).
+
+[Page 738]
+Section 19.6.      Summary                                                                                                 709
+
+                       Releva~nceinformation in the form of functional dependencies was first developed in
+                the database community, where it is used to structure large sets of attributes into manage-
+                able subsets. Functional dependencies were used for ailalogical reasoning by Carbonell and
+                Collins (1973) and were given a more logical flavor by Bobrow and Raphael (1974). De-
+                pendencies were independently rediscovered and given a full logical analysis by Davies and
+                Russell (Dzvies, 1985; Davies and Russell, 1987). Th~eywere used for declarative bias by
+                Russell and Grosof (1987). The equivalence of determinations to a restricted-vocabulary hy-
+                pothesis space was proved in Russell (1988). Learning algorithms for determinations and
+                the improved performance obtained by RBDTL were first shown in the F OCUS algorithm
+                in Almuallim and Dietterich (1991). Tadepalli (1993) describes an ingenious algorithm for
+                learning with determinations that shows large improvennents in learning speed.
+                       The idea that inductive learning can be performed by inverse deduction can be traced
+                to W. S. Jevons (1874), who wrote, "The study both of Forrnal Logic and of the Theory of
+                Probabilities has led me to adopt the opinion that there is no such thing as a distinct method
+                of induction as contrasted with deduction, but that induction is simply an inverse employ-
+                 ment of deduction." Computational investigations began with the remarkable Ph.D. thesis
+                 by Gordon Plotkin (1971) at Edinburgh. Although Plotkin developed many of the theorems
+                 and methods that are in current use in ILP, he was discouraged by some undecidability re-
+                 sults for certain subproblems in induction. MIS (Shapiro, 1981) reintroduced the problem of
+                 learning logic programs, but was seen mainly as a contribution to the theory of automated
+                 debugging. Work on rule induction, such as the ID3 (Quinlan, 1986) and CN2 (Clark and
+                 Niblett, 1989) systems, led to F OIL (Quinlan, 1990), which for the first time allowed practical
+                 induction of relational rules. The field of relational learning was reinvigorated by Muggle-
+                 ton and Buntine (1988), whose C IGOL program incorporated a slightly incomplete version
+                 of inverse resolution and was capable of generating new predicates.5 Wirth and O'Rorke
+                 (1991) also cover predicate invention. The next major system was GOLEM(Muggleton and
+                 Feng, 1990), which uses a covering algorithm based on Plotkin's concept of relative least
+                 general generalization. Where F OIL was top-down, CIGOLand G OLEM worked bottom-up.
+                 I TOU (Rouveirol and Puget, 1989) and C LINT (De Raedt, 1992) were other systems of that
+                 era. More recently, PROGOL(Muggleton, 1995) has taken a hybrid (top-down andl bottom-
+                 up) approach to inverse entailment and has been applied to a number of practical problems,
+                 particularly in biology and natural language processing. Muggleton (2000) describes an ex-
+                 tension of PROGOLto handle uncertainty in the form of stochastic logic programs.
+                        A formal analysis of ILP methods appears in Mulggleton (1991), a large collection of
+                 papers in Muggleton (1992), and a collection of techniques and applications in the book
+                 by Lavrai: and Dieroski (1994). Page and Srinivasan (2002) give a more recent overview of
+                 the field's history and challenges for the future. Early complexity results by Haussler (1989)
+                 suggested that learning first-order sentences was hopelessly complex. However, with better
+                 understanding of the importance of various kinds of syntactic restrictions on clauses, positive
+                 results have been obtained even for clauses with recursion (Dzeroski et al., 1992). Learnabil-
+                 ity results for ILP are surveyed by Kietz and Dzeroski (1994) and Cohen and Page (1995).
+
+                   The inverse resolution method also appears in (Russell, 1986), with a simple algorithm given in a footnote.
+
+[Page 739]
+710                                                             Chapter   19.      Knowledge in Learning
+
+                   Although ILP now seems to be the dominant approach to constructive induction, it has
+DISCOVERY
+SYSTEMS      not been the only approach taken. So-called discovery systems aim to model the process
+            of scientific discovery of new concepts, usually by a direct search in the space of concept
+            definitions. Doug Lenat's Automated Mathematician, or AM, (Davis and Lenat, 1982) used
+            discovery heuristics expressed as expert system rules to guide its search for concepts and
+            conjectures in elementary number theory. Unlike most systems designed for mathematical
+            reasoning, AM lacked a concept of proof and could only make conjectures. It rediscovered
+            Goldbach's conjecture and the Unique Prime Factorization theorem. AM'S architecture was
+            generalized in the EURISKOsystem (Lenat, 1983) by adding a mechanism capable of rewrit-
+            ing the system's own discovery heuristics. EURISKOwas applied in a number of areas other
+            than mathematical discovery, although with less success than AM. The methodology of AM
+            and EURISKOhas been controversial (Ritchie and Hanna, 1984; Lenat and Brown, 1984).
+                  Another class of discovery systems aims to operate with real scientific data to find new
+            laws. The systems DALTON, GLAUBER, and STAHL (Langley et al., 1987) are rule-based
+            systems that look for quantitative relationships in experimental data from physical systems;
+            in each case, the system has been able to recapitulate a well-known discovery from the his-
+            tory of science. Discovery systems based on probabilistic techniques-especially clustering
+            algorithms that discover new categories-are discussed in Chapter 20.
+
+
+            19.1 Show, by translating into conjunctive normal form and applying resolution, that the
+            conclusion drawn on page 694 concerning Brazilians is sound.
+
+            19.2 For each of the following determinations, write down the logical representation and
+            explain why the determination is true (if it is):
+              a. Zip code determines the state (U.S.).
+              b. Design and denomination determine the mass of a coin.
+              c. For a given program, input determines output.
+              d. Climate, food intake, exercise, and metabolism determine weight gain and loss.
+              e. Baldness is determined by the baldness (or lack thereof) of one's maternal grandfather.
+
+            19.3 Would a probabilistic version of determinations be useful? Suggest a definition.
+
+            19.4 Fill in the missing values for the clauses C1 or Cz (or both) in the following sets of
+            clauses, given that C is the resolvent of Cl and Cz:
+              a. C = True + P(A, B),C1 = P(x,y)   + Q(x, y), Cz =??.
+              b. C = True =+ P(A,B),C1 =??, Cz =??.
+              c. C = P(x,y) =+ P(x,
+                                  f(y)), C1 =??, C2 =??.
+            If there is more than one possible solution, provide one example of each different kind.
+
+[Page 740]
+Section 19.6.      Summary                                                                                   711
+
+
+\ggiijiEp       19.5 Suppose one writes a logic program that carries out a resolution inference step. That
+                is, let Resolve(cl, c2, c) succeed if c is the result of resolving cl and cz. Normally, Resolve
+                would be used as part of a theorem prover by calling it with cl and c2 instantiated to par-
+                ticular clauses, thereby generating the resolvent c. Now suppose instead that we call it with
+                c instantiated and cl and cz uninstantiated. Will this succeed in generating the appropriate
+                results of an inverse resolution step? Would you need any special modifications to the logic
+                programming system for this to work?
+
+                19.6 Suppose that F OIL is considering adding a literal to a clause using a binary predicate
+                P and that previous literals (including the head of the clause)^ contain five different variables.
+                   a. How many functionally different literals can be generated? Two literals are functionally
+                      identical if they differ only in the names of the new variablles that they contain.
+                   b. Can you find a general formula for the number of different literals with a predicate of
+                      arity r. when there are n variables previously used?
+                   c. Why does FOIL not allow literals that contain no previously used variables?
+
+                19.7 Using the data from the family tree in Figure 19.11, or a subset thereof, apply the FOIL
+                algorithm to learn a definition for the Ancestor predicate.

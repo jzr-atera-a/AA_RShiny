@@ -1,0 +1,1485 @@
+[Document properties] Title: PowerPoint Presentation
+
+[Bookmarks / table of contents]
+
+- Bayesian Estimation and the Kalman Filter
+
+- Outline
+
+- Motivating Example: Target Tracking
+
+- Measurement Uncertainty
+
+- Probability and Bayesian Estimation
+
+- State Space
+
+- Notation
+
+- Alternative terms
+
+- Joint PDF
+
+- Conditional PDF
+
+- Slide 11
+
+- Conditional Independence
+
+- Implicit Conditions
+
+- Two Essential Rules for Manipulating Probabilities
+
+- Sum Rule: Marginalisation
+
+- Implications of the Product Rule
+
+- Joint as a Summary
+
+- Discrete Example: Marginalisation [Joint PDF over English digrams xy (Mackay 03)]
+
+- Discrete Example: Conditional p(y|x)
+
+- Continuous Example: Marginalisation by Numerical Integration
+
+- Models and Conditional PDFs
+
+- Constructing p(z|x) for all x
+
+- Terminology
+
+- Forming a Joint PDF
+
+- Marginal PDFs
+
+- Bayesian Estimation over a Dynamic State Space
+
+- Augmentation: Introduce new states into joint vector
+
+- Marginalisation: Remove old states
+
+- Bayesian Update: Inverse probability
+
+- Bayes Update
+
+- Bayesian Estimation in Practice
+
+- Examples of Bayesian estimators
+
+- Disclaimer on Ideology
+
+- Linear Gaussian Estimation
+
+- The Gaussian PDF
+
+- Sufficient Statistics
+
+- Depicting Gaussian PDFs (2-D and 3-D)
+
+- Cross-Correlations
+
+- Chi-square bound
+
+- Computing the Chi-square bound
+
+- Why is the Gaussian special?
+
+- Linear Transformation
+
+- Product of Two Gaussians
+
+- Gaussian Augmentation
+
+- Gaussian Augmentation II
+
+- Gaussian Marginalisation
+
+- Gaussian Fusion
+
+- Gaussian Fusion II
+
+- Gaussian Fusion III
+
+- Non-Invertible H
+
+- Gaussian Fusion Example
+
+- Efficiency
+
+- The Matrix Inversion Lemma
+
+- Aside: Gaussian Fusion and Least Squares
+
+- Gaussian Conditional
+
+- Alternative Implementation for Fusion
+
+- Markov Models and Conditional Independence
+
+- The Kalman Filter: Recursive Estimation
+
+- Kalman Filter Prediction Step
+
+- Slide 60
+
+- Alternative Notations
+
+- Kalman Filter Update Step
+
+- Example: Tracking a Moving Target
+
+- Nonlinear Transformation
+
+- Linearised Transformation
+
+- Jacobian Matrices
+
+- Example: Vehicle Motion
+
+- Linearised Transformation of a Gaussian PDF
+
+- EKF type Linearisation
+
+- IEKF type Linearisation
+
+- Unscented type Linearisation
+
+- Information Form Gaussian
+
+- Deriving the Inverse Form
+
+- Depicting the Information Matrix
+
+- Equivalent Graphical Model
+
+- Information Form Augmentation
+
+- Information Form Fusion
+
+- Sparseness Properties
+
+- Information Form Marginalisation
+
+- Marginalisation Induces Fill-in
+
+- Information Form Prediction
+
+- Recovering Moments
+
+- Conclusion
+
+[Page 1]
+Bayesian Estimation and the
+       Kalman Filter
+
+             Tim Bailey
+
+
+Tim Bailey           Bayesian Estimation and the Kalman Filter
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+Outline
+
+• Probability
+    • Joint, marginal and conditional distributions
+    • Sum and product rules
+    • Bayes theorem
+• Bayesian operations
+    • General forms
+    • Gaussian forms
+• The Kalman filter
+• Nonlinear models
+    • Linearised transformations
+• Information form filter
+Tim Bailey                Bayesian Estimation and the Kalman Filter
+[Visual content - page 2: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 3]
+Motivating Example: Target
+       Tracking
+• Suppose we want to estimate
+  a stationary target using
+  bearing measurements from 2
+  observers at known locations.
+                                                                   ( x, y )
+• If the measurements are
+  perfect, only need two
+   • Deterministic system
+   • Two equations for two
+     unknowns (x,y)
+
+
+• Any further measurements
+  are redundant
+
+
+       Tim Bailey                 Bayesian Estimation and the Kalman Filter
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+Measurement Uncertainty
+
+• Suppose the measurements
+  contain errors
+   • Each measurement provides
+     some information about the
+     target location, but with
+     uncertainty
+   • Additional measurements are no
+     longer redundant
+   • New data improves our estimate
+
+
+• Estimation theory is concerned
+  with combining uncertain
+  information
+   • How do we combine data to get
+     best result?
+   • How does our uncertainty
+     decrease? How much remains?
+   • What is the shape and size of
+     our uncertainty?
+
+       Tim Bailey                     Bayesian Estimation and the Kalman Filter
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+Probability and Bayesian
+Estimation
+
+• Probability theory provides the basis for
+  consistent manipulation of uncertain information
+• Data fusion is based on the probabilistic rule of
+  Bayes theorem
+    • We term this approach Bayesian Estimation
+
+
+Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+State Space
+
+• We collect our set of uncertain variables into a vector
+   x = [x1, x2,…, xN]T
+    • The vector x is called the state
+
+
+• The set of values that x might take on is termed the
+   state space
+    • We say there exists an
+
+
+• There is a single true value for x, but it is unknown
+    • The state-space defines the range of possibilities for x
+    • Some points in the state space may be more likely than
+      others; we have a probability density function over the
+      space
+
+
+Tim Bailey                     Bayesian Estimation and the Kalman Filter
+[Visual content - page 6: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 7]
+Notation
+
+
+• Probability density function (PDF) over N-D state
+ space             is denoted
+
+
+• Properties of a PDF
+
+
+      Tim Bailey                Bayesian Estimation and the Kalman Filter
+[Visual content - page 7: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 8]
+Alternative terms
+
+• An uncertain variable is most commonly called
+  a random variable
+
+• We prefer the term uncertain
+    • The variable is not actually random
+         • It has a unique fixed value
+         • The true value is unknown
+    • We have partial information about this value
+
+
+• A PDF is often called a probability distribution
+
+
+ Tim Bailey                   Bayesian Estimation and the Kalman Filter
+[Visual content - page 8: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 9]
+Joint PDF
+
+
+• Suppose the state vector has two parts
+• The joint PDF is
+
+
+      Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 9: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 10]
+Conditional PDF
+
+
+• Conditional PDF of x1 given x2 is
+
+
+• This says: what is the distribution over x 1 if we were
+  to know exactly the value for x2
+
+
+• Independence: if x1 is independent of x2 then
+
+
+      Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 10: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 11]
+Conditional PDF
+
+             p(x1|x2)
+  p(x1,x2)
+
+
+                        p(x2|x1)
+
+
+Tim Bailey                Bayesian Estimation and the Kalman Filter
+[Visual content - page 11: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 12]
+Conditional Independence
+
+
+• Suppose we have a joint state
+
+• Conditional PDF of x1 given x2 and x3 is
+
+• Conditional independence: If x1 is independent of x2
+  given x3 then
+
+
+      Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 12: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 13]
+Implicit Conditions
+
+
+• Typically we write PDFs only in terms of our state
+  variables
+
+
+• In general, all PDFs are also conditioned on our
+  models and assumptions
+• We can write this explicitly as
+
+
+       Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 13: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 14]
+Two Essential Rules for Manipulating
+      Probabilities
+
+
+• Sum rule
+
+
+• Product rule
+
+
+      Tim Bailey       Bayesian Estimation and the Kalman Filter
+[Visual content - page 14: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 15]
+Sum Rule: Marginalisation
+
+              p(x1)
+p(x1,x2)
+
+
+              p(x2)
+
+
+Tim Bailey     Bayesian Estimation and the Kalman Filter
+[Visual content - page 15: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 16]
+Implications of the Product Rule
+
+
+• Conditionals
+
+• Independence
+
+• Markov Models
+
+• Bayes theorem
+
+
+    Tim Bailey        Bayesian Estimation and the Kalman Filter
+[Visual content - page 16: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 17]
+Joint as a Summary
+
+• If we have the joint PDF of all uncertain
+  variables then we have a complete summary of
+  all information
+
+
+ Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 17: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 18]
+Discrete Example: Marginalisation
+[Joint PDF over English digrams xy
+(Mackay 03)]
+
+
+Tim Bailey       Bayesian Estimation and the Kalman Filter
+[Visual content - page 18: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 19]
+Discrete Example: Conditional p(y|
+x)
+
+
+Tim Bailey     Bayesian Estimation and the Kalman Filter
+[Visual content - page 19: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 20]
+Continuous Example:
+Marginalisation by Numerical
+Integration
+
+
+Tim Bailey     Bayesian Estimation and the Kalman Filter
+[Visual content - page 20: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 21]
+Models and Conditional PDFs
+
+• Consider a simple model z = x2 + r, where p(r) is an
+  independent Gaussian variable with zero mean and unit
+  variance.
+
+
+• p(r) = N(0,1)
+• z = x2 + r
+• Figure shows p(z|x=x0)
+  with x0 = -1
+
+
+        Tim Bailey                 Bayesian Estimation and the Kalman Filter
+[Visual content - page 21: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 22]
+Constructing p(z|x) for all x
+
+          • Repeat calculation of p(z|x=x0) for -5 < x0 < 5
+
+
+• Any vertical slice is p(z|
+    x=x0) for a given value
+    of x0
+• Any vertical slice is a
+    proper PDF
+•   Any horizonal slice is
+    p(z=z0|x) for a given
+    value of z0
+• Any horizonal slice is
+    an ordinary function
+    f(x); not a PDF
+
+
+           Tim Bailey                  Bayesian Estimation and the Kalman Filter
+[Visual content - page 22: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 23]
+Terminology
+
+• The conditional PDF p(z|    • The function p(z=z0|x) is called
+  x=x0) is called a forward     a likelihood function or inverse
+  probability                   probability
+   • It is constructed from      • It is projected back through
+     the forward model              the forward model
+
+
+        Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 23: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 24]
+Forming a Joint PDF
+
+                • Suppose we have prior information p(x)
+
+
+• p(x) = N(-1,2)
+
+• The joint is formed
+  as the product of
+  conditional and prior
+
+
+• p(x,z) = p(z|x) p(x)
+
+
+         Tim Bailey                 Bayesian Estimation and the Kalman Filter
+[Visual content - page 24: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 25]
+Marginal PDFs
+
+• The marginals may be recovered from the joint
+
+
+ Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 25: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 26]
+Bayesian Estimation over a Dynamic
+      State Space
+
+
+• Estimation typically operates over a dynamic state-
+ space where we are only interested in a subset of
+ variables at a given time
+   • Especially over time or spatial domains
+   • Filters, smoothers, predictors
+
+
+• Grow state-space: via augmentation
+• Reduce state-space: via marginalisation
+• Fuse new information: via Bayes theorem
+
+      Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 26: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 27]
+Augmentation: Introduce new states
+     into joint vector
+
+
+• Given a prior PDF      and a functional relationship
+
+
+  where q is an independent vector with PDF
+• We have a conditional PDF
+
+
+• And form the joint PDF as
+
+
+     Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 27: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 28]
+Marginalisation: Remove old states
+
+
+• As per the sum rule
+
+
+• Marginal says: what is PDF of x1 when we don’t care what value x2
+  takes; ie, p(x1) regardless of x2
+• Important distinction: x1 is still dependent on x2, but p(x1) is not a
+  function of x2
+    • The variable is dependent, the PDF is not
+
+
+         Tim Bailey                     Bayesian Estimation and the Kalman Filter
+[Visual content - page 28: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 29]
+Bayesian Update: Inverse probability
+
+
+• Bayes theorem
+• Observation model
+• Conditional probability
+
+
+• Likelihood function
+
+      Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 29: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 30]
+Bayes Update
+
+
+• Update
+
+• Denominator term often seen as just a normalising
+ constant, but is important for ranking models and
+ hypotheses
+   • Remember those implicit conditions
+   • We can trial different hypotheses and say which is
+     more likely given the data
+
+
+      Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 30: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 31]
+Bayesian Estimation in Practice
+
+• Exact solutions to the sum and product rules do
+  not exist for most PDFs and nonlinear models.
+
+• We have demonstrated approximate numerical
+  methods
+    • General in principle
+    • Intractable in practice, especially for higher
+      dimensions
+
+
+• What are our options for real world estimation
+  problems?
+
+ Tim Bailey                 Bayesian Estimation and the Kalman Filter
+[Visual content - page 31: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 32]
+Examples of Bayesian estimators
+
+• Linear Gaussian
+    • Kalman filters and smoothers
+    • Information filters and smoothers
+• Linear Non-Gaussian
+    • Gaussian mixture models
+• Discrete probabilities
+    • Hidden markov models
+    • Particle filters
+• Combinations of discrete and continuous variables
+    •   Gaussian mixture models
+    •   Particle filters
+    •   Rao-Blackwellised particle filters
+    •   Graphical models
+
+Tim Bailey                      Bayesian Estimation and the Kalman Filter
+[Visual content - page 32: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 33]
+Disclaimer on Ideology
+
+• Following presentation on Kalman filter topics is very different
+  from most (all?) other texts
+• They tend to present the KF in terms of
+    • Expectation operator: expectations or averages
+    • Moments: mean, variance, skew, kurtosis, etc
+• This, I believe, gives the wrong impression
+    • Places too much emphasis on the mean, often called “the
+      estimate”
+    • Does not generalise well to non-Gaussian PDFs
+• We care about the PDF as a whole
+    • Derivation from Bayesian probability is completely general, more
+      intuitive, and correctly focuses our attention on the shape of the
+      uncertainty
+• Most sources relate the KF closely to least squares
+    • We see least squares better as numerical implementation of
+      Gaussian operations
+    • LS also offers some nice intuitions, a different point of view, but
+      these are secondary to Bayes
+
+
+ Tim Bailey                        Bayesian Estimation and the Kalman Filter
+[Visual content - page 33: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 34]
+Linear Gaussian Estimation
+
+• We shall concentrate on linear Gaussian
+  estimation in terms of the Kalman filter type
+  equations
+   • Also called moment form or covariance form
+     representation
+
+
+• Alternative is information form estimation
+   • Also called canonical form or inverse
+     covariance form
+
+
+   Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 34: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 35]
+The Gaussian PDF
+
+
+• Also known as the normal
+  distribution
+• The exponent part (of a
+  negative quadratic) gives
+  the function shape
+
+• The
+
+  term normalises the
+  function, giving it unit area
+• This term also gives
+  height of PDF at mean
+                                  • 1-D Gaussian N(2,3)
+         Tim Bailey                    Bayesian Estimation and the Kalman Filter
+[Visual content - page 35: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 36]
+Sufficient Statistics
+
+• Parametrised entirely by mean vector                        and
+  covariance matrix
+    • These are termed sufficient statistics
+    • With these two terms, we know everything about
+      the function – no need for numerical methods
+
+
+• Operations of Gaussians are performed by
+  manipulating       and
+    • Closed form solutions
+
+
+ Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 36: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 37]
+Depicting Gaussian PDFs (2-D and
+       3-D)
+• 2-D Gaussian PDF with       • Equi-probability ellipse
+                                  bounding 95% of the
+                                  probability mass
+
+
+       Tim Bailey         Bayesian Estimation and the Kalman Filter
+[Visual content - page 37: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 38]
+Cross-Correlations
+
+• The off-diagonal terms in the
+  covariance matrix are called
+  cross-correlations
+• Consider our previous example
+
+
+   • Blue: c = 0 (uncorrelated)
+   • Green: c = 1 and 2
+   • Red: c = -1 and -2
+
+
+• For |c| = 2, det(P)=0
+   • x and y are fully correlated (ie,
+     deterministic relationship)
+       Tim Bailey                        Bayesian Estimation and the Kalman Filter
+[Visual content - page 38: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 39]
+Chi-square bound
+
+• Locus of equi-probability bounding a fixed
+  proportion of probability mass.
+
+
+• Typically bound is defined as either
+    • Enclosing x% mass (say 95%)
+    • N standard deviations (or sigmas) from the mean
+      (say 2 sigmas)
+• The bound       (often denoted              ) is a function
+  of state dimension
+
+
+ Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 39: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 40]
+Computing the Chi-square bound
+
+• Chi-square tables are readily available
+• Can compute the n% bound for a d-dimensional
+  Gaussian as
+
+
+   where
+
+
+   is the incomplete gamma function
+• Note: Chi-square bound is often used as
+  validation gate for data association
+ Tim Bailey           Bayesian Estimation and the Kalman Filter
+[Visual content - page 40: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 41]
+Why is the Gaussian special?
+• All PDFs have a mean and covariance, but
+    •   Only Gaussians are completely described by these parameters (ie,
+        sufficient statistics)
+    •   If given only the mean and variance, Gaussians are the maximum entropy
+        PDF
+
+• The principle of maximum entropy implies that, if all we know is the mean
+   and variance of a PDF, the most conservative (or least informative)
+   shape to assume is the Gaussian. To presume any other PDF shape is to
+   presume we know something more than what we have been given
+
+• Gravitating property (the central limit theorem): The PDF of a
+   sum of independent variables, regardless of their individual
+   sampling distributions, will tend towards the Gaussian PDF
+
+• Computational properties: Conjugate and closed form
+    •   Linear transformation
+    •   Product
+    •   Convolution
+
+• Very interesting account of the Gaussian PDF, its properties and history
+   see (Jaynes Chapter 7)
+ Tim Bailey                          Bayesian Estimation and the Kalman Filter
+[Visual content - page 41: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 42]
+Linear Transformation
+
+• We may transform an uncertain variable x 1 via a
+  matrix F and constant c to get x 2
+
+
+• Linear transformation of a PDF is a
+  marginalisation operation, where the conditional
+  p(x2|x1) is deterministic
+
+
+• The linear transform of a Gaussian is Gaussian
+
+   Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 42: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 43]
+Product of Two Gaussians
+
+• The product of two Gaussians is a weighted
+  Gaussian
+
+
+   where
+
+
+• The weighting term is the area (1-D) or volume
+  (2-D) or hyper-volume (higher-D) of the non-
+  normalised Gaussian
+ Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 43: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 44]
+Gaussian Augmentation
+
+• Given a joint Gaussian p(x1,x2)
+
+
+• Suppose we wish to augment with x 3 according to a
+  given linear model
+
+
+• Where q is anq̂independent Gaussian vector with
+  mean vector      and covariance matrix Q
+
+      Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 44: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 45]
+Gaussian Augmentation II
+
+• The augmented PDF p(x1,x2,x3) is computed as
+
+
+    Tim Bailey           Bayesian Estimation and the Kalman Filter
+[Visual content - page 45: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 46]
+Gaussian Marginalisation
+
+• Given a joint Gaussian PDF
+
+
+• The marginal PDFs are trivial
+    • p(x1) has mean   and covariance
+    • p(x2) has mean   and covariance
+
+
+• Just extract the relevant terms from the joint
+ Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 46: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 47]
+Gaussian Fusion
+
+• Linear Gaussian fusion combines a Gaussian
+  product with linear transformation
+• Consider Bayes Theorem and a measurement z 0
+
+
+• We have a linear transformation
+   • The uncertainty in the forward model is transformed
+     into the space of x to give the likelihood function
+• We have a product
+   • The likelihood is multiplied with the prior
+• The scalar divisor p(z = z0) comes out in the wash
+     Tim Bailey                Bayesian Estimation and the Kalman Filter
+[Visual content - page 47: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 48]
+Gaussian Fusion II
+
+• Our model is           where
+• Suppose our model is invertible, then we can write
+
+• We can now write our likelihood function as
+
+
+  where
+
+
+     Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 48: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 49]
+Gaussian Fusion III
+
+• Suppose our prior PDF is             then
+  fusion is accomplished as a product of the prior
+  and the likelihood function
+
+
+   where
+
+
+• The normalising term is clearly the denominator
+  of Bayes theorem p(z = z0)
+ Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 49: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 50]
+Non-Invertible H
+
+• Almost always H is non-invertible (usually not
+  even square)
+• However, the formulae for                 do not
+  require an inversion of H, and are valid in
+  general
+    • Provided we have a well-defined prior p(x)
+• Non-invertible H merely indicates our likelihood
+  function is indeterminate
+
+
+ Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 50: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 51]
+Gaussian Fusion Example
+
+• Given prior
+
+
+  and model
+
+
+  where z0=2 and R=0.5,
+  the likelihood function is
+  rank deficient
+
+
+  but the posterior is well
+  defined
+        Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 51: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 52]
+Efficiency
+
+• The fusion calculation is expensive because we
+  have to invert the covariance P of the prior
+
+
+• Typically the dimensionality of the observation
+  z is much smaller than that of the prior
+• Is there a more efficient solution?
+
+
+ Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 52: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 53]
+The Matrix Inversion Lemma
+
+• Important matrix identity
+
+• Also known as the Woodbury identity
+    •   http://en.wikipedia.org/wiki/Woodbury_matrix_identity
+
+
+• Applying this to the fusion equations, we get
+
+
+• Now the inversions are only of the
+  dimensionality of z
+• If z is small, computing                      is quadratic cost
+ Tim Bailey                           Bayesian Estimation and the Kalman Filter
+[Visual content - page 53: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 54]
+Aside: Gaussian Fusion and Least
+ Squares
+
+• Gaussian fusion and linear least squares are
+  very closely related
+    • Fusion is the product of two Gaussians
+    • Least squares is the sum of squared errors
+• The Gaussian equation is the exponent of a
+  quadratic function
+• Take logs of a Gaussian and now fusion is the
+  sum of quadratics (or squared errors)
+    • This leads directly to the LS error rule
+• Conversely, to assume a LS cost function
+  implies you assume that the errors are
+  Gaussian distributed
+
+ Tim Bailey                Bayesian Estimation and the Kalman Filter
+[Visual content - page 54: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 55]
+Gaussian Conditional
+
+• Given a joint PDF p(x1,x2), it is possible to
+  directly compute the conditional p(x1|x2=a)
+• Important: This is not a general conditional PDF
+  (ie, not a function of x2), it is a particular
+  conditional for a single value of a
+
+
+ Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 55: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 56]
+Alternative Implementation for
+    Fusion
+•      We could implement Bayesian fusion as a three step
+       process
+       1. Form a joint state with x and r
+
+
+       2. Augment this joint with z using the model
+
+
+       3. Condition on z = z0
+       4. Marginalise away r
+
+
+•      You may verify this as an exercise (optional)
+
+    Tim Bailey                   Bayesian Estimation and the Kalman Filter
+[Visual content - page 56: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 57]
+Markov Models and Conditional
+ Independence
+
+• Suppose we have a joint PDF p(x 1, x2, x3)
+• By the product rule we can decompose as
+                          p(x3 | x2, x1) p(x1, x2)
+• But x3 might be conditionally independent of x 1
+  given x2
+              p(x3 | x2, x1) = p(x3 | x2)
+
+• These sort of models are called Markov models
+  and crop up all the time in Kalman filtering
+• For example, motion models
+              p(xk+1 | xk, xk-1, …, x1) = p(xk+1 | xk)
+
+
+ Tim Bailey                     Bayesian Estimation and the Kalman Filter
+[Visual content - page 57: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 58]
+The Kalman Filter: Recursive
+       Estimation
+• The KF iterates a two-step process
+   • Prediction step
+   • Update (or fusion) step
+• Typically expressed over the time domain:
+   • Variable xk denotes the state at timestep k
+   • However, KF is not restricted to time domain, we can
+     apply it anywhere that we can apply Gaussian
+     estimation
+• The recursive aspect of the KF is the prediction step
+   • Transition the state from xk-1 to the next timestep xk
+
+
+       Tim Bailey                Bayesian Estimation and the Kalman Filter
+[Visual content - page 58: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 59]
+Kalman Filter Prediction Step
+
+• Important: The prediction step is simply a linear
+  transformation, which is really a two-part operation
+   • Augment p(xk-1, xk) – joint forms a complete summary
+   • Marginalise p(xk)
+
+
+• This is the correct way to think about prediction
+
+• Traditional view can be misleading
+   • Prediction is the “state transition” whereby xk-1 evolves into xk
+   • Seems like x is a state that somehow changes
+• Seeing prediction in terms of augment/marginalise gives the
+  correct impression
+   • xk-1 and xk are entirely different entities, different states, albeit
+     correlated via the motion model p(x k | xk-1)
+     Tim Bailey                       Bayesian Estimation and the Kalman Filter
+[Visual content - page 59: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 60]
+Kalman Filter Prediction Step
+
+• Markov model:
+
+• Predicted state p(xk+1|Zk,uk):
+
+
+• Prediction step is augmentation followed by
+  marginalisation, performed in a single operation
+
+
+ Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 60: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 61]
+Alternative Notations
+
+• We denote the prediction p(xk+1|Zk,Uk) as
+
+   and the posterior p(xk+1|Zk+1, Uk) as
+
+
+• Alternative notations include
+    • P(k+1|k) and P(k+1|k+1)
+    • Pk+1|k and Pk+1|k+1
+
+
+ Tim Bailey                 Bayesian Estimation and the Kalman Filter
+[Visual content - page 61: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 62]
+Kalman Filter Update Step
+
+• Kalman update is simply Gaussian fusion
+• Markov model:
+• Posterior:
+
+
+• We modularise our equations by introducing the
+  innovation:
+   • The innovation is the error between the observation
+     and the predicted observation
+• Innovation covariance:
+• Kalman gain:
+
+     Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 62: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 63]
+Example: Tracking a Moving
+ Target
+
+• See Matlab code
+
+
+ Tim Bailey         Bayesian Estimation and the Kalman Filter
+[Visual content - page 63: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 64]
+Nonlinear Transformation
+
+• Transformation of a Gaussian probability mass through a
+  nonlinear function          gives a non-Gaussian PDF
+
+
+ Tim Bailey                  Bayesian Estimation and the Kalman Filter
+[Visual content - page 64: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 65]
+Linearised Transformation
+
+• To achieve a Gaussian PDF, need to replace
+   the nonlinear function by a linear
+  approximation
+• One possibility is a 1st order Taylor’s expansion
+
+
+   where                    is the Jacobian matrix of
+
+              with respect to     evaluated at point
+
+ Tim Bailey                Bayesian Estimation and the Kalman Filter
+[Visual content - page 65: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 66]
+Jacobian Matrices
+
+• Given system of nonlinear models
+
+
+• A Jacobian is a matrix of partial derivatives
+
+
+ Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 66: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 67]
+Example: Vehicle Motion
+
+
+• Vehicle state xk = [xk, yk, pk]T
+• Simple delta model
+
+
+• Jacobian matrices (evaluated at mean)
+
+
+        Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 67: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 68]
+Linearised Transformation of a
+ Gaussian PDF
+
+• Transforming a Gaussian PDF by a first order
+  Taylor’s approximation is carried out as
+
+
+• The linearisation point may be chosen
+  arbitrarily, but works best if taken somewhere
+  close to the (unknown) true value of x 1
+
+
+• The EKF linearises about the predicted mean
+
+ Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 68: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 69]
+EKF type Linearisation
+
+• Tangent about mean
+
+
+  Tim Bailey           Bayesian Estimation and the Kalman Filter
+[Visual content - page 69: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 70]
+IEKF type Linearisation
+
+• Tangent point separate from mean
+
+
+       Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 70: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 71]
+Unscented type Linearisation
+
+• UT is an example of a non-tangential linear
+  approximation; not a Taylor’s expansion
+
+
+ Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 71: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 72]
+Information Form Gaussian
+
+• The moment form (or covariance form) is not the only
+  way to represent a Gaussian
+  • Not necessarily even the best form
+• We define
+  • Information vector:
+  • Information matrix:
+
+• The Gaussian PDF is then written as
+
+
+       Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 72: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 73]
+Deriving the Inverse Form
+
+• Block matrix inverse
+   • http://en.wikipedia.org/wiki/Invertible_matrix#Blockwise_inversion
+
+
+     Tim Bailey                       Bayesian Estimation and the Kalman Filter
+[Visual content - page 73: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 74]
+Depicting the Information Matrix
+
+
+Tim Bailey    Bayesian Estimation and the Kalman Filter
+[Visual content - page 74: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 75]
+Equivalent Graphical Model
+
+
+• Nodes represent
+   • Information vector terms
+   • Information matrix (block) diagonals
+• Edges represent non-zero information matrix off-diagonals
+
+
+       Tim Bailey                   Bayesian Estimation and the Kalman Filter
+[Visual content - page 75: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 76]
+Information Form Augmentation
+
+• Suppose a Markov model: p(x3|x1,x2) = p(x3|x2)
+
+
+• Information operations
+
+
+ Tim Bailey            Bayesian Estimation and the Kalman Filter
+[Visual content - page 76: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 77]
+Information Form Fusion
+
+• Observation model
+• Updated information vector
+
+
+• Updated information matrix
+
+
+ Tim Bailey           Bayesian Estimation and the Kalman Filter
+[Visual content - page 77: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 78]
+Sparseness Properties
+
+• Augmentation and Fusion are additive
+    • Can separate out constituent parts
+
+
+• Augmentation and Fusion only affect those
+  states that appear in the models
+    • With Markov models, most of the information
+      matrix and vector are untouched
+
+
+• Markov model augmentation tends to generate
+  sparse information matrices
+    • Matrix is mostly zeros
+
+ Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 78: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 79]
+Information Form Marginalisation
+
+• Given joint p(x1,x2)
+
+
+• Compute p(x1)
+
+
+ Tim Bailey              Bayesian Estimation and the Kalman Filter
+[Visual content - page 79: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 80]
+Marginalisation Induces Fill-in
+
+• Eliminating a
+  state changes
+  the value of all of
+  its neighbouring
+  nodes and edges
+• Neighbours form
+  a clique (ie, a
+  complete
+  subgraph)
+• Increase in graph
+  density is called
+  fill-in
+
+        Tim Bailey       Bayesian Estimation and the Kalman Filter
+[Visual content - page 80: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 81]
+Information Form Prediction
+
+• As with the Kalman filter, one can perform a
+  prediction step
+• This is a two-step operation
+    • Augmentation
+    • Marginalisation
+
+
+• The marginalisation part is expensive, so
+  information form prediction is expensive
+
+
+• Best to avoid prediction step
+
+ Tim Bailey             Bayesian Estimation and the Kalman Filter
+[Visual content - page 81: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 82]
+Recovering Moments
+
+• We need moment-form representation of selected marginals
+   • For model linearisation
+   • For data association and other decisions
+   • For plotting estimates
+• This is the biggest drawback of the information form
+• When the joint information matrix is sparse, there are cheap
+  ways to recover moments of a subset of states
+   •    Direct methods: x = Y\y
+   •    Iterative methods: preconditioned conjugate gradients
+   •    Graphical model methods (junction tree)
+   •    Takahashi inversion
+   •    etc
+
+
+       Tim Bailey                  Bayesian Estimation and the Kalman Filter
+[Visual content - page 82: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 83]
+Conclusion
+
+• Bayesian estimation allows us the manipulate
+  and combine uncertain information in a
+  consistent manner
+
+• Linear Gaussian estimation is a tractable form
+  of Bayesian estimation
+    • Moment form representation (aka KF, aka
+      covariance form)
+    • Information form representation (aka canonical
+      form, aka inverse covariance form)
+
+• Nonlinear models can be linearised to give
+  approximate linear Gaussian estimation
+
+ Tim Bailey               Bayesian Estimation and the Kalman Filter
+[Visual content - page 83: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]

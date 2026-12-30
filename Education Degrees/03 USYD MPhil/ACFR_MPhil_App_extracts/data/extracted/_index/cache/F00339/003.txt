@@ -1,0 +1,1070 @@
+[Page 41]
+1.2. Probability Theory            23
+
+
+                on this estimate are obtained by considering the distribution of possible data sets D.
+                By contrast, from the Bayesian viewpoint there is only a single data set D (namely
+                the one that is actually observed), and the uncertainty in the parameters is expressed
+                through a probability distribution over w.
+                     A widely used frequentist estimator is maximum likelihood, in which w is set
+                to the value that maximizes the likelihood function p(D|w). This corresponds to
+                choosing the value of w for which the probability of the observed data set is maxi-
+                mized. In the machine learning literature, the negative log of the likelihood function
+                is called an error function. Because the negative logarithm is a monotonically de-
+                creasing function, maximizing the likelihood is equivalent to minimizing the error.
+                     One approach to determining frequentist error bars is the bootstrap (Efron, 1979;
+                Hastie et al., 2001), in which multiple data sets are created as follows. Suppose our
+                original data set consists of N data points X = {x1 , . . . , xN }. We can create a new
+                data set XB by drawing N points at random from X, with replacement, so that some
+                points in X may be replicated in XB , whereas other points in X may be absent from
+                XB . This process can be repeated L times to generate L data sets each of size N and
+                each obtained by sampling from the original data set X. The statistical accuracy of
+                parameter estimates can then be evaluated by looking at the variability of predictions
+                between the different bootstrap data sets.
+                     One advantage of the Bayesian viewpoint is that the inclusion of prior knowl-
+                edge arises naturally. Suppose, for instance, that a fair-looking coin is tossed three
+                times and lands heads each time. A classical maximum likelihood estimate of the
+Section 2.1     probability of landing heads would give 1, implying that all future tosses will land
+                heads! By contrast, a Bayesian approach with any reasonable prior will lead to a
+                much less extreme conclusion.
+                     There has been much controversy and debate associated with the relative mer-
+                its of the frequentist and Bayesian paradigms, which have not been helped by the
+                fact that there is no unique frequentist, or even Bayesian, viewpoint. For instance,
+                one common criticism of the Bayesian approach is that the prior distribution is of-
+                ten selected on the basis of mathematical convenience rather than as a reﬂection of
+                any prior beliefs. Even the subjective nature of the conclusions through their de-
+                pendence on the choice of prior is seen by some as a source of difﬁculty. Reducing
+Section 2.4.3   the dependence on the prior is one motivation for so-called noninformative priors.
+                However, these lead to difﬁculties when comparing different models, and indeed
+                Bayesian methods based on poor choices of prior can give poor results with high
+                conﬁdence. Frequentist evaluation methods offer some protection from such prob-
+Section 1.3     lems, and techniques such as cross-validation remain useful in areas such as model
+                comparison.
+                     This book places a strong emphasis on the Bayesian viewpoint, reﬂecting the
+                huge growth in the practical importance of Bayesian methods in the past few years,
+                while also discussing useful frequentist concepts as required.
+                     Although the Bayesian framework has its origins in the 18th century, the prac-
+                tical application of Bayesian methods was for a long time severely limited by the
+                difﬁculties in carrying through the full Bayesian procedure, particularly the need to
+                marginalize (sum or integrate) over the whole of parameter space, which, as we shall
+
+[Page 42]
+24         1. INTRODUCTION
+
+
+                      see, is required in order to make predictions or to compare different models. The
+                      development of sampling methods, such as Markov chain Monte Carlo (discussed in
+                      Chapter 11) along with dramatic improvements in the speed and memory capacity
+                      of computers, opened the door to the practical use of Bayesian techniques in an im-
+                      pressive range of problem domains. Monte Carlo methods are very ﬂexible and can
+                      be applied to a wide range of models. However, they are computationally intensive
+                      and have mainly been used for small-scale problems.
+                           More recently, highly efﬁcient deterministic approximation schemes such as
+                      variational Bayes and expectation propagation (discussed in Chapter 10) have been
+                      developed. These offer a complementary alternative to sampling methods and have
+                      allowed Bayesian techniques to be used in large-scale applications (Blei et al., 2003).
+
+                           1.2.4 The Gaussian distribution
+                           We shall devote the whole of Chapter 2 to a study of various probability dis-
+                      tributions and their key properties. It is convenient, however, to introduce here one
+                      of the most important probability distributions for continuous variables, called the
+                      normal or Gaussian distribution. We shall make extensive use of this distribution in
+                      the remainder of this chapter and indeed throughout much of the book.
+                           For the case of a single real-valued variable x, the Gaussian distribution is de-
+                      ﬁned by
+                                                             1                1
+                                       N x|µ, σ 2 =           2 1 / 2
+                                                                      exp − 2 (x − µ)2               (1.46)
+                                                        (2πσ )              2σ
+                      which is governed by two parameters: µ, called the mean, and σ 2 , called the vari-
+                      ance. The square root of the variance, given by σ, is called the standard deviation,
+                      and the reciprocal of the variance, written as β = 1/σ 2 , is called the precision. We
+                      shall see the motivation for these terms shortly. Figure 1.13 shows a plot of the
+                      Gaussian distribution.
+                          From the form of (1.46) we see that the Gaussian distribution satisﬁes
+
+                                                           N (x|µ, σ 2 ) > 0.                                (1.47)
+
+Exercise 1.7          Also it is straightforward to show that the Gaussian is normalized, so that
+
+
+                  Pierre-Simon Laplace                    earth is thought to have formed from the condensa-
+                  1749–1827                               tion and cooling of a large rotating disk of gas and
+                                                          dust. In 1812 he published the ﬁrst edition of Théorie
+                  It is said that Laplace was seri-       Analytique des Probabilités, in which Laplace states
+                  ously lacking in modesty and at one     that “probability theory is nothing but common sense
+                  point declared himself to be the        reduced to calculation”. This work included a discus-
+                  best mathematician in France at the     sion of the inverse probability calculation (later termed
+                  time, a claim that was arguably true.   Bayes’ theorem by Poincaré), which he used to solve
+                  As well as being proliﬁc in mathe-      problems in life expectancy, jurisprudence, planetary
+matics, he also made numerous contributions to as-        masses, triangulation, and error estimation.
+tronomy, including the nebular hypothesis by which the
+[Visual content - page 42: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 43]
+1.2. Probability Theory          25
+
+       Figure 1.13   Plot of the univariate Gaussian
+                     showing the mean µ and the         N (x|µ, σ 2 )
+                     standard deviation σ.
+
+
+                                                                              2σ
+
+
+                                                                               µ                        x
+
+                                                   ∞
+                                                        N x|µ, σ 2 dx = 1.                           (1.48)
+                                                   −∞
+
+                     Thus (1.46) satisﬁes the two requirements for a valid probability density.
+                          We can readily ﬁnd expectations of functions of x under the Gaussian distribu-
+Exercise 1.8         tion. In particular, the average value of x is given by
+                                                        ∞
+                                               E[x] =       N x|µ, σ 2 x dx = µ.                 (1.49)
+                                                       −∞
+
+                     Because the parameter µ represents the average value of x under the distribution, it
+                     is referred to as the mean. Similarly, for the second order moment
+                                                   ∞
+                                          E[x ] =
+                                             2
+                                                        N x|µ, σ 2 x2 dx = µ2 + σ 2 .             (1.50)
+                                                   −∞
+
+                     From (1.49) and (1.50), it follows that the variance of x is given by
+
+                                                 var[x] = E[x2 ] − E[x]2 = σ 2                       (1.51)
+
+                     and hence σ 2 is referred to as the variance parameter. The maximum of a distribution
+Exercise 1.9         is known as its mode. For a Gaussian, the mode coincides with the mean.
+                          We are also interested in the Gaussian distribution deﬁned over a D-dimensional
+                     vector x of continuous variables, which is given by
+
+                                             1       1           1
+                           N (x|µ, Σ) =       D/        /
+                                                            exp − (x − µ)T Σ−1 (x − µ)               (1.52)
+                                          (2π)   2 |Σ|1   2      2
+
+                     where the D-dimensional vector µ is called the mean, the D × D matrix Σ is called
+                     the covariance, and |Σ| denotes the determinant of Σ. We shall make use of the
+                     multivariate Gaussian distribution brieﬂy in this chapter, although its properties will
+                     be studied in detail in Section 2.3.
+
+[Page 44]
+26        1. INTRODUCTION
+
+        Figure 1.14   Illustration of the likelihood function for
+                      a Gaussian distribution, shown by the
+                      red curve. Here the black points de- p(x)
+                      note a data set of values {xn }, and
+                      the likelihood function given by (1.53)
+                      corresponds to the product of the blue                            N (xn |µ, σ 2 )
+                      values. Maximizing the likelihood in-
+                      volves adjusting the mean and vari-
+                      ance of the Gaussian so as to maxi-
+                      mize this product.
+
+                                                                                      xn                     x
+
+
+                           Now suppose that we have a data set of observations x = (x1 , . . . , xN )T , rep-
+                      resenting N observations of the scalar variable x. Note that we are using the type-
+                      face x to distinguish this from a single observation of the vector-valued variable
+                      (x1 , . . . , xD )T , which we denote by x. We shall suppose that the observations are
+                      drawn independently from a Gaussian distribution whose mean µ and variance σ 2
+                      are unknown, and we would like to determine these parameters from the data set.
+                      Data points that are drawn independently from the same distribution are said to be
+                      independent and identically distributed, which is often abbreviated to i.i.d. We have
+                      seen that the joint probability of two independent events is given by the product of
+                      the marginal probabilities for each event separately. Because our data set x is i.i.d.,
+                      we can therefore write the probability of the data set, given µ and σ 2 , in the form
+
+                                                               
+                                                               N
+                                                         2
+                                                p(x|µ, σ ) =         N xn |µ, σ 2 .                       (1.53)
+                                                               n=1
+
+                      When viewed as a function of µ and σ 2 , this is the likelihood function for the Gaus-
+                      sian and is interpreted diagrammatically in Figure 1.14.
+                           One common criterion for determining the parameters in a probability distribu-
+                      tion using an observed data set is to ﬁnd the parameter values that maximize the
+                      likelihood function. This might seem like a strange criterion because, from our fore-
+                      going discussion of probability theory, it would seem more natural to maximize the
+                      probability of the parameters given the data, not the probability of the data given the
+                      parameters. In fact, these two criteria are related, as we shall discuss in the context
+Section 1.2.5         of curve ﬁtting.
+                           For the moment, however, we shall determine values for the unknown parame-
+                      ters µ and σ 2 in the Gaussian by maximizing the likelihood function (1.53). In prac-
+                      tice, it is more convenient to maximize the log of the likelihood function. Because
+                      the logarithm is a monotonically increasing function of its argument, maximization
+                      of the log of a function is equivalent to maximization of the function itself. Taking
+                      the log not only simpliﬁes the subsequent mathematical analysis, but it also helps
+                      numerically because the product of a large number of small probabilities can easily
+                      underﬂow the numerical precision of the computer, and this is resolved by computing
+                      instead the sum of the log probabilities. From (1.46) and (1.53), the log likelihood
+[Visual content - page 44: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 45]
+1.2. Probability Theory          27
+
+
+                function can be written in the form
+
+                                            1 
+                                                 N
+                                                            N          N
+                       ln p x|µ, σ 2 = −      2
+                                                (xn − µ)2 −   ln σ 2 −   ln(2π).                 (1.54)
+                                           2σ               2          2
+                                                n=1
+
+                Maximizing (1.54) with respect to µ, we obtain the maximum likelihood solution
+Exercise 1.11   given by
+                                                       1 
+                                                          N
+                                               µML =         xn                         (1.55)
+                                                      N
+                                                              n=1
+
+                which is the sample mean, i.e., the mean of the observed values {xn }. Similarly,
+                maximizing (1.54) with respect to σ 2 , we obtain the maximum likelihood solution
+                for the variance in the form
+
+                                                      1 
+                                                         N
+                                              2
+                                             σML =       (xn − µML )2                            (1.56)
+                                                      N
+                                                        n=1
+
+                which is the sample variance measured with respect to the sample mean µML . Note
+                that we are performing a joint maximization of (1.54) with respect to µ and σ 2 , but
+                in the case of the Gaussian distribution the solution for µ decouples from that for σ 2
+                so that we can ﬁrst evaluate (1.55) and then subsequently use this result to evaluate
+                (1.56).
+                     Later in this chapter, and also in subsequent chapters, we shall highlight the sig-
+                niﬁcant limitations of the maximum likelihood approach. Here we give an indication
+                of the problem in the context of our solutions for the maximum likelihood param-
+                eter settings for the univariate Gaussian distribution. In particular, we shall show
+                that the maximum likelihood approach systematically underestimates the variance
+                of the distribution. This is an example of a phenomenon called bias and is related
+Section 1.1     to the problem of over-ﬁtting encountered in the context of polynomial curve ﬁtting.
+                                                                                     2
+                We ﬁrst note that the maximum likelihood solutions µML and σML          are functions of
+                the data set values x1 , . . . , xN . Consider the expectations of these quantities with
+                respect to the data set values, which themselves come from a Gaussian distribution
+Exercise 1.12   with parameters µ and σ 2 . It is straightforward to show that
+                                             E[µML ] = µ                                         (1.57)
+                                                             
+                                                         N −1
+                                             E[σML ] =
+                                                2
+                                                                σ2                               (1.58)
+                                                          N
+                so that on average the maximum likelihood estimate will obtain the correct mean but
+                will underestimate the true variance by a factor (N − 1)/N . The intuition behind
+                this result is given by Figure 1.15.
+                     From (1.58) it follows that the following estimate for the variance parameter is
+                unbiased
+                                                            1 
+                                                                 N
+                                             N
+                                     2 =
+                                     σ             2
+                                                  σML =             (xn − µML )2 .            (1.59)
+                                           N −1           N −1
+                                                                 n=1
+[Visual content - page 45: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 46]
+28        1. INTRODUCTION
+
+       Figure 1.15   Illustration of how bias arises in using max-
+                     imum likelihood to determine the variance
+                     of a Gaussian. The green curve shows
+                     the true Gaussian distribution from which
+                     data is generated, and the three red curves
+                     show the Gaussian distributions obtained        (a)
+                     by ﬁtting to three data sets, each consist-
+                     ing of two data points shown in blue, us-
+                     ing the maximum likelihood results (1.55)
+                     and (1.56). Averaged across the three data
+                     sets, the mean is correct, but the variance
+                     is systematically under-estimated because       (b)
+                     it is measured relative to the sample mean
+                     and not relative to the true mean.
+
+
+                                                                     (c)
+
+
+                     In Section 10.1.3, we shall see how this result arises automatically when we adopt a
+                     Bayesian approach.
+                          Note that the bias of the maximum likelihood solution becomes less signiﬁcant
+                     as the number N of data points increases, and in the limit N → ∞ the maximum
+                     likelihood solution for the variance equals the true variance of the distribution that
+                     generated the data. In practice, for anything other than small N , this bias will not
+                     prove to be a serious problem. However, throughout this book we shall be interested
+                     in more complex models with many parameters, for which the bias problems asso-
+                     ciated with maximum likelihood will be much more severe. In fact, as we shall see,
+                     the issue of bias in maximum likelihood lies at the root of the over-ﬁtting problem
+                     that we encountered earlier in the context of polynomial curve ﬁtting.
+
+                         1.2.5 Curve ﬁtting re-visited
+                          We have seen how the problem of polynomial curve ﬁtting can be expressed in
+Section 1.1          terms of error minimization. Here we return to the curve ﬁtting example and view it
+                     from a probabilistic perspective, thereby gaining some insights into error functions
+                     and regularization, as well as taking us towards a full Bayesian treatment.
+                          The goal in the curve ﬁtting problem is to be able to make predictions for the
+                     target variable t given some new value of the input variable x on the basis of a set of
+                     training data comprising N input values x = (x1 , . . . , xN )T and their corresponding
+                     target values t = (t1 , . . . , tN )T . We can express our uncertainty over the value of
+                     the target variable using a probability distribution. For this purpose, we shall assume
+                     that, given the value of x, the corresponding value of t has a Gaussian distribution
+                     with a mean equal to the value y(x, w) of the polynomial curve given by (1.1). Thus
+                     we have
+                                                p(t|x, w, β) = N t|y(x, w), β −1                       (1.60)
+                     where, for consistency with the notation in later chapters, we have deﬁned a preci-
+                     sion parameter β corresponding to the inverse variance of the distribution. This is
+                     illustrated schematically in Figure 1.16.
+
+[Page 47]
+1.2. Probability Theory              29
+
+Figure 1.16 Schematic illustration of a Gaus-
+sian conditional distribution for t given x given by           t
+(1.60), in which the mean is given by the polyno-                                                          y(x, w)
+mial function y(x, w), and the precision is given
+by the parameter β, which is related to the vari-
+ance by β −1 = σ 2 .
+                                                       y(x0 , w)                                                  2σ
+                                                                                                p(t|x0 , w, β)
+
+
+                                                                                           x0                     x
+
+                           We now use the training data {x, t} to determine the values of the unknown
+                       parameters w and β by maximum likelihood. If the data are assumed to be drawn
+                       independently from the distribution (1.60), then the likelihood function is given by
+                                                                   
+                                                                   N
+                                              p(t|x, w, β) =             N tn |y(xn , w), β −1 .                 (1.61)
+                                                                   n=1
+
+                       As we did in the case of the simple Gaussian distribution earlier, it is convenient to
+                       maximize the logarithm of the likelihood function. Substituting for the form of the
+                       Gaussian distribution, given by (1.46), we obtain the log likelihood function in the
+                       form
+                                                   β
+                                                       N
+                                                                       2  N        N
+                             ln p(t|x, w, β) = −      {y(xn , w) − tn } +   ln β −   ln(2π).                     (1.62)
+                                                   2                      2        2
+                                                       n=1
+
+                       Consider ﬁrst the determination of the maximum likelihood solution for the polyno-
+                       mial coefﬁcients, which will be denoted by wML . These are determined by maxi-
+                       mizing (1.62) with respect to w. For this purpose, we can omit the last two terms
+                       on the right-hand side of (1.62) because they do not depend on w. Also, we note
+                       that scaling the log likelihood by a positive constant coefﬁcient does not alter the
+                       location of the maximum with respect to w, and so we can replace the coefﬁcient
+                       β/2 with 1/2. Finally, instead of maximizing the log likelihood, we can equivalently
+                       minimize the negative log likelihood. We therefore see that maximizing likelihood is
+                       equivalent, so far as determining w is concerned, to minimizing the sum-of-squares
+                       error function deﬁned by (1.2). Thus the sum-of-squares error function has arisen as
+                       a consequence of maximizing likelihood under the assumption of a Gaussian noise
+                       distribution.
+                            We can also use maximum likelihood to determine the precision parameter β of
+                       the Gaussian conditional distribution. Maximizing (1.62) with respect to β gives
+
+                                                             1 
+                                                                N
+                                                   1                                 2
+                                                        =        {y(xn , wML ) − tn } .                          (1.63)
+                                                 βML         N
+                                                               n=1
+[Visual content - page 47: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 48]
+30        1. INTRODUCTION
+
+
+                 Again we can ﬁrst determine the parameter vector wML governing the mean and sub-
+                 sequently use this to ﬁnd the precision βML as was the case for the simple Gaussian
+Section 1.2.4    distribution.
+                      Having determined the parameters w and β, we can now make predictions for
+                 new values of x. Because we now have a probabilistic model, these are expressed
+                 in terms of the predictive distribution that gives the probability distribution over t,
+                 rather than simply a point estimate, and is obtained by substituting the maximum
+                 likelihood parameters into (1.60) to give
+                                                                           −1
+                                     p(t|x, wML , βML ) = N t|y(x, wML ), βML .                   (1.64)
+
+                      Now let us take a step towards a more Bayesian approach and introduce a prior
+                 distribution over the polynomial coefﬁcients w. For simplicity, let us consider a
+                 Gaussian distribution of the form
+                                                        α (M +1)/2     α        
+                          p(w|α) = N (w|0, α−1 I) =                  exp − wT w              (1.65)
+                                                        2π                  2
+                 where α is the precision of the distribution, and M +1 is the total number of elements
+                 in the vector w for an M th order polynomial. Variables such as α, which control
+                 the distribution of model parameters, are called hyperparameters. Using Bayes’
+                 theorem, the posterior distribution for w is proportional to the product of the prior
+                 distribution and the likelihood function
+
+                                        p(w|x, t, α, β) ∝ p(t|x, w, β)p(w|α).                     (1.66)
+
+                 We can now determine w by ﬁnding the most probable value of w given the data,
+                 in other words by maximizing the posterior distribution. This technique is called
+                 maximum posterior, or simply MAP. Taking the negative logarithm of (1.66) and
+                 combining with (1.62) and (1.65), we ﬁnd that the maximum of the posterior is
+                 given by the minimum of
+
+                                          β
+                                             N
+                                                                 α
+                                             {y(xn , w) − tn }2 + wT w.                           (1.67)
+                                          2                      2
+                                            n=1
+
+                 Thus we see that maximizing the posterior distribution is equivalent to minimizing
+                 the regularized sum-of-squares error function encountered earlier in the form (1.4),
+                 with a regularization parameter given by λ = α/β.
+
+                     1.2.6 Bayesian curve ﬁtting
+                      Although we have included a prior distribution p(w|α), we are so far still mak-
+                 ing a point estimate of w and so this does not yet amount to a Bayesian treatment. In
+                 a fully Bayesian approach, we should consistently apply the sum and product rules
+                 of probability, which requires, as we shall see shortly, that we integrate over all val-
+                 ues of w. Such marginalizations lie at the heart of Bayesian methods for pattern
+                 recognition.
+[Visual content - page 48: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 49]
+1.2. Probability Theory           31
+
+
+     In the curve ﬁtting problem, we are given the training data x and t, along with
+a new test point x, and our goal is to predict the value of t. We therefore wish
+to evaluate the predictive distribution p(t|x, x, t). Here we shall assume that the
+parameters α and β are ﬁxed and known in advance (in later chapters we shall discuss
+how such parameters can be inferred from data in a Bayesian setting).
+     A Bayesian treatment simply corresponds to a consistent application of the sum
+and product rules of probability, which allow the predictive distribution to be written
+in the form                          
+                       p(t|x, x, t) = p(t|x, w)p(w|x, t) dw.                     (1.68)
+
+Here p(t|x, w) is given by (1.60), and we have omitted the dependence on α and
+β to simplify the notation. Here p(w|x, t) is the posterior distribution over param-
+eters, and can be found by normalizing the right-hand side of (1.66). We shall see
+in Section 3.3 that, for problems such as the curve-ﬁtting example, this posterior
+distribution is a Gaussian and can be evaluated analytically. Similarly, the integra-
+tion in (1.68) can also be performed analytically with the result that the predictive
+distribution is given by a Gaussian of the form
+
+                          p(t|x, x, t) = N t|m(x), s2 (x)                       (1.69)
+
+where the mean and variance are given by
+
+                                                 
+                                                 N
+                         m(x) = βφ(x) S     T
+                                                       φ(xn )tn                 (1.70)
+                                                 n=1
+                         s2 (x) = β −1 + φ(x) Sφ(x).
+                                                   T
+                                                                                (1.71)
+
+Here the matrix S is given by
+
+                                          
+                                          N
+                          S−1 = αI + β          φ(xn )φ(x)T                     (1.72)
+                                          n=1
+
+where I is the unit matrix, and we have deﬁned the vector φ(x) with elements
+φi (x) = xi for i = 0, . . . , M .
+     We see that the variance, as well as the mean, of the predictive distribution in
+(1.69) is dependent on x. The ﬁrst term in (1.71) represents the uncertainty in the
+predicted value of t due to the noise on the target variables and was expressed already
+                                                                      −1
+in the maximum likelihood predictive distribution (1.64) through βML     . However, the
+second term arises from the uncertainty in the parameters w and is a consequence
+of the Bayesian treatment. The predictive distribution for the synthetic sinusoidal
+regression problem is illustrated in Figure 1.17.
+
+[Page 50]
+32     1. INTRODUCTION
+
+     Figure 1.17   The predictive distribution result-
+                   ing from a Bayesian treatment of
+                   polynomial curve ﬁtting using an
+                                                             1
+                   M = 9 polynomial, with the ﬁxed
+                   parameters α = 5 × 10−3 and β =       t
+                   11.1 (corresponding to the known
+                   noise variance), in which the red
+                   curve denotes the mean of the             0
+                   predictive distribution and the red
+                   region corresponds to ±1 stan-
+                   dard deviation around the mean.
+                                                         −1
+
+
+                                                                 0                               x     1
+
+
+          1.3. Model Selection
+
+                   In our example of polynomial curve ﬁtting using least squares, we saw that there was
+                   an optimal order of polynomial that gave the best generalization. The order of the
+                   polynomial controls the number of free parameters in the model and thereby governs
+                   the model complexity. With regularized least squares, the regularization coefﬁcient
+                   λ also controls the effective complexity of the model, whereas for more complex
+                   models, such as mixture distributions or neural networks there may be multiple pa-
+                   rameters governing complexity. In a practical application, we need to determine
+                   the values of such parameters, and the principal objective in doing so is usually to
+                   achieve the best predictive performance on new data. Furthermore, as well as ﬁnd-
+                   ing the appropriate values for complexity parameters within a given model, we may
+                   wish to consider a range of different types of model in order to ﬁnd the best one for
+                   our particular application.
+                        We have already seen that, in the maximum likelihood approach, the perfor-
+                   mance on the training set is not a good indicator of predictive performance on un-
+                   seen data due to the problem of over-ﬁtting. If data is plentiful, then one approach is
+                   simply to use some of the available data to train a range of models, or a given model
+                   with a range of values for its complexity parameters, and then to compare them on
+                   independent data, sometimes called a validation set, and select the one having the
+                   best predictive performance. If the model design is iterated many times using a lim-
+                   ited size data set, then some over-ﬁtting to the validation data can occur and so it may
+                   be necessary to keep aside a third test set on which the performance of the selected
+                   model is ﬁnally evaluated.
+                        In many applications, however, the supply of data for training and testing will be
+                   limited, and in order to build good models, we wish to use as much of the available
+                   data as possible for training. However, if the validation set is small, it will give a
+                   relatively noisy estimate of predictive performance. One solution to this dilemma is
+                   to use cross-validation, which is illustrated in Figure 1.18. This allows a proportion
+                   (S − 1)/S of the available data to be used for training while making use of all of the
+
+[Page 51]
+1.4. The Curse of Dimensionality           33
+
+Figure 1.18   The technique of S-fold cross-validation, illus-                                run 1
+              trated here for the case of S = 4, involves tak-
+              ing the available data and partitioning it into S
+              groups (in the simplest case these are of equal                                 run 2
+              size). Then S − 1 of the groups are used to train
+              a set of models that are then evaluated on the re-                              run 3
+              maining group. This procedure is then repeated
+              for all S possible choices for the held-out group,                              run 4
+              indicated here by the red blocks, and the perfor-
+              mance scores from the S runs are then averaged.
+
+
+              data to assess performance. When data is particularly scarce, it may be appropriate
+              to consider the case S = N , where N is the total number of data points, which gives
+              the leave-one-out technique.
+                   One major drawback of cross-validation is that the number of training runs that
+              must be performed is increased by a factor of S, and this can prove problematic for
+              models in which the training is itself computationally expensive. A further problem
+              with techniques such as cross-validation that use separate data to assess performance
+              is that we might have multiple complexity parameters for a single model (for in-
+              stance, there might be several regularization parameters). Exploring combinations
+              of settings for such parameters could, in the worst case, require a number of training
+              runs that is exponential in the number of parameters. Clearly, we need a better ap-
+              proach. Ideally, this should rely only on the training data and should allow multiple
+              hyperparameters and model types to be compared in a single training run. We there-
+              fore need to ﬁnd a measure of performance which depends only on the training data
+              and which does not suffer from bias due to over-ﬁtting.
+                   Historically various ‘information criteria’ have been proposed that attempt to
+              correct for the bias of maximum likelihood by the addition of a penalty term to
+              compensate for the over-ﬁtting of more complex models. For example, the Akaike
+              information criterion, or AIC (Akaike, 1974), chooses the model for which the quan-
+              tity
+                                                ln p(D|wML ) − M                              (1.73)
+              is largest. Here p(D|wML ) is the best-ﬁt log likelihood, and M is the number of
+              adjustable parameters in the model. A variant of this quantity, called the Bayesian
+              information criterion, or BIC, will be discussed in Section 4.4.1. Such criteria do
+              not take account of the uncertainty in the model parameters, however, and in practice
+              they tend to favour overly simple models. We therefore turn in Section 3.4 to a fully
+              Bayesian approach where we shall see how complexity penalties arise in a natural
+              and principled way.
+
+
+     1.4. The Curse of Dimensionality
+
+              In the polynomial curve ﬁtting example we had just one input variable x. For prac-
+              tical applications of pattern recognition, however, we will have to deal with spaces
+
+[Page 52]
+34     1. INTRODUCTION
+
+     Figure 1.19   Scatter plot of the oil ﬂow data
+                                                              2
+                   for input variables x6 and x7 , in
+                   which red denotes the ‘homoge-
+                   nous’ class, green denotes the
+                   ‘annular’ class, and blue denotes
+                   the ‘laminar’ class. Our goal is          1.5
+                   to classify the new test point de-
+                   noted by ‘×’.
+                                                        x7    1
+
+
+                                                             0.5
+
+
+                                                              0
+                                                                   0    0.25       0.5        0.75         1
+                                                                                   x6
+
+
+                   of high dimensionality comprising many input variables. As we now discuss, this
+                   poses some serious challenges and is an important factor inﬂuencing the design of
+                   pattern recognition techniques.
+                        In order to illustrate the problem we consider a synthetically generated data set
+                   representing measurements taken from a pipeline containing a mixture of oil, wa-
+                   ter, and gas (Bishop and James, 1993). These three materials can be present in one
+                   of three different geometrical conﬁgurations known as ‘homogenous’, ‘annular’, and
+                   ‘laminar’, and the fractions of the three materials can also vary. Each data point com-
+                   prises a 12-dimensional input vector consisting of measurements taken with gamma
+                   ray densitometers that measure the attenuation of gamma rays passing along nar-
+                   row beams through the pipe. This data set is described in detail in Appendix A.
+                   Figure 1.19 shows 100 points from this data set on a plot showing two of the mea-
+                   surements x6 and x7 (the remaining ten input values are ignored for the purposes of
+                   this illustration). Each data point is labelled according to which of the three geomet-
+                   rical classes it belongs to, and our goal is to use this data as a training set in order to
+                   be able to classify a new observation (x6 , x7 ), such as the one denoted by the cross
+                   in Figure 1.19. We observe that the cross is surrounded by numerous red points, and
+                   so we might suppose that it belongs to the red class. However, there are also plenty
+                   of green points nearby, so we might think that it could instead belong to the green
+                   class. It seems unlikely that it belongs to the blue class. The intuition here is that the
+                   identity of the cross should be determined more strongly by nearby points from the
+                   training set and less strongly by more distant points. In fact, this intuition turns out
+                   to be reasonable and will be discussed more fully in later chapters.
+                        How can we turn this intuition into a learning algorithm? One very simple ap-
+                   proach would be to divide the input space into regular cells, as indicated in Fig-
+                   ure 1.20. When we are given a test point and we wish to predict its class, we ﬁrst
+                   decide which cell it belongs to, and we then ﬁnd all of the training data points that
+[Visual content - page 52: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 53]
+1.4. The Curse of Dimensionality         35
+
+        Figure 1.20   Illustration of a simple approach
+                                                                  2
+                      to the solution of a classiﬁcation
+                      problem in which the input space
+                      is divided into cells and any new
+                      test point is assigned to the class
+                      that has a majority number of rep-         1.5
+                      resentatives in the same cell as
+                      the test point. As we shall see
+                      shortly, this simplistic approach
+                      has some severe shortcomings.         x7    1
+
+
+                                                                 0.5
+
+
+                                                                  0
+                                                                       0     0.25    0.5       0.75       1
+                                                                                     x6
+
+
+                      fall in the same cell. The identity of the test point is predicted as being the same
+                      as the class having the largest number of training points in the same cell as the test
+                      point (with ties being broken at random).
+                           There are numerous problems with this naive approach, but one of the most se-
+                      vere becomes apparent when we consider its extension to problems having larger
+                      numbers of input variables, corresponding to input spaces of higher dimensionality.
+                      The origin of the problem is illustrated in Figure 1.21, which shows that, if we divide
+                      a region of a space into regular cells, then the number of such cells grows exponen-
+                      tially with the dimensionality of the space. The problem with an exponentially large
+                      number of cells is that we would need an exponentially large quantity of training data
+                      in order to ensure that the cells are not empty. Clearly, we have no hope of applying
+                      such a technique in a space of more than a few variables, and so we need to ﬁnd a
+                      more sophisticated approach.
+                           We can gain further insight into the problems of high-dimensional spaces by
+Section 1.1           returning to the example of polynomial curve ﬁtting and considering how we would
+
+Figure 1.21 Illustration of the                                                          x2
+curse of dimensionality, showing
+how the number of regions of a
+regular grid grows exponentially
+                                                            x2
+with the dimensionality D of the
+space. For clarity, only a subset of
+the cubical regions are shown for
+D = 3.                                                                                                  x1
+
+
+                                                      x1                       x1   x3
+                                            D=1                        D=2                    D=3
+[Visual content - page 53: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 54]
+36        1. INTRODUCTION
+
+
+                 extend this approach to deal with input spaces having several variables. If we have
+                 D input variables, then a general polynomial with coefﬁcients up to order 3 would
+                 take the form
+                                    
+                                    D                D 
+                                                      D                      D 
+                                                                               D 
+                                                                                  D
+                  y(x, w) = w0 +           wi xi +              wij xi xj +                  wijk xi xj xk . (1.74)
+                                     i=1             i=1 j =1                 i=1 j =1 k=1
+
+                 As D increases, so the number of independent coefﬁcients (not all of the coefﬁcients
+                 are independent due to interchange symmetries amongst the x variables) grows pro-
+                 portionally to D3 . In practice, to capture complex dependencies in the data, we may
+                 need to use a higher-order polynomial. For a polynomial of order M , the growth in
+Exercise 1.16    the number of coefﬁcients is like DM . Although this is now a power law growth,
+                 rather than an exponential growth, it still points to the method becoming rapidly
+                 unwieldy and of limited practical utility.
+                      Our geometrical intuitions, formed through a life spent in a space of three di-
+                 mensions, can fail badly when we consider spaces of higher dimensionality. As a
+                 simple example, consider a sphere of radius r = 1 in a space of D dimensions, and
+                 ask what is the fraction of the volume of the sphere that lies between radius r = 1−
+                 and r = 1. We can evaluate this fraction by noting that the volume of a sphere of
+                 radius r in D dimensions must scale as rD , and so we write
+
+                                                       VD (r) = KD rD                                       (1.75)
+
+Exercise 1.18    where the constant KD depends only on D. Thus the required fraction is given by
+
+                                           VD (1) − VD (1 − )
+                                                              = 1 − (1 − )D                                 (1.76)
+                                                  VD (1)
+                 which is plotted as a function of for various values of D in Figure 1.22. We see
+                 that, for large D, this fraction tends to 1 even for small values of . Thus, in spaces
+                 of high dimensionality, most of the volume of a sphere is concentrated in a thin shell
+                 near the surface!
+                      As a further example, of direct relevance to pattern recognition, consider the
+                 behaviour of a Gaussian distribution in a high-dimensional space. If we transform
+                 from Cartesian to polar coordinates, and then integrate out the directional variables,
+Exercise 1.20    we obtain an expression for the density p(r) as a function of radius r from the origin.
+                 Thus p(r)δr is the probability mass inside a thin shell of thickness δr located at
+                 radius r. This distribution is plotted, for various values of D, in Figure 1.23, and we
+                 see that for large D the probability mass of the Gaussian is concentrated in a thin
+                 shell.
+                      The severe difﬁculty that can arise in spaces of many dimensions is sometimes
+                 called the curse of dimensionality (Bellman, 1961). In this book, we shall make ex-
+                 tensive use of illustrative examples involving input spaces of one or two dimensions,
+                 because this makes it particularly easy to illustrate the techniques graphically. The
+                 reader should be warned, however, that not all intuitions developed in spaces of low
+                 dimensionality will generalize to spaces of many dimensions.
+
+[Page 55]
+1.4. The Curse of Dimensionality              37
+
+Figure 1.22   Plot of the fraction of the volume of
+                                                                           1
+              a sphere lying in the range r = 1−                                     D = 20
+              to r = 1 for various values of the
+              dimensionality D.
+                                                                          0.8               D =5
+
+                                                                                                     D =2
+
+
+                                                       volume fraction
+                                                                          0.6
+                                                                                                         D =1
+
+
+                                                                          0.4
+
+
+                                                                          0.2
+
+
+                                                                           0
+                                                                                0     0.2      0.4       0.6     0.8   1
+
+
+                   Although the curse of dimensionality certainly raises important issues for pat-
+              tern recognition applications, it does not prevent us from ﬁnding effective techniques
+              applicable to high-dimensional spaces. The reasons for this are twofold. First, real
+              data will often be conﬁned to a region of the space having lower effective dimension-
+              ality, and in particular the directions over which important variations in the target
+              variables occur may be so conﬁned. Second, real data will typically exhibit some
+              smoothness properties (at least locally) so that for the most part small changes in the
+              input variables will produce small changes in the target variables, and so we can ex-
+              ploit local interpolation-like techniques to allow us to make predictions of the target
+              variables for new values of the input variables. Successful pattern recognition tech-
+              niques exploit one or both of these properties. Consider, for example, an application
+              in manufacturing in which images are captured of identical planar objects on a con-
+              veyor belt, in which the goal is to determine their orientation. Each image is a point
+
+Figure 1.23   Plot of the probability density with
+                                                                          2
+              respect to radius r of a Gaus-
+              sian distribution for various values
+              of the dimensionality D.         In a                                 D=1
+              high-dimensional space, most of the
+              probability mass of a Gaussian is lo-                                   D=2
+                                                         p(r)
+
+
+              cated within a thin shell at a speciﬁc                      1
+              radius.                                                                                       D = 20
+
+
+                                                                          0
+                                                                              0                      2                 4
+                                                                                                     r
+
+[Page 56]
+38   1. INTRODUCTION
+
+
+            in a high-dimensional space whose dimensionality is determined by the number of
+            pixels. Because the objects can occur at different positions within the image and
+            in different orientations, there are three degrees of freedom of variability between
+            images, and a set of images will live on a three dimensional manifold embedded
+            within the high-dimensional space. Due to the complex relationships between the
+            object position or orientation and the pixel intensities, this manifold will be highly
+            nonlinear. If the goal is to learn a model that can take an input image and output the
+            orientation of the object irrespective of its position, then there is only one degree of
+            freedom of variability within the manifold that is signiﬁcant.
+
+
+       1.5. Decision Theory
+
+            We have seen in Section 1.2 how probability theory provides us with a consistent
+            mathematical framework for quantifying and manipulating uncertainty. Here we
+            turn to a discussion of decision theory that, when combined with probability theory,
+            allows us to make optimal decisions in situations involving uncertainty such as those
+            encountered in pattern recognition.
+                 Suppose we have an input vector x together with a corresponding vector t of
+            target variables, and our goal is to predict t given a new value for x. For regression
+            problems, t will comprise continuous variables, whereas for classiﬁcation problems
+            t will represent class labels. The joint probability distribution p(x, t) provides a
+            complete summary of the uncertainty associated with these variables. Determination
+            of p(x, t) from a set of training data is an example of inference and is typically a
+            very difﬁcult problem whose solution forms the subject of much of this book. In
+            a practical application, however, we must often make a speciﬁc prediction for the
+            value of t, or more generally take a speciﬁc action based on our understanding of the
+            values t is likely to take, and this aspect is the subject of decision theory.
+                 Consider, for example, a medical diagnosis problem in which we have taken an
+            X-ray image of a patient, and we wish to determine whether the patient has cancer
+            or not. In this case, the input vector x is the set of pixel intensities in the image,
+            and output variable t will represent the presence of cancer, which we denote by the
+            class C1 , or the absence of cancer, which we denote by the class C2 . We might, for
+            instance, choose t to be a binary variable such that t = 0 corresponds to class C1 and
+            t = 1 corresponds to class C2 . We shall see later that this choice of label values is
+            particularly convenient for probabilistic models. The general inference problem then
+            involves determining the joint distribution p(x, Ck ), or equivalently p(x, t), which
+            gives us the most complete probabilistic description of the situation. Although this
+            can be a very useful and informative quantity, in the end we must decide either to
+            give treatment to the patient or not, and we would like this choice to be optimal
+            in some appropriate sense (Duda and Hart, 1973). This is the decision step, and
+            it is the subject of decision theory to tell us how to make optimal decisions given
+            the appropriate probabilities. We shall see that the decision stage is generally very
+            simple, even trivial, once we have solved the inference problem.
+                 Here we give an introduction to the key ideas of decision theory as required for
+
+[Page 57]
+1.5. Decision Theory           39
+
+
+the rest of the book. Further background, as well as more detailed accounts, can be
+found in Berger (1985) and Bather (2000).
+     Before giving a more detailed analysis, let us ﬁrst consider informally how we
+might expect probabilities to play a role in making decisions. When we obtain the
+X-ray image x for a new patient, our goal is to decide which of the two classes to
+assign to the image. We are interested in the probabilities of the two classes given
+the image, which are given by p(Ck |x). Using Bayes’ theorem, these probabilities
+can be expressed in the form
+                                           p(x|Ck )p(Ck )
+                              p(Ck |x) =                  .                      (1.77)
+                                               p(x)
+Note that any of the quantities appearing in Bayes’ theorem can be obtained from
+the joint distribution p(x, Ck ) by either marginalizing or conditioning with respect to
+the appropriate variables. We can now interpret p(Ck ) as the prior probability for the
+class Ck , and p(Ck |x) as the corresponding posterior probability. Thus p(C1 ) repre-
+sents the probability that a person has cancer, before we take the X-ray measurement.
+Similarly, p(C1 |x) is the corresponding probability, revised using Bayes’ theorem in
+light of the information contained in the X-ray. If our aim is to minimize the chance
+of assigning x to the wrong class, then intuitively we would choose the class having
+the higher posterior probability. We now show that this intuition is correct, and we
+also discuss more general criteria for making decisions.
+
+    1.5.1 Minimizing the misclassiﬁcation rate
+     Suppose that our goal is simply to make as few misclassiﬁcations as possible.
+We need a rule that assigns each value of x to one of the available classes. Such a
+rule will divide the input space into regions Rk called decision regions, one for each
+class, such that all points in Rk are assigned to class Ck . The boundaries between
+decision regions are called decision boundaries or decision surfaces. Note that each
+decision region need not be contiguous but could comprise some number of disjoint
+regions. We shall encounter examples of decision boundaries and decision regions in
+later chapters. In order to ﬁnd the optimal decision rule, consider ﬁrst of all the case
+of two classes, as in the cancer problem for instance. A mistake occurs when an input
+vector belonging to class C1 is assigned to class C2 or vice versa. The probability of
+this occurring is given by
+
+               p(mistake) = p(x ∈ R1 , C2 ) + p(x ∈ R2 , C1 )
+                                              
+                          =     p(x, C2 ) dx +     p(x, C1 ) dx.                 (1.78)
+                                    R1                   R2
+
+We are free to choose the decision rule that assigns each point x to one of the two
+classes. Clearly to minimize p(mistake) we should arrange that each x is assigned to
+whichever class has the smaller value of the integrand in (1.78). Thus, if p(x, C1 ) >
+p(x, C2 ) for a given value of x, then we should assign that x to class C1 . From the
+product rule of probability we have p(x, Ck ) = p(Ck |x)p(x). Because the factor
+p(x) is common to both terms, we can restate this result as saying that the minimum
+
+[Page 58]
+40     1. INTRODUCTION
+
+
+                                                              x0        
+                                                                        x
+                                         p(x, C1 )
+
+                                                                              p(x, C2 )
+
+
+                                                                                                  x
+                                                     R1                              R2
+     Figure 1.24    Schematic illustration of the joint probabilities p(x, Ck ) for each of two classes plotted
+                   against x, together with the decision boundary x = x    b. Values of x ⩾ x b are classiﬁed as
+                   class C2 and hence belong to decision region R2 , whereas points x < x        b are classiﬁed
+                   as C1 and belong to R1 . Errors arise from the blue, green, and red regions, so that for
+                   x<x  b the errors are due to points from class C2 being misclassiﬁed as C1 (represented by
+                   the sum of the red and green regions), and conversely for points in the region x ⩾ x    b the
+                   errors are due to points from class C1 being misclassiﬁed as C2 (represented by the blue
+                   region). As we vary the location x  b of the decision boundary, the combined areas of the
+                   blue and green regions remains constant, whereas the size of the red region varies. The
+                   optimal choice for xb is where the curves for p(x, C1 ) and p(x, C2 ) cross, corresponding to
+                   b = x0 , because in this case the red region disappears. This is equivalent to the minimum
+                   x
+                   misclassiﬁcation rate decision rule, which assigns each value of x to the class having the
+                   higher posterior probability p(Ck |x).
+
+
+                   probability of making a mistake is obtained if each value of x is assigned to the class
+                   for which the posterior probability p(Ck |x) is largest. This result is illustrated for
+                   two classes, and a single input variable x, in Figure 1.24.
+                       For the more general case of K classes, it is slightly easier to maximize the
+                   probability of being correct, which is given by
+
+                                                               
+                                                               K
+                                            p(correct) =             p(x ∈ Rk , Ck )
+                                                               k=1
+                                                               K 
+                                                               
+                                                          =                p(x, Ck ) dx                  (1.79)
+                                                               k=1    Rk
+
+
+                   which is maximized when the regions Rk are chosen such that each x is assigned
+                   to the class for which p(x, Ck ) is largest. Again, using the product rule p(x, Ck ) =
+                   p(Ck |x)p(x), and noting that the factor of p(x) is common to all terms, we see
+                   that each x should be assigned to the class having the largest posterior probability
+                   p(Ck |x).
+
+[Page 59]
+1.5. Decision Theory            41
+
+Figure 1.25 An example of a loss matrix with ele-
+ments Lkj for the cancer treatment problem. The rows                             cancer normal 
+correspond to the true class, whereas the columns cor-                 cancer       0     1000
+respond to the assignment of class made by our deci-                   normal       1       0
+sion criterion.
+
+
+                          1.5.2 Minimizing the expected loss
+                           For many applications, our objective will be more complex than simply mini-
+                      mizing the number of misclassiﬁcations. Let us consider again the medical diagnosis
+                      problem. We note that, if a patient who does not have cancer is incorrectly diagnosed
+                      as having cancer, the consequences may be some patient distress plus the need for
+                      further investigations. Conversely, if a patient with cancer is diagnosed as healthy,
+                      the result may be premature death due to lack of treatment. Thus the consequences
+                      of these two types of mistake can be dramatically different. It would clearly be better
+                      to make fewer mistakes of the second kind, even if this was at the expense of making
+                      more mistakes of the ﬁrst kind.
+                           We can formalize such issues through the introduction of a loss function, also
+                      called a cost function, which is a single, overall measure of loss incurred in taking
+                      any of the available decisions or actions. Our goal is then to minimize the total loss
+                      incurred. Note that some authors consider instead a utility function, whose value
+                      they aim to maximize. These are equivalent concepts if we take the utility to be
+                      simply the negative of the loss, and throughout this text we shall use the loss function
+                      convention. Suppose that, for a new value of x, the true class is Ck and that we assign
+                      x to class Cj (where j may or may not be equal to k). In so doing, we incur some
+                      level of loss that we denote by Lkj , which we can view as the k, j element of a loss
+                      matrix. For instance, in our cancer example, we might have a loss matrix of the form
+                      shown in Figure 1.25. This particular loss matrix says that there is no loss incurred
+                      if the correct decision is made, there is a loss of 1 if a healthy patient is diagnosed as
+                      having cancer, whereas there is a loss of 1000 if a patient having cancer is diagnosed
+                      as healthy.
+                           The optimal solution is the one which minimizes the loss function. However,
+                      the loss function depends on the true class, which is unknown. For a given input
+                      vector x, our uncertainty in the true class is expressed through the joint probability
+                      distribution p(x, Ck ) and so we seek instead to minimize the average loss, where the
+                      average is computed with respect to this distribution, which is given by
+                                                       
+                                               E[L] =                 Lkj p(x, Ck ) dx.                   (1.80)
+                                                         k   j    Rj
+
+
+                      Each x can be assigned independently to one of the decision regions Rj . Our goal
+                      is to choose the regions Rj in order to minimize
+                                                                        the expected loss (1.80), which
+                      implies that for each x we should minimize k Lkj p(x, Ck ). As before, we can use
+                      the product rule p(x, Ck ) = p(Ck |x)p(x) to eliminate the common factor of p(x).
+                      Thus the decision rule that minimizes the expected loss is the one that assigns each
+
+[Page 60]
+42        1. INTRODUCTION
+
+       Figure 1.26   Illustration of the reject option. Inputs       p(C1 |x)                        p(C2 |x)
+                     x such that the larger of the two poste- 1.0
+                     rior probabilities is less than or equal to θ
+                     some threshold θ will be rejected.
+
+
+                                                              0.0                                            x
+                                                                                   reject region
+
+
+                     new x to the class j for which the quantity
+                                                       
+                                                           Lkj p(Ck |x)                                 (1.81)
+                                                          k
+
+                     is a minimum. This is clearly trivial to do, once we know the posterior class proba-
+                     bilities p(Ck |x).
+
+                         1.5.3 The reject option
+                          We have seen that classiﬁcation errors arise from the regions of input space
+                     where the largest of the posterior probabilities p(Ck |x) is signiﬁcantly less than unity,
+                     or equivalently where the joint distributions p(x, Ck ) have comparable values. These
+                     are the regions where we are relatively uncertain about class membership. In some
+                     applications, it will be appropriate to avoid making decisions on the difﬁcult cases
+                     in anticipation of a lower error rate on those examples for which a classiﬁcation de-
+                     cision is made. This is known as the reject option. For example, in our hypothetical
+                     medical illustration, it may be appropriate to use an automatic system to classify
+                     those X-ray images for which there is little doubt as to the correct class, while leav-
+                     ing a human expert to classify the more ambiguous cases. We can achieve this by
+                     introducing a threshold θ and rejecting those inputs x for which the largest of the
+                     posterior probabilities p(Ck |x) is less than or equal to θ. This is illustrated for the
+                     case of two classes, and a single continuous input variable x, in Figure 1.26. Note
+                     that setting θ = 1 will ensure that all examples are rejected, whereas if there are K
+                     classes then setting θ < 1/K will ensure that no examples are rejected. Thus the
+                     fraction of examples that get rejected is controlled by the value of θ.
+                          We can easily extend the reject criterion to minimize the expected loss, when
+                     a loss matrix is given, taking account of the loss incurred when a reject decision is
+Exercise 1.24        made.
+
+                         1.5.4 Inference and decision
+                          We have broken the classiﬁcation problem down into two separate stages, the
+                     inference stage in which we use training data to learn a model for p(Ck |x), and the

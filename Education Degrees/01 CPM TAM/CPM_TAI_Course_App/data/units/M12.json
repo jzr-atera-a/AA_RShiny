@@ -1,0 +1,1392 @@
+{
+ "course": "M12",
+ "overview": {
+  "lead": "Un microcontrolador es una microcomputadora completa en un chip: el corazón de casi toda máquina automatizada.",
+  "paras": [
+   "Sistemas embebidos de un solo chip (familia Intel 8051, PIC de Microchip) y aceleración del cálculo con el coprocesador 8087. Es el módulo más directamente aplicable al control de robots y máquinas.",
+   "**En la tesis CPM.** Etapas 1 y 3 de la tesis: el PIC16F877A como nodo de sensores y los Arduino Nano y Mega 2560 como controladores de actuadores."
+  ],
+  "outcomes": [
+   "Explicar el formato de punto flotante.",
+   "Describir la arquitectura del 8051 y del PIC16F877A.",
+   "Configurar puertos, ADC, temporizadores, PWM y USART.",
+   "Estructurar un programa embebido con lazo e interrupciones."
+  ],
+  "themes": [
+   "Coprocesador numérico",
+   "Arquitectura interna de un microcontrolador",
+   "Entradas, salidas y periféricos",
+   "Diseño y programación con microcontroladores Intel y PIC"
+  ],
+  "headline": [
+   {
+    "value": "8",
+    "label": "semanas"
+   },
+   {
+    "value": "4",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "5 de 6",
+    "label": "bloque: Avanzados"
+   },
+   {
+    "value": "3",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Coprocesador numérico 8087"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Arquitectura interna de un microcontrolador: 8051 y PIC"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Entradas, salidas y periféricos integrados"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Diseño y programación con microcontroladores PIC"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Etapa 1 · Sistema PIC (PIC16F877A, BK300)",
+   "Etapa 3 · Arduino Nano y Mega 2560"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "coprocesador",
+   "kind": "unit",
+   "n": 1,
+   "title": "Coprocesador numérico 8087",
+   "tagline": "Punto flotante por hardware.",
+   "topics": [
+    "Punto flotante IEEE 754",
+    "8087",
+    "Pila de 8 registros",
+    "Instrucciones ESC",
+    "Velocidad"
+   ],
+   "lead": "El **8087** (1980) agregó al 8086/8088 aritmética de **punto flotante** por hardware, unas 100 veces más rápida que por software. Su formato se convirtió en la norma **IEEE 754**, la que usan hoy todos los procesadores.",
+   "sections": [
+    {
+     "h": "Punto flotante",
+     "p": [
+      "Un número se guarda como signo, exponente y mantisa: x = (−1)ˢ·1.f·2^(e − sesgo). Precisión simple: 32 bits (8 de exponente, 23 de fracción, sesgo 127); doble: 64 bits; extendida (interna del 8087): 80 bits."
+     ]
+    },
+    {
+     "h": "El 8087",
+     "p": [
+      "Trabaja en paralelo con la CPU en modo máximo. Ocho registros de 80 bits organizados como **pila** (ST0 a ST7). Las instrucciones del coprocesador empiezan con el prefijo ESC; la CPU calcula la dirección y el 8087 ejecuta: FADD, FMUL, FDIV, FSQRT, FSIN (en el 387), FLD, FST."
+     ]
+    },
+    {
+     "h": "Integración",
+     "p": [
+      "El 80487 y el 486DX lo integraron en el mismo chip. En microcontroladores pequeños (PIC16, Arduino Uno) no hay unidad de punto flotante: se usa aritmética entera o de punto fijo, como hace la tesis en el PIC para convertir el ADC a milivolts."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Mantisa",
+     "def": "Dígitos significativos del número."
+    },
+    {
+     "term": "Exponente con sesgo",
+     "def": "Se guarda e + 127 (simple) para evitar signo."
+    },
+    {
+     "term": "Punto fijo",
+     "def": "Enteros escalados por una potencia de 2 o de 10."
+    },
+    {
+     "term": "ESC",
+     "def": "Prefijo de las instrucciones del coprocesador."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "IEEE 754 simple",
+     "expr": "x = (−1)ˢ · 1.f · 2^(e − 127)",
+     "note": null
+    },
+    {
+     "name": "Rango aproximado (simple)",
+     "expr": "±1.18 × 10⁻³⁸ a ±3.4 × 10³⁸",
+     "note": null
+    },
+    {
+     "name": "Precisión (simple)",
+     "expr": "≈ 7 dígitos decimales",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Codificar 6.5 en IEEE 754 simple",
+    "setup": "6.5 = 110.1₂ = 1.101 × 2².",
+    "steps": [
+     "s = 0.",
+     "e = 2 + 127 = 129 = 1000 0001.",
+     "f = 101 0000 … 0."
+    ],
+    "result": "6.5 = 0 10000001 10100000000000000000000 = 40D0 0000h."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Formatos de punto flotante IEEE 754",
+     "columns": [
+      "Formato",
+      "Bits",
+      "Exponente",
+      "Fracción",
+      "Dígitos"
+     ],
+     "rows": [
+      [
+       "Simple",
+       "32",
+       "8",
+       "23",
+       "≈ 7"
+      ],
+      [
+       "Doble",
+       "64",
+       "11",
+       "52",
+       "≈ 16"
+      ],
+      [
+       "Extendida (8087)",
+       "80",
+       "15",
+       "64",
+       "≈ 19"
+      ]
+     ]
+    },
+    {
+     "type": "versus",
+     "title": "Punto flotante frente a punto fijo",
+     "mid": "vs",
+     "left": {
+      "title": "Punto flotante (8087, Jetson)",
+      "items": [
+       "Gran rango dinámico",
+       "Fácil de programar",
+       "Requiere FPU o es lento"
+      ]
+     },
+     "right": {
+      "title": "Punto fijo (PIC de la tesis)",
+      "items": [
+       "Enteros escalados",
+       "Rápido sin FPU",
+       "Hay que cuidar el desbordamiento"
+      ]
+     }
+    }
+   ],
+   "takeaways": [
+    "IEEE 754 nació del 8087.",
+    "Sin FPU, usar punto fijo.",
+    "Simple: 7 dígitos; doble: 16."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántos registros tiene la pila del 8087?",
+     "a": "**8** (ST0–ST7) de 80 bits."
+    },
+    {
+     "q": "¿Qué sesgo tiene el exponente en precisión simple?",
+     "a": "**127**."
+    },
+    {
+     "q": "¿Por qué la tesis convierte el ADC del PIC con enteros?",
+     "a": "Porque el PIC16 no tiene unidad de punto flotante; los enteros son más rápidos."
+    }
+   ]
+  },
+  {
+   "id": "arquitectura_mcu",
+   "kind": "unit",
+   "n": 2,
+   "title": "Arquitectura interna de un microcontrolador: 8051 y PIC",
+   "tagline": "Una microcomputadora completa en un chip.",
+   "topics": [
+    "Microprocesador contra microcontrolador",
+    "Intel 8051",
+    "PIC16F877A",
+    "Memoria Harvard",
+    "Bancos de registros",
+    "RISC"
+   ],
+   "lead": "Un **microcontrolador** integra CPU, memoria de programa, RAM, temporizadores, puertos, UART y ADC en un solo chip. El **8051** de Intel (1980) y la familia **PIC** de Microchip son los dos linajes que enseñó toda una generación.",
+   "sections": [
+    {
+     "h": "Microprocesador contra microcontrolador",
+     "p": [
+      "El Z80 necesita EPROM, RAM, PIO, CTC y SIO externos. Un microcontrolador trae todo dentro: menos chips, menos costo y menos consumo, a cambio de menos memoria y velocidad."
+     ]
+    },
+    {
+     "h": "8051",
+     "p": [
+      "CPU de 8 bits, 4 KB de ROM, 128 bytes de RAM, 4 puertos de 8 bits, 2 temporizadores de 16 bits, UART y 5 fuentes de interrupción. Memorias de programa y datos separadas (Harvard). Un ciclo de máquina = 12 periodos de reloj."
+     ]
+    },
+    {
+     "h": "PIC16F877A",
+     "p": [
+      "Arquitectura Harvard y **RISC**: 35 instrucciones de una palabra de 14 bits; casi todas tardan un ciclo de instrucción (4 periodos del oscilador: 1 µs a 4 MHz). 8 K palabras de Flash, 368 bytes de RAM, 256 bytes de EEPROM, 33 líneas de E/S, ADC de 10 bits con 8 canales, 3 temporizadores, 2 módulos CCP (captura, comparación y PWM), USART, MSSP (SPI/I²C)."
+     ]
+    },
+    {
+     "h": "Bancos de memoria",
+     "p": [
+      "La RAM del PIC16 se divide en 4 bancos de 128 bytes que se seleccionan con los bits RP1:RP0 del registro STATUS; los registros de función especial (TRISB, PORTB, ADCON0…) están en bancos distintos. Olvidar cambiar de banco es el error más común al programar en ensamblador."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Microcontrolador",
+     "def": "CPU + memoria + periféricos en un chip."
+    },
+    {
+     "term": "RISC",
+     "def": "Pocas instrucciones simples de un ciclo."
+    },
+    {
+     "term": "SFR",
+     "def": "Registro de función especial que controla un periférico."
+    },
+    {
+     "term": "Banco",
+     "def": "Página de la RAM del PIC seleccionada por RP1:RP0."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Ciclo de instrucción del PIC",
+     "expr": "T_cy = 4 / f_osc  (1 µs a 4 MHz)",
+     "note": null
+    },
+    {
+     "name": "Ciclo de máquina del 8051",
+     "expr": "T_cy = 12 / f_osc  (1 µs a 12 MHz)",
+     "note": null
+    },
+    {
+     "name": "Memoria del PIC16F877A",
+     "expr": "8 K × 14 Flash; 368 B RAM; 256 B EEPROM",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Tiempo de un programa en el PIC",
+    "setup": "Un lazo de 250 vueltas con 4 instrucciones de un ciclo, a 4 MHz.",
+    "steps": [
+     "T_cy = 4/4 MHz = 1 µs.",
+     "250 × 4 = 1 000 ciclos = 1 ms (más 2 ciclos por cada salto tomado)."
+    ],
+    "result": "≈ 1.25 ms contando los saltos: el PIC es predecible ciclo a ciclo."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Tres opciones de cómputo",
+     "columns": [
+      "",
+      "Z80 (sistema)",
+      "8051",
+      "PIC16F877A"
+     ],
+     "rows": [
+      [
+       "Chips mínimos",
+       "5–7",
+       "1",
+       "1"
+      ],
+      [
+       "Memoria de programa",
+       "Externa (EPROM)",
+       "4 KB ROM",
+       "8 K × 14 Flash"
+      ],
+      [
+       "RAM",
+       "Externa",
+       "128 B",
+       "368 B"
+      ],
+      [
+       "Periféricos",
+       "PIO, CTC, SIO",
+       "UART, 2 timers",
+       "ADC, 3 timers, PWM, USART, I²C"
+      ],
+      [
+       "Instrucciones",
+       "≈ 158",
+       "111",
+       "35 (RISC)"
+      ],
+      [
+       "Uso en la carrera",
+       "Módulos VI a IX",
+       "Módulo XII",
+       "Módulo XII y tesis CPM"
+      ]
+     ]
+    },
+    {
+     "type": "hub",
+     "title": "Periféricos del PIC16F877A",
+     "centre": "CPU RISC",
+     "items": [
+      {
+       "label": "ADC 10 bits",
+       "text": "8 canales"
+      },
+      {
+       "label": "Timer0/1/2",
+       "text": "Tiempo y PWM"
+      },
+      {
+       "label": "CCP1/CCP2",
+       "text": "Captura y PWM"
+      },
+      {
+       "label": "USART",
+       "text": "Serie con la Jetson"
+      },
+      {
+       "label": "MSSP",
+       "text": "SPI e I²C"
+      },
+      {
+       "label": "EEPROM",
+       "text": "256 bytes"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "Microcontrolador = sistema en un chip.",
+    "PIC: Harvard, RISC, 4 periodos por instrucción.",
+    "Cuidado con los bancos de RAM."
+   ],
+   "check": [
+    {
+     "q": "¿Cuánto dura un ciclo de instrucción del PIC a 20 MHz?",
+     "a": "4/20 MHz = **200 ns**."
+    },
+    {
+     "q": "¿Cuántas instrucciones tiene el PIC16?",
+     "a": "**35**."
+    },
+    {
+     "q": "¿Qué bits del STATUS seleccionan el banco?",
+     "a": "RP1 y RP0."
+    }
+   ]
+  },
+  {
+   "id": "es_mcu",
+   "kind": "unit",
+   "n": 3,
+   "title": "Entradas, salidas y periféricos integrados",
+   "tagline": "Puertos, temporizadores, ADC, PWM y comunicación en el mismo chip.",
+   "topics": [
+    "Puertos y TRIS",
+    "Timer0, Timer1, Timer2",
+    "ADC",
+    "CCP y PWM",
+    "USART",
+    "I²C y SPI",
+    "EEPROM y WDT"
+   ],
+   "lead": "Cada periférico del microcontrolador se maneja escribiendo y leyendo sus **registros de función especial**. Configurarlos bien es la mitad del trabajo de un programa embebido.",
+   "sections": [
+    {
+     "h": "Puertos",
+     "p": [
+      "Cada puerto tiene su registro TRIS: 1 = entrada, 0 = salida (en el PIC). PORTB tiene pull-ups internas y la interrupción por cambio en RB4–RB7. En el PIC16F877A los puertos A y E empiezan como analógicos: hay que configurar ADCON1 para usarlos como digitales."
+     ]
+    },
+    {
+     "h": "Temporizadores",
+     "p": [
+      "Timer0 (8 bits, con preescalador), Timer1 (16 bits, puede usar cristal de 32 kHz) y Timer2 (8 bits con PR2 y postescalador; alimenta el PWM). Cada uno levanta una bandera y puede generar interrupción."
+     ]
+    },
+    {
+     "h": "ADC y PWM",
+     "p": [
+      "ADC: elegir canal en ADCON0, esperar el tiempo de adquisición, poner GO = 1 y esperar a que termine; el resultado queda en ADRESH:ADRESL. PWM: PR2 fija el periodo, CCPR1L:CCP1CON<5:4> el ancho (10 bits)."
+     ]
+    },
+    {
+     "h": "Comunicación y confiabilidad",
+     "p": [
+      "USART para RS-232 (SPBRG fija los baudios), MSSP para SPI o I²C, EEPROM de 256 bytes para guardar calibraciones y el **perro guardián** (WDT), que reinicia el chip si el programa se cuelga. La tesis usa un vigilante de comunicación análogo: si no llegan tramas en 500 ms, se detienen los actuadores."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "TRIS",
+     "def": "Registro de dirección de un puerto."
+    },
+    {
+     "term": "Bandera de interrupción",
+     "def": "Bit que indica que un periférico terminó o necesita atención."
+    },
+    {
+     "term": "Tiempo de adquisición",
+     "def": "Espera para que el capacitor del ADC se cargue (≈ 20 µs)."
+    },
+    {
+     "term": "WDT",
+     "def": "Temporizador que reinicia el chip si no se borra a tiempo."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Periodo PWM",
+     "expr": "T = (PR2 + 1)·4·T_osc·P_TMR2",
+     "note": null
+    },
+    {
+     "name": "Ancho PWM",
+     "expr": "t_on = (CCPR1L:CCP1CON<5:4>)·T_osc·P_TMR2",
+     "note": null
+    },
+    {
+     "name": "Baudios (BRGH = 1)",
+     "expr": "B = f_osc / (16·(SPBRG + 1))",
+     "note": null
+    },
+    {
+     "name": "PWM mínimo (tesis, 4 MHz)",
+     "expr": "f_min = f_osc/(4·16·256) ≈ 244 Hz",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "PWM de 1 kHz en el PIC a 4 MHz",
+    "setup": "Como en la tesis.",
+    "steps": [
+     "T = 1 ms = (PR2 + 1)·4·0.25 µs·P.",
+     "Con P = 4: PR2 + 1 = 250 → PR2 = 249.",
+     "Resolución: 4·(PR2 + 1) = 1 000 pasos."
+    ],
+    "result": "PR2 = 249 con preescala 4 da 1 kHz y 1 000 pasos de resolución."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Registros clave del PIC16F877A",
+     "columns": [
+      "Periférico",
+      "Registros",
+      "Función"
+     ],
+     "rows": [
+      [
+       "Puertos",
+       "TRISx, PORTx",
+       "Dirección y valor"
+      ],
+      [
+       "ADC",
+       "ADCON0, ADCON1, ADRESH/L",
+       "Canal, formato, resultado"
+      ],
+      [
+       "Timer2 / PWM",
+       "T2CON, PR2, CCP1CON, CCPR1L",
+       "Periodo y ancho"
+      ],
+      [
+       "USART",
+       "TXSTA, RCSTA, SPBRG, TXREG, RCREG",
+       "Serie"
+      ],
+      [
+       "Interrupciones",
+       "INTCON, PIE1, PIR1",
+       "Habilitación y banderas"
+      ],
+      [
+       "EEPROM",
+       "EEADR, EEDATA, EECON1/2",
+       "Lectura y escritura"
+      ]
+     ]
+    },
+    {
+     "type": "line",
+     "title": "Frecuencia de PWM según PR2 (PIC a 4 MHz)",
+     "x": [
+      10.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      35.0,
+      40.0,
+      45.0,
+      50.0,
+      55.0,
+      60.0,
+      65.0,
+      70.0,
+      75.0,
+      80.0,
+      85.0,
+      90.0,
+      95.0,
+      100.0,
+      105.0,
+      110.0,
+      115.0,
+      120.0,
+      125.0,
+      130.0,
+      135.0,
+      140.0,
+      145.0,
+      150.0,
+      155.0,
+      160.0,
+      165.0,
+      170.0,
+      175.0,
+      180.0,
+      185.0,
+      190.0,
+      195.0,
+      200.0,
+      205.0,
+      210.0,
+      215.0,
+      220.0,
+      225.0,
+      230.0,
+      235.0,
+      240.0,
+      245.0,
+      250.0,
+      255.0
+     ],
+     "xlab": "PR2",
+     "ylab": "f_PWM (kHz)",
+     "series": [
+      {
+       "name": "Preescala 1",
+       "values": [
+        90.90909,
+        62.5,
+        47.61905,
+        38.46154,
+        32.25806,
+        27.77778,
+        24.39024,
+        21.73913,
+        19.60784,
+        17.85714,
+        16.39344,
+        15.15152,
+        14.08451,
+        13.15789,
+        12.34568,
+        11.62791,
+        10.98901,
+        10.41667,
+        9.90099,
+        9.43396,
+        9.00901,
+        8.62069,
+        8.26446,
+        7.93651,
+        7.63359,
+        7.35294,
+        7.0922,
+        6.84932,
+        6.62252,
+        6.41026,
+        6.21118,
+        6.0241,
+        5.84795,
+        5.68182,
+        5.52486,
+        5.37634,
+        5.2356,
+        5.10204,
+        4.97512,
+        4.85437,
+        4.73934,
+        4.62963,
+        4.52489,
+        4.42478,
+        4.329,
+        4.23729,
+        4.14938,
+        4.06504,
+        3.98406,
+        3.90625
+       ],
+       "color": "#5BA6F2"
+      },
+      {
+       "name": "Preescala 4",
+       "values": [
+        22.72727,
+        15.625,
+        11.90476,
+        9.61538,
+        8.06452,
+        6.94444,
+        6.09756,
+        5.43478,
+        4.90196,
+        4.46429,
+        4.09836,
+        3.78788,
+        3.52113,
+        3.28947,
+        3.08642,
+        2.90698,
+        2.74725,
+        2.60417,
+        2.47525,
+        2.35849,
+        2.25225,
+        2.15517,
+        2.06612,
+        1.98413,
+        1.9084,
+        1.83824,
+        1.77305,
+        1.71233,
+        1.65563,
+        1.60256,
+        1.5528,
+        1.50602,
+        1.46199,
+        1.42045,
+        1.38122,
+        1.34409,
+        1.3089,
+        1.27551,
+        1.24378,
+        1.21359,
+        1.18483,
+        1.15741,
+        1.13122,
+        1.10619,
+        1.08225,
+        1.05932,
+        1.03734,
+        1.01626,
+        0.99602,
+        0.97656
+       ],
+       "color": "#3E93EF"
+      },
+      {
+       "name": "Preescala 16",
+       "values": [
+        5.68182,
+        3.90625,
+        2.97619,
+        2.40385,
+        2.01613,
+        1.73611,
+        1.52439,
+        1.3587,
+        1.22549,
+        1.11607,
+        1.02459,
+        0.94697,
+        0.88028,
+        0.82237,
+        0.7716,
+        0.72674,
+        0.68681,
+        0.65104,
+        0.61881,
+        0.58962,
+        0.56306,
+        0.53879,
+        0.51653,
+        0.49603,
+        0.4771,
+        0.45956,
+        0.44326,
+        0.42808,
+        0.41391,
+        0.40064,
+        0.3882,
+        0.37651,
+        0.3655,
+        0.35511,
+        0.3453,
+        0.33602,
+        0.32723,
+        0.31888,
+        0.31095,
+        0.3034,
+        0.29621,
+        0.28935,
+        0.28281,
+        0.27655,
+        0.27056,
+        0.26483,
+        0.25934,
+        0.25407,
+        0.249,
+        0.24414
+       ],
+       "color": "#0F4C81"
+      }
+     ],
+     "takeaway": "Con preescala 16 y PR2 = 255 se llega al mínimo de 244 Hz que reporta la tesis: un servo necesita 50 Hz."
+    }
+   ],
+   "takeaways": [
+    "TRIS: 1 entrada, 0 salida.",
+    "Configurar ADCON1 antes de usar puertos A y E como digitales.",
+    "WDT y vigilantes protegen contra cuelgues y pérdida de comunicación."
+   ],
+   "check": [
+    {
+     "q": "¿Qué valor de TRISB hace salidas todo el puerto B?",
+     "a": "**00h**."
+    },
+    {
+     "q": "¿Qué registro fija el periodo del PWM?",
+     "a": "PR2 (con el preescalador de Timer2)."
+    },
+    {
+     "q": "¿Por qué el PIC a 4 MHz no puede manejar un servo con su PWM de hardware?",
+     "a": "Porque su PWM mínimo es de 244 Hz y el servo necesita 50 Hz."
+    }
+   ]
+  },
+  {
+   "id": "programacion_pic",
+   "kind": "unit",
+   "n": 4,
+   "title": "Diseño y programación con microcontroladores PIC",
+   "tagline": "Del problema al programa grabado en el chip.",
+   "topics": [
+    "Ensamblador MPASM",
+    "Lenguaje C (XC8)",
+    "Lazo principal e interrupciones",
+    "Máquinas de estados",
+    "Grabación ICSP",
+    "El nodo PIC de la tesis"
+   ],
+   "lead": "Un programa embebido sigue casi siempre la misma estructura: **configurar** periféricos, entrar a un **lazo infinito** que lee entradas, decide y actúa, y atender eventos urgentes con **interrupciones**.",
+   "sections": [
+    {
+     "h": "Lenguajes",
+     "p": [
+      "En ensamblador (MPASM) se controla cada ciclo y cada banco; en C (XC8) el compilador maneja bancos y aritmética, con un costo pequeño de memoria. Los programas del apéndice de la tesis están escritos para MPLAB X con el compilador XC8, e incluyen un listado en ensamblador para mostrar retardos y cambios de banco."
+     ]
+    },
+    {
+     "h": "Estructura",
+     "p": [
+      "`main()`: configurar oscilador, puertos, ADC, temporizadores, USART e interrupciones; después `while(1)`: leer sensores, calcular, publicar tramas. La rutina de interrupción solo levanta banderas y cuenta tiempo; el trabajo pesado se hace en el lazo."
+     ]
+    },
+    {
+     "h": "Máquinas de estados",
+     "p": [
+      "Una variable de estado y un `switch` hacen que el programa reaccione a eventos sin bloquearse con retardos largos: por ejemplo, la lectura del DS18B20 (convertir, esperar 750 ms, leer) se reparte en estados."
+     ]
+    },
+    {
+     "h": "El nodo PIC de la tesis",
+     "p": [
+      "El programa integral del PIC16F877A lee la batería (AN4), los potenciómetros, el DS18B20 y el botón de paro; calcula la señal de seguridad EN = P'·W·B·T (paro, vigilante, batería y temperatura); y publica cada 200 ms las tramas `$SEN` con suma XOR hacia la Jetson a 9 600 baudios."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Lazo principal",
+     "def": "Ciclo infinito que repite leer–decidir–actuar."
+    },
+    {
+     "term": "Máquina de estados",
+     "def": "El comportamiento depende de un estado que cambia con eventos."
+    },
+    {
+     "term": "ICSP",
+     "def": "Programación en el circuito por PGC y PGD."
+    },
+    {
+     "term": "Bits de configuración",
+     "def": "Fijan oscilador, WDT, protección de código (CONFIG)."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Suma de verificación XOR",
+     "expr": "CS = b₁ ⊕ b₂ ⊕ … ⊕ bₙ",
+     "note": null
+    },
+    {
+     "name": "Habilitación de seguridad (tesis)",
+     "expr": "EN = P'·W·B·T",
+     "note": null
+    },
+    {
+     "name": "Periodo del lazo",
+     "expr": "200 ms (5 Hz)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Esqueleto de un programa en XC8",
+    "setup": "Leer el ADC cada 200 ms y mandar el valor por la USART.",
+    "steps": [
+     "Configurar: `TRISA = 0xFF; ADCON1 = 0x80; SPBRG = 25; TXSTA = 0x24; RCSTA = 0x90;`",
+     "Timer2 con interrupción cada 1 ms; contar 200 para levantar `tic_200ms`.",
+     "`while(1){ if(tic_200ms){ tic_200ms = 0; leer_adc(); enviar_trama(); } }`"
+    ],
+    "result": "El lazo no se bloquea: cada 200 ms publica una trama y el resto del tiempo queda libre."
+   },
+   "visuals": [
+    {
+     "type": "cycle",
+     "title": "Lazo principal de un programa embebido",
+     "items": [
+      {
+       "label": "Leer",
+       "text": "Sensores y comunicación"
+      },
+      {
+       "label": "Decidir",
+       "text": "Reglas y estados"
+      },
+      {
+       "label": "Actuar",
+       "text": "Salidas y tramas"
+      },
+      {
+       "label": "Vigilar",
+       "text": "WDT y tiempos"
+      }
+     ]
+    },
+    {
+     "type": "flow",
+     "title": "El nodo PIC dentro del vehículo de la tesis",
+     "nodes": [
+      {
+       "id": "sens",
+       "label": "Sensores",
+       "text": "Batería, DS18B20, paro",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "pic",
+       "label": "PIC16F877A",
+       "text": "EN = P'·W·B·T",
+       "col": 2
+      },
+      {
+       "id": "uart",
+       "label": "USART 9 600",
+       "text": "$SEN con XOR",
+       "col": 3
+      },
+      {
+       "id": "jet",
+       "label": "Jetson Nano",
+       "text": "Servidor de control",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "sens",
+       "to": "pic",
+       "label": "ADC / 1-Wire"
+      },
+      {
+       "from": "pic",
+       "to": "uart",
+       "label": "cada 200 ms"
+      },
+      {
+       "from": "uart",
+       "to": "jet",
+       "label": "serie"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "Configurar, lazo infinito e interrupciones breves.",
+    "Máquinas de estados en vez de retardos largos.",
+    "Verificar cada trama con una suma de comprobación."
+   ],
+   "check": [
+    {
+     "q": "¿Qué deben hacer las rutinas de interrupción?",
+     "a": "Lo mínimo: levantar banderas y contar tiempo; el trabajo pesado va en el lazo."
+    },
+    {
+     "q": "¿Qué significa EN = P'·W·B·T en la tesis?",
+     "a": "Que los actuadores solo se habilitan si no hay paro y están bien el vigilante, la batería y la temperatura."
+    },
+    {
+     "q": "¿Qué patas usa la programación ICSP?",
+     "a": "PGC (RB6), PGD (RB7) y MCLR/Vpp."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Un microcontrolador PIC por dentro y en el vehículo",
+   "tagline": "La relación entre núcleo, periféricos y programa del Módulo XII.",
+   "flow": {
+    "title": "Un microcontrolador PIC por dentro y en el vehículo",
+    "lanes": [
+     {
+      "id": "n",
+      "label": "Núcleo"
+     },
+     {
+      "id": "p",
+      "label": "Periféricos"
+     },
+     {
+      "id": "s",
+      "label": "Software"
+     },
+     {
+      "id": "v",
+      "label": "Vehículo"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "flash",
+      "label": "Flash 8 K × 14",
+      "sub": "Programa",
+      "kind": "store",
+      "lane": "n",
+      "row": 1
+     },
+     {
+      "id": "cpu",
+      "label": "CPU RISC",
+      "sub": "35 instrucciones",
+      "kind": "controller",
+      "lane": "n",
+      "row": 2
+     },
+     {
+      "id": "ram",
+      "label": "RAM en bancos",
+      "sub": "368 B",
+      "kind": "store",
+      "lane": "n",
+      "row": 3
+     },
+     {
+      "id": "adc",
+      "label": "ADC 10 bits",
+      "sub": "Batería",
+      "kind": "sensor",
+      "lane": "p",
+      "row": 1
+     },
+     {
+      "id": "tmr",
+      "label": "Timer1 y Timer2",
+      "sub": "1 ms y 50 Hz",
+      "kind": "data",
+      "lane": "p",
+      "row": 2
+     },
+     {
+      "id": "usart",
+      "label": "USART",
+      "sub": "9 600 baudios",
+      "kind": "process",
+      "lane": "p",
+      "row": 3
+     },
+     {
+      "id": "isr",
+      "label": "Interrupción",
+      "sub": "Tiempo",
+      "kind": "monitor",
+      "lane": "s",
+      "row": 1
+     },
+     {
+      "id": "lazo",
+      "label": "Lazo principal",
+      "sub": "Leer–decidir–publicar",
+      "kind": "process",
+      "lane": "s",
+      "row": 2
+     },
+     {
+      "id": "jet",
+      "label": "Jetson Nano",
+      "sub": "Recibe $SEN",
+      "kind": "external",
+      "lane": "v",
+      "row": 1
+     },
+     {
+      "id": "paro",
+      "label": "Seguridad EN",
+      "sub": "P'·W·B·T",
+      "kind": "guard",
+      "lane": "v",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "flash",
+      "to": "cpu",
+      "label": "instrucciones",
+      "style": "data"
+     },
+     {
+      "from": "cpu",
+      "to": "ram",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "adc",
+      "to": "lazo",
+      "label": "N",
+      "style": "data"
+     },
+     {
+      "from": "tmr",
+      "to": "isr",
+      "label": "bandera",
+      "style": "event"
+     },
+     {
+      "from": "isr",
+      "to": "lazo",
+      "label": "tic 200 ms",
+      "style": "event"
+     },
+     {
+      "from": "lazo",
+      "to": "usart",
+      "label": "trama",
+      "style": "data"
+     },
+     {
+      "from": "usart",
+      "to": "jet",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "lazo",
+      "to": "paro",
+      "label": "",
+      "style": "control"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Ejecutar",
+      "why": "La CPU RISC lee una instrucción por ciclo de la Flash.",
+      "nodes": [
+       "flash",
+       "cpu",
+       "ram"
+      ],
+      "edges": [
+       "flash>cpu",
+       "cpu>ram"
+      ]
+     },
+     {
+      "title": "Marcar el tiempo",
+      "why": "Timer2 interrumpe cada 1 ms; cada 200 ms levanta una bandera.",
+      "nodes": [
+       "tmr",
+       "isr",
+       "lazo"
+      ],
+      "edges": [
+       "tmr>isr",
+       "isr>lazo"
+      ]
+     },
+     {
+      "title": "Medir",
+      "why": "El lazo lee el ADC y los sensores.",
+      "nodes": [
+       "adc",
+       "lazo"
+      ],
+      "edges": [
+       "adc>lazo"
+      ]
+     },
+     {
+      "title": "Publicar",
+      "why": "La USART manda la trama $SEN a la Jetson.",
+      "nodes": [
+       "lazo",
+       "usart",
+       "jet"
+      ],
+      "edges": [
+       "lazo>usart",
+       "usart>jet"
+      ]
+     },
+     {
+      "title": "Proteger",
+      "why": "Si falla una condición, EN = 0 y se detienen los actuadores.",
+      "nodes": [
+       "lazo",
+       "paro"
+      ],
+      "edges": [
+       "lazo>paro"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Interrupciones breves",
+     "b": "El trabajo pesado va en el lazo principal."
+    },
+    {
+     "t": "Enteros en vez de flotantes",
+     "b": "El PIC16 no tiene FPU."
+    },
+    {
+     "t": "Vigilantes",
+     "b": "WDT y vigilante de comunicación hacen al sistema tolerante a fallas."
+    }
+   ],
+   "refs": [
+    "Angulo Usategui, J. M., Romero Yesa, S. y Angulo Martínez, I. (2006) *Microcontroladores PIC: diseño práctico de aplicaciones. Segunda parte: PIC16F87X, PIC18FXXXX*. 2.ª ed. Madrid: McGraw-Hill. ISBN 84-481-4627-1.",
+    "Microchip Technology Inc. (2003) *PIC16F87XA Data Sheet: 28/40/44-Pin Enhanced Flash Microcontrollers* (DS39582B). Chandler, AZ: Microchip.",
+    "Brey, B. B. (1995) *Los microprocesadores Intel: 8086/8088, 80186, 80286, 80386 y 80486. Arquitectura, programación e interfaces*. 3.ª ed. México: Prentice Hall Hispanoamericana. ISBN 968-880-481-9.",
+    "Zubizarreta Rodríguez, J. F. (2026) *Integración progresiva de elementos de microelectrónica y robótica en un sistema de navegación autónoma con Realidad Aumentada*. Proyecto integrador, Técnico en Automatización Industrial. Ciudad de México: Colegio y Proyectos en Microelectrónica, S.C."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Microcontroladores y Procesadores",
+   "tagline": "3 fórmulas en LaTeX, 1 derivación(es) paso a paso.",
+   "lead": "El microcontrolador integra todo; programarlo es configurar sus registros y repartir el trabajo entre el lazo principal y las interrupciones.",
+   "cards": [
+    {
+     "t": "Ciclo del PIC",
+     "b": "$T_{cy} = 4/f_{osc}$."
+    },
+    {
+     "t": "PWM",
+     "b": "$T = (PR2+1)\\,4\\,T_{osc}\\,P$."
+    },
+    {
+     "t": "USART",
+     "b": "$B = f_{osc}/(16(SPBRG+1))$."
+    },
+    {
+     "t": "IEEE 754",
+     "b": "$x = (-1)^s 1.f\\,2^{e-127}$."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "PWM mínimo",
+     "tex": "f_{min} = \\frac{f_{osc}}{4\\cdot16\\cdot256}",
+     "where": null,
+     "note": "244 Hz a 4 MHz, como en la tesis."
+    },
+    {
+     "name": "Ancho de pulso",
+     "tex": "t_{on} = DC\\cdot T_{osc}\\cdot P",
+     "where": null,
+     "note": "DC de 10 bits."
+    },
+    {
+     "name": "Seguridad",
+     "tex": "EN = \\bar P\\,W\\,B\\,T",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [
+    {
+     "title": "PWM de 1 kHz a 4 MHz",
+     "steps": [
+      {
+       "tex": "T = 1\\,\\text{ms} = (PR2+1)\\cdot4\\cdot0.25\\,\\mu s\\cdot P",
+       "why": "Ecuación del periodo con $T_{osc} = 0.25\\ \\mu$s."
+      },
+      {
+       "tex": "P = 4 \\Rightarrow PR2 + 1 = 250",
+       "why": "Despejando."
+      },
+      {
+       "tex": "PR2 = 249",
+       "why": "Con 1000 pasos de resolución."
+      }
+     ]
+    }
+   ],
+   "example": null,
+   "pitfalls": [
+    "Olvidar ADCON1 y leer los puertos A y E como analógicos.",
+    "Hacer cálculos largos dentro de la interrupción."
+   ],
+   "takeaways": [
+    "Cada periférico se controla con sus SFR."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Microcontroladores y Procesadores",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "pwm",
+     "values": {}
+    },
+    {
+     "id": "adc",
+     "values": {}
+    },
+    {
+     "id": "dcmotor",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Microcontroladores y Procesadores",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "El PIC16F877A tiene una arquitectura:",
+     "options": [
+      "Harvard RISC",
+      "von Neumann CISC",
+      "de 16 bits",
+      "sin memoria Flash"
+     ],
+     "answer": 0,
+     "why": "35 instrucciones de 14 bits."
+    },
+    {
+     "q": "A 4 MHz, un ciclo de instrucción del PIC dura:",
+     "options": [
+      "1 µs",
+      "250 ns",
+      "4 µs",
+      "12 µs"
+     ],
+     "answer": 0,
+     "why": "4/f_osc."
+    },
+    {
+     "q": "El 8087 es:",
+     "options": [
+      "un coprocesador de punto flotante",
+      "un microcontrolador",
+      "un controlador DMA",
+      "una UART"
+     ],
+     "answer": 0,
+     "why": "Para el 8086/8088."
+    },
+    {
+     "q": "¿Qué registro hace entrada o salida una línea del PIC?",
+     "options": [
+      "TRIS",
+      "PORT",
+      "STATUS",
+      "PR2"
+     ],
+     "answer": 0,
+     "why": "1 = entrada."
+    },
+    {
+     "q": "El PWM mínimo del PIC a 4 MHz es de:",
+     "options": [
+      "244 Hz",
+      "50 Hz",
+      "1 kHz",
+      "4 MHz"
+     ],
+     "answer": 0,
+     "why": "f_osc/(4·16·256)."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Describe el programa del nodo PIC de la tesis.",
+     "points": [
+      "Configuración de ADC, temporizadores y USART",
+      "Base de 1 ms y ciclo de 200 ms",
+      "Lectura de batería, temperatura y paro",
+      "Trama $SEN con XOR y señal EN"
+     ]
+    }
+   ]
+  }
+ ]
+}

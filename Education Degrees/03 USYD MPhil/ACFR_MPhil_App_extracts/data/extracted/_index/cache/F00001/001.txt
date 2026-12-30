@@ -1,0 +1,198 @@
+[Document properties] Title: Bayes Filtering | Author: hugh
+
+[Page 1]
+Notes on Bayes Filtering
+HDW 31/7/01
+
+The results below are obtained by running the script file bayes_examples, which
+calls the functions gauss1d, sog1d, pconv1d, pprod1d, and gnorm. The
+process is simply to generate some example distributions (in this case, Gaussians or
+Sum of Gaussians (SOG), although anything could be used), then to use convolution
+of distributions to do the prediction step, and multiplication to do the update step.
+
+                         Prediction Step for the Bayes Filter
+      0.4
+                                                                Prior
+                                                                Motion Model
+     0.35                                                       Prediction
+
+      0.3
+
+
+     0.25
+
+
+      0.2
+
+
+     0.15
+
+
+      0.1
+
+
+     0.05
+
+
+        0
+        -10   -8    -6     -4     -2      0       2      4      6      8       10
+
+
+Above shows an example of the convolution of two probability distributions. The blue
+distribution represent the prior location knowledge        , the red represents the
+motion model                   , and the green represents the posterior prediction
+           obtained by evaluating
+
+
+Practically, the convolution is performed as:
+
+fy=fliplr(fy); % flip to get fxy(tau-t)
+X=fft(fx);
+Y=fft(fy);
+Fxy=X.*conj(Y)/N; % convolution is multiplication in FD
+fxy=ifftshift(real(ifft(Fxy))); % only use real part and centre
+fxy=gnorm(fxy,x); % normalise
+
+If the distributions are Gaussian, then the same result is obtained by adding means and
+variances. Note generally, that convolution corresponds to information loss.
+
+[Page 2]
+Update Step for the Bayes Filter
+        0.5
+                       Prediction
+       0.45            Observation Model
+                       Update
+        0.4
+
+       0.35
+
+        0.3
+
+       0.25
+
+        0.2
+
+       0.15
+
+        0.1
+
+       0.05
+
+          0
+          -10    -8      -6    -4     -2      0       2      4    6      8      10
+
+
+The above shows an update stage with blue the prediction                , red the
+observation model          , and green the posterior                  . The update is
+performed as
+
+
+Practically this is simply:
+
+>>fxz=fx.*fz;
+>>fxz=gnorm(fxz,x);
+
+[Page 3]
+The following is a Non-Gaussian (SOG) example of the prediction and update
+process:
+
+                             Prediction Step for the Bayes Filter
+      0.35
+                                                                    Prior
+                                                                    Motion Model
+       0.3                                                          Prediction
+
+
+      0.25
+
+
+       0.2
+
+
+      0.15
+
+
+       0.1
+
+
+      0.05
+
+
+         0
+         -10    -8     -6     -4      -2      0       2      4      6      8       10
+
+
+As before, the blue distribution represent the prior location knowledge           , the
+red represents the motion model                , and the green represents the posterior
+prediction           obtained from convolution. Here                               , with
+
+
+The update stage shown below is simple multiplication
+
+[Page 4]
+Update Step for the Bayes Filter
+      0.35
+                                                                 Prediction
+                                                                 Observation Model
+        0.3                                                      Update
+
+
+      0.25
+
+
+        0.2
+
+
+      0.15
+
+
+        0.1
+
+
+      0.05
+
+
+         0
+         -10     -8     -6    -4     -2      0       2      4         6      8       10
+
+
+The example below shows data association properties in situations that are not
+Gaussian. Note here that two possibilities are possible for both observation and prior,
+and association is chosen simply on the basis of resulting density.
+
+
+        0.7
+                                                                       Prior
+                                                                       Observation
+        0.6                                                            Posterior
+
+
+        0.5
+
+
+        0.4
+
+
+        0.3
+
+
+        0.2
+
+
+        0.1
+
+
+         0
+         -10     -8     -6    -4     -2      0       2      4         6      8       10
+
+
+Note here that these results could be obtained from multiple instances of the KF.
+
+[Page 5]
+Other interesting things to note are:
+    Need to put this in context of the sensor and motion model pictures previously
+       presented.
+    Note the separation of models from update procedures
+    Note the application of the central limit theorem and the impact this may have
+       on choice of basis functions.
+    2D version is reasonably straight-forward, but higher dimensions are hard.

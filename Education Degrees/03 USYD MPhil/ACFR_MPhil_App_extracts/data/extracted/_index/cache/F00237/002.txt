@@ -1,0 +1,377 @@
+[Page 21]
+Data Fusion using Bayes Theorem
+• So update becomes
+                                                               n
+                                                               
+                                                   n −1
+                                P (x | Z ) = [P (Z )] P (x)
+                                        n
+                                                                    P (zi | x)
+                                                              i=1
+
+• This is the independent likelihood pool.
+• In practice, the conditional probabilities P (zi | x) are stored a priori as functions of both zi and x.
+• When an observation sequence Zn = {z1, z2, · · · , zn} is made, the observed values are instantiated
+  in this probability distribution and likelihood functions Λi(x) are constructed.
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 21
+
+[Page 22]
+The Independent Likelihood Pool
+
+                       Central
+                                                                                      P(x)
+                      Processor
+
+                                                             n
+                                            P(x|Z n)=C P( x) Π Λ i(x)
+                                                                i=1
+
+
+                                   Λ 1(x)         Λ i (x)               Λ n(x)
+
+                       P(z 1 |x)                     P(z i|x)                     P(z n |x)
+
+
+                                                      zi                     zn
+                             z1
+
+
+                                                            X
+
+
+Introduction to Estimation and Data Fusion                                                    Slide 22
+
+[Page 23]
+Data Fusion using Bayes Theorem
+• The eﬀectiveness of fusion relies on the assumption that the information obtained from diﬀerent
+  information sources is independent when conditioned on the true underlying state of the world.
+• Clearly
+                                   P (z1, · · · , zn) = P (z1) · · · P (zn),
+• As each piece of information depends on a common underlying state x ∈ X .
+• Conversely, it is generally quite reasonable to assume that the underlying state is the only thing in
+  common between information sources
+• and so once the state has been speciﬁed it is correspondingly reasonable to assume that the
+  information gathered is conditionally independent given this state.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 23
+
+[Page 24]
+Data Fusion using Bayes Theorem Example Ia
+• A second sensor which makes the same three observations as the ﬁrst sensor, but whose likelihood
+ matrix P2(z2 | x) is described by
+                                              z1    z2    z3
+
+
+                                          x1 0.45 0.1 0.45
+                                          x2 0.1 0.45 0.45
+                                          x3 0.45 0.45 0.1
+• Whereas the ﬁrst sensor was good at detecting targets but not at distinguishing between diﬀerent
+ target types, this second sensor has poor overall detection probabilities but good target
+ discrimination capabilities.
+• With a uniform prior, observe z = z1 then the posterior is (the ﬁrst column of the likelihood
+ matrix)
+                                     P (x | z1) = (0.45, 0.1, 0.45)
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 24
+
+[Page 25]
+Data Fusion using Bayes Theorem Example Ib
+• Makes sense to combine the information from both sensors to provide both good detection and
+ good discrimination capabilities.
+• Overall likelihood function for the combined system is
+                               P12(z1, z2 | x) = P1(z1 | x) : P2(z2 | x)
+
+                              x = x1
+                                       z2 =      z1        z2     z3
+
+
+                                       z1 = z1 0.2025 0.0450 0.2025
+                                       z1 = z2 0.2025 0.0450 0.2025
+                                       z1 = z3 0.0450 0.0100 0.0450
+
+
+    Introduction to Estimation and Data Fusion                                Slide 25
+
+[Page 26]
+x = x2
+                                 z2 =        z1   z2     z3
+
+
+                                 z1 = z1 0.0450 0.2025 0.2025
+                                 z1 = z2 0.0450 0.2025 0.2025
+                                 z1 = z3 0.0100 0.0450 0.0450
+
+
+                        x = x3
+                                 z2 =        z1   z2     z3
+
+
+                                 z1 = x1 0.0675 0.0675 0.0150
+                                 z1 = x2 0.0675 0.0675 0.0150
+                                 z1 = x3 0.3150 0.3150 0.0700
+
+
+Introduction to Estimation and Data Fusion                      Slide 26
+
+[Page 27]
+Data Fusion using Bayes Theorem Example Ic
+• For each state x = {x1, x2, x3}, each sub-matrix represents the joint probability of the pair of
+  observations {zi ∈ z1, zj ∈ z2} being made.
+• Note, each sub-matrix sums to one and so is indeed a valid pdf .
+• Observe z1 = z1 and z2 = z1 and assuming a uniform prior, then posterior is
+
+                       P (x | z1, z1) = αP12(z1, z1 | x)
+                                      = αP1(z1 | x)P2(z1 | x)
+                                      = α × (0.45, 0.45, 0.15) ⊗ (0.45, 0.1, 0.45)
+                                      = (0.6429, 0.1429, 0.2143)
+• Sensor 2 adds substantial target discrimination power at the cost of a slight loss of detection
+  performance for the same number of observations.
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 27
+
+[Page 28]
+Data Fusion using Bayes Theorem Example Id
+• Repeating this calculation for each z1 , z2 observation pair:
+
+                                        z1 = z1
+                                                  z2 =    z1      z2     z3
+
+
+                                                  x1     0.6429 0.1429 0.4821
+                                                  x2     0.1429 0.6429 0.4821
+                                                  x3     0.2143 0.2143 0.0357
+
+
+                                        z1 = z2
+                                                  z2 =    z1      z2     z3
+
+
+                                                  x1     0.6429 0.1429 0.4821
+                                                  x2     0.1429 0.6429 0.4821
+                                                  x3     0.2143 0.2143 0.0357
+
+
+    Introduction to Estimation and Data Fusion                                  Slide 28
+
+[Page 29]
+z1 = z3
+                                       z2 =    z1      z2     z3
+
+
+                                       x1     0.1216 0.0270 0.2813
+                                       x2     0.0270 0.1216 0.2813
+                                       x3     0.8514 0.8514 0.4375
+
+
+Introduction to Estimation and Data Fusion                           Slide 29
+
+[Page 30]
+Data Fusion using Bayes Theorem Example Ie
+• The combined sensor provides substantial improvements in overall system performance
+• EG: observe z1 = z1 and z2 = z1
+                                P (x | z1, z2) = (0.6429, 0.1429, 0.2143)
+
+• Target 1 most likely as expected
+• However observe z1 = z1 and z2 = z2. Get
+                                P (x | z1, z2) = (0.1429, 0.6429, 0.2143)
+
+• Target type 2 has high probability because sensor 1 does detection while sensor 2 does
+ discrimination.
+• If now we observe no target with sensor 2, having detected target type 1 (or 2) with the ﬁrst
+ sensor, the posterior is given by (0.4821, 0.4821, 0.0357).
+• That is there is a target (because we know sensor 1 is much better at target detection than sensor
+ 2), but we still have no idea which of target 1 or 2 it is as sensor 2 did not make a valid detection.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 30
+
+[Page 31]
+Data Fusion using Bayes Theorem Example If
+• Finally, if sensor 1 gets no detection, but sensor 2 detects target type 1, then the posterior is given
+  (0.1216, 0.0270, 0.8514). That is we still believe there is no target (sensor 1 is better at providing
+  this information) and perversely, sensor 2 conﬁrms this.
+• Practically, the joint likelihood matrix is never constructed (it is easy to see why)
+• Rather, the likelihood matrix is constructed for each sensor and these are only combined when
+  instantiated with an observation.
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 31
+
+[Page 32]
+Recursive Bayes Updating
+• Bayes Theorem allows incremental or recursive addition of new information
+           
+• With Zk = {zk , Zk−1} , expand two ways:
+                              P (x, Zk ) = P (x | Zk )P (Zk )
+                                        = P (zk , Zk−1 | x)P (x)
+                                        = P (zk | x)P (Zk−1 | x)P (x)
+
+• Assumed conditional independence of the observation sequence.
+• Equating both sides gives
+                        P (x | Zk )P (Zk ) = P (zk | x)P (Zk−1 | x)P (x)
+                                          = P (zk | x)P (x | Zk−1)P (Zk−1).
+
+
+   Introduction to Estimation and Data Fusion                                 Slide 32
+
+[Page 33]
+Recursive Bayes Updating
+
+• Noting that P (Zk )/P (Zk−1) = P (zk | Zk−1) and rearranging gives
+                                               P (zk | x)P (x | Zk−1)
+                                  P (x | Z ) =
+                                          k
+                                                   P (zk | Zk−1)
+• Only need compute and store P (x | Zk−1)
+• Contains a complete summary of all past information.
+• On arrival of a new P (zk | x) posterior takes on the role of the current prior and the product of
+  the two becomes the new posterior.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 33
+
+[Page 34]
+Recursive Bayes Updating: An Example Ia
+• Example of observations in independent Gaussian noise
+• Scalar x, zero mean noise with variance σ 2;
+                                                                         
+                                                                      2
+                                                  1         1 (zk − x) 
+                               P (zk | x) = √        2
+                                                       exp −
+                                                                     2
+                                                                        .
+                                                 2πσ          2    σ
+• Assume posterior distribution after ﬁrst k − 1 observations is Gaussian with mean xk−1 and
+           2
+ variance σk−1 ,
+                                                                             
+                                                                   2
+                                            1         1 (xk−1 − x) 
+                           P (x | Z ) = √
+                                   k−1
+                                              2
+                                                 exp −       2
+                                                                     .
+                                          2πσk−1        2   σk−1
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 34
+
+[Page 35]
+Recursive Bayes Updating: An Example Ib
+• Then the posterior distribution after k observations is
+                                                                                 
+                                                   2                               2
+                              1         1 (zk − x)        1         1 (xk−1 − x) 
+            P (x | Z ) = K √
+                    k
+                                   exp −             .√
+                                                              2
+                                                                 exp −       2
+                                                                                     
+                             2πσ 2        2    σ2         2πσk−1        2   σk−1
+                                                          
+                                                  2
+                             1         1 (xk − x) 
+                        = √       exp −            
+                            2πσk2        2    σk2
+• Where K is a constant and
+                                          2
+                                         σk−1           σ2
+                                  xk = 2         zk + 2         xk−1
+                                      σk−1 + σ 2     σk−1 + σ 2
+                                                             2
+                                                         σ 2σk−1
+                                               σk2 =           2
+                                                       σ 2 + σk−1
+• Gaussian distributions are conjugate.
+
+
+    Introduction to Estimation and Data Fusion                               Slide 35
+
+[Page 36]
+Recursive Bayes Updating: An Example IIa
+• Quite general prior and likelihood distributions can be handled by direct application of Bayes
+  Theorem deﬁned on a spatial grid.
+• Consider the problem in which we are required to determine the location (x, y) of a target in a
+  deﬁned area.
+• The distribution P (x, y) is simply deﬁned as a set of probability values P (xi, yj ) deﬁned at a grid
+  points xi, yj , of “area” δxi, δyj .
+• The only constraints placed on this distribution are that
+                                         P (xi, yj ) > 0,       ∀xi, yj
+  and that
+                                                  P (xi, xj )δxiδyi = 1
+                                          i   j
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 36
+
+[Page 37]
+Recursive Bayes Updating: An Example IIb
+• A passive sensor (sensor 1) located at xs1 = 15, ys1 = 0km, measures bearings to the target.
+• The sensor is modeled by a conditional probability distribution P1(z1 | x, y) which describes, for
+  each possible true target location (x = xi, y = yj ), a probability distribution on observed bearings.
+• In general this conditional density requires a function on z1 to be deﬁned for each possible target
+  location
+• In the discrete case this requires a three dimensional matrix deﬁning a probability
+  P1(z1 = z1 | x = xi, y = yi) for each combination of (z1, xi, yi).
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 37
+
+[Page 38]
+Recursive Bayes Updating: Example IIc
+• In practice however, these functions normally take x and y as parametric inputs, for example,
+ deﬁning
+                                                      y − ys1
+                                         Θ = arctan
+                                                      x − xs1
+ a possible sensor model might be
+                                                                                    
+                                                 2                              2
+                            α         1 (zk − Θ)    1−α        1 (zk − Θ − B) 
+           P (z1 | x, y) =       exp −            +       exp −          2
+                                                                                  .
+                           2πσa2        2    σa2          2
+                                                       2πσb        2      σb
+
+• This density consist of a weighted sum of two Gaussians, each with diﬀerent variances and one
+ with a ﬁxed bias B. The model is parametrised by the true target bearing Θ.
+
+
+    Introduction to Estimation and Data Fusion                                  Slide 38
+
+[Page 39]
+Recursive Bayes Updating: An Example IId
+• As in earlier examples, when a speciﬁc observation z1 = z1 is made, this is substituted into the
+  sensor model which becomes the likelihood function on Θ, or x and y, only.
+• Practically in this example, the likelihood function is obtained by simply substituting in the value
+  of the observation, then computing and assigning the probability value P1(z1 | xi, yj ) for each
+  possible (xi, yj ) combination by direct substitution into the sensor model.
+• The Figure shows a likelihood function computed in this manner.
+• The likelihood shows that the bearing resolution of the sensor is high, whereas it has almost no
+  range accuracy (the likelihood is long and thin with probability mass concentrated on a line
+  running from sensor to target).
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 39
+
+[Page 40]
+Recursive Bayes Updating: An Example IIe
+• The posterior distribution can now be computed by simply taking the product of the prior
+  probability P (x, y) with the likelihood P1(z1 | x, y) at each of the discrete locations
+  (x = xi, y = yj ) and normalising.
+• The result shows that the distribution deﬁning target location is now approximately restrained to
+  a line along the detected bearing.
+• The posterior P (x, y | z1, z2) following a second observation z2 by the same sensor provides little
+  improvement in location density following this second observation; this is to be expected as there is
+  no range data available.
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 40

@@ -1,0 +1,740 @@
+[Page 161]
+CHAPTER 6. BEYOND BASICS                                                                  161
+
+Task 6 bene cial to the main task or not? Does learning rate optimization slow the rate at
+which Task 6 learns to mitigate con ict between Task 6 and the main task? Or, does the
+larger learning rate Task 6 receives suggest Task 6 is bene cial to the main task, but it is
+unnecessary to learn Task 6 faster than the main task for the main task to get this bene t?
+What does learning rate optimization do to the learning rate for extra tasks not related to
+the main task?
+    To try to answer this, we added an additional task to the 1D-ALVINN problem that
+consists of a noisy training signal. The training targets are random numbers uniformly
+distributed on an interval similar to the other training signals. Because the training signals
+for this extra task are random, they cannot be related to the main steering task. This is not
+to say that adding an extra noisy output to a backprop net might not improve performance
+on the main task. But in general, we do not expect extra tasks such as these to be very
+useful.
+Table 6.5: Performance on the main Steering Direction Task when an unrelated, noisy
+extra task is added to the MTL net along with the other eight extra tasks, before and after
+learning rate optimization. The learning rates learned for the noisy extra task are shown
+in the third column.
+TRIAL Before Optimization After Optimization Noise Learning Rate
+Trial 1              0.240                       0.216                       0.74
+Trial 2              0.265                       0.228                       0.77
+Trial 3              0.290                       0.252                       0.89
+Trial 4              0.283                       0.220                       0.24
+Trial 5              0.330                       0.253                       1.13
+Average              0.282                       0.234                       0.76
+
+    Table 6.5 shows the performance on the main steering task before and after learning rate
+optimization. As expected, the average performance before optimization is worse with an
+extra noise task on the MTL net than without it (compare the before optimization column
+in Tables 6.5 and 6.2). Comparing the nal performance after learning rate optimization
+with and without the extra noise task, however, shows that learning rate optimization
+is able to achieve performance with the extra noise task (Table 6.2) comparable to the
+performance of learning rate optimization without the extra noise task (Table 6.1). Learning
+rate optimization is able to mitigate much of the impact of having extra output tasks that
+
+[Page 162]
+CHAPTER 6. BEYOND BASICS                                                                   162
+
+are harmful to the main task.
+    Table 6.5 also shows the learning rate learned for the noisy extra output for the same ve
+trials used before. The average learning rate learned for the extra noise task is 0.76. This
+is smaller than the learning rates learned for any of the other eight tasks. This con rms
+our suspicion that a noisy extra task should not be as useful as a real task drawn from
+the domain. It also demonstrates that learning rate optimization can perform a limited
+kind of output task selection. We say limited because it did not drive the learning rate of
+the irrelevant extra task to zero. This is because backprop nets are fairly good at learning
+disjoint hidden layer representations for outputs that have little overlap if there is sucient
+capacity in the hidden layer to do so.
+
+6.2.6 Computational Cost
+Using gradient descent to optimize learning rates can be expensive. On average, each trial
+computed the gradient 10 times, and performed an average of 7 line search steps with each
+gradient. Thus each trial required training about 150 MTL nets. For important applications
+(e.g., medicine, autonomous vehicle navigation) this cost is not so prohibitive as to be
+impractical. Other currently popular procedures for improving generalization performance
+such as boosting and bagging also require that many models be trained. It may be possible
+to amortize the cost of training the learning rates of the extra tasks by combining a form
+of boosting with learning rate gradient descent.
+
+6.2.7 Learning Rate Optimization For Other Tasks
+Optimizing the learning rates for di erent outputs is applicable to problems that may not be
+thought of as multitask problems. For example, classi cation problems with more than two
+classes are often trained on one net using multiple outputs, one for each class. We suspect
+that learning rate optimization would yield improved accuracy in these kinds of problems
+as well. One potentially valuable use of this approach may be when di erent output classes
+have very di erent frequencies. Increasing the learning rate on low frequency classes may
+improve the accuracy of the learned models on those classes.
+
+[Page 163]
+CHAPTER 6. BEYOND BASICS                                                                163
+
+6.3 Beyond Fully Connected Hidden Layers
+6.3.1 Net Capacity
+One might think that it would be important to keep MTL hidden layers small to promote
+sharing. Usually this is not correct. In our experience, limited capacity hurts MTL more
+than it hurts STL. It is better not to think of MTL as a way of providing additional
+constraint on what is learned, but to think of MTL as providing an opportunity for tasks to
+share what they learn. This might seem like a minor di erence in point-of-view. In practice,
+it makes a signi cant di erence. If one adopts the \constraint" point-of-view, one begins to
+apply methods that falsely assume there is a compact representation that will fully support
+all tasks with high accuracy. In real-world problems, the multiple tasks are often more
+di erent from each other than they are the same. Because of this, much of what is learned
+for each task is not useful to other tasks. When possible, it is better to allow sucient
+capacity for tasks to be learned independently. In this way, sharing will only happen when
+there is suciently strong statistical correlation to cause it to happen.
+
+6.3.2 Private Hidden Layers
+Providing sucient capacity for the main task and all extra tasks to bene cially coexist
+can be dicult when there are many tasks. As is discussed in Appendix 1, it is surprising
+how many hidden units are needed for optimal performance on even one task. We often
+ nd the optimal number of hidden units is more than 100 hidden units per output. If there
+are a hundred extra tasks this translates into many thousands of hidden units. This not
+only creates computational diculties, but eventually can degrade performance on the main
+task. The reason for this is simple: if there are 10,000 hidden units, most of which have
+developed representations useful mainly to other tasks, the output unit for the main task
+has a massive feature selection problem. It must nd the relatively small number of hidden
+units that are useful to it.
+    It might seem that this would limit the usefulness of MTL to situations where there
+are not too many extra tasks. This is not the case. Instead of using a single, very large,
+fully connected hidden layer shared equally by all tasks, we can develop an asymmetric
+
+[Page 164]
+CHAPTER 6. BEYOND BASICS                                                                164
+
+architecture that is optimal for the main tasks but not for the extra tasks. This allows us
+to use an arbitrarily large number of extra tasks without risking swamping the main task
+in a sea of largely irrelevant hidden units.
+                            Extra Outputs        Main Output(s)
+
+                                    ...
+
+
+                   MTL Hidden                                 Private Hidden
+                     Layer                                    Layer for Main
+
+
+                 fully connected                           fully connected
+                to input features                         to input features
+
+
+                                          I n p u t s
+
+Figure 6.3: MTL Architecture With a Private Hidden Layer Used Just by the Main Task(s),
+and a Shared Hidden Layer Used by the Main Task(s) and the Extra Tasks. The Shared
+Hidden Layer can be Much Smaller than Would be Necessary for Good Performance on the
+Extra Tasks.
+    Figure 6.3 shows the simplest asymmetric net architecture that accomplishes this. In-
+stead of one hidden layer shared equally by all tasks, there are now two disjoint hidden
+layers. Hidden layer 1 is a private hidden layer used only by the main task(s). Hidden layer
+2 is the hidden layer shared by the main task and the extra tasks. This is the hidden layer
+that supports MTL transfer. This net architecture is asymmetric because the main task
+can see and a ect the hidden layer used by the extra tasks, but the extra tasks can not see
+or a ect the hidden layer reserved for the main tasks(s).
+    The size of the private hidden layer can be optimized in the usual way with STL on
+the main task(s). This hidden layer will probably contain hundreds of hidden units. The
+MTL hidden layer shared by the main and extra tasks does not need to be large enough to
+support optimal performance on the extra tasks. The size of this hidden layer should be
+optimized to provide maximum performance on the main task(s).
+
+[Page 165]
+CHAPTER 6. BEYOND BASICS                                                                  165
+
+6.3.3 Combining MTL with Feature Nets
+Feature nets is an approach to using extra tasks by learning models for them that then are
+used to provide extra inputs for a net learning the main task. This is a good idea. We
+compared feature nets with MTL on the pneumonia risk prediction domain in Section 2.3.9.
+Although feature nets did not work as well as MTL on this domain, we are con dent that
+in other domains feature nets will work well, and will sometimes outperform MTL. It would
+be nice to have a way to combine feature nets with MTL.
+    Figure 6.4 shows the feature net architecture. (This gure is a copy of Figure 2.10.) It
+is possible to combine MTL and feature nets at two di erent levels. At the rst level, note
+that in Figure 6.4 separate nets were used to learn the models for the extra tasks before
+the main net was trained on the main task. In other words, the models for the extra tasks
+were learned with STL. Instead, we can use MTL to learn the models for the extra tasks.
+MTL should yield better predictions on average for the extra task signals and should yield
+a more useful hidden layer in the MTL net learned for the extra tasks. This level is a
+straightforward application of MTL to feature nets.
+    The second level is a little more interesting. Suppose, as in Figure 6.4, there are inputs
+given to the main net (which is learning the main task) coming from the feature net models
+learned for the extra tasks. Can the main net also be an MTL net learning extra tasks as
+well? Yes.
+    Figure 6.5 shows a net that uses MTL at both levels in feature nets. Each STL net
+in the traditional feature net architecture (Figure 6.4) has been replaced by an MTL net.
+MTL feature nets uses an MTL net to learn the models for the extra tasks that are to be
+used as extra inputs. MTL feature nets also uses an MTL net to learn the main task; the
+extra outputs on this net are the same extra tasks for which predictions are being provided
+as extra inputs from the previous net.
+    One might be concerned that providing inputs to an MTL net that are predictions for
+some of the tasks that will be used as extra outputs might prevent the MTL net from
+learning anything interesting for those extra tasks. This is because backprop could learn
+direct connections between the predictions for a task provided as an input and that task's
+
+[Page 166]
+CHAPTER 6. BEYOND BASICS                                                                             166
+                                             Main Task
+
+
+                                                         .   .   .
+
+
+                                              Task 2                 Task 3           Task 4
+
+
+                                                 . . .                  . . .            . . .
+
+
+                            Inputs
+
+
+Figure 6.4: Feature Nets allows on to train a main task with STL but still bene t from
+what can be learned for auxiliary tasks.
+
+output.4 This is not as large a problem as it might seem. Consider two cases. In the
+ rst case, the predictions for the extra tasks are poor and there is room for improvement.
+Because the MTL net's extra outputs are training signals more accurate than the input
+predictions, backprop will attempt to learn models in the MTL more accurate than the
+predictions provided as inputs. The input predictions will probably be a strong component
+of those models, but the MTL net will learn more if it is possible given the information
+available. Moreover, the MTL net now has the possibility of using the predictions for the
+other extra inputs as inputs.
+    In the second case, the predictions for the extra task are good. Little improvement can
+be made on them given the data at hand. In this case the MTL net will learn models that
+are mainly jump connections feeding the predicted inputs through to the corresponding
+   4
+    In Chapter 5 we presented an MTL architecture that is able to use the same task signals as both inputs
+and extra outputs.
+
+[Page 167]
+CHAPTER 6. BEYOND BASICS                                                                        167
+                           Main        Task 2            Task 3       Task 4
+
+
+        MTL at                                   .   .   .
+        Level 2
+
+
+                                          Main               Task 2           Task 3   Task 4
+
+
+                MTL at                                                .   .   .
+                Level 1
+
+
+                                  Regular Inputs
+
+Figure 6.5: Feature Nets can be used with MTL at two di erent levels. Level 1: the net used
+to learn models for the extra tasks can be an MTL net. Level 2: the main net used to learn
+the main task using the regular inputs and extra task models as extra inputs can also be
+an MTL net. This diagram shows MTL Feature Nets where the hidden layer representation
+learned by the MTL net at Level 1 is passed as inputs to the MTL net at Level 2. It
+is also possible to pass the output predictions of the MTL net at Level 1 to the net at
+Level 2. Usually, passing the hidden layer activations works better than passing the output
+predictions. (We have not tried passing both.)
+
+outputs. This is good, however. If we assume the main task could be learned better if the
+extra tasks could be provided as extra inputs, the MTL net learning the main task now has
+the opportunity to use high- delity predictions for the extra tasks as inputs, and thus will
+perform well.
+    In summary, MTL feature nets can provide the advantages of both MTL and feature
+nets. MTL helps better models be learned for the extra tasks. It also provides the MTL
+bias for the main task when it is being learned. And it allows the main task to bene t from
+using high- delity predictions for the extra tasks as inputs when these are possible.
+    Figure 6.6 shows the performance on the pneumonia problem using MTL nets for the
+
+[Page 168]
+CHAPTER 6. BEYOND BASICS                                                              168
+
+                               0.04
+                                                           STL
+                                                          MTL
+         Test-Set Error Rate            MTL Feature Net Level 2
+
+                               0.03
+
+
+                               0.02
+
+
+                               0.01
+
+
+                                      0.1      0.2        0.3        0.4    0.5
+                                             Fraction of Population (FOP)
+
+       Figure 6.6: Performance of Feature Nets with MTL applied at both levels.
+
+nets at both levels in feature nets. Performance improves considerably at the larger FOPs,
+but may be worse than MTL alone at the lowest FOPS. We do not know if the data point
+for FOP 0.2 is representative or not.
+
+6.4 Chapter Summary
+The goal in MTL is to learn the main task better by taking advantage of the information
+contained in the training signals of the extra tasks. Sometimes the main task and extra
+tasks can be treated equally. Often, however, better performance on the main task can be
+achieved by employing methods that favor performance on the main task possibly at the
+expense of worse performance on the extra tasks.
+    In Section 6.1 we saw that even if tasks are trained as equal outputs on an MTL net,
+it is important to do early stopping for the main task without considering the error on
+other outputs. Note that this is not the usual way of doing early stopping in the machine
+learning community. Typically, net training is halted when the total error measured across
+all outputs reaches a minimum on the test-set. This is almost certainly an inferior way to
+
+[Page 169]
+CHAPTER 6. BEYOND BASICS                                                                169
+
+train any net that has multiple outputs. Better performance can usually be achieved on each
+output by halting training on each output individually, and using the di erent snapshots
+acquired this way to make future predictions for those di erent outputs. This is true even
+if one does not think of the learning problem as a multitask problem. If there are multiple
+outputs, it is a multitask problem.
+    In Section 6.2 we saw that training all output tasks on an MTL net the same way
+probably does not yield optimal performance on the main task. We used optimization to
+  nd the learning rates for the extra tasks that yielded the best performance on the main
+task. Although the gradient descent procedure we used is expensive, this approach should
+be practical for most problems having 25 or fewer tasks. For these problems the bene t
+can be substantial. Tuning the learning rates yielded a 10% further reduction in error for
+MTL in the 1D-ALVINN domain. In domains where there are many extra tasks, applying
+gradient descent to the learning rate of each extra task probably will not be practical. In
+these domains, one approach is to group extra tasks into clusters that all receive the same
+learning rate, thereby reducing the number of learning weights that need to be optimized.
+The simplest way to do this is to use one learning rate for all extra tasks and to optimize
+this single parameter so as to maximize performance on the main task. One conclusion
+we drew from the experiments with learning rate optimization is that extra tasks seem to
+bene t the main task most if they are learned just before the main task. This suggests
+another simple approach to tuning learning rates: increase the learning rates on all tasks
+that are learned after the main task until they are learned at a rate similar to the main
+task. This is a fairly simple optimization problem that is much more tractable when there
+are many extra tasks.
+    In Chapter 5 we used feature selection to nd features that might be used as outputs
+because they are not useful as inputs. In Section 5.3 we showed that some features are so
+useful as extra outputs that it is worth using an architecture that allows these features to
+be used as both inputs and as outputs. Both of these approaches beg the question: how
+can we tell what extra tasks are useful?
+    Even if we use some task selection method to nd useful extra outputs, there may still
+be hundreds or thousands of extra outputs to train. This creates two problems. First,
+
+[Page 170]
+CHAPTER 6. BEYOND BASICS                                                                  170
+
+training a hidden layer large enough to support both the main tasks and extra tasks may
+be prohibitively costly. Second, even if one could a ord to train this large hidden layer, the
+number of hidden units dedicated to the extra tasks will eventually grow so large that the
+main task output will su er from an internal \representation" selection problem that will
+hurt its performance. To avoid these problems, in Section 6.3.2 we present an architecture
+that uses a private hidden layer for the main task and a public hidden layer shared by the
+main tasks and the extra tasks. The public hidden layer is not large enough to support
+optimal performance on the extra tasks. Keeping the public hidden layer small promotes
+generalization in what is learned for the extra tasks, insures that there will not be so many
+hidden units dedicated to extra tasks that the main task is unable to do selection at the
+hidden layer, and makes the total number of weights that must be trained much smaller.
+    In Section 6.3.3 we examined another architecture that expanded the usefulness of MTL.
+Here we combined feature nets with multitask learning. This architecture is our nal exam-
+ple of treating the main task di erently than the extra tasks. One reason why we present
+this architecture last is because it demonstrates an important point about MTL nets: an
+MTL net can be employed anywhere an STL net can be used. The extra tasks on the MTL
+net are there only to improve performance on the main task. Because the MTL net has the
+same inputs as the STL net, and because the extra outputs on the MTL net can be ignored
+after the net is trained, MTL nets are functionally equivalent to STL nets in every way,
+except that they often generalize better.
+
+[Page 171]
+CHAPTER 6. BEYOND BASICS                                                         171
+
+........................................................................step.0
+1 or 2 lanes    |      1                                                     |
+Left Edge       |      2                                                     |
+Right Edge      |      3                                                     |
+Line Center     |    4                                                       |
+Road Center     |            5                                               |
+Road Greylevel |                                             6               |
+Edge Greylevel |                       7                                     |
+Line Greylevel |8                                                            |
+Steering (main) |        9                                                   |
+........................................................................step.2
+1 or 2 lanes    |                1                                           |
+Left Edge       |        2                                                   |
+Right Edge      |        3                                                   |
+Line Center     |     4                                                      |
+Road Center     |        5                                                   |
+Road Greylevel |                                                            6|
+Edge Greylevel |                              7                              |
+Line Greylevel |8                                                            |
+Steering (main) |        9                                                   |
+........................................................................step.3
+1 or 2 lanes    |                1                                           |
+Left Edge       |              2                                             |
+Right Edge      |        3                                                   |
+Line Center     |        4                                                   |
+Road Center     |        5                                                   |
+Road Greylevel |                                             6               |
+Edge Greylevel |                                   7                         |
+Line Greylevel |8                                                            |
+Steering (main) |                                   9                        |
+........................................................................step.4
+1 or 2 lanes    |                1                                           |
+Left Edge       |              2                                             |
+Right Edge      |          3                                                 |
+Line Center     |        4                                                   |
+Road Center     |              5                                             |
+Road Greylevel |                                         6                   |
+Edge Greylevel |                              7                              |
+Line Greylevel |8                                                            |
+Steering (main) |                                     9                      |
+........................................................................step.5
+1 or 2 lanes    |                                1                           |
+Left Edge       |              2                                             |
+Right Edge      |          3                                                 |
+Line Center     |        4                                                   |
+Road Center     |              5                                             |
+Road Greylevel |                                                         6   |
+Edge Greylevel |                                 7                           |
+Line Greylevel |8                                                            |
+Steering (main) |                                   9                        |
+..............................................................................
+                0       200000     400000      600000      800000      1000000
+                   Pattern Presentations (epochs x 100) To Peak Performance
+
+
+         Figure 6.7: Task Learning Speeds During Learning Rate Optimization
+
+[Page 172]
+Chapter 7
+MTL in K-Nearest Neighbor
+7.1 Introduction
+Multitask Learning is an inductive transfer method that improves generalization by learn-
+ing extra tasks in parallel with the main task while using a shared representation; what is
+learned for the extra tasks can help the main task be learned better. Previously we demon-
+strated multitask learning in backprop nets. In backprop MTL, the representation used for
+multitask transfer is a hidden layer shared by all tasks. Is multitask learning useful only in
+arti cial neural nets?
+    Many learning methods do not have a representation naturally shared between tasks.
+Can MTL be used with methods like these? Yes. This chapter shows that multitask learning
+can be used with case-based methods such as k-nearest neighbor and kernel regression that
+do not have a built-in means of sharing a representation between multiple tasks. The
+approach we follow is to use an error metric that combines performance on the main task
+with a weighted contribution of the performance on the extra tasks. This causes models to
+be learned that perform well on both the main task and the extra tasks.
+    We demonstrate this approach to multitask transfer on the same pneumonia risk pre-
+diction domain used with MTL in backprop nets. As we will see, MTL reduces the error
+of kernel regression 5{10% on this problem. We also introduce soft ranks, a ranking proce-
+dure that makes rank-based error metrics di erentiable and thus more amenable to gradient
+search.
+
+                                             172
+
+[Page 173]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                         173
+
+7.2 Background
+The basic assumption underlying most machine learning methods is that similarity in feature
+space correlates with similarity in prediction space. K-nearest neighbor and kernel regression
+explicitly use this heuristic for prediction. They search the training set for cases most similar
+to the new case, and return as a prediction for the new case the class (or value) of those
+most similar cases.
+    Similarity is usually de ned by a distance metric computed over case features. The
+distance metric most commonly used is weighted Euclidean distance:
+                               v
+                               u
+                               uNO X
+           DISTANCE (c1; c2) = t
+                                   FEATS
+                                         WEIGHTi  (FEATi;c , FEATi;c )               2
+                                                                        1         2
+                                        i=1
+where c1 and c2 are two cases, NO FEATS is the dimensionality of feature space, FEATi;c
+is feature i for case c, and WEIGHTi is a weight for each feature dimension that controls
+how important that dimension is to the distance calculation. In simple unweighted Euclidean
+distance, 8i, WEIGHTi = 1:0.
+
+7.2.1 K-Nearest Neighbor
+K-nearest neighbor (KNN) searches the training set for the K cases closest to the new
+case. In classi cation problems, KNN returns as its prediction for the new case either the
+predominant class of the K nearest neighbors, or a probability for each class estimated from
+the number of nearest neighbors in each class:
+                         PROBABILITY (C ) = K1
+                                                    X
+                                                    K
+                                                      CLASS (i = C )
+                                                    i=1
+where K is the number of neighbors, PROBABILITY (C ) is the predicted probability that
+the new case belongs in class C , and CLASS (i = C ) is an indicator equal to 1 if case i is
+a member of class C , and 0 otherwise. The predominant class is the class with the highest
+predicted probability.
+   In regression, KNN returns the average of the K nearest neighbors:
+                           PREDICTED VALUE = K1
+                                                          X
+                                                          K
+                                                            VALUE   i
+                                                          i=1
+where PREDICTED VALUE is the regression value KNN will predict for the new case,
+and VALUEi is the value of training case i.
+
+[Page 174]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                          174
+
+    The best value of K to use depends both on the structure of the problem space and
+the density of samples. If K is too large, KNN becomes insensitive to the ne structure
+of the problem because the neighborhoods are too large. If K is too small, predictions
+become noisy as they are based on smaller samples than necessary to capture the problem's
+structure. Good values for K are usually found via cross validation.
+
+7.2.2 Locally Weighted Averaging
+Locally weighted averaging (LCWA, also known as kernel regression) is similar to KNN in
+that it uses a distance metric to determine how similar the new case is to each case in the
+training set. This distance is used to weight the contribution of each training case to the
+prediction for the new case, training cases closest to the new case having the largest e ect.
+In classi cation problems, the weight is used to accumulate the probability that the new
+case belongs to each class:
+                             PNO TRAIN CLASS (i = C )  e, DISTANCE  ci ;cnew
+                                                            KERNEL WIDTH
+                                                                              (           )
+
+          PROBABILITY (C ) =  i
+                                   PiNO TRAIN e, DISTANCE
+                                     =1
+
+                                                =1
+                                                            ci ;cnew
+                                                  KERNEL WIDTH
+                                                                  (       )
+
+
+where NO TRAIN is the number of cases in the training set, DISTANCE (ci ; cnew ) is
+the distance between case ci in the training set and the new case measured using some
+distance metric, CLASS (i = C ) is an indicator as before, the numerator accumulates the
+predictions of the training cases, weighted inversely by an exponentially decreasing function
+of the distance relative to the KERNEL WIDTH , and the denominator is a normalization
+factor.
+    In regression problems, distance is used to weight how much the value of each training
+case adds to the predicted value:
+                             PiNO TRAIN VALUEi  e, DISTANCE   ci ;cnew
+                                                     KERNEL WIDTH
+                                                                          (           )
+
+            PREDICTED VALUE = P           =1
+                                               , DISTANCE ci ;cnew
+                                 i NO TRAINe KERNEL WIDTH
+                                                                      (           )
+                                               =1
+
+Predictions made with LCWA are a ected by all cases in the training set, though cases far
+away have little e ect. Where K controls the size of the neighborhood used for prediction
+in KNN, the KERNEL WIDTH controls the scale of the neighborhood that has most
+e ect in LCWA. Cases closer to the new case than KERNEL WIDTH have signi cant
+impact on the prediction for that case, cases further away than KERNEL WIDTH have
+impact that falls o exponentially with distance.
+
+[Page 175]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                 175
+
+7.2.3 Feature Weights and the Distance Metric
+The performance of KNN and LCWA depends on the quality of the distance metric. Simple
+Euclidean distance (all feature weights equal to 1.0) often works reasonably well, but is usu-
+ally suboptimal. Finding good feature weights is essential to optimal performance. Search
+for good feature weights can be cast as an optimization problem using cross validation.
+Leave-one-out cross validation (LOOCV) is particularly ecient and easy to implement
+in KNN and LCWA: remove each case from the training set one at a time, and use the
+remaining N , 1 cases as the pool from which to nd neighbors for prediction.
+    Gradient descent and LOOCV can be used to search for good feature weights. Feature
+weights are initialized to some starting value. The LOOCV performance of these initial
+weights are calculated, yielding an estimate of their generalization performance. The gra-
+dient of the LOOCV performance with respect to the feature weights is calculated, either
+analytically or by numerical approximation.1 A step is taken along the negative gradient.
+This step changes the feature weights, usually by a small amount. If the updated feature
+weights yield improved performance as measured by a new LOOCV on the training set, the
+step is accepted. If not, the step is rejected and the step size is reduced. When a step is
+accepted, the gradient at the new point is computed and the process repeats. Search termi-
+nates when a local minimum in LOOCV performance is found. Local minima are detected
+when the step size needed to improve LOOCV performance becomes very small.
+    Because this search repeatedly uses the same training set for optimization, over tting
+to the training set is likely, particularly if the training set is small. To protect against this,
+a separate test set is used to determine when to halt training. This halt set is not used
+to calculate gradients, but performance on the halt set (using the training set as the case
+database) is watched during gradient search to determine when over tting occurs. Gradient
+search is terminated when performance on the halt set appears to be getting worse.
+   1
+     One advantage of LCWA over KNN is that because LCWA predictions use all cases, LCWA performance
+is di erentiable with respect to the feature weights. KNN is usually discontinuous when cases move in and
+out of the K nearest neighborhoods. There are modi cations to KNN that make it di erentiable, or search
+can be done using an optimization method that does not require di erentiability.
+
+[Page 176]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                                  176
+
+7.3 Multitask Learning in KNN and LCWA
+Finding good feature weights is essential to optimal performance with KNN and LCWA.
+MTL can be used to nd better weights. In KNN and LCWA, the distance metric (i.e.,
+the feature weights) is what we will share between tasks.2 The assumption is that feature
+weights appropriate to one task drawn from the domain will tend to be appropriate to other
+tasks in the domain, so nding feature weights that perform well on all tasks should, on
+average, improve performance on each task.3 The basic approach is to nd feature weights
+that yield good performance on both the main task and a set of related tasks drawn from the
+same domain. The approach we follow is to use an error metric that combines performance
+on the main task with a weighted contribution of the performance on the extra tasks. This
+causes models to be learned that perform well on both the main task and the extra tasks.
+    It is possible for many extra tasks to swamp the error signal of the main task if the extra
+tasks are too dissimilar. To prevent this, we weight the contribution of the extra tasks in a
+combined error metric. The degree to which each extra task t a ects the evaluation function
+is controlled by weights t :
+
+               Eval Metric = Perf Main Task +
+                                                               X
+                                                           NO TASKS
+                                                                        t  Perf Taskt
+                                                               t=1
+where Eval Metric is the criterion being minimized via gradient descent on the feature
+weights, Perf Main Task is the performance on the main task, Perf Taskt is the perfor-
+mance on extra task t, and t is a nonnegative weight. t = 0 causes learning to ignore the
+extra task t, t  1 causes learning to give as much weight to performance on the extra task
+t as to the main task, and t  1 causes learning to pay more attention to performance on
+the extra tasks than to the main task.
+    In this chapter we consider only the case where all t take on the same value, . We do
+this to reduce the computational cost of the experiments we run and to simplify the presen-
+   2
+    Other things such as K and the KERNEL WIDTH can also be shared for MTL.
+   3
+    This is the same assumption made in [O'Sullivan & Thrun 1996]. There, feature weights learned for a
+previous task are used for a new task when the number of samples for the new task is too small to support
+learning. This approach di ers from MTL where the goal is to learn better feature weights by learning all
+available extra tasks in parallel. Learning one set of feature weights for multiple tasks and using feature
+weights learned separately for multiple independent tasks are not the same thing.
+
+[Page 177]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                      177
+
+tation of results. We have run experiments where each t is permitted to vary individually,
+using gradient descent on the halt set to determine the optimal task weights. Although this
+sometimes outperforms using a single  for all extra tasks, in the experiments we have run
+so far it does not appear to perform so much better that it is worth the extra complexity it
+would add to the discussion here. Also, over tting appears to be more of a problem when
+separate t values are used for each extra task.
+    To further simplify the presentation, we've scaled lambda to the interval [0,1]. Now,
+
+         Eval Metric = (1 , )  Perf Main Task +
+                                                             X
+                                                         NO TASKS
+                                                                      Perf Taskt
+                                                             t=1
+     When  = 0, all weight is given to the main task and the extra tasks are completely
+ignored. This is traditional single task learning (STL). When  = 1=2, equal weight is given
+to the main task and to each extra task. This is multitask learning where all tasks have
+comparable weight. When  = 1, all weight is given to the extra tasks and the main task
+is ignored.
+
+7.4 Pneumonia Risk Prediction (review)
+We demonstrate MTL in KNN and LCWA using the Medis pneumonia risk prediction task
+used for MTL backprop in Chapter 2. In this problem, the primary goal is to identify
+patients at high risk from pneumonia so they may be hospitalized to receive aggressive
+testing and treatment. Some of the most useful tests for predicting pneumonia risk usually
+require hospitalization and will be available only if preliminary assessment indicates further
+testing and hospitalization is warranted. But low-risk patients can often be identi ed using
+measurements made prior to hospitalization.
+    The Medis Pneumonia Database [Fine et al. 1993] indicates whether each patient lived
+or died. 1,542 (10.9%) of the patients died. As before, the most useful decision aid for this
+problem would predict which patients will live or die. But this is too dicult. In practice,
+the best that can be achieved is to estimate a probability of death (POD) from the observed
+symptoms. In fact, it is sucient to learn to rank patients by POD so lower risk patients can
+be discriminated from higher risk patients. Patients at least risk may then be considered
+for outpatient care.
+
+[Page 178]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                     178
+
+    As before, the criterion used to evaluate learning is the accuracy with which one can
+select a fraction of the patients that do not die. For example, given a population of 10,000
+patients, nd the 20% of this population at least risk. To do this we learn a risk model and
+a model threshold that allows 20% of the population (2000 patients) to fall below it. If 30
+of the 2000 patients below this threshold die, the error rate is 30/2000 = 1.5%. We say that
+the error rate for FOP 0.20 is 1.5% (\FOP" stands for fraction of population). We consider
+FOPs 0.1, 0.2, 0.3, 0.4, 0.5, and 0.6. The goal is to learn models that minimize the error
+rate at each FOP.
+    The Medis database contains results of 33 lab tests that will be available only after
+patients are hospitalized. These results will not be available when the model is used because
+the tests will not yet have been ordered. Previously, we used MTL in backpropagation to
+bene t from these future lab results. The extra lab values were used as extra tasks (extra
+outputs) on a backprop net learning the main risk prediction task. The extra tasks biased
+the shared hidden layer to learn representations that yielded better performance on the main
+risk prediction task. Here we use the same extra tasks to demonstrate MTL in LCWA.
+
+7.5 Soft Ranks
+It is dicult to directly learn models that minimize error rates at FOPs between 0.1 and
+0.6. Not only are there six di erent criteria, but error rates measured on FOPs are discrete
+because lives/dies is boolean. Discrete metrics cannot be used with gradient descent.
+    In the neural net solution to the pneumonia problem we devised an error metric and
+training procedure called rankprop that learned to predict ranks of the data. Rankprop
+can be adapted to KNN and LCWA. Rankprop, however, requires rank models be learned
+gradually with many epochs of learning interleaved with the repeated re-rankings performed
+internal to the Rankprop algorithm. (See Appendix B for the Rankprop algorithm.) This is
+not an issue with backpropagation which usually trains very slowly. But in our experience,
+feature weights in KNN and LCWA can be trained much faster. It would be unfortunate
+to slow KNN and LCWA learning by using a very small gradient step size just so that
+rankprop is given the opportunity to frequently re-rank the training data. This led us to
+
+[Page 179]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                       179
+
+search for another way to learn ranks with KNN and LCWA. The result is the soft rank
+sum, which is based on a generalization of standard discrete ranks that we call soft ranks.
+This modi cation gives ranks a continuous avor, making it easy to create di erentiable
+error metrics based on the ranks.
+    Qualitatively, soft ranks behave like traditional ranks, but have the nice additional
+property that they are continuous: small changes to item values yield small changes in the
+soft ranks. Moreover, if small changes in the values cause items to swap positions with
+neighboring items, the soft ranks re ect this in a smooth way. See Appendix 1 for more
+detail about soft ranks.
+
+7.6 The Error Metrics
+The main prediction task is mortality risk. KNN and LCWA are used to predict the risk of
+each new case by examining whether its neighbors in the training set lived or died. Predicted
+cases are then sorted by this predicted risk. The optimization error metric we use here for
+this task is the sum of the soft ranks for all patients in the sample who live. The goal is to
+order patients by risk, least risk rst. Successfully ordering all patients that live before all
+patients that die minimizes this sum. We scale the sum of soft ranks so that 0 indicates all
+patients who live have been ranked with lower risk than all patients who die. This is ideal
+performance. The scaling is done so that a soft rank sum of 1 indicates that all patients
+who die have been ranked with lower risk than all patients who live. This is maximally
+poor performance. Random ordering of the patients yields soft rank sums around 0:5. Good
+performance on this domain requires soft rank sums less than 0:05.
+    The extra tasks include tasks such as predicting the white blood cell count and the
+partial pressure of oxygen in the blood. The error metric for the extra tasks is the standard
+sum-of-squares error (SSE). Note that extra tasks are not used to predict the risk sort order
+of patients|we do not know what values (or combinations of values) of the extra tasks raise
+or lower risk. The soft rank sum is computed only for the main mortality prediction task
+using only the KNN and LCWA predictions for mortality. Learning to predict the SSE of
+the extra tasks is useful only if it helps learn feature weights that improve performance on
+
+[Page 180]
+CHAPTER 7. MTL IN K-NEAREST NEIGHBOR                                                      180
+
+the main risk task.
+
+7.7 Empirical Results
+We've run experiments using KNN and LCWA on pneumonia. With small to medium size
+training sets, LCWA consistently outperforms KNN. The reason for this is simple. Roughly
+90% of the patients survive, and even patients at high risk have a relatively low probability
+of death (POD). If K is small, most KNN neighborhoods will include few (if any) deaths.
+This means the predicted POD for most cases will be 0=K , with a few PODs of 1=K , fewer
+PODs of 2=K , etc. A small number of discrete PODs does not support useful ranking of
+patients. Using large K reduces this problem, but sensitivity to ne structure in the problem
+is then lost. Because LCWA accumulates contributions from all cases in the training set, it
+can make small distinctions between cases without being forced to gloss over ne structure,
+and thus provides a better basis for predicting relative risk. Because of this we report only
+the LCWA results. The results of using MTL with KNN are qualitatively similar. MTL is
+as applicable to KNN as to LCWA.
+
+7.7.1 Methodology
+In this chapter we report the results of three large experiments using MTL in LCWA
+with soft ranks. In these experiments, the goal is to nd feature weights that yield good
+performance on the main task: predicting relative mortality risk from pneumonia. The
+three experiments use similar methodology. The original dataset of 14,199 cases is randomly
+subsampled to create learning and test sets. The learning set is then split into equally sized
+training and halt sets. The training set is used for gradient descent on the feature weights,
+and the halt set is used to halt gradient descent on the feature weights when over tting
+begins. The remaining cases in the test set are used as an independent test set to evaluate
+the performance of the learned feature weights.
+    Caution: be careful not to confuse feature weights with task weights. Feature weights
+are what will be trained with gradient descent. They determine the distance metric used to
+ nd neighbors. Task weights control how much each task contributes to the error criterion

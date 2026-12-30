@@ -1,0 +1,1026 @@
+[Page 381]
+8.1. Bayesian Networks               365
+
+Figure 8.7    The polynomial regression model, corresponding             xn              α
+              to Figure 8.6, showing also a new input value xb
+              together with the corresponding model prediction
+             bt.
+
+                                                                                             w
+
+                                                                    tn
+                                                                              N
+
+
+                                                                                                        x̂
+                                                                      σ2
+                                                                                             t̂
+
+              The required predictive distribution for t is then obtained, from the sum rule of
+             probability, by integrating out the model parameters w so that
+                                                      
+                                     x, x, t, α, σ ) ∝ p(t, t, w|
+                                p(t|            2
+                                                                  x, x, α, σ 2 ) dw
+
+             where we are implicitly setting the random variables in t to the speciﬁc values ob-
+             served in the data set. The details of this calculation were discussed in Chapter 3.
+                 8.1.2 Generative models
+                  There are many situations in which we wish to draw samples from a given prob-
+             ability distribution. Although we shall devote the whole of Chapter 11 to a detailed
+             discussion of sampling methods, it is instructive to outline here one technique, called
+             ancestral sampling, which is particularly relevant to graphical models. Consider a
+             joint distribution p(x1 , . . . , xK ) over K variables that factorizes according to (8.5)
+             corresponding to a directed acyclic graph. We shall suppose that the variables have
+             been ordered such that there are no links from any node to any lower numbered node,
+             in other words each node has a higher number than any of its parents. Our goal is to
+             draw a sample    x1 , . . . , 
+                                            xK from the joint distribution.
+                  To do this, we start with the lowest-numbered node and draw a sample from the
+             distribution p(x1 ), which we call     x1 . We then work through each of the nodes in or-
+             der, so that for node n we draw a sample from the conditional distribution p(xn |pan )
+             in which the parent variables have been set to their sampled values. Note that at each
+             stage, these parent values will always be available because they correspond to lower-
+             numbered nodes that have already been sampled. Techniques for sampling from
+             speciﬁc distributions will be discussed in detail in Chapter 11. Once we have sam-
+             pled from the ﬁnal variable xK , we will have achieved our objective of obtaining a
+             sample from the joint distribution. To obtain a sample from some marginal distribu-
+             tion corresponding to a subset of the variables, we simply take the sampled values
+             for the required nodes and ignore the sampled values for the remaining nodes. For
+             example, to draw a sample from the distribution p(x2 , x4 ), we simply sample from
+             the full joint distribution and then retain the values     x2 , 
+                                                                              x4 and discard the remaining
+             values { xj =2,4 }.
+
+[Page 382]
+366           8. GRAPHICAL MODELS
+
+         Figure 8.8   A graphical model representing the process by which Object       Position Orientation
+                      images of objects are created, in which the identity
+                      of an object (a discrete variable) and the position and
+                      orientation of that object (continuous variables) have
+                      independent prior probabilities. The image (a vector
+                      of pixel intensities) has a probability distribution that
+                      is dependent on the identity of the object as well as
+                      on its position and orientation.
+                                                                                         Image
+
+
+                           For practical applications of probabilistic models, it will typically be the higher-
+                      numbered variables corresponding to terminal nodes of the graph that represent the
+                      observations, with lower-numbered nodes corresponding to latent variables. The
+                      primary role of the latent variables is to allow a complicated distribution over the
+                      observed variables to be represented in terms of a model constructed from simpler
+                      (typically exponential family) conditional distributions.
+                           We can interpret such models as expressing the processes by which the observed
+                      data arose. For instance, consider an object recognition task in which each observed
+                      data point corresponds to an image (comprising a vector of pixel intensities) of one
+                      of the objects. In this case, the latent variables might have an interpretation as the
+                      position and orientation of the object. Given a particular observed image, our goal is
+                      to ﬁnd the posterior distribution over objects, in which we integrate over all possible
+                      positions and orientations. We can represent this problem using a graphical model
+                      of the form show in Figure 8.8.
+                           The graphical model captures the causal process (Pearl, 1988) by which the ob-
+                      served data was generated. For this reason, such models are often called generative
+                      models. By contrast, the polynomial regression model described by Figure 8.5 is
+                      not generative because there is no probability distribution associated with the input
+                      variable x, and so it is not possible to generate synthetic data points from this model.
+                      We could make it generative by introducing a suitable prior distribution p(x), at the
+                      expense of a more complex model.
+                           The hidden variables in a probabilistic model need not, however, have any ex-
+                      plicit physical interpretation but may be introduced simply to allow a more complex
+                      joint distribution to be constructed from simpler components. In either case, the
+                      technique of ancestral sampling applied to a generative model mimics the creation
+                      of the observed data and would therefore give rise to ‘fantasy’ data whose probability
+                      distribution (if the model were a perfect representation of reality) would be the same
+                      as that of the observed data. In practice, producing synthetic observations from a
+                      generative model can prove informative in understanding the form of the probability
+                      distribution represented by that model.
+
+                          8.1.3 Discrete variables
+                           We have discussed the importance of probability distributions that are members
+Section 2.4           of the exponential family, and we have seen that this family includes many well-
+                      known distributions as particular cases. Although such distributions are relatively
+                      simple, they form useful building blocks for constructing more complex probability
+
+[Page 383]
+8.1. Bayesian Networks             367
+
+Figure 8.9   (a) This fully-connected graph describes a general distribu-     x1              x2
+             tion over two K-state discrete variables having a total of (a)
+             K 2 − 1 parameters. (b) By dropping the link between the
+             nodes, the number of parameters is reduced to 2(K − 1).          x1              x2
+                                                                          (b)
+
+
+             distributions, and the framework of graphical models is very useful in expressing the
+             way in which these building blocks are linked together.
+                  Such models have particularly nice properties if we choose the relationship be-
+             tween each parent-child pair in a directed graph to be conjugate, and we shall ex-
+             plore several examples of this shortly. Two cases are particularly worthy of note,
+             namely when the parent and child node each correspond to discrete variables and
+             when they each correspond to Gaussian variables, because in these two cases the
+             relationship can be extended hierarchically to construct arbitrarily complex directed
+             acyclic graphs. We begin by examining the discrete case.
+                  The probability distribution p(x|µ) for a single discrete variable x having K
+             possible states (using the 1-of-K representation) is given by
+                                                            
+                                                            K
+                                               p(x|µ) =           µxkk                             (8.9)
+                                                            k=1
+
+              is governed by the parameters µ = (µ1 , . . . , µK ) . Due to the constraint
+                                                                          T
+             and
+                 k µk = 1, only K − 1 values for µk need to be speciﬁed in order to deﬁne the
+             distribution.
+                   Now suppose that we have two discrete variables, x1 and x2 , each of which has
+             K states, and we wish to model their joint distribution. We denote the probability of
+             observing both x1k = 1 and x2l = 1 by the parameter µkl , where x1k denotes the
+             k th component of x1 , and similarly for x2l . The joint distribution can be written
+                                                           K 
+                                                            K
+                                         p(x1 , x2 |µ) =             µxkl1k x2l .
+                                                           k=1 l=1
+                                                                         
+             Because the parameters µkl are subject to the constraint k l µkl = 1, this distri-
+             bution is governed by K 2 − 1 parameters. It is easily seen that the total number of
+             parameters that must be speciﬁed for an arbitrary joint distribution over M variables
+             is K M − 1 and therefore grows exponentially with the number M of variables.
+                  Using the product rule, we can factor the joint distribution p(x1 , x2 ) in the form
+             p(x2 |x1 )p(x1 ), which corresponds to a two-node graph with a link going from the
+             x1 node to the x2 node as shown in Figure 8.9(a). The marginal distribution p(x1 )
+             is governed by K − 1 parameters, as before, Similarly, the conditional distribution
+             p(x2 |x1 ) requires the speciﬁcation of K − 1 parameters for each of the K possible
+             values of x1 . The total number of parameters that must be speciﬁed in the joint
+             distribution is therefore (K − 1) + K(K − 1) = K 2 − 1 as before.
+                  Now suppose that the variables x1 and x2 were independent, corresponding to
+             the graphical model shown in Figure 8.9(b). Each variable is then described by
+
+[Page 384]
+368         8. GRAPHICAL MODELS
+
+Figure 8.10 This chain of M discrete nodes, each x1                    x2                                   xM
+having K states, requires the speciﬁcation of K − 1 +
+(M − 1)K(K − 1) parameters, which grows linearly
+with the length M of the chain. In contrast, a fully con-
+nected graph of M nodes would have K M − 1 param-
+eters, which grows exponentially with M .
+
+
+                      a separate multinomial distribution, and the total number of parameters would be
+                      2(K − 1). For a distribution over M independent discrete variables, each having K
+                      states, the total number of parameters would be M (K − 1), which therefore grows
+                      linearly with the number of variables. From a graphical perspective, we have reduced
+                      the number of parameters by dropping links in the graph, at the expense of having a
+                      restricted class of distributions.
+                           More generally, if we have M discrete variables x1 , . . . , xM , we can model
+                      the joint distribution using a directed graph with one variable corresponding to each
+                      node. The conditional distribution at each node is given by a set of nonnegative pa-
+                      rameters subject to the usual normalization constraint. If the graph is fully connected
+                      then we have a completely general distribution having K M − 1 parameters, whereas
+                      if there are no links in the graph the joint distribution factorizes into the product of
+                      the marginals, and the total number of parameters is M (K − 1). Graphs having in-
+                      termediate levels of connectivity allow for more general distributions than the fully
+                      factorized one while requiring fewer parameters than the general joint distribution.
+                      As an illustration, consider the chain of nodes shown in Figure 8.10. The marginal
+                      distribution p(x1 ) requires K − 1 parameters, whereas each of the M − 1 condi-
+                      tional distributions p(xi |xi−1 ), for i = 2, . . . , M , requires K(K − 1) parameters.
+                      This gives a total parameter count of K − 1 + (M − 1)K(K − 1), which is quadratic
+                      in K and which grows linearly (rather than exponentially) with the length M of the
+                      chain.
+                           An alternative way to reduce the number of independent parameters in a model
+                      is by sharing parameters (also known as tying of parameters). For instance, in the
+                      chain example of Figure 8.10, we can arrange that all of the conditional distributions
+                      p(xi |xi−1 ), for i = 2, . . . , M , are governed by the same set of K(K −1) parameters.
+                      Together with the K −1 parameters governing the distribution of x1 , this gives a total
+                      of K 2 − 1 parameters that must be speciﬁed in order to deﬁne the joint distribution.
+                           We can turn a graph over discrete variables into a Bayesian model by introduc-
+                      ing Dirichlet priors for the parameters. From a graphical point of view, each node
+                      then acquires an additional parent representing the Dirichlet distribution over the pa-
+                      rameters associated with the corresponding discrete node. This is illustrated for the
+                      chain model in Figure 8.11. The corresponding model in which we tie the parame-
+                      ters governing the conditional distributions p(xi |xi−1 ), for i = 2, . . . , M , is shown
+                      in Figure 8.12.
+                           Another way of controlling the exponential growth in the number of parameters
+                      in models of discrete variables is to use parameterized models for the conditional
+                      distributions instead of complete tables of conditional probability values. To illus-
+                      trate this idea, consider the graph in Figure 8.13 in which all of the nodes represent
+                      binary variables. Each of the parent variables xi is governed by a single parame-
+
+[Page 385]
+8.1. Bayesian Networks          369
+
+       Figure 8.11   An extension of the model of µ1                    µ2                               µM
+                     Figure 8.10 to include Dirich-
+                     let priors over the param-
+                     eters governing the discrete
+                     distributions.
+
+                                                        x1              x2                               xM
+
+
+       Figure 8.12   As in Figure 8.11 but with a sin- µ1                               µ
+                     gle set of parameters µ shared
+                     amongst all of the conditional
+                     distributions p(xi |xi−1 ).
+
+
+                                                        x1              x2                                xM
+
+
+                     ter µi representing the probability p(xi = 1), giving M parameters in total for the
+                     parent nodes. The conditional distribution p(y|x1 , . . . , xM ), however, would require
+                     2M parameters representing the probability p(y = 1) for each of the 2M possible
+                     settings of the parent variables. Thus in general the number of parameters required
+                     to specify this conditional distribution will grow exponentially with M . We can ob-
+                     tain a more parsimonious form for the conditional distribution by using a logistic
+Section 2.4          sigmoid function acting on a linear combination of the parent variables, giving
+                                                                                 
+                                                                       
+                                                                       M
+                                   p(y = 1|x1 , . . . , xM ) = σ w0 +       wi xi = σ(wT x)            (8.10)
+                                                                             i=1
+
+                     where σ(a) = (1+exp(−a))−1 is the logistic sigmoid, x = (x0 , x1 , . . . , xM )T is an
+                     (M + 1)-dimensional vector of parent states augmented with an additional variable
+                     x0 whose value is clamped to 1, and w = (w0 , w1 , . . . , wM )T is a vector of M + 1
+                     parameters. This is a more restricted form of conditional distribution than the general
+                     case but is now governed by a number of parameters that grows linearly with M . In
+                     this sense, it is analogous to the choice of a restrictive form of covariance matrix (for
+                     example, a diagonal matrix) in a multivariate Gaussian distribution. The motivation
+                     for the logistic sigmoid representation was discussed in Section 4.2.
+
+       Figure 8.13   A graph comprising M parents x1 , . . . , xM and a sin-       x1                     xM
+                     gle child y, used to illustrate the idea of parameterized
+                     conditional distributions for discrete variables.
+
+
+                                                                                        y
+
+[Page 386]
+370   8. GRAPHICAL MODELS
+
+
+               8.1.4 Linear-Gaussian models
+                In the previous section, we saw how to construct joint probability distributions
+           over a set of discrete variables by expressing the variables as nodes in a directed
+           acyclic graph. Here we show how a multivariate Gaussian can be expressed as a
+           directed graph corresponding to a linear-Gaussian model over the component vari-
+           ables. This allows us to impose interesting structure on the distribution, with the
+           general Gaussian and the diagonal covariance Gaussian representing opposite ex-
+           tremes. Several widely used techniques are examples of linear-Gaussian models,
+           such as probabilistic principal component analysis, factor analysis, and linear dy-
+           namical systems (Roweis and Ghahramani, 1999). We shall make extensive use of
+           the results of this section in later chapters when we consider some of these techniques
+           in detail.
+                Consider an arbitrary directed acyclic graph over D variables in which node i
+           represents a single continuous random variable xi having a Gaussian distribution.
+           The mean of this distribution is taken to be a linear combination of the states of its
+           parent nodes pai of node i
+                                                   ⎛                            ⎞
+                                                         
+                                                         
+                                  p(xi |pai ) = N ⎝xi         wij xj + bi , vi ⎠          (8.11)
+                                                         j∈pai
+           where wij and bi are parameters governing the mean, and vi is the variance of the
+           conditional distribution for xi . The log of the joint distribution is then the log of the
+           product of these conditionals over all nodes in the graph and hence takes the form
+                                      
+                                      D
+                       ln p(x) =            ln p(xi |pai )                                    (8.12)
+                                      i=1
+                                                     ⎛                        ⎞2
+                                        
+                                        D
+                                          1                  
+                                 = −                 ⎝xi −           wij xj − bi ⎠ + const    (8.13)
+                                               2vi
+                                         i=1                 j∈pai
+
+           where x = (x1 , . . . , xD )T and ‘const’ denotes terms independent of x. We see that
+           this is a quadratic function of the components of x, and hence the joint distribution
+           p(x) is a multivariate Gaussian.
+                We can determine the mean and covariance of the joint distribution recursively
+           as follows. Each variable xi has (conditional on the states of its parents) a Gaussian
+           distribution of the form (8.11) and so
+                                                                √
+                                        xi =       wij xj + bi + vi i                     (8.14)
+                                               j∈pai
+
+           where i is a zero mean, unit variance Gaussian random variable satisfying E[i ] = 0
+           and E[i j ] = Iij , where Iij is the i, j element of the identity matrix. Taking the
+           expectation of (8.14), we have
+                                                  
+                                        E[xi ] =        wij E[xj ] + bi .                  (8.15)
+                                                     j∈pai
+
+[Page 387]
+8.1. Bayesian Networks               371
+
+       Figure 8.14   A directed graph over three Gaussian variables,           x1              x2              x3
+                     with one missing link.
+
+
+                     Thus we can ﬁnd the components of E[x] = (E[x1 ], . . . , E[xD ])T by starting at the
+                     lowest numbered node and working recursively through the graph (here we again
+                     assume that the nodes are numbered such that each node has a higher number than
+                     its parents). Similarly, we can use (8.14) and (8.15) to obtain the i, j element of the
+                     covariance matrix for p(x) in the form of a recursion relation
+
+                          cov[xi , xj ] = E [(xi − E[xi ])(xj − E[xj ])]
+                                            ⎡               ⎧                                 ⎫⎤
+                                                            ⎨                                ⎬
+                                                                                        √
+                                        = E ⎣(xi − E[xi ])           wjk (xk − E[xk ]) + vj j ⎦
+                                                            ⎩                                 ⎭
+                                                              k∈paj
+                                          
+                                        =       wjk cov[xi , xk ] + Iij vj                      (8.16)
+                                              k∈paj
+
+                     and so the covariance can similarly be evaluated recursively starting from the lowest
+                     numbered node.
+                           Let us consider two extreme cases. First of all, suppose that there are no links
+                     in the graph, which therefore comprises D isolated nodes. In this case, there are no
+                     parameters wij and so there are just D parameters bi and D parameters vi . From
+                     the recursion relations (8.15) and (8.16), we see that the mean of p(x) is given by
+                     (b1 , . . . , bD )T and the covariance matrix is diagonal of the form diag(v1 , . . . , vD ).
+                     The joint distribution has a total of 2D parameters and represents a set of D inde-
+                     pendent univariate Gaussian distributions.
+                           Now consider a fully connected graph in which each node has all lower num-
+                     bered nodes as parents. The matrix wij then has i − 1 entries on the ith row and
+                     hence is a lower triangular matrix (with no entries on the leading diagonal). Then
+                     the total number of parameters wij is obtained by taking the number D2 of elements
+                     in a D × D matrix, subtracting D to account for the absence of elements on the lead-
+                     ing diagonal, and then dividing by 2 because the matrix has elements only below the
+                     diagonal, giving a total of D(D − 1)/2. The total number of independent parameters
+                     {wij } and {vi } in the covariance matrix is therefore D(D + 1)/2 corresponding to
+Section 2.3          a general symmetric covariance matrix.
+                           Graphs having some intermediate level of complexity correspond to joint Gaus-
+                     sian distributions with partially constrained covariance matrices. Consider for ex-
+                     ample the graph shown in Figure 8.14, which has a link missing between variables
+                     x1 and x3 . Using the recursion relations (8.15) and (8.16), we see that the mean and
+Exercise 8.7         covariance of the joint distribution are given by
+                                                                                    T
+                            µ = (b1 , b2 + w21 b1 , b3 + w32 b2 + w32 w21 b1 )                       (8.17)
+                                                                                                
+                                         v1              w21 v1               w32 w21 v1
+                            Σ =        w21 v1         v2 + w212
+                                                                v1       w32 (v2 + w21 2
+                                                                                         v1 )      . (8.18)
+                                                                2              2          2
+                                    w32 w21 v1 w32 (v2 + w21 v1 ) v3 + w32 (v2 + w21        v1 )
+
+[Page 388]
+372         8. GRAPHICAL MODELS
+
+
+                         We can readily extend the linear-Gaussian graphical model to the case in which
+                    the nodes of the graph represent multivariate Gaussian variables. In this case, we can
+                    write the conditional distribution for node i in the form
+                                                        ⎛                           ⎞
+                                                             
+                                                             
+                                       p(xi |pai ) = N ⎝xi        Wij xj + bi , Σi ⎠              (8.19)
+                                                             j∈pai
+
+                    where now Wij is a matrix (which is nonsquare if xi and xj have different dimen-
+                    sionalities). Again it is easy to verify that the joint distribution over all variables is
+                    Gaussian.
+                         Note that we have already encountered a speciﬁc example of the linear-Gaussian
+Section 2.3.6       relationship when we saw that the conjugate prior for the mean µ of a Gaussian
+                    variable x is itself a Gaussian distribution over µ. The joint distribution over x and
+                    µ is therefore Gaussian. This corresponds to a simple two-node graph in which
+                    the node representing µ is the parent of the node representing x. The mean of the
+                    distribution over µ is a parameter controlling a prior, and so it can be viewed as a
+                    hyperparameter. Because the value of this hyperparameter may itself be unknown,
+                    we can again treat it from a Bayesian perspective by introducing a prior over the
+                    hyperparameter, sometimes called a hyperprior, which is again given by a Gaussian
+                    distribution. This type of construction can be extended in principle to any level and is
+                    an illustration of a hierarchical Bayesian model, of which we shall encounter further
+                    examples in later chapters.
+
+
+                8.2. Conditional Independence
+
+                    An important concept for probability distributions over multiple variables is that of
+                    conditional independence (Dawid, 1980). Consider three variables a, b, and c, and
+                    suppose that the conditional distribution of a, given b and c, is such that it does not
+                    depend on the value of b, so that
+
+                                                      p(a|b, c) = p(a|c).                              (8.20)
+
+                    We say that a is conditionally independent of b given c. This can be expressed in a
+                    slightly different way if we consider the joint distribution of a and b conditioned on
+                    c, which we can write in the form
+
+                                                 p(a, b|c) = p(a|b, c)p(b|c)
+                                                           = p(a|c)p(b|c).                             (8.21)
+
+                    where we have used the product rule of probability together with (8.20). Thus we
+                    see that, conditioned on c, the joint distribution of a and b factorizes into the prod-
+                    uct of the marginal distribution of a and the marginal distribution of b (again both
+                    conditioned on c). This says that the variables a and b are statistically independent,
+                    given c. Note that our deﬁnition of conditional independence will require that (8.20),
+
+[Page 389]
+8.2. Conditional Independence          373
+
+Figure 8.15   The ﬁrst of three examples of graphs over three variables            c
+              a, b, and c used to discuss conditional independence
+              properties of directed graphical models.
+
+
+                                                                          a                         b
+
+
+              or equivalently (8.21), must hold for every possible value of c, and not just for some
+              values. We shall sometimes use a shorthand notation for conditional independence
+              (Dawid, 1979) in which
+                                                    a⊥ ⊥b|c                                    (8.22)
+              denotes that a is conditionally independent of b given c and is equivalent to (8.20).
+                   Conditional independence properties play an important role in using probabilis-
+              tic models for pattern recognition by simplifying both the structure of a model and
+              the computations needed to perform inference and learning under that model. We
+              shall see examples of this shortly.
+                   If we are given an expression for the joint distribution over a set of variables in
+              terms of a product of conditional distributions (i.e., the mathematical representation
+              underlying a directed graph), then we could in principle test whether any poten-
+              tial conditional independence property holds by repeated application of the sum and
+              product rules of probability. In practice, such an approach would be very time con-
+              suming. An important and elegant feature of graphical models is that conditional
+              independence properties of the joint distribution can be read directly from the graph
+              without having to perform any analytical manipulations. The general framework
+              for achieving this is called d-separation, where the ‘d’ stands for ‘directed’ (Pearl,
+              1988). Here we shall motivate the concept of d-separation and give a general state-
+              ment of the d-separation criterion. A formal proof can be found in Lauritzen (1996).
+                  8.2.1 Three example graphs
+                   We begin our discussion of the conditional independence properties of directed
+              graphs by considering three simple examples each involving graphs having just three
+              nodes. Together, these will motivate and illustrate the key concepts of d-separation.
+              The ﬁrst of the three examples is shown in Figure 8.15, and the joint distribution
+              corresponding to this graph is easily written down using the general result (8.5) to
+              give
+                                         p(a, b, c) = p(a|c)p(b|c)p(c).                     (8.23)
+              If none of the variables are observed, then we can investigate whether a and b are
+              independent by marginalizing both sides of (8.23) with respect to c to give
+                                                  
+                                        p(a, b) =      p(a|c)p(b|c)p(c).                  (8.24)
+                                                      c
+
+              In general, this does not factorize into the product p(a)p(b), and so
+                                                       ⊥b|∅
+                                                      a⊥                                       (8.25)
+
+[Page 390]
+374       8. GRAPHICAL MODELS
+
+      Figure 8.16   As in Figure 8.15 but where we have conditioned on the               c
+                    value of variable c.
+
+
+                                                                             a                          b
+
+
+                    where ∅ denotes the empty set, and the symbol ⊥   ⊥ means that the conditional inde-
+                    pendence property does not hold in general. Of course, it may hold for a particular
+                    distribution by virtue of the speciﬁc numerical values associated with the various
+                    conditional probabilities, but it does not follow in general from the structure of the
+                    graph.
+                         Now suppose we condition on the variable c, as represented by the graph of
+                    Figure 8.16. From (8.23), we can easily write down the conditional distribution of a
+                    and b, given c, in the form
+
+                                                               p(a, b, c)
+                                                p(a, b|c) =
+                                                                 p(c)
+                                                             = p(a|c)p(b|c)
+
+                    and so we obtain the conditional independence property
+
+                                                             ⊥ b | c.
+                                                            a⊥
+
+                        We can provide a simple graphical interpretation of this result by considering
+                    the path from node a to node b via c. The node c is said to be tail-to-tail with re-
+                    spect to this path because the node is connected to the tails of the two arrows, and
+                    the presence of such a path connecting nodes a and b causes these nodes to be de-
+                    pendent. However, when we condition on node c, as in Figure 8.16, the conditioned
+                    node ‘blocks’ the path from a to b and causes a and b to become (conditionally)
+                    independent.
+                        We can similarly consider the graph shown in Figure 8.17. The joint distribution
+                    corresponding to this graph is again obtained from our general formula (8.5) to give
+
+                                               p(a, b, c) = p(a)p(c|a)p(b|c).                      (8.26)
+
+                    First of all, suppose that none of the variables are observed. Again, we can test to
+                    see if a and b are independent by marginalizing over c to give
+                                                       
+                                        p(a, b) = p(a)     p(c|a)p(b|c) = p(a)p(b|a).
+                                                        c
+
+
+      Figure 8.17   The second of our three examples of 3-node a                     c                  b
+                    graphs used to motivate the conditional indepen-
+                    dence framework for directed graphical models.
+
+[Page 391]
+8.2. Conditional Independence             375
+
+Figure 8.18   As in Figure 8.17 but now conditioning on node c.   a             c                  b
+
+
+              which in general does not factorize into p(a)p(b), and so
+
+                                                     a ⊥⊥ b | ∅                               (8.27)
+
+              as before.
+                  Now suppose we condition on node c, as shown in Figure 8.18. Using Bayes’
+              theorem, together with (8.26), we obtain
+                                                      p(a, b, c)
+                                        p(a, b|c) =
+                                                        p(c)
+                                                      p(a)p(c|a)p(b|c)
+                                                    =
+                                                             p(c)
+                                                    = p(a|c)p(b|c)
+
+              and so again we obtain the conditional independence property
+
+                                                    a ⊥⊥ b | c.
+
+                   As before, we can interpret these results graphically. The node c is said to be
+              head-to-tail with respect to the path from node a to node b. Such a path connects
+              nodes a and b and renders them dependent. If we now observe c, as in Figure 8.18,
+              then this observation ‘blocks’ the path from a to b and so we obtain the conditional
+              independence property a ⊥   ⊥ b | c.
+                   Finally, we consider the third of our 3-node examples, shown by the graph in
+              Figure 8.19. As we shall see, this has a more subtle behaviour than the two previous
+              graphs.
+                   The joint distribution can again be written down using our general result (8.5) to
+              give
+                                           p(a, b, c) = p(a)p(b)p(c|a, b).                    (8.28)
+              Consider ﬁrst the case where none of the variables are observed. Marginalizing both
+              sides of (8.28) over c we obtain
+
+                                                p(a, b) = p(a)p(b)
+
+Figure 8.19   The last of our three examples of 3-node graphs used to a                            b
+              explore conditional independence properties in graphi-
+              cal models. This graph has rather different properties
+              from the two previous examples.
+
+
+                                                                                    c
+
+[Page 392]
+376        8. GRAPHICAL MODELS
+
+       Figure 8.20   As in Figure 8.19 but conditioning on the value of node a                          b
+                     c. In this graph, the act of conditioning induces a depen-
+                     dence between a and b.
+
+
+                                                                                        c
+
+                     and so a and b are independent with no variables observed, in contrast to the two
+                     previous examples. We can write this result as
+
+                                                            ⊥ b | ∅.
+                                                           a⊥                                      (8.29)
+
+                     Now suppose we condition on c, as indicated in Figure 8.20. The conditional distri-
+                     bution of a and b is then given by
+                                                               p(a, b, c)
+                                               p(a, b|c) =
+                                                                 p(c)
+                                                               p(a)p(b)p(c|a, b)
+                                                          =
+                                                                      p(c)
+                     which in general does not factorize into the product p(a)p(b), and so
+
+                                                            ⊥ b | c.
+                                                           a⊥
+
+                     Thus our third example has the opposite behaviour from the ﬁrst two. Graphically,
+                     we say that node c is head-to-head with respect to the path from a to b because it
+                     connects to the heads of the two arrows. When node c is unobserved, it ‘blocks’
+                     the path, and the variables a and b are independent. However, conditioning on c
+                     ‘unblocks’ the path and renders a and b dependent.
+                          There is one more subtlety associated with this third example that we need to
+                     consider. First we introduce some more terminology. We say that node y is a de-
+                     scendant of node x if there is a path from x to y in which each step of the path
+                     follows the directions of the arrows. Then it can be shown that a head-to-head path
+Exercise 8.10        will become unblocked if either the node, or any of its descendants, is observed.
+                          In summary, a tail-to-tail node or a head-to-tail node leaves a path unblocked
+                     unless it is observed in which case it blocks the path. By contrast, a head-to-head
+                     node blocks a path if it is unobserved, but once the node, and/or at least one of its
+                     descendants, is observed the path becomes unblocked.
+                          It is worth spending a moment to understand further the unusual behaviour of the
+                     graph of Figure 8.20. Consider a particular instance of such a graph corresponding
+                     to a problem with three binary random variables relating to the fuel system on a car,
+                     as shown in Figure 8.21. The variables are called B, representing the state of a
+                     battery that is either charged (B = 1) or ﬂat (B = 0), F representing the state of
+                     the fuel tank that is either full of fuel (F = 1) or empty (F = 0), and G, which is
+                     the state of an electric fuel gauge and which indicates either full (G = 1) or empty
+
+[Page 393]
+8.2. Conditional Independence            377
+
+
+         B                F                    B                   F                 B                F
+
+
+             G                                      G                                    G
+
+Figure 8.21 An example of a 3-node graph used to illustrate the phenomenon of ‘explaining away’. The three
+nodes represent the state of the battery (B), the state of the fuel tank (F ) and the reading on the electric fuel
+gauge (G). See the text for details.
+
+
+                       (G = 0). The battery is either charged or ﬂat, and independently the fuel tank is
+                       either full or empty, with prior probabilities
+
+                                                          p(B = 1) = 0.9
+                                                          p(F = 1) = 0.9.
+
+                       Given the state of the fuel tank and the battery, the fuel gauge reads full with proba-
+                       bilities given by
+
+                                                   p(G = 1|B = 1, F = 1)       =   0.8
+                                                   p(G = 1|B = 1, F = 0)       =   0.2
+                                                   p(G = 1|B = 0, F = 1)       =   0.2
+                                                   p(G = 1|B = 0, F = 0)       =   0.1
+
+                       so this is a rather unreliable fuel gauge! All remaining probabilities are determined
+                       by the requirement that probabilities sum to one, and so we have a complete speciﬁ-
+                       cation of the probabilistic model.
+                            Before we observe any data, the prior probability of the fuel tank being empty
+                       is p(F = 0) = 0.1. Now suppose that we observe the fuel gauge and discover that
+                       it reads empty, i.e., G = 0, corresponding to the middle graph in Figure 8.21. We
+                       can use Bayes’ theorem to evaluate the posterior probability of the fuel tank being
+                       empty. First we evaluate the denominator for Bayes’ theorem given by
+                                                      
+                               p(G = 0) =                    p(G = 0|B, F )p(B)p(F ) = 0.315           (8.30)
+                                             B∈{0,1} F ∈{0,1}
+
+                       and similarly we evaluate
+                                                         
+                                p(G = 0|F = 0) =                  p(G = 0|B, F = 0)p(B) = 0.81             (8.31)
+                                                        B∈{0,1}
+
+                       and using these results we have
+                                                             p(G = 0|F = 0)p(F = 0)
+                                      p(F = 0|G = 0) =                               0.257                (8.32)
+                                                                    p(G = 0)
+
+[Page 394]
+378   8. GRAPHICAL MODELS
+
+
+           and so p(F = 0|G = 0) > p(F = 0). Thus observing that the gauge reads empty
+           makes it more likely that the tank is indeed empty, as we would intuitively expect.
+           Next suppose that we also check the state of the battery and ﬁnd that it is ﬂat, i.e.,
+           B = 0. We have now observed the states of both the fuel gauge and the battery, as
+           shown by the right-hand graph in Figure 8.21. The posterior probability that the fuel
+           tank is empty given the observations of both the fuel gauge and the battery state is
+           then given by
+                                     p(G = 0|B = 0, F = 0)p(F = 0)
+             p(F = 0|G = 0, B = 0) =                                    0.111 (8.33)
+                                       F ∈{0,1} p(G = 0|B = 0, F )p(F )
+
+           where the prior probability p(B = 0) has cancelled between numerator and denom-
+           inator. Thus the probability that the tank is empty has decreased (from 0.257 to
+           0.111) as a result of the observation of the state of the battery. This accords with our
+           intuition that ﬁnding out that the battery is ﬂat explains away the observation that the
+           fuel gauge reads empty. We see that the state of the fuel tank and that of the battery
+           have indeed become dependent on each other as a result of observing the reading
+           on the fuel gauge. In fact, this would also be the case if, instead of observing the
+           fuel gauge directly, we observed the state of some descendant of G. Note that the
+           probability p(F = 0|G = 0, B = 0)  0.111 is greater than the prior probability
+           p(F = 0) = 0.1 because the observation that the fuel gauge reads zero still provides
+           some evidence in favour of an empty fuel tank.
+
+               8.2.2 D-separation
+                We now give a general statement of the d-separation property (Pearl, 1988) for
+           directed graphs. Consider a general directed graph in which A, B, and C are arbi-
+           trary nonintersecting sets of nodes (whose union may be smaller than the complete
+           set of nodes in the graph). We wish to ascertain whether a particular conditional
+           independence statement A ⊥    ⊥ B | C is implied by a given directed acyclic graph. To
+           do so, we consider all possible paths from any node in A to any node in B. Any such
+           path is said to be blocked if it includes a node such that either
+           (a) the arrows on the path meet either head-to-tail or tail-to-tail at the node, and the
+                 node is in the set C, or
+           (b) the arrows meet head-to-head at the node, and neither the node, nor any of its
+                 descendants, is in the set C.
+           If all paths are blocked, then A is said to be d-separated from B by C, and the joint
+           distribution over all of the variables in the graph will satisfy A ⊥⊥ B | C.
+                The concept of d-separation is illustrated in Figure 8.22. In graph (a), the path
+           from a to b is not blocked by node f because it is a tail-to-tail node for this path
+           and is not observed, nor is it blocked by node e because, although the latter is a
+           head-to-head node, it has a descendant c because is in the conditioning set. Thus
+           the conditional independence statement a ⊥     ⊥ b | c does not follow from this graph.
+           In graph (b), the path from a to b is blocked by node f because this is a tail-to-tail
+           node that is observed, and so the conditional independence property a ⊥    ⊥ b | f will
+
+[Page 395]
+8.2. Conditional Independence                       379
+
+Figure 8.22 Illustration of the con-     a                    f                   a                   f
+cept of d-separation. See the text for
+details.
+
+
+                                                 e                 b                   e                         b
+
+
+                                                 c                                     c
+                                                        (a)                                     (b)
+
+
+                       be satisﬁed by any distribution that factorizes according to this graph. Note that this
+                       path is also blocked by node e because e is a head-to-head node and neither it nor its
+                       descendant are in the conditioning set.
+                            For the purposes of d-separation, parameters such as α and σ 2 in Figure 8.5,
+                       indicated by small ﬁlled circles, behave in the same was as observed nodes. How-
+                       ever, there are no marginal distributions associated with such nodes. Consequently
+                       parameter nodes never themselves have parents and so all paths through these nodes
+                       will always be tail-to-tail and hence blocked. Consequently they play no role in
+                       d-separation.
+                            Another example of conditional independence and d-separation is provided by
+                       the concept of i.i.d. (independent identically distributed) data introduced in Sec-
+                       tion 1.2.4. Consider the problem of ﬁnding the posterior distribution for the mean
+Section 2.3            of a univariate Gaussian distribution. This can be represented by the directed graph
+                       shown in Figure 8.23 in which the joint distribution is deﬁned by a prior p(µ) to-
+                       gether with a set of conditional distributions p(xn |µ) for n = 1, . . . , N . In practice,
+                       we observe D = {x1 , . . . , xN } and our goal is to infer µ. Suppose, for a moment,
+                       that we condition on µ and consider the joint distribution of the observations. Using
+                       d-separation, we note that there is a unique path from any xi to any other xj =i and
+                       that this path is tail-to-tail with respect to the observed node µ. Every such path is
+                       blocked and so the observations D = {x1 , . . . , xN } are independent given µ, so that
+
+                                                                   
+                                                                   N
+                                                        p(D|µ) =           p(xn |µ).                                 (8.34)
+                                                                   n=1
+
+
+        Figure 8.23    (a) Directed graph corre-                                                           µ
+                       sponding to the problem
+                       of inferring the mean µ of                      µ
+                       a univariate Gaussian dis-
+                       tribution from observations
+                       x1 , . . . , xN . (b) The same                                                          N
+                       graph drawn using the plate
+                       notation.                        x1                                 xN             xn
+                                                                                                                     N
+                                                                            (a)                                (b)
+
+[Page 396]
+380           8. GRAPHICAL MODELS
+
+       Figure 8.24   A graphical representation of the ‘naive Bayes’                      z
+                     model for classiﬁcation.       Conditioned on the
+                     class label z, the components of the observed
+                     vector x = (x1 , . . . , xD )T are assumed to be
+                     independent.
+                                                                           x1                                 xD
+
+
+                     However, if we integrate over µ, the observations are in general no longer indepen-
+                     dent
+                                                  ∞                      
+                                                                          N
+                                        p(D) =         p(D|µ)p(µ) dµ =        p(xn ).              (8.35)
+                                                      0                         n=1
+
+                     Here µ is a latent variable, because its value is not observed.
+                         Another example of a model representing i.i.d. data is the graph in Figure 8.7
+                     corresponding to Bayesian polynomial regression. Here the stochastic nodes corre-
+                     spond to {tn }, w and t. We see that the node for w is tail-to-tail with respect to
+                     the path from t to any one of the nodes tn and so we have the following conditional
+                     independence property
+                                                          t ⊥⊥ tn | w.                            (8.36)
+                      Thus, conditioned on the polynomial coefﬁcients w, the predictive distribution for
+                     t is independent of the training data {t1 , . . . , tN }. We can therefore ﬁrst use the
+                      training data to determine the posterior distribution over the coefﬁcients w and then
+                      we can discard the training data and use the posterior distribution for w to make
+Section 3.3           predictions of t for new input observations  x.
+                           A related graphical structure arises in an approach to classiﬁcation called the
+                      naive Bayes model, in which we use conditional independence assumptions to sim-
+                      plify the model structure. Suppose our observed variable consists of a D-dimensional
+                      vector x = (x1 , . . . , xD )T , and we wish to assign observed values of x to one of K
+                      classes. Using the 1-of-K encoding scheme, we can represent these classes by a K-
+                      dimensional binary vector z. We can then deﬁne a generative model by introducing
+                      a multinomial prior p(z|µ) over the class labels, where the k th component µk of µ
+                      is the prior probability of class Ck , together with a conditional distribution p(x|z)
+                      for the observed vector x. The key assumption of the naive Bayes model is that,
+                      conditioned on the class z, the distributions of the input variables x1 , . . . , xD are in-
+                      dependent. The graphical representation of this model is shown in Figure 8.24. We
+                      see that observation of z blocks the path between xi and xj for j = i (because such
+                      paths are tail-to-tail at the node z) and so xi and xj are conditionally independent
+                      given z. If, however, we marginalize out z (so that z is unobserved) the tail-to-tail
+                      path from xi to xj is no longer blocked. This tells us that in general the marginal
+                      density p(x) will not factorize with respect to the components of x. We encountered
+                      a simple application of the naive Bayes model in the context of fusing data from
+                      different sources for medical diagnosis in Section 1.5.
+                           If we are given a labelled training set, comprising inputs {x1 , . . . , xN } together
+                      with their class labels, then we can ﬁt the naive Bayes model to the training data
+
+[Page 397]
+8.2. Conditional Independence                381
+
+
+using maximum likelihood assuming that the data are drawn independently from
+the model. The solution is obtained by ﬁtting the model for each class separately
+using the correspondingly labelled data. As an example, suppose that the probability
+density within each class is chosen to be Gaussian. In this case, the naive Bayes
+assumption then implies that the covariance matrix for each Gaussian is diagonal,
+and the contours of constant density within each class will be axis-aligned ellipsoids.
+The marginal density, however, is given by a superposition of diagonal Gaussians
+(with weighting coefﬁcients given by the class priors) and so will no longer factorize
+with respect to its components.
+     The naive Bayes assumption is helpful when the dimensionality D of the input
+space is high, making density estimation in the full D-dimensional space more chal-
+lenging. It is also useful if the input vector contains both discrete and continuous
+variables, since each can be represented separately using appropriate models (e.g.,
+Bernoulli distributions for binary observations or Gaussians for real-valued vari-
+ables). The conditional independence assumption of this model is clearly a strong
+one that may lead to rather poor representations of the class-conditional densities.
+Nevertheless, even if this assumption is not precisely satisﬁed, the model may still
+give good classiﬁcation performance in practice because the decision boundaries can
+be insensitive to some of the details in the class-conditional densities, as illustrated
+in Figure 1.27.
+     We have seen that a particular directed graph represents a speciﬁc decomposition
+of a joint probability distribution into a product of conditional probabilities. The
+graph also expresses a set of conditional independence statements obtained through
+the d-separation criterion, and the d-separation theorem is really an expression of the
+equivalence of these two properties. In order to make this clear, it is helpful to think
+of a directed graph as a ﬁlter. Suppose we consider a particular joint probability
+distribution p(x) over the variables x corresponding to the (nonobserved) nodes of
+the graph. The ﬁlter will allow this distribution to pass through if, and only if, it can
+be expressed in terms of the factorization (8.5) implied by the graph. If we present to
+the ﬁlter the set of all possible distributions p(x) over the set of variables x, then the
+subset of distributions that are passed by the ﬁlter will be denoted DF, for directed
+factorization. This is illustrated in Figure 8.25. Alternatively, we can use the graph as
+a different kind of ﬁlter by ﬁrst listing all of the conditional independence properties
+obtained by applying the d-separation criterion to the graph, and then allowing a
+distribution to pass only if it satisﬁes all of these properties. If we present all possible
+distributions p(x) to this second kind of ﬁlter, then the d-separation theorem tells us
+that the set of distributions that will be allowed through is precisely the set DF .
+     It should be emphasized that the conditional independence properties obtained
+from d-separation apply to any probabilistic model described by that particular di-
+rected graph. This will be true, for instance, whether the variables are discrete or
+continuous or a combination of these. Again, we see that a particular graph is de-
+scribing a whole family of probability distributions.
+     At one extreme we have a fully connected graph that exhibits no conditional in-
+dependence properties at all, and which can represent any possible joint probability
+distribution over the given variables. The set DF will contain all possible distribu-
+
+[Page 398]
+382       8. GRAPHICAL MODELS
+
+
+                                    p(x)                                                        DF
+
+
+      Figure 8.25   We can view a graphical model (in this case a directed graph) as a ﬁlter in which a prob-
+                    ability distribution p(x) is allowed through the ﬁlter if, and only if, it satisﬁes the directed
+                    factorization property (8.5). The set of all possible probability distributions p(x) that pass
+                    through the ﬁlter is denoted DF. We can alternatively use the graph to ﬁlter distributions
+                    according to whether they respect all of the conditional independencies implied by the
+                    d-separation properties of the graph. The d-separation theorem says that it is the same
+                    set of distributions DF that will be allowed through this second kind of ﬁlter.
+
+
+                    tions p(x). At the other extreme, we have the fully disconnected graph, i.e., one
+                    having no links at all. This corresponds to joint distributions which factorize into the
+                    product of the marginal distributions over the variables comprising the nodes of the
+                    graph.
+                         Note that for any given graph, the set of distributions DF will include any dis-
+                    tributions that have additional independence properties beyond those described by
+                    the graph. For instance, a fully factorized distribution will always be passed through
+                    the ﬁlter implied by any graph over the corresponding set of variables.
+                         We end our discussion of conditional independence properties by exploring the
+                    concept of a Markov blanket or Markov boundary. Consider a joint distribution
+                    p(x1 , . . . , xD ) represented by a directed graph having D nodes, and consider the
+                    conditional distribution of a particular node with variables xi conditioned on all of
+                    the remaining variables xj =i . Using the factorization property (8.5), we can express
+                    this conditional distribution in the form
+                                                                      p(x1 , . . . , xD )
+                                           p(xi |x{j =i} ) =      
+                                                                      p(x1 , . . . , xD ) dxi
+                                                                      
+                                                                          p(xk |pak )
+                                                                     k
+                                                             =     
+                                                                           p(xk |pak ) dxi
+                                                                       k
+
+                    in which the integral is replaced by a summation in the case of discrete variables. We
+                    now observe that any factor p(xk |pak ) that does not have any functional dependence
+                    on xi can be taken outside the integral over xi , and will therefore cancel between
+                    numerator and denominator. The only factors that remain will be the conditional
+                    distribution p(xi |pai ) for node xi itself, together with the conditional distributions
+                    for any nodes xk such that node xi is in the conditioning set of p(xk |pak ), in other
+                    words for which xi is a parent of xk . The conditional p(xi |pai ) will depend on the
+                    parents of node xi , whereas the conditionals p(xk |pak ) will depend on the children
+
+[Page 399]
+8.3. Markov Random Fields             383
+
+       Figure 8.26   The Markov blanket of a node xi comprises the set
+                     of parents, children and co-parents of the node. It
+                     has the property that the conditional distribution of
+                     xi , conditioned on all the remaining variables in the
+                     graph, is dependent only on the variables in the
+                     Markov blanket.                                                  xi
+
+
+                     of xi as well as on the co-parents, in other words variables corresponding to parents
+                     of node xk other than node xi . The set of nodes comprising the parents, the children
+                     and the co-parents is called the Markov blanket and is illustrated in Figure 8.26. We
+                     can think of the Markov blanket of a node xi as being the minimal set of nodes that
+                     isolates xi from the rest of the graph. Note that it is not sufﬁcient to include only the
+                     parents and children of node xi because the phenomenon of explaining away means
+                     that observations of the child nodes will not block paths to the co-parents. We must
+                     therefore observe the co-parent nodes also.
+
+
+              8.3. Markov Random Fields
+
+                     We have seen that directed graphical models specify a factorization of the joint dis-
+                     tribution over a set of variables into a product of local conditional distributions. They
+                     also deﬁne a set of conditional independence properties that must be satisﬁed by any
+                     distribution that factorizes according to the graph. We turn now to the second ma-
+                     jor class of graphical models that are described by undirected graphs and that again
+                     specify both a factorization and a set of conditional independence relations.
+                          A Markov random ﬁeld, also known as a Markov network or an undirected
+                     graphical model (Kindermann and Snell, 1980), has a set of nodes each of which
+                     corresponds to a variable or group of variables, as well as a set of links each of
+                     which connects a pair of nodes. The links are undirected, that is they do not carry
+                     arrows. In the case of undirected graphs, it is convenient to begin with a discussion
+                     of conditional independence properties.
+
+                         8.3.1 Conditional independence properties
+Section 8.2               In the case of directed graphs, we saw that it was possible to test whether a par-
+                     ticular conditional independence property holds by applying a graphical test called
+                     d-separation. This involved testing whether or not the paths connecting two sets of
+                     nodes were ‘blocked’. The deﬁnition of blocked, however, was somewhat subtle
+                     due to the presence of paths having head-to-head nodes. We might ask whether it
+                     is possible to deﬁne an alternative graphical semantics for probability distributions
+                     such that conditional independence is determined by simple graph separation. This
+                     is indeed the case and corresponds to undirected graphical models. By removing the
+
+[Page 400]
+384       8. GRAPHICAL MODELS
+
+      Figure 8.27   An example of an undirected graph in
+                    which every path from any node in set
+                    A to any node in set B passes through
+                    at least one node in set C. Conse-
+                    quently the conditional independence
+                    property A ⊥   ⊥ B | C holds for any
+                    probability distribution described by this
+                    graph.
+
+                                                                                  C
+                                                                                               B
+                                                                    A
+
+
+                    directionality from the links of the graph, the asymmetry between parent and child
+                    nodes is removed, and so the subtleties associated with head-to-head nodes no longer
+                    arise.
+                         Suppose that in an undirected graph we identify three sets of nodes, denoted A,
+                    B, and C, and that we consider the conditional independence property
+
+                                                             ⊥ B | C.
+                                                            A⊥                                       (8.37)
+
+                    To test whether this property is satisﬁed by a probability distribution deﬁned by a
+                    graph we consider all possible paths that connect nodes in set A to nodes in set
+                    B. If all such paths pass through one or more nodes in set C, then all such paths are
+                    ‘blocked’ and so the conditional independence property holds. However, if there is at
+                    least one such path that is not blocked, then the property does not necessarily hold, or
+                    more precisely there will exist at least some distributions corresponding to the graph
+                    that do not satisfy this conditional independence relation. This is illustrated with an
+                    example in Figure 8.27. Note that this is exactly the same as the d-separation crite-
+                    rion except that there is no ‘explaining away’ phenomenon. Testing for conditional
+                    independence in undirected graphs is therefore simpler than in directed graphs.
+                         An alternative way to view the conditional independence test is to imagine re-
+                    moving all nodes in set C from the graph together with any links that connect to
+                    those nodes. We then ask if there exists a path that connects any node in A to any
+                    node in B. If there are no such paths, then the conditional independence property
+                    must hold.
+                         The Markov blanket for an undirected graph takes a particularly simple form,
+                    because a node will be conditionally independent of all other nodes conditioned only
+                    on the neighbouring nodes, as illustrated in Figure 8.28.
+
+                        8.3.2 Factorization properties
+                         We now seek a factorization rule for undirected graphs that will correspond to
+                    the above conditional independence test. Again, this will involve expressing the joint
+                    distribution p(x) as a product of functions deﬁned over sets of variables that are local
+                    to the graph. We therefore need to decide what is the appropriate notion of locality
+                    in this case.

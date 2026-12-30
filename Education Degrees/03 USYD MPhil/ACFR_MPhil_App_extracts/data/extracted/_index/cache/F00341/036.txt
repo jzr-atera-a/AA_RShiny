@@ -1,0 +1,918 @@
+[Page 701]
+672                                                                  Chapter      18.       Learning from Observations
+
+
+                                                                              ~ ~ ~ ~list,
+                                                                    N G ( ~aXdecision
+                   function D E C I S I O N - L I S T - L E A R N Ireturns            ~ ~or) failure
+                     if examples is empty then return the trivial decision list No
+                      t +- a test that matches a nonempty subset examples, of examples
+                           such that the members of examples, are all positive or all negative
+                     if there is no such t then return f a i l ~ ~ r e
+                     if the examples in examples, are positive then o + Y e s else o + No
+                     return a decision list with initial test t and outcome o and remaining tests given by
+                                                                         NG(~~~~~~~~
+                            D E C ~ S I O N - L I S T - L E A R N-I examples,)
+
+                     Figure 18.14     An algorithm for learning decision lists.
+
+
+                                                                   Decision tree -
+                                                                   Decision list --------
+
+
+                                                           Training set size
+
+               (    Figure 18.15 Learning curve for DECISION-LIST-LEARNING algorithm on the restaurant               I
+                    data. The curve for DECISION-TREE-LEARNING is shown for comparison.
+
+
+               it would seem reasonable to prefer small tests that match large sets of uniformly classified
+               examples, so that the overall decision list will be as compact as possible. The simplest strategy
+               is to find the smallest test t that matches any uniformly classified subset, regardless of the size
+               of the subset. Even this approach works quite well, as Figure 18.15 suggests.
+
+               Discussion
+                 Computational learning theory has generated a new way of looking at the problem of learn-
+                 ing. In the early 1960s, the theory of learning focused on the problem of identification in
+lDENTlFlcATloNIN the limit. According to this notion, an identification algorithm must return a hypothesis that
+THE LIMIT
+                 exactly matches the true function. One way to do that is as follows: First, order all the hy-
+                 potheses in H according to some measure of simplicity. Then, choose the simplest hypothesis
+                 consistent with all the examples so far. As new examples arrive, the method will abandon a
+                 simpler hypothesis that is invalidated and adopt a more complex one instead. Once it reaches
+                 the true function, it will never abandon it. Unfortunately, in many hypothesis spaces, the num-
+                 ber of examples and the computation time required to reach the true function are enormous.
+                 Thus, computational learning theory does not insist that the learning agent find the "one true
+
+[Page 702]
+Section 18.6.      Summary
+
+                law" governing its environment, but instead that it findl a hypothesis with a certain degree of
+                predictive accuracy. Computational learning theory also brings sharply into focus the tradeoff
+                between the expressiveness of the hypothesis language and the complexity of learning, and
+                has led directly to an important class of learning algorithms called support vector machines.
+                       The PAC-learning results we have shown are worst-case complexity results and do not
+                 necessarily reflect the average-case sample comp1exit:y as measured by the learning curves
+                 we have shown. An average-case analysis must also imake assumptions about the distribu-
+                 tion of exarnples and the distribution of true functions that the algorithm will have to learn.
+                 As these issues become better understood, computational learnrng theory continues to pro-
+                 vide valuable guidance to machine learning researchers who are interested in predicting or
+                 modifying the learning ability of their algorithms. Besides decision lists, results have been
+                 obtained for almost all known subclasses of Boolean fimctions, for sets of first-order logical
+                 sentences (see Chapter 19), and for neural networks (see Chapter 20). The results show that
+                 the pure indluctive learning problem, where the agent begins with no prior knowledge about
+                 the target function, is generally very hard. As we show in Chapter 19, the use of prior knowl-
+                 edge to guide inductive learning makes it possible to learn quite large sets of sentences from
+                 reasonable numbers of examples, even in a language as expressive as first-order logic.
+
+
+                This chapter has concentrated on inductive learning of dleterrministicfunctions from examples.
+                The main points were as follows:
+                    e Learning takes many forms, depending on the nature o~fthe performance element, the
+                      component to be improved, and the available feedback.
+                    e If the available feedback, either from a teacher or from the environment, provides the
+                      correct value for the examples, the learning problem is called supervised Ilearning.
+                      The task, also called inductive learning, is the11 to learn a function from examples
+                      of its inputs and outputs. Learning a discrete-valued function is called classification;
+                      learning a continuous function is called regression.
+                    e Inductnve learning involves finding a consistent hypothesis that agrees with the ex-
+                      amples. Ockham's razor suggests choosing the simplest consistent hypothesis. The
+                      difficulty of this task depends on the chosen representation.
+                    o Decision trees can represent all Boolean functions. The information gain heuristic
+                      provides an efficient method for finding a simple, consistent decision tree.
+                    e The performance of a learning algorithm is mealsured by the learning curve, which
+                      shows the prediction accuracy on the test set as a function of the training set size.
+                    e Ensemble methods such as boosting often perform better than individual methods.
+
+                    e Computational learning theory analyzes the sample complexity and computational
+                      complexity of inductive learning. There is a tradeoff between the expressiveness of the
+                      hypothesis language and the ease of learning.
+
+[Page 703]
+674                                                    Chapter 18.       Learning from Observations
+
+
+              AND H I S T O RI C A L NOTES
+BIBLIOGRAPHICAL
+
+            Chapter 1 outlined the history of philosophical investigations into inductive learning. William
+            of Ockham (1280-1349), the most influential philosopher of his century and a major con-
+            tributer to medieval epistemology, logic, and metaphysics, is credited with a statement called
+            "Ockham's Razor"-in Latin, Entia non sunt multiplicands praeter necessitatem, and in En-
+            glish, "Entities are not to be multiplied beyond necessity." Unfortunately, this laudable piece
+            of advice is nowhere to be found in his writings in precisely these words.
+                   EPAM, the "Elementary Perceiver And Memorizer" (Feigenbaum, 1961), was one of
+            the earliest systems to use decision trees (or discrimination nets). EPAM was intended
+            as a cognitive-simulation model of human concept learning. CLS (Hunt et al., 1966) used
+            a heuristic look-ahead method to construct decision trees. ID3 (Quinlan, 1979) added the
+            crucial idea of using information content to provide the heuristic function. Information theory
+           itself was developed by Claude Shannon to aid in the study of communication (Shannon and
+            Weaver, 1949). (Shannon also contributed one of the earliest examples of machine learning, a
+            mechanical mouse named Theseus that learned to navigate through a maze by trial and error.)
+           The X2 method of tree pruning was described by Quinlan (1986). C4.5, an industrial-strength
+           decision tree package, can be found in Quinlan (1993). An independent tradition of decision
+            tree learning exists in the statistical literature. Classification and Regression Trees (Breiman
+           et al., 1984), known as the "CART book," is the principal reference.
+                  Many other algorithmic approaches to learning have been tried. The current-best-
+           hypothesis approach maintains a single hypothesis, specializing it when it proves too broad
+           and generalizing it when it proves too narrow. This is an old idea in philosophy (Mill, 1843).
+           Early work in cognitive psychology also suggested that it is a natural form of concept learning
+           in humans (Bruner et al., 1957). In AI, the approach is most closely associated with the work
+           of Patrick Winston, whose Ph.D. thesis (Winston, 1970) addressed the problem of learning
+           descriptions of complex objects. The version space method (Mitchell, 1977, 1982) takes
+           a different approach, maintaining the set of all consistent hypotheses and eliminating those
+           found to be inconsistent with new examples. The approach was used in the M ~ ~ ~ - D E N D R A L
+           expert system for chemistry (Buchanan and Mitchell, 1978), and later in Mitchell's (1983)
+           L EX system, which learns to solve calculus problems. A third influential thread was formed
+           by the work of Michalski and colleagues on the AQ series of algorithms, which learned sets
+           of logical rules (Michalski, 1969; Michalski et al., 1986b).
+                  Ensemble learning is an increasingly popular technique for improving the performance
+BAGGING    of learning algorithms. Bagging (Breiman, 1996), the first effective method, combines hy-
+           potheses learned from multiple bootstrap data sets, each generated by subsampling the orig-
+           inal data set. The boosting method described in the chapter originated with theoretical work
+           by Schapire (1990). The ADABOOSTalgorithm was developed by Freund and Schapire
+           (1996) and analyzed theoretically by Schapire (1999). Friedman et al. (2000) explain boost-
+           ing from a statistician's viewpoint.
+                  Theoretical analysis of learning algorithms began with the work of Gold (1967) on
+           identification in the limit. This approach was motivated in part by models of scientific
+
+[Page 704]
+Section 18.6.      Summary                                                                                  675
+
+                discovery from the philosophy of science (Popper, 1962), but has been applied mainly to the
+                problem of learning grammars from example sentences (Osherson et al., 1986).
+                       Whereas the identification-in-the-limit approach concentrates on eventual convergence,
+COMPLEXITY
+KOLMOGOROV
+                the study of Kolmogorov complexity or algorithmic ccomplexity, developed indelpendently
+                by Solomonoff (1964) and Kolmogorov (1965), attempts to provide a formal definition for the
+                notion of siinplicity used in Ockham's razor. To escape the problem that simplicity depends
+                on the way in which information is represented, it is proposed that simplicity be measured by
+                the length of the shortest program for a universal Turing machine that correctly reproduces
+                the observed data. Although there are many possible universal Turing machines, and hence
+                many possible "shortest" programs, these programs difl'er in length by at most a constant that
+                is independent of the amount of data. This beautiful insight, which essentially shows that any
+                initial representation bias will eventually be overcome by the data itself, is marred only by the
+                undecidability of computing the length of the shortest program. Approximate measures such
+MINIMUM
+DESCRIPTION
+LENGTH
+                as the minimum description length, or MDL (Rissanen, 1984) can be used instead and have
+                produced excellent results in practice. The text by Li and Vitanyi (1993) is the best source
+                for Kolmogorov complexity.
+                       Computational learning theory-that is, the theory of PAC-learning-was inaugurated
+                 by Leslie Valiant (1984). Valiant's work stressed the importance of computational and sample
+                complexity. With Michael Kearns (1990), Valiant showed that several concept classes cannot
+                 be PAC-learned tractably, even though sufficient information is available in the examples.
+                 Some positive results were obtained for classes such as decislon lists (Rivest. 1987).
+                       An independent tradition of sample complexity analysis has existed in statistics, begin-
+UNIFORM
+CONVERGENCE
+THEORY
+                 ning with the work on uniform convergence theory ('ITapnikand Chervonenkis, 1971). The
+vc DIMENSION     so-called VC dimension provides a measure roughly analogous to, but more general than, the
+                 In IH/ measure obtained from PAC analysis. The VC dimension can be applied to continuous
+                 function classes, to which standard PAC analysis does not apply. PAC-learning theory and
+                 VC theory were first connected by the "four Germans" (none of whom actually is German):
+                 Blumer, Ehrenfeucht, Haussler, and Warmuth (1989). Subsequent developments in VC the-
+                 ory led to the invention of the support vector machine or SVM (Boser et al., 1992; Vapnik,
+                  1998), which we describe in Chapter 20.
+                       A large number of important papers on machine learning have been collected in Read-
+                 ings in Machine Learning (Shavlik and Dietterich, 1990). The two volumes Machine Learn-
+                 ing I (Michailski et al., 1983) and Machine Learning 2 (Michalski et al., 1986a) also contain
+                 many important papers, as well as huge bibliographies. Weiss and Kulikowski (1991) pro-
+                 vide a broad introduction to function-learning methods from machine learning, statistics, and
+                 neural networks. The STATLOGproject (Michie et al., 1994) is by far the most exhaustive
+                 investigation into the comparative performance of learning algorithms. Good current research
+                 in machine learning is published in the annual proceedings of the International Conference
+                 on Machine Learning and the conference on Neural Information Processing Systems, in Ma-
+                 (chineLearning and the Journal of Machine Learning Research, and in mainstream A1 jour-
+                 nals. Work iin computational learning theory also appears in \he annual ACM Workshop on
+                 Computational Learning Theory (COLT), and is described in the texts by Kearns and Vazirani
+                 (1994) and Anthony and Bartlett (1999).
+
+[Page 705]
+676                                                               Chapter 18.         Learning from Observations
+
+
+                   18.1 Consider the problem faced by an infant learning to speak and understand a language.
+                   Explain how this process fits into the general learning model, identifying each of the compo-
+                   nents of the model as appropriate.
+                   18.2 Repeat Exercise 18.1 for the case of learning to play tennis (or some other sport with
+                   which you are familiar). Is this supervised learning or reinforcement learning?
+                   18.3 Draw a decision tree for the problem of deciding whether to move forward at a road
+                   intersection, given that the light has just turned green.
+                   18.4 We never test the same attribute twice along one path in a decision tree. Why not?
+                   18.5 Suppose we generate a training set from a decision tree and then apply decision-tree
+                   learning to that training set. Is it the case that the learning algorithm will eventually return
+                   the correct tree as the training set size goes to infinity? Why or why not?
+                   18.6 A good "straw man" learning algorithm is as follows: create a table out of all the
+                   training examples. Identify which output occurs most often among the training examples;
+                   call it d. Then when given an input that is not in the table, just return d. For inputs that are
+                   in the table, return the output associated with it (or the most frequent output, if there is more
+                   than one). Implement this algorithm and see how well it does on the restaurant domain. This
+                   should give you an idea of the baseline for the domain-the minimal performance that any
+                   algorithm should be able to obtain.
+                   18.7 Suppose you are running a learning experiment on a new algorithm. You have a data
+                   set consisting of 25 examples of each of two classes. You plan to use leave-one-out cross-
+                   validation. As a baseline, you run your experimental setup on a simple majority classifier. (A
+                   majority classifier is given a set of training data and then always outputs the class that is in
+                   the majority in the training set, regardless of the input.) You expect the majority classifier to
+                   score about 50% on leave-one-out cross-validation, but to your surprise, it scores zero. Can
+                   you explain why?
+                   18.8 In the recursive construction of decision trees, it sometimes happens that a mixed set
+                   of positive and negative examples remains at a leaf node, even after all the attributes have
+                   been used. Suppose that we have p positive examples and n negative examples.
+                     a. Show that the solution used by D ECISION-T REE-L EARNING, which picks the majority
+                        classification, minimizes the absolute error over the set of examples at the leaf.
+CLASSPROBABILITY     b. Show that the class probability p / ( p + n) minimizes the sum of squared errors.
+
+                   18.9 Suppose that a learning algorithm is trying to find a consistent hypothesis when the
+                   classifications of examples are actually random. There are n Boolean attributes, and examples
+                   are drawn uniformly from the set of 2n possible examples. Calculate the number of examples
+                   required before the probability of finding a contradiction in the data reaches 0.5.
+
+[Page 706]
+Section 18.6.      Summary                                                                                    677
+                                                                           --
+
+
+                18.10 Suppose that an attribute splits the set of examples E into subsets Ei and that each
+                subset has pi positive examples and ni negative e~ampl~es.     Show that the attribute has strictly
+                                                                   +
+                positive information gain unless the ratio p i / ( p i ni)is the same for all i.
+                18.11 Modify D ECISION -T REE -L EARNING to include X2-pruning. You might wish to con-
+                sult Quinlan (1986) for details.
+
+\piiiiglp       18.12 The standard DECISION-TREE-LEARNINGalgorithm described in the chapter does
+                not handle cases in which some examples have missing attribute values.
+                  a. First, we need to find a way to classify such examples, given a decision tree thal. includes
+                      tests on the attributes for which values can be missing. Suppose that an example X has
+                      a missing value for attribute A and that the decision tree tests for A at a node that X
+                      reaches. One way to handle this case is to pretend that the example has all possible
+                      values for the attribute, but to weight each value according to its frequency among all
+                      of the examples that reach that node in the decision tree. The classification algorithm
+                      should follow all branches at any node for which a~value is missing and should multiply
+                      the weights along each path. Write a modified classifical-ionalgorithm for decision trees
+                      that has this behavior.
+                  b. Now modify the information gain calculation so .that in arry given collection of exam-
+                      ples C at a given node in the tree during the construction process, the examples with
+                      missing values for any of the remaining attributes are given "as-if" values according to
+                      the frequencies of those values in the set C.
+                18.13 In the chapter, we noted that attributes with many different possible values can cause
+                problems with the gain measure. Such attributes tend to split the examples into numerous
+                small classes or even singleton classes, thereby appearing to be highly relevant acc~~rding     to
+                the gain measure. The gain ratio criterion selects attributes according to the ratio between
+                their gain and their intrinsic information content-that is, the amount of information con-
+                tained in the answer to the question, "What is the value of this attribute?" The gain ratio crite-
+                rion therefore tries to measure how efficiently an attribute pro\~idesinformation on th~ecorrect
+                classification of an example. Write a mathematical expression for the information content of
+                an attribute, and implement the gain ratio criterion in D ECISION -T REE -L EARNING ,.
+                18.14 Consider an ensemble learning algorithm that uses simple majority voting among
+                M learned hypotheses. Suppose that each hypothesis has error E and that the errors made
+                by each hypothesis are independent of the others'. Calculate a formula for the error of the
+                ensemble algorithm in terms of M and E , and evaluate it for the cases where M = 5, 10, and
+                20 and E = 0.1,0.2, and 0.4. If the independence assumption is removed, is it possible for the
+                ensemble error to be worse than E?
+                18.15 This exercise concerns the expressiveness of decision lists (Section 18.5).
+                  a. Show that decision lists can represent any Boolean function, if the size of the tests is
+                     not limited.
+                  b. Show that if the tests can contain at most k literals each, then decision lists can represent
+                     any function that can be represented by a decision tree of depth k.
+
+[Page 707]
+19                 KNOWLEDGE IN
+                                     LEARNING
+
+
+                       In which we examine the problem of learning when you know something already.
+
+
+                 In all of the approaches to learning described in the previous three chapters, the idea is to
+                 construct a function that has the inputloutput behavior observed in the data. In each case,
+                 the learning methods can be understood as searching a hypothesis space to find a suitable
+                 function, starting from only a very basic assumption about the form of the function, such as
+                 "second degree polynomial" or "decision tree" and a bias such as "simpler is better." Doing
+                 this amounts to saying that before you can learn something new, you must first forget (almost)
+                 everything you know. In this chapter, we study learning methods that can take advantage
+PRIORKNOWLEDGE   of prior knowledge about the world. In most cases, the prior knowledge is represented
+                 as general first-order logical theories; thus for the first time we bring together the work on
+                 knowledge representation and learning.
+
+
+                 Chapter 18 defined pure inductive learning as a process of finding a hypothesis that agrees
+                 with the observed examples. Here, we specialize this definition to the case where the hypoth-
+                 esis is represented by a set of logical sentences. Example descriptions and classifications will
+                 also be logical sentences, and a new example can be classified by inferring a classification
+                 sentence from the hypothesis and the example description. This approach allows for incre-
+                 mental construction of hypotheses, one sentence at a time. It also allows for prior knowledge,
+                 because sentences that are already known can assist in the classification of new examples.
+                 The logical formulation of learning may seem like a lot of extra work at first, but it turns out
+                 to clarify many of the issues in learning. It enables us to go well beyond the simple learning
+                 methods of Chapter 18 by using the full power of logical inference in the service of learning.
+
+                 Examples and hypotheses
+                 Recall from Chapter 18 the restaurant learning problem: learning a rule for deciding whether
+                 to wait for a table. Examples were described by attributes such as Alternate, Bar, FrilSat,
+
+[Page 708]
+Section 19.1.       A Logical Formulation of Learning                                                           679
+
+                 and so on. In a logical setting, an example is an object that is described by a logical sentence;
+                 the attributes become unary predicates. Let us generically call the ith example Xi. For
+                 instance, the first example from Figure 18.3 is described by the sentences
+
+
+                 We will use the notation Di( X i )to refer to the description of Xi,
+                                                                                    where Dican be any logical
+                 expression taking a single argument. The classification of the object is given by the sentence
+                        Will Wait (XI).
+                 We will use the generic notation Q (X,) if the example is posil.ive, and 1 Q( X , ) if the example
+                 is negative. The complete training set is then just the conjuriction of all the description and
+                 classification sentences.
+                       The aim of inductive learning in the logical setting is to find an equivalent logical ex-
+                 pression for the goal predicate Q that we can use to classify examples correctly. Each hypoth-
+CANDIDATE
+DEFINITION       esis proposes such an expression, which we call a candidate definition of the goal predicate.
+                 Using C, to denote the candidate definition, each hypothes~sHz is a sentence of the form
+                 'v' x Q ( x ) *    C,(x). For example, a decision tree asserts that the goal predicate is true
+                 of an object if only if one of the branches leading to true is satisfied. Thus, the Figure 18.6
+                 expresses the following logical definition (which we will call H, for future reference):
+                        'v' r 1WzllWazt ( r )     Patrons ( r ,Some)
+                                                V Patrons(r, Full) A Hungry(r) A Type(r,French)
+                                                V Patrons(r, Full) A Hungry(r) A Type(r, Thaz)                (19.1)
+                                                      A Frz/Sat(r)
+                                                V Patrons(r, Full) A Hungry(r) A Type(r,Burger) .
+                 Each hypothesis predicts that a certain set of examples--namely, those that satisfy its candi-
+EXTENSION        date definition-will be examples of the goal predicate. This set is called the extension of
+                 the predicate. Two hypotheses with different extensions are therefore logically inconsistent
+                 with each other, because they disagree on their predictions for at least one example. If they
+                 have the same extension, they are logically equivalent.
+                       The hypothesis space H is the set of all hypotheses ( H I ,. . . , H,) that the learning algo-
+                 rithm is designed to entertain. For example, the DECISION-TREE-LEARNING algorithm can
+                 entertain any decision tree hypothesis defined in terms of the attributes provided; it!; hypoth-
+                 esis space therefore consists of all these decision trees. Presumably, the learning algorithm
+                 believes that one of the hypotheses is correct; that is, it believes the sentence
+
+
+                 As the examples arrive, hypotheses that are not consistent with the examples can be ruled
+                 out. Let us examine this notion of consistency more car~efully.Obviously, if hypothesis Hiis
+                 consistent with the entire training set, it has to be consistent with each example. What would
+                 it mean for it to be inconsistent with an example? This can happen in one of two ways:
+FALSE NEGATIVE       e An example can be a false negative for the hypotliesis, if the hypothesis says it should
+                       be negative but in fact it is positive. For instance, the new example X I 3 described by
+                       Patrons (X13,Full) A Wait(X13,0-10) A ~ H u n y r (X-13)  y     A . . . A Will Wait ( X 1 3 )
+
+[Page 709]
+680                                                                                Chapter 19.             Knowledge in Learning
+
+                          would be a false negative for the hypothesis H, given earlier. From H, and the example
+                          description, we can deduce both WillWait(X13),which is what the example says,
+                          and 1WzllWait(X13),which is what the hypothesis predicts. The hypothesis and the
+                          example are therefore logically inconsistent.
+ FALSE POSITIVE           An example can be a false positive for the hypothesis, if the hypothesis says it should
+                          be positive but in fact it is negative.'
+                  If an example is a false positive or false negative for a hypothesis, then the example and the
+                  hypothesis are logically inconsistent with each other. Assuming that the example is a correct
+                  observation of fact, then the hypothesis can be ruled out. Logically, this is exactly analo-
+                  gous to the resolution rule of inference (see Chapter 9), where the disjunction of hypotheses
+                  corresponds to a clause and the example corresponds to a literal that resolves against one of
+                  the literals in the clause. An ordinary logical inference system therefore could, in principle,
+                  learn from the example by eliminating one or more hypotheses. Suppose, for example, that
+                  the example is denoted by the sentence 11, and the hypothesis space is Hl V H2 V H3 V H4.
+                  Then if Il is inconsistent with H2 and H3, the logical inference system can deduce the new
+                  hypothesis space H1 V H4.
+                         We therefore can characterize inductive learning in a logical setting as a process of
+                  gradually eliminating hypotheses that are inconsistent with the examples, narrowing down
+                  the possibilities. Because the hypothesis space is usually vast (or even infinite in the case of
+                  first-order logic), we do not recommend trying to build a learning system using resolution-
+                  based theorem proving and a complete enumeration of the hypothesis space. Instead, we will
+                  describe two approaches that find logically consistent hypotheses with much less effort.
+
+                  Current-best-hypothesissearch
+HYPOTHESIS
+CURRENT-BEST
+                  The idea behind current-best-hypothesis search is to maintain a single hypothesis, and to
+                  adjust it as new examples arrive in order to maintain consistency. The basic algorithm was
+                  described by John Stuart Mill (1843), and may well have appeared even earlier.
+                        Suppose we have some hypothesis such as H,, of which we have grown quite fond.
+                  As long as each new example is consistent, we need do nothing. Then along comes a false
+                  negative example, X13. What do we do? Figure 19.l(a) shows H, schematically as a region:
+                  everything inside the rectangle is part of the extension of H,. The examples that have actually
+                  been seen so far are shown as "+" or "-", and we see that H, correctly categorizes all the
+                  examples as positive or negative examples of WillWait. In Figure 19.l(b), a new example
+                  (circled) is a false negative: the hypothesis says it should be negative but it is actually positive.
+GENERALIZATION    The extension of the hypothesis must be increased to include it. This is called generalization;
+                  one possible generalization is shown in Figure 19.l(c). Then in Figure 19.l(d), we see a false
+                  positive: the hypothesis says the new example (circled) should be positive, but it actually is
+                  negative. The extension of the hypothesis must be decreased to exclude the example. This is
+SPECIALIZATION    called specialization; in Figure 19.l(e) we see one possible specialization of the hypothesis.
+
+                     The tenns "false positive" and "false negative" are used in medicine to describe erroneous results from lab
+                  tests. A result is a false positive if it indicates that the patient has the disease when in fact no disease is present.
+
+[Page 710]
+Section 19.1.     A Logical Formulation of Learning                                                          681
+
+
+                                                                                                       J
+                    Figure 19.1 (a) A consistent hypothesis. (b) A false negative. (c) The hypothesis is gen-
+                    eralized. (d) A false positive. (e) The hypothesis is specialized.
+
+                The "more general than" and "more specific than" relations between hypotheses provide the
+                logical structure on the hypothesis space that makes efficient search possible.
+                      We can now specify the C URRENT-B EST-L EARNING algorithm, shown in Figure 19.2.
+                Notice that each time we consider generalizing or specializing the hypothesis, we miust check
+                for consistency with the other examples, because an arbitrary increaseldecrease in the exten-
+                sion might includelexclude previously seen negativelpositive exaimples.
+
+
+                                                                     ( ~ X ~ ~a ~hypothesis
+                  function C U R R E N T - B E S T - L E A R N I N G returns      ~~S)
+                    H c any hypothesis consistent with the first example in examples
+                    for each remaining example in examples do
+                        if e is false positive for H then
+                             H t choose a specialization of H consistent with examples
+                        else if e is false negative for H then
+                             H +choose a generalization of H consistent with examples
+                        if no consistent specialization/generalizationcan be found then fail
+                    return H
+
+
+                     Figure 19.2 The current-best-hypothesis learning algorithm. It searches for a consistent
+                     hypothesis and backtracks when no consistent specialization/generalization can be found.
+
+                       We have defined generalization and specialization as operations that change the exten-
+                sion of a hypothesis. Now we need to determine exactly how they can be implemented as
+                syntactic operations that change the candidate definition associated with the hypothesis, so
+                that a prograin can carry them out. This is done by first noting that generalization and. special-
+                ization are also logical relationships between hypotheses. If hypothesis HI, with definition
+                C1, is a generalization of hypothesis H2 with definition C2,then we must have
+                      'tx C2(x) =+ Cl (x) .
+                Therefore in order to construct a generalization of H z , we simply need to find a defini-
+                tion Cl that is logically implied by C2. This is easily done. For example, if C2(x)is
+
+[Page 711]
+-
+682                                                         Chapter 19.         Knowledge in Learning
+
+      Alternate(x) A Patrons(x, Some), then one possible generalization is given by Cl ( x )
+      Patrons(x, Some). This is called dropping conditions. Intuitively, it generates a weaker
+      definition and therefore allows a larger set of positive examples. There are a number of other
+      generalization operations, depending on the language being operated on. Similarly, we can
+      specialize a hypothesis by adding extra conditions to its candidate definition or by removing
+      disjuncts from a disjunctive definition. Let us see how this works on the restaurant example,
+      using the data in Figure 18.3.
+            The first example X 1 is positive. Alternate(X1)is true, so let the initial hypothesis be
+                   HI : V x Will Wait(x) H Alternate(x) .
+            The second example X 2 is negative. HI predicts it to be positive, so it is a false positive.
+            Therefore, we need to specialize H I . This can be done by adding an extra condition
+            that will rule out X2. One possibility is
+                  H2 : V x WillWait ( x ) # Alternate(x) A Patrons(x,Some)
+            The third example X g is positive. H2 predicts it to be negative, so it is a false negative.
+            Therefore, we need to generalize H2. We drop the Alternate condition, yielding
+                  H3 : V x Will Wait(x) ++ Patrons ( x ,Some)
+            The fourth example X g is positive. H3 predicts it to be negative, so it is a false negative.
+            We therefore need to generalize H3. We cannot drop the Patrons condition, because
+            that would yield an all-inclusive hypothesis that would be inconsistent with X 2 . One
+            possibility is to add a disjunct:
+                  H4 :   V x WillWait ( x ) ($ Patrons(x, Some)
+                                    V (Patrons(x,Full) A Fri/Sat(x))
+      Already, the hypothesis is starting to look reasonable. Obviously, there are other possibilities
+      consistent with the first four examples; here are two of them:
+            H i : V x Will Wait(x) # 1WaitEstimate(x,30-60) .
+
+             H i : 'd x Will Wait ( x ) # Patrons ( x ,Some)
+                             V (Patrons( x , Full) A WaitEstimate( x ,10-30)) .
+      The C URRENT-B EST-L EARNING algorithm is described nondeterministically, because at any
+      point, there may be several possible specializations or generalizations that can be applied. The
+      choices that are made will not necessarily lead to the simplest hypothesis, and may lead to an
+      unrecoverable situation where no simple modification of the hypothesis is consistent with all
+      of the data. In such cases, the program must backtrack to a previous choice point.
+            The C URRENT-B EST-L EARNING algorithm and its variants have been used in many
+      machine learning systems, starting with Patrick Winston's (1970) "arch-learning" program.
+      With a large number of instances and a large space, however, some difficulties arise:
+         1. Checking all the previous instances over again for each modification is very expensive.
+         2. The search process may involve a great deal of backtracking. As we saw in Chapter 18,
+            hypothesis space can be a doubly exponentially large place.
+
+[Page 712]
+Section 19.1.      A Logical Formulation of Learning                                                          683
+
+                Least-commitment search
+                Backtracking arises because the current-best-hypothesi~sapproach has to choose a particular
+                hypothesis as its best guess even though it does not have enough data yet to be wre of the
+                choice. What we can do instead is to keep around all and only those hypotheses that are
+                consistent with all the data so far. Each new instance will either have no effect or will get
+                rid of some of the hypotheses. Recall that the original hypothesis space can be viewed as a
+                disjunctive sentence
+                       H l V H 2 V H3 . . . V H n .
+                As various hypotheses are found to be inconsistent with the examples, this disjunction shrinks,
+                retaining only those hypotheses not ruled out. Assuming that the original hypothesis space
+                does in fact contain the right answer, the reduced disjunction must still contain the right an-
+                swer because only incorrect hypotheses have been removed. The set of hypotheses remaining
+VERSIONSPACE    is called the version space, and the learning algorithm (sketched in Figure 19.3) is called the
+CANDIDATE
+ELIMINATION     version space learning algorithm (also the candidate ellimination algorithm).
+
+
+                                                                       ( ~ X ~ a~ version
+                  function V E R S I O N - S P A C E - L E A R N I N Gretur~ns            )
+                                                                                  ~ ~ ~ S space
+                    local variables: V, the version space: the set of all hypotheses
+                      V c the set of all hypotheses
+                     for each example e in examples do
+                         if V is not empty then V + VERSION-SPACE-UPDATE('V,
+                                                                       e)
+                     return V
+
+                  function VERSION-SPACE-UPDATE( V, e) returns an upldated version space
+                     V c{h    E   V : h is consistent with e)
+
+                     Figure 19.3 The version space learning algorithm. 11:finds a subset of V that is consistent
+                     with the examples.
+
+                      One important property of this approach is that it is incremental: one never has to
+                go back and reexamine the old examples. All remaining hypotheses are guaranteed to be
+                consistent with them anyway. It is also a least-commiltment algorithm because it makes no
+                arbitrary choices (cf. the partial-order planning algorithm in Chapter 11). But there is an
+                obvious problem. We already said that the hypothesis space is enormous, so how can we
+                possibly write down this enormous disjunction?
+                      The following simple analogy is very helpful. Mow do you represent all the real num-
+                bers between 1 and 2? After all, there is an infinite number of them! The answer is to use an
+                interval representation that just specifies the boundaries of the set: [1,2]. It works because we
+                have an ordering on the real numbers.
+                      We alslo have an ordering on the hypothesis space, namely, generalization/specialization.
+                This is a pal-tial ordering, which means that each boundary will not be a point but rather a
+ BOUNDARY SET   set of hypotheses called a boundary set. The great thing is that we can represent the entire
+
+[Page 713]
+684                                                               Chapter 19.      Knowledge in Learning
+
+
+                                      This regian all inconsistent
+
+
+                                                                             More general
+
+
+                                                                                   I
+                                                                            More specific
+
+                                        I
+
+
+                                            This region all inconsistent
+
+
+        I     Figure 19.4    The version space contains all hypotheses consistent with the examples.       I
+G-SET   version space using just two boundary sets: a most general boundary (the G-set) and a most
+S-SET   specific boundary (the S-set). Everything in between is guaranteed to be consistent with the
+        examples. Before we prove this, let us recap:
+               The current version space is the set of hypotheses consistent with all the examples so
+               far. It is represented by the S-set and G-set, each of which is a set of hypotheses.
+               Every member of the S-set is consistent with all observations so far, and there are no
+               consistent hypotheses that are more specific.
+               Every member of the G-set is consistent with all observations so far, and there are no
+               consistent hypotheses that are more general.
+        We want the initial version space (before any examples have been seen) to represent all possi-
+        ble hypotheses. We do this by setting the G-set to contain Due (the hypothesis that contains
+        everything), and the S-set to contain False (the hypothesis whose extension is empty).
+              Figure 19.4 shows the general structure of the boundary set representation of the version
+        space. To show that the representation is sufficient, we need the following two properties:
+            1. Every consistent hypothesis (other than those in the boundary sets) is more specific than
+               some member of the G-set, and more general than some member of the S-set. (That is,
+               there are no "stragglers" left outside.) This follows directly from the definitions of S
+               and G. If there were a straggler h, then it would have to be no more specific than any
+               member of G, in which case it belongs in G; or no more general than any member of
+               S, in which case it belongs in S .
+            2. Every hypothesis more specific than some member of the G-set and more general than
+               some member of the S-set is a consistent hypothesis. (That is, there are no "holes" be-
+
+[Page 714]
+Section 19.1.       A Logical Formulation of Learning                                                        685
+
+                      tween the boundaries.) Any h between S and G must reject all the negative examples
+                      rejected by each member of G (because it is more specific), and must accept all the pos-
+                      itive examples accepted by any member of S (because it is more general). Thus, h must
+                      agree with all the examples, and therefore cannot be inconsistent. Figure 19.5 shows
+                      the si1:uation: there are no known examples outside S but inside G, so any hypothesis
+                      in the gap must be consistent.
+                We have therefore shown that if S and G are maintained according to their definitions, then
+                they provide a satisfactory representation of the version space. The only remaining problem
+                is how to update S and G for a new example (the job of the VERSION-SPACE-UPDATE
+                function). This may appear rather complicated at first, but from the definitions and with the
+                help of Figure 19.4, it is not too hard to reconstruct the algorithm.
+
+
+                1    Figure 19.5 The extensions of the members of G and S. No known examples lie in
+                     between the two sets of boundaries.
+
+                     We need to worry about the members Si and Gi of the S- and G-sets. For each one, the
+                new instance may be a false positive or a false negative.
+                    I . False positive for Si: This means Si is too general, but there are no consistent special-
+                        izations of Si (by definition), so we throw it out ad the S-set.
+                    2. False negative for Si: This means Si is too specific, so we replace it by all its immediate
+                       generalizations, provided they are more specific t.han some member of G.
+                    3. False positive for Gi: This means Gi is too general, so we replace it by all its immediate
+                       specializations, provided they are more general th~ansome member of S.
+                    4. False negative for Gi: This means Gi is too specific, but there are no consistent gener-
+                       alizations of Gi(by definition) so we throw it out of the G-set.
+                We continue these operations for each new instance until one of three things happens:
+                    1. We have exactly one concept left in the version space, in which case we return it as the
+                       unique hypothesis.
+                    2. The version space collapses-either S or G becomes empty, indicating that there are
+                       no con~sistenthypotheses for the training set. This is the same case as the failure of the
+                       simple version of the decision tree algorithm.
+
+[Page 715]
+686                                                                   Chapter 19.         Knowledge in Learning
+
+                    3. We run out of examples with several hypotheses remaining in the version space. This
+                       means the version space represents a disjunction of hypotheses. For any new example,
+                       if all the disjuncts agree, then we can return their classification of the example. If they
+                       disagree, one possibility is to take the majority vote.
+                 We leave as an exercise the application of the V ERSION-S PACE-L EARNING algorithm to the
+                 restaurant data.
+                       There are two principal drawbacks to the version-space approach:
+                       If the domain contains noise or insufficient attributes for exact classification, the version
+                       space will always collapse.
+                       If we allow unlimited disjunction in the hypothesis space, the S-set will always contain
+                       a single most-specific hypothesis, namely, the disjunction of the descriptions of the
+                       positive examples seen to date. Similarly, the G-set will contain just the negation of the
+                       disjunction of the descriptions of the negative examples.
+                       For some hypothesis spaces, the number of elements in the S-set of G-set may grow
+                       exponentially in the number of attributes, even though efficient learning algorithms exist
+                       for those hypothesis spaces.
+                 To date, no completely successful solution has been found for the problem of noise. The
+                 problem of disjunction can be addressed by allowing limited forms of disjunction or by in-
+     ARCHY
+GENERnLJzAT'oN
+HIER
+                 cluding a generalization hierarchy of more general predicates. For example, instead of
+                 using the disjunction WaitEstimate(x,30-60) V WaitEstimate(x,>60), we might use the
+                 single literal Long Wait(x). The set of generalization and specialization operations can be
+                 easily extended to handle this.
+                        The pure version space algorithm was first applied in the M ~ ~ ~ - D E N D R        AL
+                                                                                                          system,
+                 which was designed to learn rules for predicting how molecules would break into pieces in
+                 a mass spectrometer (Buchanan and Mitchell, 1978). M ~ ~ ~ - D E N D was         L to generate
+                                                                                             R A able
+                 rules that were sufficiently novel to warrant publication in a journal of analytical chernistry-
+                 the first real scientific knowledge generated by a computer program. It was also used in the
+                 elegant L EX system (Mitchell et al., 1983), which was able to learn to solve symbolic integra-
+                 tion problems by studying its own successes and failures. Although version space methods
+                 are probably not practical in most real-world learning problems, mainly because of noise,
+                 they provide a good deal of insight into the logical structure of hypothesis space.
+
+
+                 The preceding section described the simplest setting for inductive learning. To understand the
+                 role of prior knowledge, we need to talk about the logical relationships among hypotheses,
+                 example descriptions, and classifications. Let Descriptions denote the conjunction of all the
+                 example descriptions in the training set, and let Classifications denote the conjunction of all
+                 the example classifications. Then a Hypothesis that "explains the observations" must satisfy
+
+[Page 716]
+Section 19.2.      Knowledge in Learning                                                                   687
+
+                the followiizg property (recall that k means "logically entails"):
+                      Hypothesis A Descrzptions k Classifications .                                      (19.3)
+ENTAILMENT
+CONSTRAINT      We call this kind of relationship an entailment constraint, in which Hypothesis is the "un-
+                known." Pure inductive learning means solving this constraint, where Hypotheszs is drawn
+                from some predefined hypothesis space. For example, if we consider a decision tree as a
+                logical formula (see Equation (19.1) on page 679), then a decision tree that is consistent with
+                all the examples will satisfy Equation (19.3). If we place no restrictions on the logical form
+                of the hypothesis, of course, then Hypotheszs = Classzficatzons also satisfies the constraint.
+                         7
+                Ockham s razor tells us to prefer small, consistent hypotheses, so we try to do better than
+                simply memorizing the examples.
+                       This simple knowledge-free picture of inductive learning persisted until the early 1980s.
+                The modem approach is to design agents that already kitow something and are trying to learn
+                some more This may not sound like a terrifically deep insight, but it makes quite a difference
+                to the way we design agents. It might also have some relevance to our theories albout how
+                science itself works. The general idea is shown schematically in Figure 19.6.
+
+
+                     Figure 19.6   A cumulative learning process uses, and adds to, its stock of background
+                     knowledge over time.
+
+                      If we want to build an autonomous learning agent that uses background knowledge, the
+                agent must have some method for obtaining the background knowledge in the first place, in
+                order for it to be used in the new learning episodes. This method rnust itself be a learning
+                process. The agent's life history will therefore be characterized by cumulative, or incremen-
+                tal, development. Presumably, the agent could start out with nothing, performing inductions
+                in vacuo like a good little pure induction program. But once it has eaten from the Tree of
+                Knowledge, it can no longer pursue such naive speculations and. should use its background
+                knowledge to learn more and more effectively. The question is then how to actually do this.
+
+                Some simple examples
+                 Let US consider some commonsense examples of learning with background knowledge. Many
+                 apparently rational cases of inferential behavior in the face of observations clearly do not
+                 follow the simple principles of pure induction.
+                      Sometimes one leaps to general conclusions after only one observation. Gary Larson
+                      once drew a cartoon in which a bespectacled caveman, Zog, is roasting his lizard on
+
+[Page 717]
+688                                                                Chapter 19.         Knowledge in Learning
+
+                     the end of a pointed stick. He is watched by an amazed crowd of his less intellectual
+                     contemporaries, who have been using their bare hands to hold their victuals over the fire.
+                    This enlightening experience is enough to convince the watchers of a general principle
+                    of painless cooking.
+                  r Or consider the case of the traveller to Brazil meeting her first Brazilian. On hearing
+                    him speak Portuguese, she immediately concludes that Brazilians speak Portuguese, yet
+                    on discovering that his name is Fernando, she does not conclude that all Brazilians are
+                    called Fernando. Similar examples appear in science. For example, when a freshman
+                    physics student measures the density and conductance of a sample of copper at a par-
+                    ticular temperature, she is quite confident in generalizing those values to all pieces of
+                    copper. Yet when she measures its mass, she does not even consider the hypothesis that
+                    all pieces of copper have that mass. On the other hand, it would be quite reasonable to
+                    make such a generalization over all pennies.
+                  r Finally, consider the case of a pharmacologically ignorant but diagnostically sophisti-
+                    cated medical student observing a consulting session between a patient and an expert
+                    internist. After a series of questions and answers, the expert tells the patient to take a
+                    course of a particular antibiotic. The medical student infers the general rule that that
+                    particular antibiotic is effective for a particular type of infection.
+              These are all cases in which the use of background knowledge allows much faster learning
+              than one might expect from a pure induction program.
+
+              Some general schemes
+              In each of the preceding examples, one can appeal to prior knowledge to try to justify the
+              generalizations chosen. We will now look at what kinds of entailment constraints are operat-
+              ing in each case. The constraints will involve the Background knowledge, in addition to the
+               Hypothesis and the observed Descriptions and Classifications.
+                    In the case of lizard toasting, the cavemen generalize by explaining the success of the
+              pointed stick: it supports the lizard while keeping the hand away from the fire. From this
+              explanation, they can infer a general rule: that any long, rigid, sharp object can be used to toast
+              small, soft-bodied edibles. This kind of generalization process has been called explanation-
+EXPLANATION
+BASED
+LEARNING
+              based learning, or EBL. Notice that the general rule follows logically from the background
+              knowledge possessed by the cavemen. Hence, the entailment constraints satisfied by EBL are
+              the following:
+                      Hypothesis A Descrzptions I= Classificatzons
+                      Background       Hypothesis .
+              Because EBL uses Equation (19.3), it was initially thought to be a better way to learn from
+              examples. But because it requires that the background knowledge be sufficient to explain
+              the Hypothesis, which in turn explains the observations, the agent does not actually learn
+              anything factually new from the instance. The agent could have derived the example from
+              what it already knew, although that might have required an unreasonable amount of compu-
+              tation. EBL is now viewed as a method for converting first-principles theories into useful,
+              special-purpose knowledge. We describe algorithms for EBL in Section 19.3.
+
+[Page 718]
+Section 19.2.        Knowledge in Learning                                                                  689
+                                                                        --
+
+
+                        The situation of our traveler in Brazil is quite different, for she cannot necessarily ex-
+                  plain why Fernando speaks the way he does, unless she knows her Papal bulls. Moreover,
+                  the same generalization would be forthcoming from a traveler entirely ignorant of colonial
+                  history. The relevant prior knowledge in this case is that, within any given country, most
+                  people tend to speak the same language; on the other hand, Fernando is not assumed to be
+                  the name sf all Brazilians because this kind of regularity does not hold for names. Similarly,
+                  the freshma.nphysics student also would be hard put to explain the particular values that she
+                  discovers for the conductance and density of copper. Slhe does know, however, that the mate-
+                  rial of which an object is composed and its temperature together determine its con~ductance.
+RELEVANCE         In each case, the prior knowledge Background concerns the relevance of a set of features to
+                  the goal predicate. This knowledge, together with the obsen~ations,allows the agent to infer
+                  a new, general rule that explains the observations:
+                               Hypothesis A Descriptions I= ClasszficaiFions ,
+                                                                                +
+                               Background A Descrzptions A Classifications ,Hypothesis .
+                                                                                                         (19.4)
+RELEVANCE-BASED
+LEARNING          We call this kind of generalization relevance-based learning, or RBL (although the name is
+                  not standard). Notice that whereas RBL does make usie of the content of the observations, it
+                  does not produce hypotheses that go beyond the logical content of the background knowledge
+                  and the observations. It is a deductive form of learning and cannot by itself account for the
+                  creation of new knowledge starting from scratch.
+                        In the case of the medical student watching the expert, we assume that the student's
+                  prior knowledge is sufficient to infer the patient's disease D from the symptoms. This is
+                  not, however, enough to explain the fact that the doctor prescribes a particular medicine M .
+                  The student needs to propose another rule, namely, that Ad generally is effective against
+                  D. Given this rule and the student's prior knowledge, the student can now explain why the
+                  expert prescribes M in this particular case. We can generalize this example to come up with
+                  the entailment constraint:
+                         Background A Hypothesis A Descriptions I= c7lassijications .                     (19.5)
+                That is, the background knowledge and the new hypothesis combine to explain the examples.
+                As with pure inductive learning, the learning algorithm should propose hypotheses that are as
+                simple as possible, consistent with this constraint. Algorithms that satisfy constraint (19.5)
+KNOWLEDGE-BASED
+INDUCTIVE
+LEARNING
+                are called knowledge-based inductive learning, or KBIL, algorithms.
+                       KBIL algorithms, which are described in detail in Section 19.5, have been studied
+~ ~ $ ~ ~ ~ $ M : ~ I C in the field of inductive logic programming, or ILP. In ILP systems, prior knowl-
+                mainly
+                edge plays two key roles in reducing the complexity of learning:
+                     1. Because any hypothesis generated must be consistent with the prior knowledge as well
+                        as with the new observations, the effective hypothesis space size is reduced .to include
+                        only those theories that are consistent with what is already known.
+                     2. For any given set of observations, the size of the hypothesis required to construct an
+                        explanation for the observations can be much reduced, because the prior knowledge
+                        will be available to help out the new rules in explaining the observations. The smaller
+                        the hypothesis, the easier it is to find.
+
+[Page 719]
+690                                                                           Chapter 19.          Knowledge in Learning
+
+              In addition to allowing the use of prior knowledge in induction, ILP systems can formulate
+              hypotheses in general first-order logic, rather than in the restricted attribute-based language
+              of Chapter 18. This means that they can learn in environments that cannot be understood by
+              simpler systems.
+
+
+               As we explained in the introduction to this chapter, explanation-based learning is a method for
+              extracting general rules from individual observations. As an example, consider the problem
+              of differentiating and simplifying algebraic expressions (Exercise 9.15). If we differentiate
+              an expression such as x2with respect to X , we obtain 2X. (Notice that we use a capital
+              letter for the arithmetic unknown X , to distinguish it from the logical variable x.) In a logical
+              reasoning system, the goal might be expressed as ~ ~ ~ ( ~ e r i v a t Xi )v=e d,( ~KB), ~ , with
+              solution d = 2X.
+                     Anyone who knows differential calculus can see this solution "by inspection" as a result
+              of practice in solving such problems. A student encountering such problems for the first time,
+              or a program with no experience, will have a much more difficult job. Application of the
+              standard rules of differentiation eventually yields the expression 1 x (2 x ( x ( ~ ~ ' ) ) )and
+                                                                                                             ,
+                                                                          7
+              eventually this simplifies to 2X. In the authors logic programming implementation, this
+              takes 136 proof steps, of which 99 are on dead-end branches in the proof. After such an
+              experience, we would like the program to solve the same problem much more quickly the
+              next time it arises..
+MEMOIZATION          The technique of memoization has long been used in computer science to speed up
+              programs by saving the results of computation. The basic idea of memo functions is to
+              accumulate a database of inputloutput pairs; when the function is called, it first checks the
+              database to see whether it can avoid solving the problem from scratch. Explanation-based
+              learning takes this a good deal further, by creating general rules that cover an entire class
+              of cases. In the case of differentiation, memoization would remember that the derivative of
+              x2with respect to X is 2X, but would leave the agent to calculate the derivative of Z 2 with
+              respect to Z from scratch. We would like to be able to extract the general rule2 that for any
+              arithmetic unknown u, the derivative of u2 with respect to u is 2u. In logical terms, this is
+              expressed by the rule
+                    Arithmetic Unknowa(u) + ~ e r i v a t i v e ( uu)
+                                                                   ~ ,= 2u .
+              If the knowledge base contains such a rule, then any new case that is an instance of this rule
+              can be solved immediately.
+                    This is, of course, merely a trivial example of a very general phenomenon. Once some-
+              thing is understood, it can be generalized and reused in other circumstances. It becomes an
+              "obvious" step and can then be used as a building block in solving problems still more com-
+              plex. Alfred North Whitehead (191 I), co-author with Bertrand Russell of Principia Mathe-
+                Of course, a general rule for u n can also be produced, but the current example suffices to make the point.
+
+[Page 720]
+Section 19.3.      Explanation-Based Learning                                                               691
+
+                matica, wrote "Civilization advances by extending the number of important operations that
+                we can do without thinking about them," perhaps himself applying EBL to his understanding
+                of events such as Zog's discovery. If you have understood the basic idea of the differenti-
+                ation example, then your brain is already busily trying to extract the general principles of
+                explanation-based learning from it. Notice that you hadn't already invented EBL before you
+                saw the example. Like the cavemen watching Zog, you (and we) needed an example before
+                we could generate the basic principles. This is because explaining why something is a good
+                idea is mucli easier than coming up with the idea in the first place.
+
+                Extracting general rules from examples
+                The basic idea behind EBL is first to construct an explanation of the observation using prior
+                knowledge, and then to establish a definition of the cla.ss of cases for which the saime expla-
+                nation structure can be used. This definition provides the basis for a rule covering all of the
+                cases in the class. The "explanation" can be a logical proof, but more generally it can be any
+                reasoning or problem-solving process whose steps are well defined. The key is to be able to
+                identify the necessary conditions for those same steps to apply to another case.
+                      We will use for our reasoning system the simple backward-chaining theorem prover
+                described in Chapter 9. The proof tree for ~ e r i v a t i v e X)
+                                                                               (~=~ ,2X is too large to use as an
+                example, so we will use a simpler problem to illustrate the generalization method. Suppose
+                                                    +
+                our problerri is to simplify 1 x (0 X ) . The knowledge base includes the following rules:
+                       Rewrite(u,v ) A Simplify(v,w) + Simplzfy(u,w).
+                       Primitive ( u ) ==+- Simp Lify ( u ,u ) .
+                       A~ithmetic  Unknown ( u ) + Primitive ( u ).
+                       Number ( u ) + Primitive ( u ).
+                       Rewrite(1 x u , u ) .
+                                  +
+                       Rewrite(0 u , u ) .
+
+
+                The proof that the answer is X is shown in the top half of Figure 19.7. The EBL method
+                actually conlstructs two proof trees simultaneously. The second proof tree uses a variabilized
+                goal in which the constants from the original goal are replaced by variables. As the original
+                proof proce~eds,the variabilized proof proceeds in step, using exactly the same rule applica-
+                tions. This could cause some of the variables to become instantiated. For example, in order
+                                                                                                   +
+                to use the rule Rewrite(1 x u , u ) , the variable x in the subgoal Rewrite(x x (y z ) ,v ) must
+                                                                                             +
+                be bound to 1. Similarly, y must be bound to 0 in the subgoal Rewrite(y z , v') in order to
+                                         +
+                use the rule Rewrite(0 u , u ) . Once we have the generalized proof tree, we take the leaves
+                (with the necessary bindings) and form a general rule fior the goal predicate:
+                                        +       +                  +
+                      Rewrite(1 x (0 z ) ,0 z ) A Rewrite(0 z , z ) A Arithmetic Unknown(z)
+                                                    +
+                              + Simplify(1 x (0 z ) ,z ) .
+                Notice that the first two conditions on the left-hand side are true regardless of the value of z.
+                We can therefore drop them from the rule, yielding
+                       ArithmeticUnknown(z) + Szmplify(1 x (0 $- z ) , z )

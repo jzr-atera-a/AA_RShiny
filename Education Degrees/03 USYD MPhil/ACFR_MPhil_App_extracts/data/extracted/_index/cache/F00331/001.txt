@@ -1,0 +1,534 @@
+[Document properties] Title: A Probabilistic Approach to Mixed Open-Loop and Closed-Loop Control, with Application to Extreme Autonomous Driving | Author: J. Zico Kolter, Christian Plagemann, David T. Jackson, Andrew Ng, Sebastian Thrun | Subject: 2010 IEEE International Conference on Robotics and Automation, May 3-8, 2010, Anchorage, Alaska, USA | Keywords: Learning and Adaptive Systems; Wheeled Robots
+
+[Page 1]
+2010 IEEE International Conference on Robotics and Automation
+Anchorage Convention District
+May 3-8, 2010, Anchorage, Alaska, USA
+
+
+A Probabilistic Approach to Mixed Open-loop and Closed-loop Control,
+          with Application to Extreme Autonomous Driving
+             J. Zico Kolter, Christian Plagemann, David T. Jackson, Andrew Y. Ng, Sebastian Thrun
+
+
+   Abstract— We consider the task of accurately controlling a      is often remarkably deterministic over short periods of time,
+complex system, such as autonomously sliding a car sideways        given a fixed sequence of control inputs, even if it is very
+into a parking spot. Although certain regions of this domain       hard to model how the system would respond to different
+are extremely hard to model (i.e., the dynamics of the car
+while skidding), we observe that in practice such systems are      inputs; we have observed this behavior in systems such as
+often remarkably deterministic over short periods of time,         the sideways-sliding car, quadruped robots, and helicopters.
+even in difficult-to-model regions. Motivated by this intuition,   Intuitively, this observation motivates an alternating control
+we develop a probabilistic method for combining closed-loop        strategy, where we would want to actively control the system
+control in the well-modeled regions and open-loop control          using classical methods in well-modeled regimes, but execute
+in the difficult-to-model regions. In particular, we show that
+by combining 1) an inaccurate model of the system and 2)           open-loop trajectories in poorly modeled regions, provided
+a demonstration of the desired behavior, our approach can          we have seen a previous demonstration of the desired behav-
+accurately and robustly control highly challenging systems,        ior. Indeed, as we will discuss shortly, such strategies have
+without the need to explicitly model the dynamics in the           previously been used to control a variety of systems, though
+most complex regions and without the need to hand-tune the         these have mostly relied on hand-tuned switching rules to
+switching control law. We apply our approach to the task of
+autonomous sideways sliding into a parking spot, and show that     determine when to execute the different types of control.
+we can repeatedly and accurately control the system, placing          In this paper, we make two contributions. First, we develop
+the car within about 2 feet of the desired location; to the best   a probabilistic approach to mixed open-loop and closed-
+of our knowledge, this represents the state of the art in terms    loop control that achieves performance far superior to each
+of accurately controlling a vehicle in such a maneuver.
+                                                                   of these elements in isolation. In particular, we propose a
+                     I. I NTRODUCTION                              method for applying optimal control algorithms to a proba-
+                                                                   bilistic combination of 1) a “simple” model of the system that
+   In this paper, we consider control strategies that employ       can be highly inaccurate in some regions and 2) a dynamics
+a mixture of closed-loop control (actively controlling the         model that describes the expected system evolution when
+system based on state feedback) and open-loop control              executing a previously-observed trajectory. By using variance
+(executing a fixed sequence of control inputs without any          estimates of these different models, our method probabilisti-
+feedback). To motivate such strategies, we focus on the task       cally interpolates between open-loop and closed-loop control,
+of sliding a car sideways into a parking spot — that is,           thus producing mixed controllers without any hand-tuning.
+accelerating a car to 25 mph, then slamming on the brakes          Our second contribution is that we apply this algorithm to the
+while turning the steering wheel, skidding the car sideways        aforementioned task of autonomously sliding a car sideways
+into a narrow desired location; this is a highly challenging       into a parking spot, and show that we can repeatedly and
+control task, and therefore an excellent testbed for learning      accurately control the car, without any need to model the
+and control algorithms. One feature of this and many other         dynamics in the sliding regime. To the best of our knowledge,
+control tasks is that the system operates in multiple distinct     this is the first autonomous demonstration of such behavior
+regimes that can be either easy or hard to model: for instance,    on a car, representing the state of the art in accurate control
+a “normal driving” regime, where the dynamics of the car           for such types of maneuvers.
+are well understood and easily modeled, and a “sideways
+sliding” regime, where the dynamics are extremely difficult
+                                                                            II. BACKGROUND AND R ELATED W ORK
+to model due to time-delay or non-Markovian effects.
+   Although it may appear that controlling the system in              There is a great deal of work within both the machine
+these hard-to-model regimes is nearly impossible, if we have       learning and control communities that is relevant to the
+previously observed a trajectory demonstrating the desired         work we have presented here. As mentioned, previously, the
+behavior from the current or nearby state, then we could           mixed use of open-loop and closed-loop control is a common
+execute this same behavior in hopes of ending up in a similar      strategy in robotics and control (e.g., [3], [10], [23]), though
+final state. It may seem surprising that such a method has         typically these involve hand-tuning the regions of closed-
+any chance of success, due to the stochasticity of the world.      loop/open-loop control. The work of Hansen et al., [9] also
+However, we repeatedly observe in practice that the world          considers a mixture of open-loop and closed-loop control,
+                                                                   though here the impetus for such control comes from a
+  All authors are with the Computer Science Department, Stanford
+University, Stanford CA, 94305 {kolter, plagem, dtj, ang,          cost to sensing actions, not from difficulty of modeling the
+thrun}@cs.stanford.edu                                             system, and thus the algorithms are very different.
+
+978-1-4244-5040-4/10/$26.00 ©2010 IEEE                         839
+[Visual content - page 1: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 2]
+Our work also relates to work on multiple models for            what we describe here, or includes only simulation results.
+controls tasks [14]. However, with few exceptions the term         We are also aware of another group at Stanford working
+“multiple models” is typically synonymous with “local mod-         independently on control at the limits of handling [8], but
+els,” building or learning a collection of models that are         this work revolves more around physics-based techniques for
+each accurate in a different portion of the state space –          stabilizing the system in an unstable “sliding” equilibrium,
+for example, locally linear models, [18], [5], [24] or non-        rather than executing maneuvers with high accuracy.
+parametric models such as Gaussian Processes [13]. While
+                                                                                      III. P RELIMINARIES
+our algorithm can be generally interpreted as an application
+of a particular type of local models, the basic intuition behind      We consider a discrete-time, continuous state, and con-
+the way we combine models is different: as we will discuss,        tinuous action environment, where the state at some time
+we aren’t seeking to necessarily learn a better model, nor         t is denoted as st ∈ Rn and the control as ut ∈ Rm . The
+is each model always tailored to a specific region along the       dynamics of the system are governed by some unknown (and
+trajectory; rather the models we will use capture different        noisy) dynamics
+elements — an inaccurate model of the whole system, and                                     st+1 = f (st , ut ) + ǫt ,
+a model of the trajectory that provides no information at
+all about state or control derivatives. Doya et al., [7] also
+                                                                                   n        m
+                                                                   where f : R × R → Rn gives the mean state and ǫt is
+propose a model-based reinforcement learning algorithm             some zero-mean noise term.
+based on multiple models, but again these models are local            The control task we consider is that of following a desired
+in nature.                                                         trajectory on the system, {s⋆0:H , u⋆0:H−1 }.1 More formally,
+   From the control literature, our work perhaps most closely      we want to choose controls that will minimize the expected
+resembles the work on multiple model adaptive control [15],        cost
+                                                                              H−1
+[19]. Like our work, this line of research takes motivation                    X                          
+from the fact that different models can capture the system             J =E          δsTt Qδst + δuTt Rδut + δsTH QδsH
+dynamics with different degrees of uncertainty, but again                      t=0
+                                                                                                                             (1)
+like the previous work in machine learning, this research                                              st+1 = f (st , ut ) + ǫt
+has typically focused on learning or adapting multiple local
+models of the system to achieve better performance.                where δst ≡ st − s⋆t and δut ≡ ut − u⋆t denote the state
+   Our work also relates somewhat more loosely to a variety        and control error, and where Q ∈ Rn×n and R ∈ Rm×m
+of other research in reinforcement learning. For instance,         are symmetric positive semidefinite matrices that determine
+the notion of “trajectories” or “trajectory libraries” has been    how the cost function trades off errors in different state
+explored for reinforcement learning and robotics [20], [21],       and control variables. Even when the desired trajectory
+but this work has primarily focused on the trajectories as a       is “realizable” on the true system — for example, if it
+means for speeding up planning in a difficult task. Abbeel         comes from an expert demonstration on the real system —
+et al., [1] consider the problem of reinforcement learning         minimizing this cost function can be highly non-trivial: due
+using inaccurate models, but their approach still relies on        to the stochasticity of the world, the system will naturally
+the inaccurate model having accurate derivatives, and indeed       deviate from the intended path, and we will need to execute
+the pure LQR approach we employ is very similar to their           controls to steer the system back to its intended path.
+algorithm provided we linearize around a trajectory from the
+real system.                                                       A. Linear Quadratic Regulator control
+   The notion of learning motor primitives has received a             While there are many possible methods for minimizing
+great deal of attention recently (e.g. [16]), though such re-      the cost function (1), one method that is particularly well-
+search is generally orthogonal to what we present here. These      suited to this task is the Linear Quadratic Regulator (LQR)
+motor primitives typically involve feedback policies that are      algorithm (sometimes also referred to as the Linear Quadratic
+not model-based, and we imagine that similar techniques            Tracker when the task is specifically to follow some target
+to what we propose here could also be applied to learn             trajectory) — there have been many recent successes with
+how to switch between model-based and motor-primitive-             LQR-based control methods in the both the machine learning
+based control. Indeed to some extent our work touches on           and control communities [6], [22]. Space constraints preclude
+the issue of model-based versus model-free reinforcement           a full review of the algorithm, but for a more detailed
+learning [4] where our open-loop controllers are simply a          description of such methods see e.g. [2]. Briefly, the LQR
+very extreme example of model-free control, but we could           algorithm assumes that the (error) dynamics of the system
+imagine applying similar algorithms to more general model-         evolve according to a linear model
+free policies.                                                                         δst+1 = At δst + Bt δut + wt                           (2)
+   Finally, there has been a great deal of past work on
+autonomous car control, for example [11]. Some of this work           1 Note that in this formulation the trajectory includes both states and con-
+
+has even dealt with slight forays into control at the limits of    trols and could be produced, for instance, by a human expert demonstrating
+                                                                   the control task. In cases where the controls (or the desired intermediate
+handling [12], but all such published work that we are aware       states) are not specified, we could use a variety of planning algorithms to
+of demonstrates significantly less extreme situations than         determine controls and desired states, though this is an orthogonal issue.
+
+                                                               840
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+where At ∈ Rn×n and Bt ∈ Rn×m are system matrices,                     approximate models are probabilistic, in that for a given
+and wt is a zero-mean noise term. Under this assumption, it            state and control they return a Gaussian distribution over
+is well-known that the optimal policy for minimizing the               next states, with mean fi (st , ut ) and covariance Σi (st , ut ),
+quadratic cost (1) is a linear policy — i.e., the optimal              i.e.,
+control is given by δut = Kt δst for some matrix Kt ∈                             p(st+1 |Mi ) = N (fi (st , ut ), Σi (st , ut )).
+Rm×n that can be computed using dynamic programming.
+                                                                       The covariance terms Σi (st , ut ) are interpreted as maximum
+   To apply LQR to our control task, we of course need to
+                                                                       likelihood covariance estimates, i.e., for true next state st+1 ,
+specify the actual At and Bt matrices. Ideally, these matrices
+                                                                         Σi (st , ut ) = E (st+1 − fi (st , ut ))(st+1 − fi (st , ut ))T
+                                                                                                                                        
+would be the state and action derivatives (of the true model)
+evaluated along the trajectory. However, since we do not
+have access to the true model, we typically determine these            so the covariance terms capture two sources of error: 1) the
+matrices using an approximate model. More formally, we                 true stochasticity of the world (assumed small), and 2) the
+suppose we have some approximate model of the form                     inaccuracy of the model. Thus, even if the world is largely
+                                                                       deterministic, model variance still provides a suitable means
+                       st+1 ≈ fˆ(st , ut )                             for combining multiple probabilistic models.
+                                                                          To combine multiple probabilistic models of this form,
+where, as before, fˆ : Rn × Rm → Rn predicts the next state            we interpret each prediction as an independent observation
+given the current state and control, and we set At and Bt              of the true next state, and can then compute the posterior
+to be the Jacobians of this model, evaluated along the target          distribution over the next state given both models by a
+trajectory                                                             standard manipulation of Gaussian probabilities,
+ At = Ds fˆ(s, u)                Bt = Du fˆ(s, u)                .               p(st+1 |M1 , M1 ) = N (f¯(st , ut ), Σ̄(st , ut ))
+                    s=s⋆     ⋆
+                       t ,u=ut                      s=s⋆     ⋆
+                                                       t ,u=ut
+
+Despite the fact that we now are approximating the original            where
+control problem in two ways — since we use an approximate                  Σ̄ = Σ−1   −1
+                                                                                               −1
+                                                                                                     , and f¯ = Σ̄ Σ−1      −1
+                                                                                                                                        
+                                                                                 1 + Σ2                             1 f1 + Σ2 f2
+model fˆ and additionally make a linear approximations to
+this function — the algorithm can work very well in practice,          and where the dependence on st and ut is omitted to simplify
+provided the approximate model captures the derivatives of             the notation in this last line. In other words, the posterior
+the true system well (where we are intentionally somewhat              distribution over next states is a weighted average of the two
+vague in what we mean by “well”). When the approximation               predictions, where each model is weighted by its inverse
+model is not accurate in this sense (for example, if it                covariance. This combination is analogous to the Kalman
+misspecifies the sign of certain elements in the derivatives           filter measurement update.
+at some point along the trajectory), then the LQR algorithm                We could now directly apply LQR to this joint model by
+can perform very poorly.                                               simply computing f¯(s⋆t , u⋆t ) and its derivatives at each point
+                                                                       along the trajectory — i.e., we could run LQR exactly as de-
+     IV. A PROBABILISTIC FRAMEWORK FOR MIXED                           scribed in the previous section using the dynamics (2) where
+        CLOSED - LOOP AND OPEN - LOOP CONTROL                          At and Bt are the Jacobians of f¯, evaluated at s⋆t and u⋆t ,
+   In this section, we present the main algorithmic con-               and where wt ∼ N (0, Σ̄(s⋆t , u⋆t )). However, combining these
+tribution of the paper, a probabilistic method for mixed               models in this manner will lead to poor performance. This
+closed-loop and open-loop control. We first present a general          is due to the fact that we would be computing Σ1 (s⋆t , u⋆t )
+method, called Multi-model LQR, for combining multiple                 and Σ2 (s⋆t , u⋆t ) only at the desired location, which can give
+probabilistic dynamics models with LQR — the model                     a very inaccurate estimate of each model’s true covariance.
+combination approach uses estimates of model variances                 For example, consider a learned model that is trained only
+and methods for combining Gaussian predictions, but some               on the desired trajectory; such a model would have very low
+modifications are necessary to integrate fully with LQR.               variance at the actual desired point on the trajectory, but
+Then, we present a simple model for capturing the dynamics             much higher variance when predicting nearby points. Thus,
+of executing open-loop trajectories, and show that when we             what we really want to compute is the average covariance
+combine this with an inaccurate model using Multi-model                of each model, in the region where we expect the system
+LQR, the resulting algorithm naturally trades off between              to be. We achieve this effect by maintaining a distribution
+actively controlling the system in well-modeled regimes, and           Dt over the expected state (errors) at time t. Given such a
+executing trajectories in unmodelled portions where we have            distribution, we can approximate the average covariance
+previously observed the desired behavior.
+                                                                               Σi (Dt ) ≡ Eδst ,δut ∼Dt [Σi (s⋆t + δst , u⋆t + δut )]
+A. LQR with multiple probabilistic models                              via sampling or other methods.
+   Suppose we are given two approximate models of a                       The last remaining element we need is a method for com-
+dynamical system M1 and M2 — the generalization to                     puting the state error distributions Dt . Fortunately, given the
+more models is straightforward and we consider two just                linear model assumptions that we already employ for LQR,
+for simplicity of presentation. We also suppose that these             computing this distribution analytically is straightforward. In
+
+                                                                     841
+[Visual content - page 3: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 4]
+Algorithm 1                                                            only on the state and control error and which captures the
+Multi-model LQR(D0:H , M1 , M2 , s⋆0:H , u⋆0:H−1 , Q, R)               covariance of the model as a function of how far away
+Input:                                                                 we are from the desired trajectory. This model captures the
+  D0:H : initial state error distributions                             following intuition: if we are close to a previously observed
+  M1 , M2 : probabilistic dynamics models                              trajectory, then we expect the next error state to be similar,
+  s⋆0:H , u⋆0:H−1 : desired trajectory                                 with a variance that increases the more we deviate from the
+                                                                       previously observed states and actions.
+  Q, R: LQR cost matrices
+                                                                          To see how this model naturally leads to trading off
+Repeat until convergence:                                              between actively controlling the system and largely following
+  1. For t = 0, . . . , H − 1, compute dynamics models                 known trajectory controls, we consider a situation where
+        • Σi (Dt ) ← Eδst ,δut ∼Dt [Σi (s⋆t + δst , u⋆t + δut )] ,     we run the Multi-model LQR algorithm with an inaccurate
+           i = 1, 2 (computed via sampling)                            model2 M1 and this described trajectory model, M2 . Con-
+                                         −1                           sider a situation where our state distribution Dt is tightly
+        • Σ̄t ← Σ−1             −1
+                    1 (Dt ) + Σ2 (Dt )                                 peaked around the desired state, but where M1 predicts the
+        • f¯ ← Σ̄t Σ−1 (Dt )f1 + Σ−1 (Dt )f2
+                                                
+                      1                2                               next state very poorly. In this case, the maximum likelihood
+        • At ← Ds f¯(s, u) s=s⋆ ,u=u⋆                                  covariance Σ1 (Dt ) will be large, because M1 predicts poorly,
+                              t     t
+                                                                       but Σ2 (Dt ) will be much smaller, since we are still close to
+        • Bt ← Ds f¯(s, u)    ⋆     ⋆
+                             s=st ,u=ut                                the desired trajectory. Therefore f¯ will be extremely close to
+  2. Run LQR to find optimal controllers Kt                            the trajectory model M2 , and so will lead to system matrices
+       • K0:H−1 ← LQR(A0:H−1 , B0:H−1 , Q, R)                          At ≈ ρI and Bt ≈ 0 (the derivatives of the trajectory model).
+                                                                       Since this model predicts that no control can affect the state
+  3. For t = 0, . . . , H − 1, update state distributions
+                                                                       very much, LQR will choose controls δut ≈ 0 — i.e.,
+        • Γt+1 ← (At + Bt Kt )Γt (At + Bt Kt )T + Σ̄(Dt )              execute controls very close to u⋆t , as this will minimize the
+        • Dt ← {δst ∼ N (0, Γt ), δut ∼ N (0, Kt Γt KtT )}             expected cost function. In contrast, if we are far away from
+                                                                       the desired trajectory, or if the model M1 is very accurate,
+                                                                       then we would expect to largely follow this model, as it
+                                                                       would have lower variance than the naive trajectory model.
+particular, we first assume that our initial state distribution        In practice, the system will smoothly interpolate between
+D0 is a zero-mean Gaussian with mean zero and covariance               these two extremes based on the variances of each model.
+Γ0 . Then, since our state dynamics evolve according to the
+linear model (2), at each time step the covariance is updated          C. Estimating Variances
+by
+                                                                          Until now, we have assumed that the covariance terms
+      Γt+1 = (At + Bt Kt )Γt (At + Bt Kt )T + Σ̄(Dt ).                 Σi (st , ut ) have been given, though in practice these will need
+Of course, since we average the different models according             to be estimated from data. Recall that the variances we want
+to the Σi (Dt ), changing Dt will therefore also change At             to learn are ML estimates of the form
+and Bt . Thus, we iteratively compute all these quantities until
+                                                                         Σi (st , ut ) = E (st+1 − fi (st , ut ))(st+1 − fi (st , ut ))T
+                                                                                                                                        
+convergence. A formal description of the algorithm is given
+in Algorithm 1.                                                        so we could use any number of estimation methods to learn
+B. A dynamics model for open-loop trajectories                         these covariances, and our algorithm is intentionally agnostic
+                                                                       about how these covariances are obtained. Some modeling
+  Here we propose a simple probabilistic model that predicts
+                                                                       algorithms, such as Gaussian Processes, naturally provide
+how the state will evolve when executing a previously
+                                                                       such estimates, but for other approaches we need to use
+observed sequence of control actions. While generally one
+                                                                       additional methods to estimate the covariances. Since we
+would want to select from any number of possible trajectories
+                                                                       employ different methods for estimating the variance in the
+to execute, for the simplified algorithm in this section we
+                                                                       two sets of experiments below, we defer a description of the
+consider only the question of executing the control actions
+                                                                       methods to these sections below.
+of the ideal trajectory u⋆0:H−1 .
+  To allow our model to be as general as possible, we assume
+                                                                                                 V. E XPERIMENTS
+a very simple probabilistic description of how the states
+evolve when executing these fixed sequences of actions.                   In this section we present experimental results, first on a
+In particular, we assume that the error dynamics evolve                simple simulated cart-pole domain, and then on our main
+according to                                                           application task for the algorithm, the task of autonomous
+                      δst+1 = ρδst + wt                                sideways sliding into a parking spot.
+where ρ ∈ R (typically ≈ 1) indicates the stability of taking             2 For the purposes of this discussion it does not matter how M is
+                                                                                                                                               1
+such trajectory actions, and where wt is a zero-mean Gaus-             obtained, and could be built, for example, from first principles, or learned
+sian noise term with covariance Σ(δst , δut ), which depends           from data, as we do for the car in Section V.
+
+                                                                     842
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+1                                                                                           100
+
+
+           0.5                                                                                                       Open Loop               LQR, inaccurate Model
+                                                                                                         90
+                                                                                                                                             LQR, GP Model
+
+            0                                                                                            80
+
+
+          −0.5                                                                                                                                               Hand−tuned switching controller
+                                                                                                         70
+
+
+           −1                                                                                            60
+
+
+                                                                                   Average total cost
+           −2.5   −2   −1.5   −1   −0.5   0   0.5   1   1.5   2   2.5                                    50
+
+
+            1                                                                                            40
+                                                                                                                                                                                Multi−model LQR
+
+           0.5                                                                                           30
+
+
+            0                                                                                            20
+
+
+          −0.5                                                                                                                                                                    LQR, true model
+                                                                                                         10
+
+
+           −1                                                                                             0
+                                                                                                              50   100     150   200   250          300      350       400       450           500   550
+                                                                                                                                             Time
+           −2.5   −2   −1.5   −1   −0.5   0   0.5   1   1.5   2   2.5
+
+
+            1
+
+                                                                                                                  Method                                  Avg. Total Cost
+           0.5
+                                                                                                             LQR (true model)                              18.03 ± 1.61
+            0                                                                                             LQR (inaccurate model)                          96,191 ± 21,327
+          −0.5
+                                                                                                              LQR (GP model)                              96,712 ± 21,315
+                                                                                                                Open Loop                                 67,664 ± 13,585
+           −1
+                                                                                                             Multi-model LQR                               33.51 ± 4.38
+           −2.5   −2   −1.5   −1   −0.5   0   0.5   1   1.5   2   2.5                                   Hand-tuned Switching Control                       73.91 ± 13.74
+Fig. 1. (top) Trajectory followed by the cart-pole under open-loop control   Fig. 2. Average total cost, with 95% confidence intervals, for different
+(middle) LQR control with an inaccurate model and (bottom) Multi-model       cart-pole control methods.
+LQR with both the open loop trajectory and inaccurate model.
+                                                                             model and the trajectory. As can be seen, both pure open-
+A. Cart-pole Task                                                            loop and LQR with the inaccurate model fail to control the
+   To easily convey the intuition of our algorithm, and                      system, but Multi-model LQR is able to reliably accomplish
+also to provide a publicly available implementation, we                      the control task. Figure 2 similarly shows the average total
+evaluated our algorithm on a simple cart-pole task (where                    costs achieved by each of the methods, averaged over 100
+the pole is allowed to freely swing entirely around the                      runs. Although open loop and inaccurate LQR fail at different
+cart). The cart-pole is a well-studied dynamical system,                     points, they are never able to successfully swing and balance
+and in particular we consider the control task of balancing                  the pole, while Multi-model LQR performs comparably to
+an upright cart-pole system, swinging the pole around a                      LQR using the actual model of the system dynamics by
+complete revolution while moving the cart, and then bal-                     naturally interpolating between the two methods in order
+ancing upright once more. Although the intuition behind                      to best control the system. In the figure we also show
+this example is simple, there are indeed quite a few im-                     the error of a hand-tuned switching policy that switches
+plementation details, and due to space constraints we defer                  between purely model-based and open-loop control; despite
+most of this discussion to the source code, available at:                    exhaustive search to find the optimal switch points, the
+http://ai.stanford.edu/˜kolter/icra10.                                       method still performs worse here than Multi-model LQR.
+   The basic idea of the cart-pole task for our setting is as                   In Figure 2, we also compare to a Gaussian Process
+follows. First, we provide our algorithm with an inaccurate                  (GP) model (see, e.g. [17] for detailed information about
+model of the dynamical system; the model uses a linear                       Gaussian Processes) that attempted to learn a better dynamics
+function of state features and control to predict the next state,            model by treating the inaccurate model as the “prior” and
+but the features are insufficient to fully predict the cart-pole             updating this model using state transitions from the desired
+dynamics. As a result the model is fairly accurate in the                    trajectory. However, the resulting model performs no better
+upright cart-pole regions, but much less accurate during the                 than LQR with the inaccurate model. We emphasize that
+swing phase. In addition, we provide our algorithm with a                    we are not suggesting that Gaussian processes cannot model
+single desired trajectory (the target states and a sequence                  this dynamical system — they can indeed do so quite easily
+of controls that will realize this trajectory under a zero-noise             given the proper training data. Rather, this shows that the
+system). Because we are focused on evaluating the algorithm                  desired trajectory alone is not sufficient to improve a GP
+without consideration for the method used to estimate the                    model, whereas the Multi-model LQR algorithm can perform
+variances, for this domain we estimate the variances exactly                 well using only these two inputs; this is an intuitive result,
+using the true simulation model and sampling.                                since observing only a single trajectory says very little about
+   Figure 1 shows the system performance using three differ-                 the state and control derivatives along the trajectory, which
+ent methods: 1) fully “open loop” control, which just replays                are ultimately necessary for good fully LQR-based control.
+the entire sequence of controls in the desired trajectory, 2)                Indeed, we have been unable to develop any other controller
+running LQR using only the inaccurate model, and 3) using                    based only on the inaccurate model and the desired trajectory
+the Multi-model LQR algorithm with both the inaccurate                       that performs as well as Multi-model LQR.
+
+                                                                         843
+[Visual content - page 5: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+Fig. 3. Snapshots of the car attempting to slide into the parking spot using (top) open-loop control, (middle) pure LQR control, and (bottom) Multi-model
+LQR control. The desired trajectory in all cases is to slide in between the cones.
+
+                                                                                                   15
+            15                                                                                                 Desired Trajectory                                                        15
+                     Desired Trajectory                                                                        LQR, inaccurate model                                                                     Desired Trajectory
+                     Open Loop                                                                     10                                                                                                    Multi−Model LQR
+            10                                                                                                                                                                           10
+
+                                                                                                       5
+             5                                                                                                                                                                               5
+
+                                                                                                       0
+             0                                                                                                                                                                               0
+
+
+            −5                                                                                     −5                                                                                    −5
+
+
+           −10                                                                                    −10                                                                                   −10
+
+
+           −15                                                                                    −15                                                                                   −15
+                 0       10           20           30        40         50        60        70             10              20          30         40         50        60         70             0          10            20       30        40        50        60        70
+             5                                                                                     5                                                                                     5
+                         Desired Trajectory                                                                     Desired Trajectory                                                                       Desired Trajectory
+                         Open Loop                                                                              LQR, inaccurate model                                                                    Multi−Model LQR
+
+
+             0                                                                                     0                                                                                     0
+
+
+            −5                                                                                   −5                                                                                    −5
+
+
+           −10                                                                                   −10                                                                                   −10
+
+
+           −15                                                                                   −15                                                                                   −15
+                 0   2         4           6   8        10        12   14    16        18   20         0   2         4          6      8     10        12   14    16    18   20              0       2           4        6    8        10   12   14        16   18   20
+
+
+Fig. 4. Plots of the desired and actual trajectories followed by the car under (left) open-loop control, (middle) pure LQR control, and (bottom) Multi-model
+LQR control. Bottom plots show a zoomed-in view of the final location.
+
+B. Extreme Autonomous Driving                                                                                                                     sideways sliding maneuver; the human driver was making no
+   Finally, in this section we present our chief applied result                                                                                   attempt to place the car accurately, but rather simply putting
+of the paper, an application of the algorithm to the task                                                                                         the car into an extreme slide and seeing where it wound up.
+of extreme autonomous driving: accurately sliding a car                                                                                           This demonstration was then treated as the target trajectory,
+sideways into a narrow parking space. Concurrent to this                                                                                          and the goal of the various algorithms was to accurately
+work, we have spent a great deal of time developing an LQR-                                                                                       follow the same trajectory, with cones placed on the ground
+based controller for “normal” driving on the car, based on                                                                                        to mark the supposed location of nearby cars.
+a non-linear model of the car learned entirely from data;                                                                                            For this domain, we learned domain parameters needed by
+this controller is capable of robust, accurate forward driving                                                                                    the Multi-model LQR algorithm (in particular, the covariance
+at speeds up to 70 mph, and in reverse at speeds up to                                                                                            terms for the inaccurate and open-loop models, plus the
+30 mph. However, despite significant effort we were unable                                                                                        ρ term) from data. To reduce the complexity of learning
+to successfully apply the fully LQR-based approach to the                                                                                         the model variances, we estimated the covariance terms
+task of autonomous sliding, which was one of the main                                                                                             as follows: for the inaccurate model we estimated a time-
+motivations for this current work.                                                                                                                varying (but state and control independent) estimate of the
+   Briefly, our experimental process for the car sliding task                                                                                     variance by computing the error of the model’s predictions
+was as follows. We provided to the system two elements;                                                                                           for each point along the trajectory, i.e.,
+first we learned a driving model for “normal” driving, learned                                                                                                     et = (st+1 − f1 (st , ut ))(st+1 − f1 (st , ut ))T
+with linear regression and feature selection, built using about
+2 minutes of driving data. In addition, we provided the                                                                                           then averaged these (rank-one) matrices over a small time
+algorithm a single example of a human driver executing a                                                                                          window to compute the covariance for time t. For the open-
+
+                                                                                                                                            844
+[Visual content - page 6: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 7]
+loop trajectory model, we learned a state and control de-          supported by an NSF Graduate Research Fellowship.
+pendent (but not time dependent) estimate of the covariance                                    R EFERENCES
+of the form Σ2 (st , ut ) = w1 kδut k2 + w2 kδst k2 + w3 I,
+where we learned the parameters w1 , w2 , w3 > 0 via least-         [1] Pieter Abbeel, Morgan Quigley, and Andrew Y. Ng. Using innaccurate
+                                                                        models in reinforcement learning. In Proceedings of the International
+squares; this model captures the intuition that the variance of         Conference on Machine Learning, 2006.
+the open-loop model increases for points that are farther from      [2] Brian D. O. Anderson and John B. Moore. Optimal Control: Linear
+the desired trajectory. Finally we selected ρ = 1 due to the            Quadratic Methods. Prentice-Hall, 1989.
+                                                                    [3] Christoper G. Atkeson and Stefan Schaal. Learning tasks from a single
+fact that the system rarely demonstrates extremely unstable             demonstration. In Proceedings of the International Conference on
+behavior, even during the slide.                                        Robotics and Automation, 1997.
+   Figure 3 shows snapshots of the car attempting to execute        [4] Christopher G. Atkeson and Juan Carlos Santamaria. A comparison
+                                                                        of direct and model-based reinforcement learning. In Proceedings of
+the maneuver under the three methods of control: open-loop,             the International Conference on Robotics and Automation, 1997.
+pure LQR, and our Multi-model LQR approach integrating              [5] Stefan Schaal Christopher G. Atkeson, Andrew W. Moore. Locally
+both the inaccurate model and the trajectory. Videos of the             weighted learning for control. Artificial Intelligence Review, 11:75–
+                                                                        113, 1997.
+different slides are included in the video accompanying this        [6] Adam Coates, Pieter Abbeel, and Andrew Y. Ng. Learning for control
+paper. It is easy to understand why each of the methods                 from muliple demonstrations. In Proceedings of the International
+perform as they did. Purely open-loop control actually does             Conference on Machine Learning, 2008.
+                                                                    [7] Kenji Doya, Kazuyuki Samejima, Ken ichi Katagiri, and Mitsuo
+perform a reasonable slide, but since it takes some distance            Kawato. Multiple model-based reinforcement learning. Neural
+for the car to build up enough speed to slide, the trajectory           Computation, pages 1347–1369, 2002.
+diverges significantly from the desired trajectory during this      [8] Chris Gerdes. Personal communication.
+                                                                    [9] Eric Hansen, Andrew Barto, and Shlomo Zilberstein. Reinforcement
+time, and the slide slams into the cones. Pure LQR control,             learning for mixed open-loop and closed-loop control. In Neural
+on the other hand, is able to accurately track the trajectory           Information Processing Systems, 1996.
+during the backward driving phase, but is hopeless when            [10] Jessica K. Hodgins and Marc H. Raibert. Biped gymnastics. Interna-
+                                                                        tional Journal of Robotics Research, 9(2):115–128, 1990.
+the car begins sliding: in this regime, the LQR model is           [11] Gabriel M. Hoffmann, Claire J. Tomlin, Michael Montemerlo, and
+extremely poor, to the point that the car executes completely           Sebastian Thrun. Autonomous automobile trajectory tracking for off-
+different behavior while trying to “correct” small errors               road driving: Controller design, experimental validation and racing. In
+                                                                        Proceedings of the 26th American Control Conference, 2007.
+during the slide. In contrast, the Multi-model LQR algorithm       [12] Yung-Hsiang Judy Hsu and J. Christian Gerdes. Stabilization of a
+is able to capture the best features of both approaches,                steer-by-wire vehicle at the limits of handling using feedback lin-
+resulting in an algorithm that can accurately slide the car into        earization. In Proceedings of the 2005 ASME International Mechanical
+                                                                        Engineering Congress and Exposition, 2005.
+the desired location. In particular, while the car operates in     [13] Jonathan Ko, Daniel J. Klein, Dieter Fox, and Dirk Hhnel. Gaussian
+the “normal” driving regime, Multi-model LQR is able to use             processes and reinforcement learning for identification and control of
+its simple dynamics model to accurately control the car along           an autonomous blimp. In Proceedings of the International Conference
+                                                                        on Robotics and Automation, 2007.
+the trajectory, even in the presence of slight stochasticity       [14] Roderick Murray-Smith and Tor Arne Johansen. Multiple Model
+or a poor initial state. However, when the car transitions              Approaches to Modelling and Control. Taylor and Francis, 1997.
+to the sliding regime, the algorithm realizes that the simple      [15] Kumpati S. Narendra and Jeyendran Balakrishnan. Adaptive control
+                                                                        using multiple models. IEEE Transactions on Automatic Control,
+dynamics model is no longer accurate, and since it is still             pages 171–187, 1997.
+very close to the target trajectory, it largely executes the       [16] Jan Peters and Stefan Schaal. Learning motor primatives with
+open-loop slides controls, thereby accurately following the             reinforcement learning. In Proceedings of the 11th Joint Symposium
+                                                                        on Neural Computation., 2004.
+desired slide. Figure 4 shows another visualization of the         [17] Carl Edward Rasmussen and Christopher K. I. Williams. Gaussian
+car for the different methods. As this figure emphasizes, the           Processes for Machine Learning. The MIT Press, 2006.
+Multi-model LQR algorithm is both accurate and repeatable          [18] Stefan Schaal. Nonparametric regression for learning. In Proceedings
+                                                                        of the Conference on Adaptive Behavior and Learning, 1994.
+on this task: in the trajectories shown in the figure, the final   [19] Kevin D. Schott and B. Wayne Bequette. Multiple model adaptive
+car location is about two feet from its desired location.               control. In Multiple Model Approaches to Modelling and Control.
+                                                                        1997.
+                     VI. C ONCLUSION                               [20] Martin Stolle and Christopher G. Atkeson. Policies based on trajectory
+   In this paper we presented a control algorithm that prob-            libraries. In Proceedings of the International Conference on Robotics
+                                                                        and Automation, 2006.
+abilistically combines multiple models in order to integrate       [21] Martin Stolle, Hanns Tappeiner, Joel Chestnutt, and Christopher G.
+knowledge both from inaccurate models of the system and                 Atkeson. Transfer of policies based on trajectory libraries. In
+from observed trajectories. The resulting controllers naturally         Proceedings of the International Conference on Intelligent Robots and
+                                                                        Systems, 2007.
+trade off between closed-loop and open-loop control in an          [22] Yuval Tassa, Tom Erez, and William Smart. Receding horizon
+optimal manner, without the need to hand-tune a switching               differential dynamic programming. In Neural Information Processing
+controller. We applied the algorithm to the challenging task            Systems 20, 2007.
+                                                                   [23] Claire Tomlin. Maneuver design using reachability algorithms, with
+of autonomously sliding a car sideways into a parking                   applications to STARMAC flight. Presentation at RSS Workshop:
+spot, and show that we can reliably achieve state-of-the-art            Autonomous Flying vehicles - Fundamentals and Applications.
+performance in terms of accurately controlling such a vehicle      [24] Sethu Vijayakumar, Aaron D’Souza, and Stefan Schaal. Incremental
+                                                                        online learning in high dimensions. Neural Computation, 17:2602–
+in this extreme maneuver.                                               2634, 2005.
+                ACKNOWLEDGMENTS
+  We thank the Stanford Racing Team, Volkswagen ERL,
+and Boeing for support with the car. J. Zico Kolter is
+                                                      845
+[Visual content - page 7: coloured chart, diagram or picture. See the original file for the visual itself.]

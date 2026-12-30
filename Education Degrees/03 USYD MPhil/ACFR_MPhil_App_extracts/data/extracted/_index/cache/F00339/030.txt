@@ -1,0 +1,1037 @@
+[Page 581]
+566                12. CONTINUOUS LATENT VARIABLES
+
+
+                                  Mean             λ1 = 3.4 · 105             λ2 = 2.8 · 105       λ3 = 2.4 · 105   λ4 = 1.6 · 105
+
+
+              Figure 12.3   The mean vector x along with the ﬁrst four PCA eigenvectors u1 , . . . , u4 for the off-line
+                            digits data set, together with the corresponding eigenvalues.
+
+
+                            in the original D-dimensional space, we can represent the eigenvectors as images of
+                            the same size as the data points. The ﬁrst ﬁve eigenvectors, along with the corre-
+                            sponding eigenvalues, are shown in Figure 12.3. A plot of the complete spectrum of
+                            eigenvalues, sorted into decreasing order, is shown in Figure 12.4(a). The distortion
+                            measure J associated with choosing a particular value of M is given by the sum
+                            of the eigenvalues from M + 1 up to D and is plotted for different values of M in
+                            Figure 12.4(b).
+                                 If we substitute (12.12) and (12.13) into (12.10), we can write the PCA approx-
+                            imation to a data vector xn in the form
+
+                                                                
+                                                                M                              
+                                                                                               D
+                                                    n
+                                                    x      =                n ui )ui +
+                                                                          (xT                       (xT ui )ui               (12.19)
+                                                                    i=1                    i=M +1
+
+                                                                          
+                                                                          M
+                                                           = x+                     n ui − x ui ui
+                                                                                   xT       T
+                                                                                                                             (12.20)
+                                                                           i=1
+
+
+               5                                                                    6
+          x 10                                                                 x 10
+                                                                           3
+    3                                                                     J
+   λi
+                                                                           2
+      2
+
+                                                                           1
+      1
+
+
+      0                                                                    0
+          0          200         400         600       i                       0           200           400        600     M
+                                 (a)                                                                     (b)
+
+Figure 12.4 (a) Plot of the eigenvalue spectrum for the off-line digits data set. (b) Plot of the sum of the
+discarded eigenvalues, which represents the sum-of-squares distortion J introduced by projecting the data onto
+a principal component subspace of dimensionality M .
+
+[Page 582]
+12.1. Principal Component Analysis                 567
+
+
+                          Original           M =1               M = 10          M = 50            M = 250
+
+
+       Figure 12.5   An original example from the off-line digits data set together with its PCA reconstructions
+                     obtained by retaining M principal components for various values of M . As M increases
+                     the reconstruction becomes more accurate and would become perfect when M = D =
+                     28 × 28 = 784.
+
+
+                     where we have made use of the relation
+                                                               
+                                                               D
+                                                       x=            xT ui ui                           (12.21)
+                                                               i=1
+
+                     which follows from the completeness of the {ui }. This represents a compression
+                     of the data set, because for each data point we have replaced the D-dimensional
+                     vector xn with an M -dimensional vector having components xT         n ui − x ui . The
+                                                                                                   T
+
+                     smaller the value of M , the greater the degree of compression. Examples of PCA
+                     reconstructions of data points for the digits data set are shown in Figure 12.5.
+                          Another application of principal component analysis is to data pre-processing.
+                     In this case, the goal is not dimensionality reduction but rather the transformation of
+                     a data set in order to standardize certain of its properties. This can be important in
+                     allowing subsequent pattern recognition algorithms to be applied successfully to the
+                     data set. Typically, it is done when the original variables are measured in various dif-
+                     ferent units or have signiﬁcantly different variability. For instance in the Old Faithful
+Appendix A           data set, the time between eruptions is typically an order of magnitude greater than
+                     the duration of an eruption. When we applied the K-means algorithm to this data
+Section 9.1          set, we ﬁrst made a separate linear re-scaling of the individual variables such that
+                     each variable had zero mean and unit variance. This is known as standardizing the
+                     data, and the covariance matrix for the standardized data has components
+
+                                                    1  (xni − xi ) (xnj − xj )
+                                                          N
+                                              ρij =                                                     (12.22)
+                                                    N       σi          σj
+                                                         n=1
+
+                     where σi is the variance of xi . This is known as the correlation matrix of the original
+                     data and has the property that if two components xi and xj of the data are perfectly
+                     correlated, then ρij = 1, and if they are uncorrelated, then ρij = 0.
+                          However, using PCA we can make a more substantial normalization of the data
+                     to give it zero mean and unit covariance, so that different variables become decorre-
+                     lated. To do this, we ﬁrst write the eigenvector equation (12.17) in the form
+
+                                                              SU = UL                                   (12.23)
+
+[Page 583]
+568             12. CONTINUOUS LATENT VARIABLES
+
+
+ 100                                       2                                    2
+  90
+  80
+  70                                       0                                    0
+
+  60
+  50
+                                          −2                                   −2
+  40
+            2         4          6             −2         0            2            −2           0           2
+Figure 12.6 Illustration of the effects of linear pre-processing applied to the Old Faithful data set. The plot on
+the left shows the original data. The centre plot shows the result of standardizing the individual variables to zero
+mean and unit variance. Also shown are the principal axes of this normalized data set, plotted over the range
+   1/2
+±λi . The plot on the right shows the result of whitening of the data to give it zero mean and unit covariance.
+
+
+                       where L is a D × D diagonal matrix with elements λi , and U is a D × D orthog-
+                       onal matrix with columns given by ui . Then we deﬁne, for each data point xn , a
+                       transformed value given by
+
+                                                        yn = L−1/2 UT (xn − x)                             (12.24)
+
+                       where x is the sample mean deﬁned by (12.1). Clearly, the set {yn } has zero mean,
+                       and its covariance is given by the identity matrix because
+
+                                 1                     1  −1/2 T
+                                      N                       N
+                                     yn ynT         =      L    U (xn − x)(xn − x)T UL−1/2
+                                 N                      N
+                                     n=1                   n=1
+
+                                                    = L−1/2 UT SUL−1/2 = L−1/2 LL−1/2 = I.                 (12.25)
+
+                       This operation is known as whitening or sphereing the data and is illustrated for the
+Appendix A             Old Faithful data set in Figure 12.6.
+                            It is interesting to compare PCA with the Fisher linear discriminant which was
+                       discussed in Section 4.1.4. Both methods can be viewed as techniques for linear
+                       dimensionality reduction. However, PCA is unsupervised and depends only on the
+                       values xn whereas Fisher linear discriminant also uses class-label information. This
+                       difference is highlighted by the example in Figure 12.7.
+                            Another common application of principal component analysis is to data visual-
+                       ization. Here each data point is projected onto a two-dimensional (M = 2) principal
+                                                                                                       n u1
+                       subspace, so that a data point xn is plotted at Cartesian coordinates given by xT
+                       and xT n u2 , where u1 and u2 are the eigenvectors corresponding to the largest and
+Appendix A             second largest eigenvalues. An example of such a plot, for the oil ﬂow data set, is
+                       shown in Figure 12.8.
+[Visual content - page 583: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 584]
+12.1. Principal Component Analysis          569
+
+Figure 12.7   A comparison of principal compo-
+              nent analysis with Fisher’s linear
+              discriminant for linear dimension- 1.5
+              ality reduction. Here the data in       1
+              two dimensions, belonging to two
+              classes shown in red and blue, is 0.5
+              to be projected onto a single di-       0
+              mension. PCA chooses the direc-
+              tion of maximum variance, shown −0.5
+              by the magenta curve, which leads
+                                                    −1
+              to strong class overlap, whereas
+              the Fisher linear discriminant takes −1.5
+              account of the class labels and
+              leads to a projection onto the green  −2
+                                                        −5                 0                    5
+              curve giving much better class
+              separation.
+
+Figure 12.8   Visualization of the oil ﬂow data set obtained
+              by projecting the data onto the ﬁrst two prin-
+              cipal components. The red, blue, and green
+              points correspond to the ‘laminar’, ‘homo-
+              geneous’, and ‘annular’ ﬂow conﬁgurations
+              respectively.
+
+
+                  12.1.4 PCA for high-dimensional data
+                   In some applications of principal component analysis, the number of data points
+              is smaller than the dimensionality of the data space. For example, we might want to
+              apply PCA to a data set of a few hundred images, each of which corresponds to a
+              vector in a space of potentially several million dimensions (corresponding to three
+              colour values for each of the pixels in the image). Note that in a D-dimensional space
+              a set of N points, where N < D, deﬁnes a linear subspace whose dimensionality
+              is at most N − 1, and so there is little point in applying PCA for values of M
+              that are greater than N − 1. Indeed, if we perform PCA we will ﬁnd that at least
+              D − N + 1 of the eigenvalues are zero, corresponding to eigenvectors along whose
+              directions the data set has zero variance. Furthermore, typical algorithms for ﬁnding
+              the eigenvectors of a D×D matrix have a computational cost that scales like O(D3 ),
+              and so for applications such as the image example, a direct application of PCA will
+              be computationally infeasible.
+                   We can resolve this problem as follows. First, let us deﬁne X to be the (N ×D)-
+
+[Page 585]
+570   12. CONTINUOUS LATENT VARIABLES
+
+
+            dimensional centred data matrix, whose nth row is given by (xn − x)T . The covari-
+            ance matrix (12.3) can then be written as S = N −1 XT X, and the corresponding
+            eigenvector equation becomes
+                                           1 T
+                                             X Xui = λi ui .                             (12.26)
+                                           N
+            Now pre-multiply both sides by X to give
+                                       1
+                                         XXT (Xui ) = λi (Xui ).                         (12.27)
+                                      N
+            If we now deﬁne vi = Xui , we obtain
+                                             1
+                                               XXT vi = λi vi                            (12.28)
+                                             N
+            which is an eigenvector equation for the N × N matrix N −1 XXT . We see that this
+            has the same N −1 eigenvalues as the original covariance matrix (which itself has an
+            additional D − N + 1 eigenvalues of value zero). Thus we can solve the eigenvector
+            problem in spaces of lower dimensionality with computational cost O(N 3 ) instead
+            of O(D3 ). In order to determine the eigenvectors, we multiply both sides of (12.28)
+            by XT to give                     
+                                        1 T
+                                         X X (XT vi ) = λi (XT vi )                      (12.29)
+                                       N
+            from which we see that (XT vi ) is an eigenvector of S with eigenvalue λi . Note,
+            however, that these eigenvectors need not be normalized. To determine the appropri-
+            ate normalization, we re-scale ui ∝ XT vi by a constant such that ui  = 1, which,
+            assuming vi has been normalized to unit length, gives
+                                                      1
+                                           ui =              XT vi .                     (12.30)
+                                                  (N λi )1/2
+            In summary, to apply this approach we ﬁrst evaluate XXT and then ﬁnd its eigen-
+            vectors and eigenvalues and then compute the eigenvectors in the original data space
+            using (12.30).
+
+
+      12.2. Probabilistic PCA
+
+            The formulation of PCA discussed in the previous section was based on a linear
+            projection of the data onto a subspace of lower dimensionality than the original data
+            space. We now show that PCA can also be expressed as the maximum likelihood
+            solution of a probabilistic latent variable model. This reformulation of PCA, known
+            as probabilistic PCA, brings several advantages compared with conventional PCA:
+               • Probabilistic PCA represents a constrained form of the Gaussian distribution
+                 in which the number of free parameters can be restricted while still allowing
+                 the model to capture the dominant correlations in a data set.
+
+[Page 586]
+12.2. Probabilistic PCA            571
+
+
+                    • We can derive an EM algorithm for PCA that is computationally efﬁcient in
+                      situations where only a few leading eigenvectors are required and that avoids
+Section 12.2.2        having to evaluate the data covariance matrix as an intermediate step.
+                    • The combination of a probabilistic model and EM allows us to deal with miss-
+                      ing values in the data set.
+                    • Mixtures of probabilistic PCA models can be formulated in a principled way
+                      and trained using the EM algorithm.
+                    • Probabilistic PCA forms the basis for a Bayesian treatment of PCA in which
+                      the dimensionality of the principal subspace can be found automatically from
+Section 12.2.3        the data.
+                    • The existence of a likelihood function allows direct comparison with other
+                      probabilistic density models. By contrast, conventional PCA will assign a low
+                      reconstruction cost to data points that are close to the principal subspace even
+                      if they lie arbitrarily far from the training data.
+                    • Probabilistic PCA can be used to model class-conditional densities and hence
+                      be applied to classiﬁcation problems.
+                    • The probabilistic PCA model can be run generatively to provide samples from
+                      the distribution.
+                 This formulation of PCA as a probabilistic model was proposed independently by
+                 Tipping and Bishop (1997, 1999b) and by Roweis (1998). As we shall see later, it is
+                 closely related to factor analysis (Basilevsky, 1994).
+Section 8.1.4         Probabilistic PCA is a simple example of the linear-Gaussian framework, in
+                 which all of the marginal and conditional distributions are Gaussian. We can formu-
+                 late probabilistic PCA by ﬁrst introducing an explicit latent variable z corresponding
+                 to the principal-component subspace. Next we deﬁne a Gaussian prior distribution
+                 p(z) over the latent variable, together with a Gaussian conditional distribution p(x|z)
+                 for the observed variable x conditioned on the value of the latent variable. Speciﬁ-
+                 cally, the prior distribution over z is given by a zero-mean unit-covariance Gaussian
+
+                                                   p(z) = N (z|0, I).                            (12.31)
+
+                 Similarly, the conditional distribution of the observed variable x, conditioned on the
+                 value of the latent variable z, is again Gaussian, of the form
+
+                                             p(x|z) = N (x|Wz + µ, σ 2 I)                        (12.32)
+
+                 in which the mean of x is a general linear function of z governed by the D × M
+                 matrix W and the D-dimensional vector µ. Note that this factorizes with respect to
+Section 8.2.2    the elements of x, in other words this is an example of the naive Bayes model. As
+                 we shall see shortly, the columns of W span a linear subspace within the data space
+                 that corresponds to the principal subspace. The other parameter in this model is the
+                 scalar σ 2 governing the variance of the conditional distribution. Note that there is no
+
+[Page 587]
+572          12. CONTINUOUS LATENT VARIABLES
+
+
+                                                                     w
+                                        x2                                 x2
+                                                   p(x|ẑ)
+
+                                                   µ                                   µ
+                                                             ẑ|w|
+
+
+                                                    }
+                                                                                             p(x)
+          p(z)
+
+
+                     ẑ             z                                x1                                   x1
+
+Figure 12.9 An illustration of the generative view of the probabilistic PCA model for a two-dimensional data
+space and a one-dimensional latent space. An observed data point x is generated by ﬁrst drawing a value b          z
+for the latent variable from its prior distribution p(z) and then drawing a value for x from an isotropic Gaussian
+distribution (illustrated by the red circles) having mean wb z + µ and covariance σ 2 I. The green ellipses show the
+density contours for the marginal distribution p(x).
+
+
+                          loss of generality in assuming a zero mean, unit covariance Gaussian for the latent
+                          distribution p(z) because a more general Gaussian distribution would give rise to an
+Exercise 12.4             equivalent probabilistic model.
+                               We can view the probabilistic PCA model from a generative viewpoint in which
+                          a sampled value of the observed variable is obtained by ﬁrst choosing a value for
+                          the latent variable and then sampling the observed variable conditioned on this la-
+                          tent value. Speciﬁcally, the D-dimensional observed variable x is deﬁned by a lin-
+                          ear transformation of the M -dimensional latent variable z plus additive Gaussian
+                          ‘noise’, so that
+                                                           x = Wz + µ +                              (12.33)
+                          where z is an M -dimensional Gaussian latent variable, and  is a D-dimensional
+                          zero-mean Gaussian-distributed noise variable with covariance σ 2 I. This generative
+                          process is illustrated in Figure 12.9. Note that this framework is based on a mapping
+                          from latent space to data space, in contrast to the more conventional view of PCA
+                          discussed above. The reverse mapping, from data space to the latent space, will be
+                          obtained shortly using Bayes’ theorem.
+                               Suppose we wish to determine the values of the parameters W, µ and σ 2 using
+                          maximum likelihood. To write down the likelihood function, we need an expression
+                          for the marginal distribution p(x) of the observed variable. This is expressed, from
+                          the sum and product rules of probability, in the form
+                                                                 
+                                                         p(x) = p(x|z)p(z) dz.                           (12.34)
+
+                          Because this corresponds to a linear-Gaussian model, this marginal distribution is
+Exercise 12.7             again Gaussian, and is given by
+                                                             p(x) = N (x|µ, C)                             (12.35)
+
+[Page 588]
+12.2. Probabilistic PCA            573
+
+
+                where the D × D covariance matrix C is deﬁned by
+                                                 C = WWT + σ 2 I.                               (12.36)
+                This result can also be derived more directly by noting that the predictive distribution
+                will be Gaussian and then evaluating its mean and covariance using (12.33). This
+                gives
+                                E[x] = E[Wz + µ + ] = µ                                        (12.37)
+                                         
+                              cov[x] = E (Wz + )(Wz + )T
+                                         
+                                     = E WzzT WT + E[T ] = WWT + σ 2 I                        (12.38)
+                where we have used the fact that z and  are independent random variables and hence
+                are uncorrelated.
+                     Intuitively, we can think of the distribution p(x) as being deﬁned by taking an
+                isotropic Gaussian ‘spray can’ and moving it across the principal subspace spraying
+                Gaussian ink with density determined by σ 2 and weighted by the prior distribution.
+                The accumulated ink density gives rise to a ‘pancake’ shaped distribution represent-
+                ing the marginal density p(x).
+                     The predictive distribution p(x) is governed by the parameters µ, W, and σ 2 .
+                However, there is redundancy in this parameterization corresponding to rotations of
+                the latent space coordinates. To see this, consider a matrix W, = WR where R is
+                an orthogonal matrix. Using the orthogonality property RRT = I, we see that the
+                quantity W,W , T that appears in the covariance matrix C takes the form
+                                         ,W
+                                         W , T = WRRT WT = WWT                                  (12.39)
+                and hence is independent of R. Thus there is a whole family of matrices W     , all of
+                which give rise to the same predictive distribution. This invariance can be understood
+                in terms of rotations within the latent space. We shall return to a discussion of the
+                number of independent parameters in this model later.
+                     When we evaluate the predictive distribution, we require C−1 , which involves
+                the inversion of a D × D matrix. The computation required to do this can be reduced
+                by making use of the matrix inversion identity (C.7) to give
+                                          C−1 = σ −1 I − σ −2 WM−1 WT                           (12.40)
+                where the M × M matrix M is deﬁned by
+                                                M = WT W + σ 2 I.                               (12.41)
+                Because we invert M rather than inverting C directly, the cost of evaluating C−1 is
+                reduced from O(D3 ) to O(M 3 ).
+                     As well as the predictive distribution p(x), we will also require the posterior
+                distribution p(z|x), which can again be written down directly using the result (2.116)
+Exercise 12.8   for linear-Gaussian models to give
+                                    p(z|x) = N z|M−1 WT (x − µ), σ −2 M .                       (12.42)
+                Note that the posterior mean depends on x, whereas the posterior covariance is in-
+                dependent of x.
+
+[Page 589]
+574        12. CONTINUOUS LATENT VARIABLES
+
+      Figure 12.10   The probabilistic PCA model for a data set of N obser-          zn
+                     vations of x can be expressed as a directed graph in 2
+                     which each observation xn is associated with a value σ
+                     zn of the latent variable.
+
+
+                                                                               µ                       W
+                                                                                     xn
+                                                                                             N
+
+
+                         12.2.1 Maximum likelihood PCA
+                          We next consider the determination of the model parameters using maximum
+                     likelihood. Given a data set X = {xn } of observed data points, the probabilistic
+                     PCA model can be expressed as a directed graph, as shown in Figure 12.10. The
+                     corresponding log likelihood function is given, from (12.35), by
+
+                                                  
+                                                  N
+                           ln p(X|µ, W, σ 2 ) =         ln p(xn |W, µ, σ 2 )
+                                                  n=1
+
+                                                         1
+                                                                      N
+                                  ND          N
+                              = −    ln(2π) −   ln |C| −    (xn − µ)T C−1 (xn − µ). (12.43)
+                                   2          2          2
+                                                                     n=1
+
+                     Setting the derivative of the log likelihood with respect to µ equal to zero gives the
+                     expected result µ = x where x is the data mean deﬁned by (12.1). Back-substituting
+                     we can then write the log likelihood function in the form
+                                                     N                              
+                            ln p(X|W, µ, σ 2 ) = −      D ln(2π) + ln |C| + Tr C−1 S               (12.44)
+                                                     2
+                     where S is the data covariance matrix deﬁned by (12.3). Because the log likelihood
+                     is a quadratic function of µ, this solution represents the unique maximum, as can be
+                     conﬁrmed by computing second derivatives.
+                          Maximization with respect to W and σ 2 is more complex but nonetheless has
+                     an exact closed-form solution. It was shown by Tipping and Bishop (1999b) that all
+                     of the stationary points of the log likelihood function can be written as
+
+                                               WML = UM (LM − σ 2 I)1/2 R                          (12.45)
+
+                     where UM is a D × M matrix whose columns are given by any subset (of size M )
+                     of the eigenvectors of the data covariance matrix S, the M × M diagonal matrix
+                     LM has elements given by the corresponding eigenvalues λi , and R is an arbitrary
+                     M × M orthogonal matrix.
+                          Furthermore, Tipping and Bishop (1999b) showed that the maximum of the like-
+                     lihood function is obtained when the M eigenvectors are chosen to be those whose
+                     eigenvalues are the M largest (all other solutions being saddle points). A similar re-
+                     sult was conjectured independently by Roweis (1998), although no proof was given.
+
+[Page 590]
+12.2. Probabilistic PCA           575
+
+
+                 Again, we shall assume that the eigenvectors have been arranged in order of decreas-
+                 ing values of the corresponding eigenvalues, so that the M principal eigenvectors are
+                 u1 , . . . , uM . In this case, the columns of W deﬁne the principal subspace of stan-
+                 dard PCA. The corresponding maximum likelihood solution for σ 2 is then given by
+
+                                                       1  
+                                                          D
+                                               2
+                                              σML =         λi                                 (12.46)
+                                                      D−M
+                                                               i=M +1
+
+                           2
+                 so that σML  is the average variance associated with the discarded dimensions.
+                      Because R is orthogonal, it can be interpreted as a rotation matrix in the M ×M
+                 latent space. If we substitute the solution for W into the expression for C, and make
+                 use of the orthogonality property RRT = I, we see that C is independent of R.
+                 This simply says that the predictive density is unchanged by rotations in the latent
+                 space as discussed earlier. For the particular case of R = I, we see that the columns
+                 of W are the principal component eigenvectors scaled by the variance parameters
+                 λi − σ 2 . The interpretation of these scaling factors is clear once we recognize that
+                 for a convolution of independent Gaussian distributions (in this case the latent space
+                 distribution and the noise model) the variances are additive. Thus the variance λi
+                 in the direction of an eigenvector ui is composed of the sum of a contribution λi −
+                 σ 2 from the projection of the unit-variance latent space distribution into data space
+                 through the corresponding column of W, plus an isotropic contribution of variance
+                 σ 2 which is added in all directions by the noise model.
+                      It is worth taking a moment to study the form of the covariance matrix given
+                 by (12.36). Consider the variance of the predictive distribution along some direction
+                 speciﬁed by the unit vector v, where vT v = 1, which is given by vT Cv. First
+                 suppose that v is orthogonal to the principal subspace, in other words it is given by
+                 some linear combination of the discarded eigenvectors. Then vT U = 0 and hence
+                 vT Cv = σ 2 . Thus the model predicts a noise variance orthogonal to the principal
+                 subspace, which, from (12.46), is just the average of the discarded eigenvalues. Now
+                 suppose that v = ui where ui is one of the retained eigenvectors deﬁning the prin-
+                 cipal subspace. Then vT Cv = (λi − σ 2 ) + σ 2 = λi . In other words, this model
+                 correctly captures the variance of the data along the principal axes, and approximates
+                 the variance in all remaining directions with a single average value σ 2 .
+                      One way to construct the maximum likelihood density model would simply be
+                 to ﬁnd the eigenvectors and eigenvalues of the data covariance matrix and then to
+                 evaluate W and σ 2 using the results given above. In this case, we would choose
+                 R = I for convenience. However, if the maximum likelihood solution is found by
+                 numerical optimization of the likelihood function, for instance using an algorithm
+                 such as conjugate gradients (Fletcher, 1987; Nocedal and Wright, 1999; Bishop and
+Section 12.2.2   Nabney, 2008) or through the EM algorithm, then the resulting value of R is es-
+                 sentially arbitrary. This implies that the columns of W need not be orthogonal. If
+                 an orthogonal basis is required, the matrix W can be post-processed appropriately
+                 (Golub and Van Loan, 1996). Alternatively, the EM algorithm can be modiﬁed in
+                 such a way as to yield orthonormal principal directions, sorted in descending order
+                 of the corresponding eigenvalues, directly (Ahn and Oh, 2003).
+
+[Page 591]
+576           12. CONTINUOUS LATENT VARIABLES
+
+
+                         The rotational invariance in latent space represents a form of statistical noniden-
+                    tiﬁability, analogous to that encountered for mixture models in the case of discrete
+                    latent variables. Here there is a continuum of parameters all of which lead to the
+                    same predictive density, in contrast to the discrete nonidentiﬁability associated with
+                    component re-labelling in the mixture setting.
+                         If we consider the case of M = D, so that there is no reduction of dimension-
+                    ality, then UM = U and LM = L. Making use of the orthogonality properties
+                    UUT = I and RRT = I, we see that the covariance C of the marginal distribution
+                    for x becomes
+
+                         C = U(L − σ 2 I)1/2 RRT (L − σ 2 I)1/2 UT + σ 2 I = ULUT = S               (12.47)
+
+                    and so we obtain the standard maximum likelihood solution for an unconstrained
+                    Gaussian distribution in which the covariance matrix is given by the sample covari-
+                    ance.
+                        Conventional PCA is generally formulated as a projection of points from the D-
+                    dimensional data space onto an M -dimensional linear subspace. Probabilistic PCA,
+                    however, is most naturally expressed as a mapping from the latent space into the data
+                    space via (12.33). For applications such as visualization and data compression, we
+                    can reverse this mapping using Bayes’ theorem. Any point x in data space can then
+                    be summarized by its posterior mean and covariance in latent space. From (12.42)
+                    the mean is given by
+                                                E[z|x] = M−1 WML T
+                                                                    (x − x)                       (12.48)
+                    where M is given by (12.41). This projects to a point in data space given by
+
+                                                        WE[z|x] + µ.                                (12.49)
+
+Section 3.3.1       Note that this takes the same form as the equations for regularized linear regression
+                    and is a consequence of maximizing the likelihood function for a linear Gaussian
+                    model. Similarly, the posterior covariance is given from (12.42) by σ 2 M−1 and is
+                    independent of x.
+                        If we take the limit σ 2 → 0, then the posterior mean reduces to
+                                                 T
+                                               (WML WML )−1 WML
+                                                             T
+                                                                (x − x)                             (12.50)
+
+                    which represents an orthogonal projection of the data point onto the latent space,
+Exercise 12.11      and so we recover the standard PCA model. The posterior covariance in this limit is
+                    zero, however, and the density becomes singular. For σ 2 > 0, the latent projection
+Exercise 12.12      is shifted towards the origin, relative to the orthogonal projection.
+                          Finally, we note that an important role for the probabilistic PCA model is in
+                    deﬁning a multivariate Gaussian distribution in which the number of degrees of free-
+                    dom, in other words the number of independent parameters, can be controlled whilst
+                    still allowing the model to capture the dominant correlations in the data. Recall
+                    that a general Gaussian distribution has D(D + 1)/2 independent parameters in its
+Section 2.3         covariance matrix (plus another D parameters in its mean). Thus the number of
+                    parameters scales quadratically with D and can become excessive in spaces of high
+
+[Page 592]
+12.2. Probabilistic PCA            577
+
+
+                 dimensionality. If we restrict the covariance matrix to be diagonal, then it has only D
+                 independent parameters, and so the number of parameters now grows linearly with
+                 dimensionality. However, it now treats the variables as if they were independent and
+                 hence can no longer express any correlations between them. Probabilistic PCA pro-
+                 vides an elegant compromise in which the M most signiﬁcant correlations can be
+                 captured while still ensuring that the total number of parameters grows only linearly
+                 with D. We can see this by evaluating the number of degrees of freedom in the
+                 PPCA model as follows. The covariance matrix C depends on the parameters W,
+                 which has size D × M , and σ 2 , giving a total parameter count of DM + 1. However,
+                 we have seen that there is some redundancy in this parameterization associated with
+                 rotations of the coordinate system in the latent space. The orthogonal matrix R that
+                 expresses these rotations has size M × M . In the ﬁrst column of this matrix there are
+                 M − 1 independent parameters, because the column vector must be normalized to
+                 unit length. In the second column there are M − 2 independent parameters, because
+                 the column must be normalized and also must be orthogonal to the previous column,
+                 and so on. Summing this arithmetic series, we see that R has a total of M (M − 1)/2
+                 independent parameters. Thus the number of degrees of freedom in the covariance
+                 matrix C is given by
+                                               DM + 1 − M (M − 1)/2.                              (12.51)
+                 The number of independent parameters in this model therefore only grows linearly
+                 with D, for ﬁxed M . If we take M = D − 1, then we recover the standard result
+Exercise 12.14   for a full covariance Gaussian. In this case, the variance along D − 1 linearly in-
+                 dependent directions is controlled by the columns of W, and the variance along the
+                 remaining direction is given by σ 2 . If M = 0, the model is equivalent to the isotropic
+                 covariance case.
+
+                     12.2.2 EM algorithm for PCA
+                      As we have seen, the probabilistic PCA model can be expressed in terms of a
+                 marginalization over a continuous latent space z in which for each data point xn ,
+                 there is a corresponding latent variable zn . We can therefore make use of the EM
+                 algorithm to ﬁnd maximum likelihood estimates of the model parameters. This may
+                 seem rather pointless because we have already obtained an exact closed-form so-
+                 lution for the maximum likelihood parameter values. However, in spaces of high
+                 dimensionality, there may be computational advantages in using an iterative EM
+                 procedure rather than working directly with the sample covariance matrix. This EM
+Section 12.2.4   procedure can also be extended to the factor analysis model, for which there is no
+                 closed-form solution. Finally, it allows missing data to be handled in a principled
+                 way.
+                      We can derive the EM algorithm for probabilistic PCA by following the general
+Section 9.4      framework for EM. Thus we write down the complete-data log likelihood and take
+                 its expectation with respect to the posterior distribution of the latent distribution
+                 evaluated using ‘old’ parameter values. Maximization of this expected complete-
+                 data log likelihood then yields the ‘new’ parameter values. Because the data points
+
+[Page 593]
+578        12. CONTINUOUS LATENT VARIABLES
+
+
+                 are assumed independent, the complete-data log likelihood function takes the form
+
+                                                             
+                                                             N
+                            ln p X, Z|µ, W, σ      2
+                                                        =          {ln p(xn |zn ) + ln p(zn )}          (12.52)
+                                                             n=1
+
+                 where the nth row of the matrix Z is given by zn . We already know that the exact
+                 maximum likelihood solution for µ is given by the sample mean x deﬁned by (12.1),
+                 and it is convenient to substitute for µ at this stage. Making use of the expressions
+                 (12.31) and (12.32) for the latent and conditional distributions, respectively, and tak-
+                 ing the expectation with respect to the posterior distribution over the latent variables,
+                 we obtain
+                                                                          
+                                                                          N
+                                                                                    D             1
+                                  E[ln p X, Z|µ, W, σ 2 ] = −                         ln(2πσ 2 ) + Tr E[zn zT
+                                                                                                            n]
+                                                                                    2             2
+                                                                          n=1
+                                            1                1
+                                         + 2 xn − µ2 − 2 E[zn ]T WT (xn − µ)
+                                           2σ                σ
+                                            1
+                                         +               n ]W W
+                                                Tr E[zn zT    T
+                                                                 .                                      (12.53)
+                                           2σ 2
+                 Note that this depends on the posterior distribution only through the sufﬁcient statis-
+                 tics of the Gaussian. Thus in the E step, we use the old parameter values to evaluate
+
+                                           E[zn ] = M−1 WT (xn − x)                                     (12.54)
+                                                        −1
+                                               n] = σ M
+                                         E[zn zT     2
+                                                           + E[zn ]E[zn ]T                              (12.55)
+
+                 which follow directly from the posterior distribution (12.42) together with the stan-
+                                   n ] = cov[zn ] + E[zn ]E[zn ] . Here M is deﬁned by (12.41).
+                 dard result E[zn zT                            T
+
+                      In the M step, we maximize with respect to W and σ 2 , keeping the posterior
+                 statistics ﬁxed. Maximization with respect to σ 2 is straightforward. For the maxi-
+Exercise 12.15   mization with respect to W we make use of (C.24), and obtain the M-step equations
+                                         N                       N             −1
+                                                                  
+                             Wnew =           (xn − x)E[zn ]  T
+                                                                       E[zn zn ]
+                                                                             T
+                                                                                              (12.56)
+                                            n=1                             n=1
+
+                                            1     
+                                                  N
+                                                        
+                              2
+                             σnew    =                      xn − x2 − 2E[zn ]T Wnew
+                                                                                  T
+                                                                                      (xn − x)
+                                           ND
+                                                  n=1
+                                                                                
+                                                     n ]Wnew Wnew
+                                           +Tr E[zn zT   T
+                                                                                    .                   (12.57)
+
+                      The EM algorithm for probabilistic PCA proceeds by initializing the parameters
+                 and then alternately computing the sufﬁcient statistics of the latent space posterior
+                 distribution using (12.54) and (12.55) in the E step and revising the parameter values
+                 using (12.56) and (12.57) in the M step.
+                      One of the beneﬁts of the EM algorithm for PCA is computational efﬁciency
+                 for large-scale applications (Roweis, 1998). Unlike conventional PCA based on an
+
+[Page 594]
+12.2. Probabilistic PCA           579
+
+
+eigenvector decomposition of the sample covariance matrix, the EM approach is
+iterative and so might appear to be less attractive. However, each cycle of the EM
+algorithm can be computationally much more efﬁcient than conventional PCA in
+spaces of high dimensionality. To see this, we note that the eigendecomposition of
+the covariance matrix requires O(D3 ) computation. Often we are interested only
+in the ﬁrst M eigenvectors and their corresponding eigenvalues, in which case we
+can use algorithms that are O(M D2 ). However, the evaluation of the covariance
+matrix itself takes O(N D2 ) computations, where N is the number of data points.
+Algorithms such as the snapshot method (Sirovich, 1987), which assume that the
+eigenvectors are linear combinations of the data vectors, avoid direct evaluation of
+the covariance matrix but are O(N 3 ) and hence unsuited to large data sets. The EM
+algorithm described here also does not construct the covariance matrix explicitly.
+Instead, the most computationally demanding steps are those involving sums over
+the data set that are O(N DM ). For large D, and M       D, this can be a signiﬁcant
+saving compared to O(N D2 ) and can offset the iterative nature of the EM algorithm.
+     Note that this EM algorithm can be implemented in an on-line form in which
+each D-dimensional data point is read in and processed and then discarded before
+the next data point is considered. To see this, note that the quantities evaluated in
+the E step (an M -dimensional vector and an M × M matrix) can be computed for
+each data point separately, and in the M step we need to accumulate sums over data
+points, which we can do incrementally. This approach can be advantageous if both
+N and D are large.
+     Because we now have a fully probabilistic model for PCA, we can deal with
+missing data, provided that it is missing at random, by marginalizing over the dis-
+tribution of the unobserved variables. Again these missing values can be treated
+using the EM algorithm. We give an example of the use of this approach for data
+visualization in Figure 12.11.
+     Another elegant feature of the EM approach is that we can take the limit σ 2 → 0,
+corresponding to standard PCA, and still obtain a valid EM-like algorithm (Roweis,
+1998). From (12.55), we see that the only quantity we need to compute in the E step
+is E[zn ]. Furthermore, the M step is simpliﬁed because M = WT W. To emphasize
+                                               to be a matrix of size N × D whose
+the simplicity of the algorithm, let us deﬁne X
+n row is given by the vector xn − x and similarly deﬁne Ω to be a matrix of size
+  th
+
+D × M whose nth row is given by the vector E[zn ]. The E step (12.54) of the EM
+algorithm for PCA then becomes
+                                                T 
+                            Ω = (Wold
+                                  T
+                                      Wold )−1 Wold X                          (12.58)
+
+and the M step (12.56) takes the form
+
+                                     T ΩT (ΩΩT )−1 .
+                             Wnew = X                                          (12.59)
+
+Again these can be implemented in an on-line form. These equations have a simple
+interpretation as follows. From our earlier discussion, we see that the E step involves
+an orthogonal projection of the data points onto the current estimate for the principal
+subspace. Correspondingly, the M step represents a re-estimation of the principal
+
+[Page 595]
+580          12. CONTINUOUS LATENT VARIABLES
+
+
+Figure 12.11 Probabilistic PCA visualization of a portion of the oil ﬂow data set for the ﬁrst 100 data points. The
+left-hand plot shows the posterior mean projections of the data points on the principal subspace. The right-hand
+plot is obtained by ﬁrst randomly omitting 30% of the variable values and then using EM to handle the missing
+values. Note that each data point then has at least one missing measurement but that the plot is very similar to
+the one obtained without missing values.
+
+
+                       subspace to minimize the squared reconstruction error in which the projections are
+Exercise 12.17         ﬁxed.
+                            We can give a simple physical analogy for this EM algorithm, which is easily
+                       visualized for D = 2 and M = 1. Consider a collection of data points in two
+                       dimensions, and let the one-dimensional principal subspace be represented by a solid
+                       rod. Now attach each data point to the rod via a spring obeying Hooke’s law (stored
+                       energy is proportional to the square of the spring’s length). In the E step, we keep
+                       the rod ﬁxed and allow the attachment points to slide up and down the rod so as to
+                       minimize the energy. This causes each attachment point (independently) to position
+                       itself at the orthogonal projection of the corresponding data point onto the rod. In
+                       the M step, we keep the attachment points ﬁxed and then release the rod and allow it
+                       to move to the minimum energy position. The E and M steps are then repeated until
+                       a suitable convergence criterion is satisﬁed, as is illustrated in Figure 12.12.
+
+                            12.2.3 Bayesian PCA
+                            So far in our discussion of PCA, we have assumed that the value M for the
+                       dimensionality of the principal subspace is given. In practice, we must choose a
+                       suitable value according to the application. For visualization, we generally choose
+                       M = 2, whereas for other applications the appropriate choice for M may be less
+                       clear. One approach is to plot the eigenvalue spectrum for the data set, analogous
+                       to the example in Figure 12.4 for the off-line digits data set, and look to see if the
+                       eigenvalues naturally form two groups comprising a set of small values separated by
+                       a signiﬁcant gap from a set of relatively large values, indicating a natural choice for
+                       M . In practice, such a gap is often not seen.
+
+[Page 596]
+12.2. Probabilistic PCA             581
+
+
+  2    (a)                             2    (b)                              2   (c)
+
+
+  0                                    0                                     0
+
+
+−2                                    −2                                   −2
+
+       −2          0         2              −2          0         2               −2         0          2
+
+  2    (d)                              2   (e)                              2   (f)
+
+
+  0                                     0                                    0
+
+
+−2                                    −2                                   −2
+
+       −2          0         2               −2         0          2              −2          0         2
+Figure 12.12 Synthetic data illustrating the EM algorithm for PCA deﬁned by (12.58) and (12.59). (a) A data
+set X with the data points shown in green, together with the true principal components (shown as eigenvectors
+scaled by the square roots of the eigenvalues). (b) Initial conﬁguration of the principal subspace deﬁned by W,
+shown in red, together with the projections of the latent points Z into the data space, given by ZWT , shown in
+cyan. (c) After one M step, the latent space has been updated with Z held ﬁxed. (d) After the successive E step,
+the values of Z have been updated, giving orthogonal projections, with W held ﬁxed. (e) After the second M
+step. (f) After the second E step.
+
+
+                            Because the probabilistic PCA model has a well-deﬁned likelihood function, we
+Section 1.3            could employ cross-validation to determine the value of dimensionality by selecting
+                       the largest log likelihood on a validation data set. Such an approach, however, can
+                       become computationally costly, particularly if we consider a probabilistic mixture
+                       of PCA models (Tipping and Bishop, 1999a) in which we seek to determine the
+                       appropriate dimensionality separately for each component in the mixture.
+                            Given that we have a probabilistic formulation of PCA, it seems natural to seek
+                       a Bayesian approach to model selection. To do this, we need to marginalize out
+                       the model parameters µ, W, and σ 2 with respect to appropriate prior distributions.
+                       This can be done by using a variational framework to approximate the analytically
+                       intractable marginalizations (Bishop, 1999b). The marginal likelihood values, given
+                       by the variational lower bound, can then be compared for a range of different values
+                       of M and the value giving the largest marginal likelihood selected.
+                            Here we consider a simpler approach introduced by based on the evidence ap-
+
+[Page 597]
+582           12. CONTINUOUS LATENT VARIABLES
+
+      Figure 12.13   Probabilistic graphical model for Bayesian PCA in             zn
+                     which the distribution over the parameter matrix W                            α
+                     is governed by a vector α of hyperparameters.      σ2
+
+
+                                                                         µ                             W
+                                                                                   xn
+                                                                                           N
+
+
+                     proximation, which is appropriate when the number of data points is relatively large
+                     and the corresponding posterior distribution is tightly peaked (Bishop, 1999a). It
+                     involves a speciﬁc choice of prior over W that allows surplus dimensions in the
+                     principal subspace to be pruned out of the model. This corresponds to an example of
+                     automatic relevance determination, or ARD, discussed in Section 7.2.2. Speciﬁcally,
+                     we deﬁne an independent Gaussian prior over each column of W, which represent
+                     the vectors deﬁning the principal subspace. Each such Gaussian has an independent
+                     variance governed by a precision hyperparameter αi so that
+                                                    M 
+                                                       αi D/2        1
+                                       p(W|α) =                   exp − αi wiT wi                  (12.60)
+                                                          2π           2
+                                                    i=1
+
+                     where wi is the ith column of W. The resulting model can be represented using the
+                     directed graph shown in Figure 12.13.
+                          The values for αi will be found iteratively by maximizing the marginal likeli-
+                     hood function in which W has been integrated out. As a result of this optimization,
+                     some of the αi may be driven to inﬁnity, with the corresponding parameters vec-
+                     tor wi being driven to zero (the posterior distribution becomes a delta function at
+                     the origin) giving a sparse solution. The effective dimensionality of the principal
+                     subspace is then determined by the number of ﬁnite αi values, and the correspond-
+                     ing vectors wi can be thought of as ‘relevant’ for modelling the data distribution.
+                     In this way, the Bayesian approach is automatically making the trade-off between
+                     improving the ﬁt to the data, by using a larger number of vectors wi with their cor-
+                     responding eigenvalues λi each tuned to the data, and reducing the complexity of
+                     the model by suppressing some of the wi vectors. The origins of this sparsity were
+Section 7.2          discussed earlier in the context of relevance vector machines.
+                          The values of αi are re-estimated during training by maximizing the log marginal
+                     likelihood given by
+                                                          
+                                      p(X|α, µ, σ 2 ) = p(X|W, µ, σ 2 )p(W|α) dW                   (12.61)
+
+                     where the log of p(X|W, µ, σ 2 ) is given by (12.43). Note that for simplicity we also
+                     treat µ and σ 2 as parameters to be estimated, rather than deﬁning priors over these
+                     parameters.
+
+[Page 598]
+12.2. Probabilistic PCA            583
+
+
+                     Because this integration is intractable, we make use of the Laplace approxima-
+Section 4.4     tion. If we assume that the posterior distribution is sharply peaked, as will occur for
+                sufﬁciently large data sets, then the re-estimation equations obtained by maximizing
+Section 3.5.3   the marginal likelihood with respect to αi take the simple form
+                                                                D
+                                                    αinew =                                      (12.62)
+                                                              wiT wi
+
+                which follows from (3.98), noting that the dimensionality of wi is D. These re-
+                estimations are interleaved with the EM algorithm updates for determining W and
+                σ 2 . The E-step equations are again given by (12.54) and (12.55). Similarly, the M-
+                step equation for σ 2 is again given by (12.57). The only change is to the M-step
+                equation for W, which is modiﬁed to give
+                                   N                         N                      −1
+                                                              
+                         Wnew =           (xn − x)E[zn ]T
+                                                                    E[zn zn ] + σ A
+                                                                         T      2
+                                                                                                 (12.63)
+                                    n=1                       n=1
+
+                where A = diag(αi ). The value of µ is given by the sample mean, as before.
+                     If we choose M = D − 1 then, if all αi values are ﬁnite, the model represents
+                a full-covariance Gaussian, while if all the αi go to inﬁnity the model is equivalent
+                to an isotropic Gaussian, and so the model can encompass all permissible values for
+                the effective dimensionality of the principal subspace. It is also possible to consider
+                smaller values of M , which will save on computational cost but which will limit
+                the maximum dimensionality of the subspace. A comparison of the results of this
+                algorithm with standard probabilistic PCA is shown in Figure 12.14.
+                     Bayesian PCA provides an opportunity to illustrate the Gibbs sampling algo-
+                rithm discussed in Section 11.3. Figure 12.15 shows an example of the samples
+                from the hyperparameters ln αi for a data set in D = 4 dimensions in which the di-
+                mensionality of the latent space is M = 3 but in which the data set is generated from
+                a probabilistic PCA model having one direction of high variance, with the remaining
+                directions comprising low variance noise. This result shows clearly the presence of
+                three distinct modes in the posterior distribution. At each step of the iteration, one of
+                the hyperparameters has a small value and the remaining two have large values, so
+                that two of the three latent variables are suppressed. During the course of the Gibbs
+                sampling, the solution makes sharp transitions between the three modes.
+                     The model described here involves a prior only over the matrix W. A fully
+                Bayesian treatment of PCA, including priors over µ, σ 2 , and α, and solved us-
+                ing variational methods, is described in Bishop (1999b). For a discussion of vari-
+                ous Bayesian approaches to determining the appropriate dimensionality for a PCA
+                model, see Minka (2001c).
+
+                    12.2.4 Factor analysis
+                     Factor analysis is a linear-Gaussian latent variable model that is closely related
+                to probabilistic PCA. Its deﬁnition differs from that of probabilistic PCA only in that
+                the conditional distribution of the observed variable x given the latent variable z is
+
+[Page 599]
+584        12. CONTINUOUS LATENT VARIABLES
+
+
+      Figure 12.14   ‘Hinton’ diagrams of the matrix W in which each element of the matrix is depicted as
+                     a square (white for positive and black for negative values) whose area is proportional
+                     to the magnitude of that element. The synthetic data set comprises 300 data points in
+                     D = 10 dimensions sampled from a Gaussian distribution having standard deviation 1.0
+                     in 3 directions and standard deviation 0.5 in the remaining 7 directions for a data set in
+                     D = 10 dimensions having M = 3 directions with larger variance than the remaining 7
+                     directions. The left-hand plot shows the result from maximum likelihood probabilistic PCA,
+                     and the left-hand plot shows the corresponding result from Bayesian PCA. We see how
+                     the Bayesian model is able to discover the appropriate dimensionality by suppressing the
+                     6 surplus degrees of freedom.
+
+
+                     taken to have a diagonal rather than an isotropic covariance so that
+
+                                                  p(x|z) = N (x|Wz + µ, Ψ)                             (12.64)
+
+                     where Ψ is a D×D diagonal matrix. Note that the factor analysis model, in common
+                     with probabilistic PCA, assumes that the observed variables x1 , . . . , xD are indepen-
+                     dent, given the latent variable z. In essence, the factor analysis model is explaining
+                     the observed covariance structure of the data by representing the independent vari-
+                     ance associated with each coordinate in the matrix Ψ and capturing the covariance
+                     between variables in the matrix W. In the factor analysis literature, the columns
+                     of W, which capture the correlations between observed variables, are called factor
+                     loadings, and the diagonal elements of Ψ, which represent the independent noise
+                     variances for each of the variables, are called uniquenesses.
+                          The origins of factor analysis are as old as those of PCA, and discussions of
+                     factor analysis can be found in the books by Everitt (1984), Bartholomew (1987),
+                     and Basilevsky (1994). Links between factor analysis and PCA were investigated
+                     by Lawley (1953) and Anderson (1963) who showed that at stationary points of
+                     the likelihood function, for a factor analysis model with Ψ = σ 2 I, the columns of
+                     W are scaled eigenvectors of the sample covariance matrix, and σ 2 is the average
+                     of the discarded eigenvalues. Later, Tipping and Bishop (1999b) showed that the
+                     maximum of the log likelihood function occurs when the eigenvectors comprising
+                     W are chosen to be the principal eigenvectors.
+                          Making use of (2.115), we see that the marginal distribution for the observed
+[Visual content - page 599: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 600]
+12.2. Probabilistic PCA           585
+
+      Figure 12.15   Gibbs sampling for Bayesian
+                     PCA showing plots of ln αi
+                                                     10
+                     versus iteration number for
+                     three α values, showing          5
+                     transitions   between   the
+                     three modes of the posterior     0
+                     distribution.
+                                                     10
+
+                                                      5
+
+                                                      0
+                                                     10
+
+                                                      5
+
+                                                      0
+
+                     variable is given by p(x) = N (x|µ, C) where now
+
+                                                       C = WWT + Ψ.                                (12.65)
+
+Exercise 12.19       As with probabilistic PCA, this model is invariant to rotations in the latent space.
+                          Historically, factor analysis has been the subject of controversy when attempts
+                     have been made to place an interpretation on the individual factors (the coordinates
+                     in z-space), which has proven problematic due to the nonidentiﬁability of factor
+                     analysis associated with rotations in this space. From our perspective, however, we
+                     shall view factor analysis as a form of latent variable density model, in which the
+                     form of the latent space is of interest but not the particular choice of coordinates
+                     used to describe it. If we wish to remove the degeneracy associated with latent space
+                     rotations, we must consider non-Gaussian latent variable distributions, giving rise to
+Section 12.4         independent component analysis (ICA) models.
+                          We can determine the parameters µ, W, and Ψ in the factor analysis model by
+                     maximum likelihood. The solution for µ is again given by the sample mean. How-
+                     ever, unlike probabilistic PCA, there is no longer a closed-form maximum likelihood
+                     solution for W, which must therefore be found iteratively. Because factor analysis is
+Exercise 12.21       a latent variable model, this can be done using an EM algorithm (Rubin and Thayer,
+                     1982) that is analogous to the one used for probabilistic PCA. Speciﬁcally, the E-step
+                     equations are given by
+
+                                               E[zn ] = GWT Ψ−1 (xn − x)                           (12.66)
+                                                   n ] = G + E[zn ]E[zn ]
+                                             E[zn zT                     T
+                                                                                                   (12.67)
+
+                     where we have deﬁned
+                                                    G = (I + WT Ψ−1 W)−1 .                         (12.68)
+                     Note that this is expressed in a form that involves inversion of matrices of size M ×M
+                     rather than D × D (except for the D × D diagonal matrix Ψ whose inverse is trivial
+[Visual content - page 600: coloured chart, diagram or picture. See the original file for the visual itself.]

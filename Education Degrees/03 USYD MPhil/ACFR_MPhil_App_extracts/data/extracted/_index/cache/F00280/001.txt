@@ -1,0 +1,536 @@
+[Page 1]
+Non-Parametric UAV System Identification with Dependent
+                             Gaussian Processes
+                                             Prasad Hemakumara and Salah Sukkarieh
+
+
+   Abstract— A mathematical model for a complex system such
+as an Unmanned Aerial Vehicle (UAV) requires estimation of
+aerodynamic, inertial and structural properties of the many
+elements of the platform. This physical modeling approach is
+labor intensive and requires coarse approximations to be made
+in calculations. Similarly, models constructed through flight
+tests are only applicable to a narrow flight envelope and classical
+system identification approaches require prior knowledge of
+the model structure, which in some instance may only be
+partially known. To tackle these problems, we introduce a
+novel aircraft system identification method based on dependent
+Gaussian processes. The approach allows high fidelity non-
+linear flight dynamic models to be constructed through flight
+testing. The proposed algorithm learns the system parameters
+as well as captures any dependencies between them. The method                             Fig. 1.   The Brumby MkIII UAV.
+is demonstrated by generating a model of the force and moment
+coefficients for the Brumby MkIII UAV from real flight data.
+The learnt dynamic model identifies coupling between flight
+modes, provides an estimate of uncertainty, and is applicable             estimated coefficients are then regressed to a hypothesized
+to a broader range of the flight envelope.                                model [1].
+                                                                             There has been work done on developing models using
+                        I. I NTRODUCTION                                  both parametric and non-parametric approaches. Parametric
+                                                                          approaches involve techniques such as ordinary least squares
+   Unmanned Aerial Vehicle (UAV) system identification                    [1], maximum likelihood [2] and frequency domain methods
+involves flight testing where flight data is collected to ac-             [3]. However, these models are limited by requiring some
+curately characterize the dynamic response of the platform.               a priori information about the model structure. Also, the
+The models constructed can be used for modern control                     regressed flight models are only applicable to a narrow band
+designs, which rely on feedback of the state vector. Hence,               of the tested flight envelope.
+required flight models are differentiable with respect to the                Non-parametric system identification has been developed
+state and control inputs. These can be constructed from                   using techniques such as neural networks [4] and apprentice-
+aerodynamic, inertial and structural characterizations of the             ship learning [5], [6]. Nevertheless, the constructed models
+aircraft’s individual component elements such as the fuse-                were confined to operate within a trained flight path or have
+lage, wing and empennage. Aerodynamic models are based                    limited robustness to uncertainty.
+on first principles, such as the finite wing theory, or by
+                                                                             Gaussian Processes (GP) is a probabilistic framework
+using empirical data of a similar platform. More complex
+                                                                          approach [7] that presents a generalization of probability
+models may involve wind-tunnel tests and analytical methods
+                                                                          distribution to functions. GPs have been applied to the
+such as computational fluid dynamics. Estimates of the mass
+                                                                          problem of system identification from training data in [8],
+and inertia typically involve coarse approximations. Thus,
+                                                                          [9], [10], [11]. The work in [8] demonstrated GPs and
+constructing a mathematical model for a flight is a modular
+                                                                          reinforcement learning could be used to identify and control
+systematic process that is prone to error.
+                                                                          a blimp. Here a GP model was used in conjunction with a
+   In system identification, test maneuvers are designed to               non-linear model to learn the errors. The approach is limited
+excite the dynamic response modes of the aircraft so a                    in identifying single independent outputs and hence can not
+dynamic model can be extracted from the logged flight data.               capture any dependencies between the identified parameters.
+To construct a complete model, parameters are identified                  The experiments were also conducted in a lab environment
+for different speeds and different dynamic pressures. The                 without any wind disturbance.
+                                                                             These limitations can be tackled by learning multiple
+  This work is supported in part by the ARC Centre of Excellence
+programme, funded by the Australian Research Council (ARC) and the        outputs, while capturing any dependencies. However, due
+New South Wales State Government/ Australian Centre for Field Robotics,   to the difficulty of maintaining positive definiteness, the
+The University of Sydney.                                                 parameterization of the covariance function makes it dif-
+  The authors are with the Australian Center for Field Robotics,
+The University of Sydney, Sydney, NSW 2006, Australia                     ficult to deal with multiple outputs. This has previously
+{prasad,salah}@acfr.usyd.edu.au                                           been addressed in geostatistical literature under the name
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+co-kriging [12]. The method generally involves using an
+independent model for each output. An alternative approach,
+Dependent Gaussian Processes (DGP) was proposed in [13],
+[14] where Gaussian processes are treated as white noise
+sources convolved with smoothing kernels. This allows the
+Gaussian process to handle multiple and coupled outputs.
+The sole dependency between different tasks comes from
+sharing parameters of the underlying covariance function.
+   In this paper, we show how to identify system parameters
+of aircraft using DGP. The method is demonstrated by
+generating a model of the force and moment coefficients
+of the Brumby MkIII UAV (see Fig. 1) from real flight
+data. The non-parametric nature of the model enables it
+to capture a wide range of the dynamics. Hence, prior
+knowledge of the model structure is not required. The ability     Fig. 2. Brumby MKIII frames of reference, in body axes (xb , yb , zb ) and
+to capture dependencies enables the models to be applicable       earth axes (xe , ye , ze ).
+to a broader flight envelope than existing methods as a
+result saving significant costs on flight testing. It enables
+the model to identify any coupling between longitudinal and       matrix I, the angular rates ω b and the rate of change of
+lateral parameters. Finally, the predictions from the model       the angular rates ω̇ b . The applied forces and moments on
+also come with uncertainty estimates which can be used            the left hand side of equations (3) - (4) arise from the
+in maneuver design for system identification and for flight       aerodynamics of the platform, gravity and propulsion. Since,
+controller design.                                                the gravitational component acts through the center of gravity
+   The paper is organized as follows: Section II outlines the     (C.G.) and is assumed to be uniform there is no gravity
+formulation of the force and moment coefficients; Section         moment on the platform.
+III describes the background theory of using dependent               Applied forces in these equations come from gravity (FG ),
+Gaussian processes for learning the coefficients; Section IV      thrust (FT ), and aerodynamics (FA ). Applied moments are
+details the implementation procedure. We present the results      a resultant of thrust (MT ) and aerodynamics (MA ). The
+of our ongoing work in Section V and Section VI concludes         contribution of gravity in vector form is:
+                                                                                                             
+the paper with a discussion of future work.                                                    −mg sin(θ )
+                                                                                    FG =  mg sin(φ ) cos(θ )               (5)
+               II. P ROBLEM F ORMULATION                                                    mg cos(φ ) cos(θ )
+   UAVs are nonlinear systems. In order for linear approx-        where, Ψb = [φ , θ , ψ] are the Euler angles. This takes into
+imations to remain valid the system must operate over a           account the dependency of gravity components to aircraft
+restricted range of conditions, such as at a fixed altitude and   orientation relative to the earth axis. The applied forces and
+dynamic pressure. The continuous state and output equations       moments due to thrust are modeled using the geometry of
+can be expressed as,                                              the installation and engine tests done on the ground. Engine
+                 ẋ(s) = f[x(s), u(s), w(s), s]             (1)   thrust forces are described as,
+                                                                                                    
+                 y(s) = h[x(s), u(s), s]                    (2)                                      Γ rx
+                                                                                           FT = T Γry                       (6)
+Here the state vector is x ∈ Rns , control input is u ∈ Rni ,                                        Γrz
+system output is y ∈ Rno and w denotes zero mean system           where Γr(·) are the thrust-line offset rotation constants and
+noise. The entire process varies from time s0 to time s ≥ s0
+                                                                  engine thrust is described by T = f (Ω,V ), which is a
+The global representation of the flight model is contained in
+                                                                  function of propeller rotational rate (Ω) and true velocity
+f(·) and h(·).
+                                                                  (V ). Engine thrust moments are given by,
+A. Dynamics of the UAV
+                                                                                                              
+                                                                                          −FTy Γcgz + FTz Γcgy
+   Using Newton’s second law of motion in translation and                         MT =  FTx Γcgz + FTz Γcgx                (7)
+rotational forms, forces and moments can be obtained by,                                  −FTx Γcgy + FTy Γcgx
+                                                                  where Γcg(·) are the thrust line offsets relative to aircraft C.G.
+             FG + FT + FA = mV̇b + ω b × mVb                (3)
+                                                                  The system identification problem then reduces to determin-
+                  MT + MA = Iω̇ b + ω b × Iω b              (4)   ing the aerodynamic forces (FA ) and moments (MA ). These
+where Vb = [u, v, w] are the aircraft body axis translational     can be expressed in terms of non-dimensional coefficients,
+                                                                                                                  
+velocity components, ω b = [p, q, r] are the aircraft body axis                           CX                     bCl
+rotation rates and m ≤ mT O is the platform mass. Moments                      FA = q̄S CY  , MA = q̄S c̄Cm                  (8)
+are slightly more involved based upon the aircraft’s inertia                              CZ                     bCn
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+where S is the wing reference area, b is the wing span, c̄ is       where wn (s) is a stationary Gaussian white noise drawn from
+the mean aerodynamic chord of the wing and q̄ = (1/2)ρV 2           N (0, σn2 ) with variance σn2 . un (s) is defined by,
+is the dynamic pressure, ρ is the air density and V is the                                     M
+true velocity. The non-dimensionalized force (Cx ,Cy ,Cz ) and                   un (s) = ∑ hmn (s) ∗ xm (s)                                (10)
+moment (Cl ,Cm ,Cn ) coefficients depend nonlinearly on the                                   m=1
+UAV translational and angular velocity components, control                                     M Z
+inputs and possibly their time derivatives. This dependence                               = ∑              hmn (α)xm (s − α)d D α           (11)
+                                                                                                    D
+                                                                                              m=1 R
+is usually characterized mathematically using parametric
+system identification methods as in [1], [15]. In this paper,       The above equation calculates the sum of convolutions of the
+we propose to learn these parameters via modeling them as           hmn kernel connecting the input m to output n. The marginal
+dependent Gaussian processes.                                       likelihood of y given inputs X is of the form,
+                                                                                       p(y|X) = N (0, K(X, X) + σn2 I)                      (12)
+ III. S YSTEM M ODELING WITH D EPENDENT G AUSSIAN                   where K is the kernel matrix, which defines the connection
+                     P ROCESSES                                     from input m to output n. K can be described as a func-
+                                                                    tion covyij (sa , sb ) which defines the auto (i = j) and cross
+   A Gaussian process (GP) is a collection of variables
+                                                                    covariance (i 6= j) between yi (sa ) and y j (sb ).
+(y1 (s)...yN (s)) which have a joint distribution p(y|C, {XM })
+for any input {XM } where Ci, j = C(si , s j ; Θ) is a param-                          covyij (sa , sb ) = covuij (sa , sb ) + σi2          (13)
+eterized covariance function with hyperparameters Θ. The
+                                                                    Given the assumption that the inputs are stationary, the
+output of the GP model is a normal distribution, expressed
+                                                                    kernels are likewise stationary. Thus, a separation vector can
+with a mean and the variance. The mean value represents
+                                                                    be defined as ds = sa − sb . Next, covuij (sa , sb ) is maximized
+the most likely outcome and variance can be interpreted as
+                                                                    for E{ui (sa )u j (sb )}. Solving this integral results in,
+the confidence level of the outcome. The key advantages
+of this approach is its ability to provide uncertainty esti-                                    M      Z
+mates, model flexibility, and to learn noise and smoothness                   covyij (ds ) = ∑                hm j (β )hmi (β + ds )d D β   (14)
+                                                                                                     D
+                                                                                               m=1 R
+estimates from test data [7]. In addition, with the extension
+of dependent Gaussian processes [13], [14], the model can           The kernels are set to be parameterized Gaussians,
+capture dependency between outputs y ∈ RN of N dimension.                                     1
+                                                                         hmn (s) = vmn exp(− (s − µmn )T Amn (s − µmn )) (15)
+The following subsections detail the background theory that                                   2
+forms the theoretical basis of this work.                           where the hyperparameters are defined by vmn ∈ R, Amn and
+                                                                    µmn ∈ R. Substituting kernel function (15) into (14) and
+A. Assumptions                                                      solving the integral results in,
+                                                                                      M            D
+                                                                                           (2π) 2 vmi vm j    1
+   In formulating the problem certain assumptions about the          covyij (ds ) =   ∑ p|A + A | exp(− 2 (ds − [µmi − µm j ])T
+underlying process are made, this is to satisfy the condition                         m=1      mj      mi
+for the kernel function.                                                              Σ(ds − [µmi − µm j ]) )
+  • System inputs are independent and stationary. Hence,                                                                     (16)
+    the value of the covariance function Ci, j = C(si , s j )       where,
+    between inputs si and s j are only dependent on their                                  Σ = Ami (Ami + Am j )−1 Am j
+    distance and does not change within the input space.
+  • The underlying process has zero mean and the training
+                                                                    Together these define the positive definite covariance matrix
+    data is drawn from a Gaussian white noise process.              K for the combined output processes N,
+                                                                                                             
+                                                                                            K1,1 · · · K1,N
+B. Modeling with Dependent Gaussian Processes                                        K =  ...      ..     .. 
+                                                                                          
+                                                                                                       .    . 
+   The objective of dependent Gaussian processes is to                                                 KN,1     ···    KN,N
+infer multiple outputs jointly while capturing any depen-              Now, given a set of test inputs X∗ , the predictive output
+dencies. By learning outputs in parallel the performance             f∗ can be obtained by,
+of the GP model is improved in comparison to learning                                                                    
+                                                                                                 K(X∗ , X∗ )   K(X∗ , X)
+independent outputs because the outputs are derived from                p( f∗ , y|X∗ , X) = N 0,
+a common set of input sources. Consider M-input processes,                                       K(X, X∗ ) K(X, X) + σn2 I
+                                                                                                                             (17)
+x1 (s)...xM (s), s ∈ RD , and N-output processes y1 (s)...yN (s).
+                                                                    Since, the training output y is known, the Gaussian distribu-
+The training set is assumed to be drawn from the noisy
+                                                                    tion can be conditioned on y to obtain the predictive mean
+process represented by,
+                                                                    and variance for X∗ .
+                     yn (s) = un (s) + wn (s)                (9)                           p( f∗ |X∗ , y, X) = N (µ, Σ)                     (18)
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+Where,
+    µ = K(X∗ , X∗ )[K(X, X) + σn2 I]−1 y
+    Σ = K(X∗ , X∗ ) − K(X∗ , X)[K(X, X) + σn2 I]−1 K(X, X∗ )
+   The formulation above assumes the underlying processes
+have zero mean. This is not a significant limitation, since
+the mean of the posterior process is not confined to be zero.
+The outputs were centered to have zero mean on the training
+set. The subtracted values were then added to the predicted
+outputs f∗ .
+C. Hyperparameter Optimization
+   This involves learning the appropriate hyperparameters
+and noise variance given the observations. Hyperparam-
+eters are free parameters of the covariance function. In
+this case the parameters of the kernel function are Θ =
+[vm , Am , µm ]. These parameters are learned by maximizing         Fig. 3. Block diagram of the dependent Gaussian Processes aircraft system
+                                                                    identification procedure from flight testing, training to model inference.
+the log marginal likelihood of the training outputs given the
+inputs,
+           [Θ, σn2 ] = arg max{log(p(y|X, Θ, σn2 ))}        (19)    B. Brumby-MkIII
+                        Θ,σn2
+                                                                       The Brumby MkIII is a delta winged, pusher UAV (see
+where,                                                              Fig. 1). The platform has a weight of approximately 40 kg,
+                 1                                                  a wing span of 2.8 m, a payload capacity of 13.5 kg and
+  log(p(y|X)) = − yT (K(X, X) + σn2 I)−1
+                 2                                                  is capable of flying at 55 − 100 kts. It is controlled through
+                 1                       ∑N ni                      rudders and elevons in each side of the delta wing. This flight
+                − log |K(X, X) + σn2 I| − i=1 log 2π                vehicle is mainly used as a research testbed to demonstrate
+                 2                         2
+                                                   (20)             real-time algorithms for decentralized data fusion [16] and
+In GP model training the hyperparameters Θ and noise                cooperative control strategies involving multiple vehicles
+variance σn2 are optimized. In the model hyperparameters            [17]. Flight sensors include an IMU, GPS and a pitot tube.
+vm and Am express the relative significance of the associated       The on-board navigation system uses differentially corrected
+regressors, µm expresses the relative dependence between the        GPS to aid the onboard IMU. The data from the IMU are
+outputs and hyperparameter σn2 accounts for the influence of        logged at 400 Hz and the filtered navigation solution is
+noise. Once these are found, predictions can be made on the         logged at 20 Hz. A PC104 computer setup onboard is used
+posterior outputs f∗ by substituting Θ into (16) and σn2 into       to log this flight data.
+(13).                                                               C. Measurands
+                  IV. I MPLEMENTATION                                  System identification and DGP regression requires mea-
+  This section presents the development of the model, the           surements of the aerodynamic forces and moments that the
+UAV used and the data collection procedure.                         aircraft is experiencing, as well as measurements of the
+A. Overview                                                         regressors. These forces and moments derived in (8) are
+                                                                    modeled as the output states to be learned:
+   The implementation framework can be broken down into                                                        
+three main sections, flight testing, model training and pre-                     y = CX CY CZ Cl Cm Cn                   (21)
+dictions through inference as shown in Fig. 3. Flight testing
+involves designing maneuvers to maximize the information            These output states are assumed to be zero mean processes.
+content and collect flight data. In the next phase the system       Forces are recorded in the body centered frame of reference
+inputs and outputs are used to learn the hyperparameters for        using the internal IMU. Moments are calculated using the
+the flight model. Lastly, the chosen DGP models are passed          logged rotational rates ω, change in rotational rates ω̇ and
+on to estimate the aerodynamic coefficients given the system        inertia of the platform. Having determined the coefficients
+inputs. The resultant aerodynamic forces and moments can            to perform parameter estimation on, the regressors can be
+be calculated using (8). This is then used along with the           measured. These are:
+                                                                                         h                     i
+gravity vector and the thrust model to calculate the total                          X = a ω̄ ω̇¯ α̇¯ β̇¯ δ                   (22)
+applied forces and moments on the platform. With the new
+{F(·) , M(·) } estimates and the current state vector of the UAV,   The state is composed of the body axis accelerations a ∈
+state derivatives can be determined. The output can now be          [ax , ay , az ], rotation rates ω̄ ∈ [ p̄, q̄, r̄], change in rotation rates
+used for flight controller design, simulator development and        ω̇¯ ∈ [ ṗ¯, q̇¯, ṙ¯], change in angle of attack α̇¯ , change in side
+to understand the UAV handling qualities.                           slip angle β̇¯ , and control inputs δ ∈ [δT , δe , δa , δr ]. Angular
+
+[Page 5]
+6
+             1                                                                                                      x 10
+ δ (0−1)
+     T
+            0.5
+             0
+             1000             1050       1100              1150   1200       1250                          6.1686
+                                                Time (s)
+             5
+  δ (deg)
+
+
+                                                                                                           6.1684
+             0
+       e
+
+
+            −5
+
+
+                                                                                    X − Northing MGA (m)
+             1000             1050       1100              1150   1200       1250
+                                                Time (s)                                                   6.1682
+             5
+  δ (deg)
+
+
+             0                                                                                              6.168
+       a
+
+
+            −5
+             1000             1050       1100              1150   1200       1250
+                                                Time (s)
+                                                                                                           6.1678
+             5
+  δ (deg)
+
+
+             0
+       r
+
+
+            −5                                                                                             6.1676
+             1000             1050       1100              1150   1200       1250
+                                                Time (s)
+                                                                                                           6.1674
+                    Fig. 4.    Control inputs used on the training flight.
+
+                                                                                                                     2.29                 2.295              2.3                     2.305
+                                                                                                                                           Y − Easting MGA (m)                   x 10
+                                                                                                                                                                                        5
+rates, angle of attack and side slip parameters were non-
+dimensionalised with respect to true velocity, wing mean                                                     Fig. 5.       Test flight path over the Marulan flight test facility.
+geometric chord and wing span. The control deflections
+are throttle δT , elevator δe , aileron δa and rudder δr . The
+inputs from the elevon were separated into aileron and                              72.4 kts. The flight also spanned across two different altitude
+elevator commands based on parity. Filtered outputs of these                        regimes, 100 m and 200 m AGL respectively. Aerodynamic
+regressors were used for training. It is assumed that these                         coefficients were estimated for the whole flight using the
+inputs are independent and stationary to satisfy the condition                      trained DGP model. The estimates and the results from this
+for the kernel function.                                                            test are presented in the following section.
+D. Flight Testing and Model Training                                                                                         V. E XPERIMENTAL R ESULTS
+   The purpose of flight tests is to design maneuvers to                               The non-dimensional aerodynamic coefficients expressed
+maximize information content in the training data. To achieve                       in (8) can be divided into longitudinal and lateral modes.
+this, the system modes must be excited such that the sen-                           Longitudinal modes being forward force (Cx ), downward
+sitivities of the model outputs to the parameters are high.                         force (Cz ) and pitching moment (Cm ). Lateral modes being
+For this initial test, maneuvers were designed to excite only                       sideways force (CY ), roll moment (Cl ) and yaw moment
+the lateral dynamics of the system. This involved the UAV                           (Cn ). The primary goal of this flight test was to learn
+performing orbit type maneuvers with aileron, elevator and                          the lateral dynamics and the longitudinal dynamics, as a
+rudder inputs. A limited control space was explored due                             secondary effect. The estimated coefficients were then com-
+to high responsiveness of the platform. The inputs used                             pared against those measured coefficients for the entire test
+for training are shown in Fig. 4. The training flight was                           flight (Fig. 5). These measured parameters were calculated
+performed at an altitude of 100 m above ground level (AGL).                         using equations (3), (4) and the navigation solution which
+The platform had an average mass of 43.92 kg, C.G. of                               was used by the Brumby MkIII flight controller [18]. The
+1.735 m and maintained an average air speed of 78.8 knots.                          aforementioned navigation solution has been used by the
+Training data for the flight was sampled at 10 Hz, which                            flight control system to perform over 30 autonomous flights
+was determined to be sufficient to capture the dynamics of                          [19], including cooperative missions [17]. Hence, it provided
+the platform. Of these experimental results, 7515 points were                       sufficient experimental evidence to be used as the ground
+chosen to learn the hyperparameters for the DGP model by                            truth. The following subsections detail the results obtained.
+maximizing the log marginal likelihood in (19). The model
+learnt was then tested against a different flight.                                  A. Estimated Aerodynamic Coefficients
+                                                                                       The estimated coefficients and the prediction uncertainties
+E. Model Inference and Testing                                                      for a segment of the test flight are shown in Fig. 6. For the
+   Maneuvers were designed to test the learnt lateral dy-                           time segment between 700 s to 850 s the maneuvers were
+namics of the system. This involved testing over a complex                          performed at 100 m AGL. Between the segment 850 s - 900
+flight path with lateral orbit type maneuvers as shown in                           s, the UAV climbs to its new altitude regime of 200 m AGL
+Fig. 5. Both the training and test flights were performed in                        for rest of the test flight. For the complete duration of the
+the Marulan flight test facility. The test flight had a total                       flight the lateral parameters estimated are nearly identical
+flight time of 20 minutes, an average mass of 44.037 kg,                            to the measured. Longitudinal estimates are inferred through
+C.G. of 1.735 m and maintained an average air speed of                              learning any coupling between the lateral modes. Even in
+[Visual content - page 5: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+Uncertainty
+                                                                                                                                        Measured
+                                                                                                                                        Estimated
+       0.5
+  x
+
+
+         0
+ C
+
+
+      −0.5
+       −1
+         700                750              800              850              900              950             1000             1050           1100
+         1
+        0.5
+  y
+ C
+
+
+         0
+      −0.5
+         700                750              800              850              900              950             1000             1050           1100
+
+         0
+      −0.5
+  z
+ C
+
+
+        −1
+
+         700 −3             750              800              850              900              950             1000             1050           1100
+          x 10
+         1
+   Cl
+
+
+         0
+
+        −1
+         700                750              800              850              900              950             1000             1050           1100
+      0.15
+       0.1
+ Cm
+
+
+      0.05
+         0
+         700                750              800              850              900              950             1000             1050           1100
+              −3
+          x 10
+
+         1
+   Cn
+
+
+         0
+        −1
+         700                750              800              850             900               950             1000             1050           1100
+                                                                            Time (s)
+
+               Fig. 6.   Estimated and measured non-dimensional aerodynamic coefficients with prediction uncertainties on the test flight.
+
+
+regions of relatively high uncertainty it is able to infer                     estimates are fairly close to the measured. This again is due
+a solution closer to the measured. This is only possible                       to the dependency learnt between parameters, thus making
+due to the µmn hyperparameter in (16), which describes                         the model valid for a broader flight envelope. The uncertainty
+the outputs that are coupled and translated relative to each                   estimates can also be used in conjunction with a controller
+other. Given this, longitudinal parameters were estimated                      to provide confidence on the model.
+with nearly identical results with slight discrepancies in the                    The relative errors on the estimated parameters were cal-
+pitch moment and the downward force coefficients. This                         culated by comparing against the measured. It was found that
+result was expected, since test maneuvers were designed to                     the median error on the lateral coefficients is ±18.88% and
+extract information from the lateral modes.                                    on the longitudinal coefficients is ±23.56% of the measured.
+   Apart from identifying accurate parameters, the next most                   This is given that the UAV was experiencing wind gusts
+useful outcome of the proposed approach is the estimates                       of up to 14 kts, and there are propagated errors from the
+of uncertainty of the predictions. These can be used as a                      sensor noise. Also, the coarsely known mass and inertia
+verification measure to validate the model’s usefulness. Lack                  properties of the platform and any unmodeled characteristics
+of confidence in model predictions can serve as the grounds                    are captured in the response.
+to learn from new information. Nevertheless, it is observable                     In summary, the model parameters were identified at an
+in Fig. 6 that even in the regions of high uncertainty the                     altitude of 100 m AGL and were demonstrated to be valid
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+up to 200 m AGL. Next, these coefficient estimates were                                   parameters and provides an uncertainty on the predicted
+used to predict the system states. Only the lateral directional                           estimates, which gives a notion of confidence on the learned
+dynamics were analyzed since the training maneuvers were                                  parameters. This adds a new dimension to the flight dynamic
+designed to extract these.                                                                models that classical system identification approaches cannot
+                                                                                          deliver. In effect, we broaden the flight envelope for aircraft
+B. Estimated Lateral States                                                               dynamic models. Hence our approach can be used to con-
+   The lateral states considered here are dependent on the                                struct flight models that are more informative while reducing
+aerodynamic coefficients. These include the side velocity (v),                            long-term costs in flight testing.
+roll rate (p) and yaw rate (r), which are dependent on Cy ,                                  Current research is looking into ways of improving the
+Cl and Cn respectively. The estimated lateral aerodynamic                                 computational efficiency, as well as active learning of new
+parameters along with the thrust model and the gravity vector                             maneuvers to improve the dependent Gaussian processes
+were used to find the total applied forces and moments (see                               based flight models.
+Section IV-A). These were then used to calculate the current
+                                                                                                                        R EFERENCES
+state derivatives using the equations from Newton’s second
+law of motion in translation and rotational forms (see Section                             [1] V. Klein and E. Morelli, Aircraft System Identification: Theory and
+                                                                                               Practice. American Institute of Aeronautics and Astronautics, Reston,
+II-A). In order to calculate the states, the derivatives were                                  VA, 2006.
+integrated using the 4th-order Runge-Kutta method.                                         [2] R. Mehra, D. Stepner, and J. Tyler, “Maximum likelihood identification
+                                                                                               of aircraft stability and control derivatives,” Journal of Aircraft,
+                                                                                               vol. 11, pp. 81–89, 1974.
+                                                                          Uncertainty
+                                                                          Measured
+                                                                                           [3] M. Tischler, “System identification methods for aircraft flight control
+                                                                          Estimated            development and validation,” Advances in Aircraft Flight Control,
+               40                                                                              1996.
+               20                                                                          [4] D. Linse and R. Stengel, “Identification of aerodynamic coefficients
+VE (m/s)
+
+
+                0                                                                              using computational neural networks,” Journal of Guidance, Control,
+              −20                                                                              and Dynamics, vol. 16, no. 6, pp. 1018–1025, 1993.
+              −40                                                                          [5] A. Coates, P. Abbeel, and A. Ng, “Learning for control from multiple
+                700    750       800    850     900      950   1000       1050     1100        demonstrations,” in Proceedings of the 25th international conference
+                                                                                               on Machine learning, 2008, pp. 144–151.
+               40                                                                          [6] P. Abbeel, A. Coates, M. Quigley, and A. Ng, “An application of
+  p (deg/s)
+
+
+               20                                                                              reinforcement learning to aerobatic helicopter flight,” in Proceedings
+                0                                                                              of the 19th conference on Advances in Neural Information Processing
+              −20                                                                              Systems, 2006.
+              −40                                                                          [7] C. Rasmussen and C. Williams, Gaussian processes for machine
+                700    750       800    850     900      950   1000       1050     1100        learning. Cambridge: The MIT Press, 2006.
+                                                                                           [8] J. Ko, D. Klein, D. Fox, and D. Haehnel, “Gaussian processes and
+               10                                                                              reinforcement learning for identification and control of an autonomous
+  r (deg/s)
+
+
+                                                                                               blimp,” in Proceedings of the IEEE International Conference on
+                0
+                                                                                               Robotics and Automation, 2007, pp. 742–747.
+              −10                                                                          [9] D. Grimes, R. Chalodhorn, and R. Rao, “Dynamic imitation in a
+                                                                                               humanoid robot through nonparametric probabilistic inference,” in
+                700    750       800    850     900      950   1000       1050     1100        Proceedings of Robotics: Science and Systems, 2006.
+                                              Time (s)
+                                                                                          [10] J. Kocijan, A. Girard, B. Banko, and R. Murray-Smith, “Dynamic
+                                                                                               systems identification with gaussian processes,” Mathematical and
+                       Fig. 7.   Estimated and measured lateral states.                        Computer Modelling of Dynamical Systems, vol. 11, no. 4, pp. 411–
+                                                                                               424, 2005.
+   The estimated outputs were compared against the mea-                                   [11] G. Gregorcic and G. Lightbody, “Gaussian processes for modelling of
+                                                                                               dynamic non-linear systems,” in Proceedings of the Irish Signals and
+sured navigation solution. The results are shown in Fig. 7. It                                 Systems Conference, 2002, pp. 141–147.
+can be seen that the propagated error from the coefficients                               [12] P. Goovaerts, Geostatistics for natural resources evaluation. Oxford
+to the system states are negligible. The median error for the                                  University Press, USA, 1997.
+                                                                                          [13] P. Boyle and M. Frean, “Dependent gaussian processes,” in Pro-
+estimated East velocity was calculated to be 0.047 m/s, for                                    ceedings of the 17th conference on Advances in neural information
+roll rate it was 0.089 deg/s and 0.612 deg/s for yaw rate.                                     processing systems, 2005, pp. 217–224.
+Hence, a very promising result. The relatively high error in                              [14] P. Boyle, “Gaussian processes for regression and optimisation,” Ph.D.
+                                                                                               dissertation, Victoria University of Wellington, Wellington, 2006.
+yaw rate could be a resultant due to poor observability. This                             [15] M. Tischler and R. Remple, Aircraft and Rotorcraft System Identifi-
+could be taken into account in future flight test maneuver                                     cation: Engineering Methods with Flight Test Examples. American
+design.                                                                                        Institute of Aeronautics and Astronautics, Reston, VA, 2006.
+                                                                                          [16] E. Nettleton, “Decentralised architectures for tracking and navigation
+                                                                                               with multiple flight vehicles,” Ph.D. dissertation, The University of
+                      VI. C ONCLUSION AND F UTURE W ORK                                        Sydney, Sydney, 2003.
+   In this paper, we introduced a novel system identification                             [17] D. Cole, A. Goktogan, and S. Sukkarieh, “The demonstration of
+                                                                                               a cooperative control architecture for uav teams,” in Experimental
+approach for UAVs based on dependent Gaussian processes.                                       Robotics. Springer, 2008, pp. 501–510.
+The proposed model is non-parametric and alleviates the                                   [18] J. Kim and S. Sukkarieh, “Airborne simultaneous localisation and map
+labor intensive mathematical modeling process. The model                                       building,” in Proceedings of the IEEE International Conference on
+                                                                                               Robotics and Automation, 2003, pp. 406–411.
+was demonstrated through training and testing with real flight                            [19] M. Bryson and S. Sukkarieh, “Building a robust implementation of
+data from the Brumby MkIII UAV. The approach captures de-                                      bearing-only inertial slam for a uav,” Journal of Field Robotics, vol. 24,
+pendencies between outputs, identifies any coupling between                                    no. 1-2, pp. 113–143, 2007.

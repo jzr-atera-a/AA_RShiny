@@ -1,0 +1,2087 @@
+{
+ "course": "M13",
+ "overview": {
+  "lead": "Un robot integra todo lo anterior: percibe con sensores, decide con un controlador y actúa con motores sobre una mecánica bien diseñada.",
+  "paras": [
+   "Módulo integrador: sensores, actuadores y mecanismos para construir sistemas automatizados y robots.",
+   "**En la tesis CPM.** El núcleo de robótica de la tesis: el vehículo con dirección Ackermann, el generador de comandos a 5 Hz, la estimación de pose con el visor y el filtro de Kalman, y la validación de trayectorias."
+  ],
+  "outcomes": [
+   "Elegir sensores internos y externos.",
+   "Seleccionar motores, servos y motores de pasos.",
+   "Calcular la cinemática y la geometría Ackermann.",
+   "Dimensionar cilindros neumáticos.",
+   "Ajustar un control PID y seguir trayectorias."
+  ],
+  "themes": [
+   "Sensores",
+   "Sistemas motrices",
+   "Diseño mecánico del robot",
+   "Hidráulica y neumática",
+   "Control del robot"
+  ],
+  "headline": [
+   {
+    "value": "8",
+    "label": "semanas"
+   },
+   {
+    "value": "5",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "6 de 6",
+    "label": "bloque: Robótica"
+   },
+   {
+    "value": "6",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Sensores para robótica y automatización"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Sistemas motrices: motores de CD, servos y motores de pasos"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Diseño mecánico: cinemática y dirección Ackermann"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Hidráulica y neumática"
+     },
+     {
+      "label": "Tema 5",
+      "text": "Control del robot: lazos, PID y seguimiento de trayectorias"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Etapa 2 · Sensores y actuadores",
+   "Etapa 4 · NVIDIA Jetson e integración"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "sensores",
+   "kind": "unit",
+   "n": 1,
+   "title": "Sensores para robótica y automatización",
+   "tagline": "Cómo percibe una máquina su entorno y su propio estado.",
+   "topics": [
+    "Clasificación",
+    "Posición y velocidad: potenciómetros y codificadores",
+    "Proximidad",
+    "Temperatura",
+    "Inerciales",
+    "Acondicionamiento"
+   ],
+   "lead": "Un **sensor** convierte una magnitud física en una señal eléctrica. En un robot hay sensores **internos** (posición de las articulaciones, velocidad de las ruedas, batería) y **externos** (distancia, visión, contacto).",
+   "sections": [
+    {
+     "h": "Clasificación",
+     "p": [
+      "Analógicos (potenciómetro, termistor) o digitales (codificador, DS18B20); activos (necesitan energía) o pasivos; de contacto o sin contacto. Características: rango, resolución, exactitud, precisión, linealidad, tiempo de respuesta."
+     ]
+    },
+    {
+     "h": "Posición y velocidad",
+     "p": [
+      "Potenciómetro: divisor de voltaje proporcional al ángulo (el servo HS-805BB de la tesis lo trae dentro). Codificador incremental: un disco ranurado y un sensor óptico dan pulsos; con dos canales en cuadratura se sabe el sentido. Cada motor del vehículo de la tesis llevaba un codificador óptico de 400 ranuras leído por un sensor infrarrojo."
+     ]
+    },
+    {
+     "h": "Proximidad y distancia",
+     "p": [
+      "Infrarrojo (reflexivo o por triangulación), ultrasónico (Módulo X), inductivo y capacitivo (industriales), LiDAR. En la tesis, la posición del vehículo se obtiene del control izquierdo del visor Meta Quest 3S montado en el vehículo, que se lee en cada cuadro (72 a 90 Hz) y funciona como sensor de posición y orientación."
+     ]
+    },
+    {
+     "h": "Temperatura e inerciales",
+     "p": [
+      "Termopar, RTD (Pt100), termistor y sensores integrados (LM35, DS18B20). Acelerómetros y giroscopios MEMS dan aceleración y velocidad angular; integrados con un filtro estiman la pose; la tesis usa tres filtros de Kalman escalares (x, z y rumbo) sobre la pose del visor."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Resolución",
+     "def": "Cambio mínimo que el sensor detecta."
+    },
+    {
+     "term": "Exactitud",
+     "def": "Cercanía al valor verdadero."
+    },
+    {
+     "term": "Cuadratura",
+     "def": "Dos señales desfasadas 90° que indican el sentido de giro."
+    },
+    {
+     "term": "Sensor interno",
+     "def": "Mide el estado del propio robot."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Resolución de un codificador",
+     "expr": "Δθ = 360° / (N · 4)  en cuadratura ×4",
+     "note": null
+    },
+    {
+     "name": "Distancia por pulso (rueda)",
+     "expr": "Δs = π·D / (N·k)",
+     "note": null
+    },
+    {
+     "name": "Potenciómetro",
+     "expr": "V = V_cc · θ / θ_max",
+     "note": null
+    },
+    {
+     "name": "LM35",
+     "expr": "V = 10 mV/°C · T",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Odometría con el codificador de la tesis",
+    "setup": "Codificador de 400 ranuras, cuadratura ×4, rueda de 10 cm de diámetro (valor ilustrativo).",
+    "steps": [
+     "Cuentas por vuelta: 400 × 4 = 1 600.",
+     "Perímetro: π × 0.10 = 0.314 m.",
+     "Δs = 0.314/1 600 = 0.196 mm por cuenta."
+    ],
+    "result": "Cada cuenta equivale a unos 0.2 mm de avance de la rueda."
+   },
+   "visuals": [
+    {
+     "type": "tree",
+     "title": "Sensores de un robot móvil",
+     "root": "Sensores",
+     "items": [
+      {
+       "label": "Internos",
+       "children": [
+        "Codificadores",
+        "Potenciómetro del servo",
+        "Batería y temperatura"
+       ]
+      },
+      {
+       "label": "Externos",
+       "children": [
+        "Ultrasónico e infrarrojo",
+        "Cámara",
+        "Posición del visor (tesis)"
+       ]
+      },
+      {
+       "label": "Inerciales",
+       "children": [
+        "Acelerómetro",
+        "Giroscopio"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "matrix",
+     "title": "Sensores según costo y precisión",
+     "items": [
+      {
+       "label": "Ultrasónico HC-SR04",
+       "text": "Barato, ±3 mm",
+       "x": 0.15,
+       "y": 0.35,
+       "tone": "mid"
+      },
+      {
+       "label": "Codificador óptico",
+       "text": "Relativo, muy fino",
+       "x": 0.35,
+       "y": 0.8,
+       "tone": "good"
+      },
+      {
+       "label": "LiDAR 2D",
+       "text": "Preciso y caro",
+       "x": 0.85,
+       "y": 0.85,
+       "tone": "good"
+      },
+      {
+       "label": "Infrarrojo Sharp",
+       "text": "Barato, no lineal",
+       "x": 0.2,
+       "y": 0.25,
+       "tone": "bad"
+      },
+      {
+       "label": "Seguimiento del visor",
+       "text": "Pose 6 GDL",
+       "x": 0.6,
+       "y": 0.75,
+       "tone": "good"
+      }
+     ],
+     "x_axis": {
+      "label": "Costo",
+      "low": "Bajo",
+      "high": "Alto"
+     },
+     "y_axis": {
+      "label": "Precisión",
+      "low": "Baja",
+      "high": "Alta"
+     },
+     "quadrants": [
+      "Preciso y barato: ideal",
+      "Preciso y caro",
+      "Impreciso y barato",
+      "Caro e impreciso: evitar"
+     ]
+    }
+   ],
+   "takeaways": [
+    "Internos: estado del robot; externos: entorno.",
+    "Cuadratura ×4 cuadruplica la resolución.",
+    "Ningún sensor basta solo: se fusionan."
+   ],
+   "check": [
+    {
+     "q": "¿Qué indica la segunda señal de un codificador en cuadratura?",
+     "a": "El sentido de giro."
+    },
+    {
+     "q": "¿Cuánto vale el LM35 a 25 °C?",
+     "a": "**250 mV**."
+    },
+    {
+     "q": "¿Qué usa la tesis como sensor de posición del vehículo?",
+     "a": "El control del visor Meta Quest 3S montado en el vehículo."
+    }
+   ]
+  },
+  {
+   "id": "motrices",
+   "kind": "unit",
+   "n": 2,
+   "title": "Sistemas motrices: motores de CD, servos y motores de pasos",
+   "tagline": "Los actuadores eléctricos que mueven a un robot.",
+   "topics": [
+    "Motor de CD y motorreductor",
+    "Servomotor",
+    "Motor de pasos",
+    "Puente H",
+    "Elegir un motor"
+   ],
+   "lead": "Los robots pequeños se mueven con **motores de CD** (con reductor para más par), **servomotores** (posición controlada por el ancho de un pulso) y **motores de pasos** (giran ángulos fijos por cada pulso).",
+   "sections": [
+    {
+     "h": "Motor de CD y reductor",
+     "p": [
+      "Un reductor de relación n multiplica el par por n·η y divide la velocidad entre n. Los motorreductores del vehículo de la tesis mueven las ruedas traseras; el MD22 los controla por PWM y el Arduino aplica el **diferencial electrónico**: la rueda exterior de la curva gira más rápido."
+     ]
+    },
+    {
+     "h": "Servomotor",
+     "p": [
+      "Motor de CD, reductor, potenciómetro y control en una caja. Recibe un pulso cada 20 ms: 1 ms → un extremo, 1.5 ms → centro, 2 ms → el otro extremo. En la tesis el servo HS-805BB mueve la dirección Ackermann (S2) en el intervalo de 40° a 140°, con 90° al centro."
+     ]
+    },
+    {
+     "h": "Motor de pasos",
+     "p": [
+      "El rotor avanza un ángulo fijo (1.8° = 200 pasos por vuelta, típico) por cada combinación de bobinas. Paso completo, medio paso o micropasos. No necesita sensor, pero puede perder pasos si se sobrecarga."
+     ]
+    },
+    {
+     "h": "Elegir",
+     "p": [
+      "Par necesario T = F·r (con margen de 2), velocidad en rpm, voltaje disponible y corriente: con eso se elige el motor y su controlador."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Relación de reducción",
+     "def": "n = velocidad de entrada / velocidad de salida."
+    },
+    {
+     "term": "Par de bloqueo",
+     "def": "Par máximo con el motor detenido."
+    },
+    {
+     "term": "Ángulo de paso",
+     "def": "Giro por pulso de un motor de pasos."
+    },
+    {
+     "term": "Diferencial electrónico",
+     "def": "Velocidades distintas en cada rueda motriz según la curva."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Reductor",
+     "expr": "T_salida = n·η·T_motor;  ω_salida = ω_motor / n",
+     "note": null
+    },
+    {
+     "name": "Servo",
+     "expr": "θ = θ_min + (t − 1 ms)·(θ_max − θ_min)/1 ms",
+     "note": null
+    },
+    {
+     "name": "Pasos por vuelta",
+     "expr": "N = 360° / ángulo de paso",
+     "note": null
+    },
+    {
+     "name": "Par requerido (rueda)",
+     "expr": "T = F·r = (m·a + μ·m·g)·r",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Par de un vehículo pequeño",
+    "setup": "m = 4 kg (ilustrativo), rueda de r = 5 cm, μ_r = 0.05, aceleración de 0.5 m/s², dos motores.",
+    "steps": [
+     "F = 4·0.5 + 0.05·4·9.81 = 2 + 1.96 = 3.96 N.",
+     "T total = 3.96 × 0.05 = 0.198 N·m.",
+     "Por motor (dos): ≈ 0.1 N·m; con margen ×2: 0.2 N·m."
+    ],
+    "result": "Cada motorreductor debe dar al menos 0.2 N·m a la velocidad de trabajo."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Posición del servo contra ancho de pulso",
+     "x": [
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0
+     ],
+     "xlab": "Ancho de pulso (ms)",
+     "ylab": "Ángulo (°)",
+     "series": [
+      {
+       "name": "Ángulo (°)",
+       "values": [
+        0.0,
+        18.0,
+        36.0,
+        54.0,
+        72.0,
+        90.0,
+        108.0,
+        126.0,
+        144.0,
+        162.0,
+        180.0
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "Relación lineal de 0° a 180°; 1.5 ms deja el servo al centro (90°).",
+     "markers": true
+    },
+    {
+     "type": "table",
+     "title": "Comparación de actuadores eléctricos",
+     "columns": [
+      "",
+      "Motor de CD",
+      "Servomotor",
+      "Motor de pasos"
+     ],
+     "rows": [
+      [
+       "Control",
+       "PWM y puente H",
+       "Pulso de 1–2 ms cada 20 ms",
+       "Secuencia de bobinas"
+      ],
+      [
+       "Realimentación",
+       "Externa (codificador)",
+       "Interna (potenciómetro)",
+       "Ninguna (lazo abierto)"
+      ],
+      [
+       "Fuerte en",
+       "Velocidad y potencia",
+       "Posición angular",
+       "Posicionamiento preciso"
+      ],
+      [
+       "En la tesis",
+       "Tracción trasera (MD22)",
+       "Dirección Ackermann (HS-805BB)",
+       "Prácticas con el PIC"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "Reductor: más par, menos velocidad.",
+    "Servo: 1.5 ms = centro.",
+    "Pasos: 1.8° → 200 pasos por vuelta."
+   ],
+   "check": [
+    {
+     "q": "¿Qué ancho de pulso deja un servo al centro?",
+     "a": "**1.5 ms**."
+    },
+    {
+     "q": "¿Cuántos pasos por vuelta tiene un motor de 1.8°?",
+     "a": "**200**."
+    },
+    {
+     "q": "¿Qué es el diferencial electrónico de la tesis?",
+     "a": "Dar a cada rueda motriz una velocidad distinta según el radio de la curva."
+    }
+   ]
+  },
+  {
+   "id": "mecanica",
+   "kind": "unit",
+   "n": 3,
+   "title": "Diseño mecánico: cinemática y dirección Ackermann",
+   "tagline": "La geometría que decide cómo se mueve el robot.",
+   "topics": [
+    "Grados de libertad",
+    "Cinemática directa e inversa",
+    "Robots móviles",
+    "Dirección Ackermann",
+    "Tracción diferencial",
+    "Impresión 3D de piezas"
+   ],
+   "lead": "La **cinemática** relaciona las coordenadas de las articulaciones o ruedas con la posición del robot. En un vehículo con **dirección Ackermann**, como el de la tesis, las ruedas delanteras giran ángulos distintos para que todas describan círculos con el mismo centro.",
+   "sections": [
+    {
+     "h": "Grados de libertad y cinemática",
+     "p": [
+      "Un brazo plano de dos eslabones tiene 2 GDL: x = l₁cos θ₁ + l₂cos(θ₁ + θ₂), y = l₁sen θ₁ + l₂sen(θ₁ + θ₂). La cinemática **inversa** obtiene los ángulos a partir de una posición deseada; puede tener varias soluciones (codo arriba y codo abajo)."
+     ]
+    },
+    {
+     "h": "Ackermann",
+     "p": [
+      "Con distancia entre ejes L y vía W, para un radio de giro ρ al centro del eje trasero: δ_int = atan(L/(ρ − W/2)) y δ_ext = atan(L/(ρ + W/2)). La rueda interior gira más. El modelo de bicicleta usa un solo ángulo δ = atan(L/ρ) y una curvatura κ = tan δ / L."
+     ]
+    },
+    {
+     "h": "Tracción diferencial",
+     "p": [
+      "Con dos ruedas independientes: v = (v_d + v_i)/2 y ω = (v_d − v_i)/W. En la tesis, el vehículo Ackermann además reparte las velocidades traseras con el diferencial electrónico: v_ext/v_int = (ρ + W/2)/(ρ − W/2)."
+     ]
+    },
+    {
+     "h": "Piezas impresas",
+     "p": [
+      "Soportes, carcasas y ménsulas se diseñan en CAD y se imprimen en 3D (PLA o PETG). La tesis documenta las piezas A a F del vehículo, entre ellas el soporte trapezoidal frontal (pieza F), rediseñadas con geometría triangulada e impresas en PLA con una Bambu Lab A1."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Grado de libertad",
+     "def": "Movimiento independiente que puede hacer el robot."
+    },
+    {
+     "term": "Cinemática inversa",
+     "def": "De la posición deseada a los ángulos de las articulaciones."
+    },
+    {
+     "term": "Centro instantáneo de rotación",
+     "def": "Punto alrededor del cual gira todo el vehículo en un instante."
+    },
+    {
+     "term": "Curvatura",
+     "def": "κ = 1/ρ: inverso del radio de giro."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Brazo 2R",
+     "expr": "x = l₁cos θ₁ + l₂cos(θ₁+θ₂);  y = l₁sen θ₁ + l₂sen(θ₁+θ₂)",
+     "note": null
+    },
+    {
+     "name": "Ackermann",
+     "expr": "δ_int = atan[L/(ρ − W/2)];  δ_ext = atan[L/(ρ + W/2)]",
+     "note": null
+    },
+    {
+     "name": "Modelo de bicicleta",
+     "expr": "κ = tan δ / L",
+     "note": null
+    },
+    {
+     "name": "Diferencial",
+     "expr": "v_ext / v_int = (ρ + W/2)/(ρ − W/2)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Ángulos de dirección para un radio de 1 m",
+    "setup": "L = 0.34 m y W = 0.3 m (valores del generador de comandos de la tesis; los físicos son 0.333 m y 0.29 m).",
+    "steps": [
+     "δ_int = atan(0.34/(1 − 0.15)) = 21.8°.",
+     "δ_ext = atan(0.34/(1 + 0.15)) = 16.5°.",
+     "Razón de velocidades traseras: 1.15/0.85 = 1.35."
+    ],
+    "result": "La rueda interior gira unos 4° más y la rueda trasera exterior va 35 % más rápido."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Ángulos de dirección Ackermann contra radio de giro (L = 0.34 m, W = 0.30 m)",
+     "x": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9,
+      3.0
+     ],
+     "xlab": "Radio de giro ρ (m)",
+     "ylab": "Ángulo δ (°)",
+     "series": [
+      {
+       "name": "Rueda interior",
+       "values": [
+        44.16968,
+        37.07307,
+        31.7236,
+        27.61303,
+        24.38637,
+        21.80141,
+        19.69202,
+        17.94245,
+        16.47043,
+        15.21633,
+        14.13606,
+        13.19646,
+        12.37216,
+        11.64343,
+        10.99478,
+        10.41383,
+        9.8906,
+        9.41699,
+        8.98631,
+        8.59302,
+        8.23248,
+        7.90079,
+        7.59464,
+        7.31121,
+        7.04807,
+        6.80313
+       ],
+       "color": "#3E93EF"
+      },
+      {
+       "name": "Rueda exterior",
+       "values": [
+        27.61303,
+        24.38637,
+        21.80141,
+        19.69202,
+        17.94245,
+        16.47043,
+        15.21633,
+        14.13606,
+        13.19646,
+        12.37216,
+        11.64343,
+        10.99478,
+        10.41383,
+        9.8906,
+        9.41699,
+        8.98631,
+        8.59302,
+        8.23248,
+        7.90079,
+        7.59464,
+        7.31121,
+        7.04807,
+        6.80313,
+        6.57457,
+        6.36081,
+        6.16046
+       ],
+       "color": "#0F4C81"
+      },
+      {
+       "name": "Modelo de bicicleta",
+       "values": [
+        34.2157,
+        29.53878,
+        25.90651,
+        23.02549,
+        20.69545,
+        18.77803,
+        17.1759,
+        15.81919,
+        14.65675,
+        13.65042,
+        12.77124,
+        11.9969,
+        11.30993,
+        10.69651,
+        10.14554,
+        9.64805,
+        9.19666,
+        8.7853,
+        8.40891,
+        8.06325,
+        7.74471,
+        7.45025,
+        7.17725,
+        6.92345,
+        6.68691,
+        6.46593
+       ],
+       "color": "#8E99AB"
+      }
+     ],
+     "takeaway": "En curvas cerradas la diferencia entre las ruedas crece; el modelo de bicicleta queda entre las dos."
+    },
+    {
+     "type": "steps",
+     "title": "Diseñar la dirección de un vehículo",
+     "items": [
+      {
+       "title": "Medir L y W",
+       "text": "Distancia entre ejes y vía."
+      },
+      {
+       "title": "Fijar el radio mínimo",
+       "text": "Por el ángulo máximo del servo."
+      },
+      {
+       "title": "Calcular δ y κ",
+       "text": "Modelo de bicicleta para el control."
+      },
+      {
+       "title": "Calibrar el servo",
+       "text": "Relación ángulo de rueda – ángulo del servo."
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "La cinemática inversa puede tener varias soluciones.",
+    "Ackermann: la rueda interior gira más.",
+    "κ = tan δ / L conecta la dirección con la trayectoria."
+   ],
+   "check": [
+    {
+     "q": "¿Qué rueda gira más en una curva con Ackermann?",
+     "a": "La interior."
+    },
+    {
+     "q": "¿Qué curvatura corresponde a un radio de 2 m?",
+     "a": "κ = **0.5 m⁻¹**."
+    },
+    {
+     "q": "¿Cuántos GDL tiene un brazo plano de dos eslabones?",
+     "a": "**2**."
+    }
+   ]
+  },
+  {
+   "id": "hidraulica",
+   "kind": "unit",
+   "n": 4,
+   "title": "Hidráulica y neumática",
+   "tagline": "Fuerza y movimiento con fluidos a presión.",
+   "topics": [
+    "Principio de Pascal",
+    "Cilindros",
+    "Válvulas direccionales",
+    "Compresor y FRL",
+    "Electroneumática",
+    "Comparación"
+   ],
+   "lead": "La **neumática** usa aire comprimido (6 bar típico) para movimientos rápidos y limpios; la **hidráulica**, aceite a alta presión (100–300 bar) para fuerzas enormes. Ambas se basan en el **principio de Pascal**: la presión se transmite igual en todo el fluido.",
+   "sections": [
+    {
+     "h": "Pascal y fuerza",
+     "p": [
+      "F = P·A: un cilindro de 50 mm de diámetro a 6 bar empuja 1 178 N. En la carrera de regreso la fuerza es menor porque el vástago reduce el área. La prensa hidráulica multiplica la fuerza: F₂/F₁ = A₂/A₁."
+     ]
+    },
+    {
+     "h": "Componentes",
+     "p": [
+      "Compresor y depósito, unidad de mantenimiento FRL (filtro, regulador y lubricador), válvulas direccionales (3/2, 5/2: vías/posiciones) accionadas a mano, por piloto o por solenoide, cilindros de simple y doble efecto, reguladores de caudal para la velocidad."
+     ]
+    },
+    {
+     "h": "Electroneumática",
+     "p": [
+      "Un PLC o microcontrolador acciona electroválvulas (24 V CD) y lee finales de carrera o sensores magnéticos en los cilindros. Las secuencias se describen con diagramas espacio-fase (A+ B+ A− B−)."
+     ]
+    },
+    {
+     "h": "Elegir",
+     "p": [
+      "Eléctrico: precisión y control fino (el vehículo de la tesis). Neumático: rápido, barato, ideal para pinzas y manipulación en celdas. Hidráulico: fuerza muy grande (prensas, excavadoras)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Bar",
+     "def": "100 kPa ≈ 1 atmósfera."
+    },
+    {
+     "term": "Válvula 5/2",
+     "def": "Cinco vías y dos posiciones: maneja un cilindro de doble efecto."
+    },
+    {
+     "term": "Doble efecto",
+     "def": "El aire mueve el cilindro en ambos sentidos."
+    },
+    {
+     "term": "FRL",
+     "def": "Filtro, regulador y lubricador del aire."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Fuerza de un cilindro",
+     "expr": "F = P·A = P·π·D²/4",
+     "note": null
+    },
+    {
+     "name": "Fuerza de regreso",
+     "expr": "F = P·π·(D² − d²)/4",
+     "note": null
+    },
+    {
+     "name": "Prensa hidráulica",
+     "expr": "F₂ = F₁·A₂/A₁",
+     "note": null
+    },
+    {
+     "name": "Consumo de aire por carrera",
+     "expr": "V = A·s",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Cilindro para una pinza",
+    "setup": "Se necesitan 300 N a 6 bar con margen de 1.5.",
+    "steps": [
+     "F requerida = 450 N.",
+     "A = F/P = 450/600 000 = 7.5 × 10⁻⁴ m².",
+     "D = √(4A/π) = 30.9 mm → 32 mm (estándar)."
+    ],
+    "result": "Un cilindro de 32 mm a 6 bar da 482 N."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Fuerza de cilindros neumáticos contra presión",
+     "x": [
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0
+     ],
+     "xlab": "Presión (bar)",
+     "ylab": "Fuerza de avance (N)",
+     "series": [
+      {
+       "name": "D = 20 mm",
+       "values": [
+        31.41593,
+        62.83185,
+        94.24778,
+        125.66371,
+        157.07963,
+        188.49556,
+        219.91149,
+        251.32741,
+        282.74334,
+        314.15927
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "D = 32 mm",
+       "values": [
+        80.42477,
+        160.84954,
+        241.27432,
+        321.69909,
+        402.12386,
+        482.54863,
+        562.9734,
+        643.39818,
+        723.82295,
+        804.24772
+       ],
+       "color": "#5BA6F2"
+      },
+      {
+       "name": "D = 50 mm",
+       "values": [
+        196.34954,
+        392.69908,
+        589.04862,
+        785.39816,
+        981.7477,
+        1178.09725,
+        1374.44679,
+        1570.79633,
+        1767.14587,
+        1963.49541
+       ],
+       "color": "#3E93EF"
+      },
+      {
+       "name": "D = 63 mm",
+       "values": [
+        311.72453,
+        623.44906,
+        935.17359,
+        1246.89812,
+        1558.62266,
+        1870.34719,
+        2182.07172,
+        2493.79625,
+        2805.52078,
+        3117.24531
+       ],
+       "color": "#0F4C81"
+      }
+     ],
+     "takeaway": "La fuerza crece con el cuadrado del diámetro: un cilindro de 63 mm da casi 10 veces la fuerza de uno de 20 mm."
+    },
+    {
+     "type": "versus",
+     "title": "Neumática frente a hidráulica",
+     "mid": "vs",
+     "left": {
+      "title": "Neumática",
+      "items": [
+       "Aire, 6 bar",
+       "Rápida y limpia",
+       "Fuerzas de cientos de N",
+       "Compresible: menos precisa"
+      ]
+     },
+     "right": {
+      "title": "Hidráulica",
+      "items": [
+       "Aceite, 100–300 bar",
+       "Fuerzas de toneladas",
+       "Rígida y precisa",
+       "Fugas y mantenimiento"
+      ]
+     }
+    }
+   ],
+   "takeaways": [
+    "F = P·A.",
+    "5/2 + doble efecto: el par básico de la electroneumática.",
+    "Neumática rápida; hidráulica fuerte; eléctrica precisa."
+   ],
+   "check": [
+    {
+     "q": "¿Qué fuerza da un cilindro de 40 mm a 6 bar?",
+     "a": "600 000 × π × 0.04²/4 ≈ **754 N**."
+    },
+    {
+     "q": "¿Qué significa una válvula 3/2?",
+     "a": "Tres vías y dos posiciones."
+    },
+    {
+     "q": "¿Por qué la neumática es menos precisa?",
+     "a": "Porque el aire es compresible."
+    }
+   ]
+  },
+  {
+   "id": "control_robot",
+   "kind": "unit",
+   "n": 5,
+   "title": "Control del robot: lazos, PID y seguimiento de trayectorias",
+   "tagline": "Cerrar el lazo: medir, comparar y corregir.",
+   "topics": [
+    "Lazo abierto y cerrado",
+    "Control PID",
+    "Respuesta al escalón",
+    "Control digital",
+    "Seguimiento de trayectoria",
+    "La tesis CPM"
+   ],
+   "lead": "En **lazo cerrado** el controlador compara la referencia con la medición y corrige el error. El **PID** combina tres acciones: proporcional (ahora), integral (pasado) y derivativa (tendencia). Para un vehículo, el control de **seguimiento de trayectoria** calcula la dirección a partir del error de posición.",
+   "sections": [
+    {
+     "h": "Lazo abierto y cerrado",
+     "p": [
+      "En lazo abierto se manda una orden y se confía en el modelo (motor de pasos). En lazo cerrado se mide y se corrige (servo, control de velocidad). El lazo cerrado rechaza perturbaciones pero puede volverse inestable si la ganancia es excesiva."
+     ]
+    },
+    {
+     "h": "PID",
+     "p": [
+      "u = K_p e + K_i ∫e dt + K_d de/dt. K_p reduce el error rápido; K_i elimina el error en estado estable; K_d amortigua. Ajuste práctico: subir K_p hasta oscilar, agregar K_d para amortiguar y K_i para quitar el error residual (o el método de Ziegler-Nichols)."
+     ]
+    },
+    {
+     "h": "Control digital",
+     "p": [
+      "El controlador corre a un periodo de muestreo T: u_k = K_p e_k + K_i T Σe + K_d (e_k − e_{k−1})/T. El periodo debe ser de 5 a 10 veces más corto que la constante de tiempo dominante."
+     ]
+    },
+    {
+     "h": "Seguimiento de trayectoria en la tesis",
+     "p": [
+      "El generador de comandos convierte la trayectoria dibujada en el visor en órdenes a 5 Hz (cada 200 ms): calcula la curvatura de Menger con tres puntos consecutivos, la satura a 2.0 m⁻¹ (radio mínimo de 0.50 m, δ máximo de 34.2°), obtiene el ángulo Ackermann y reparte las velocidades traseras con el factor diferencial λ ∈ {0.25, 0.5, 0.75}. En el modo 5 se agrega un término lateral tipo Stanley. La pose se filtra con Kalman y una compuerta física que rechaza saltos de más de 2.8 cm o 10.3° por muestra. En la vuelta completa al anillo M25 la desviación fue de 0 a 7 cm; en una esquina cerrada creció a 18.3 cm y el término lateral la redujo a 0.3 cm en 18 s."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Error",
+     "def": "e = referencia − medición."
+    },
+    {
+     "term": "Sobrepaso",
+     "def": "Cuánto rebasa la respuesta a su valor final."
+    },
+    {
+     "term": "Tiempo de establecimiento",
+     "def": "Hasta quedar dentro del ±2 % del valor final."
+    },
+    {
+     "term": "Persecución pura",
+     "def": "Apuntar la dirección hacia un punto adelante en la trayectoria."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "PID continuo",
+     "expr": "u(t) = K_p e + K_i ∫e dt + K_d de/dt",
+     "note": null
+    },
+    {
+     "name": "PID discreto",
+     "expr": "u_k = K_p e_k + K_i T Σe_j + K_d (e_k − e_{k−1})/T",
+     "note": null
+    },
+    {
+     "name": "Persecución pura",
+     "expr": "κ = 2·sen α / L_d",
+     "note": null
+    },
+    {
+     "name": "Stanley",
+     "expr": "δ = e_ψ + atan(k·e_ct / v)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Curvatura saturada del generador de la tesis",
+    "setup": "Tres puntos de la trayectoria forman un arco de 0.4 m de radio; ℓ = 0.34 m.",
+    "steps": [
+     "κ = 1/0.4 = 2.5 m⁻¹ > 2.0 m⁻¹: se satura a κ = 2.0 m⁻¹.",
+     "δ = atan(ℓ·κ) = atan(0.68) = 34.2°.",
+     "Con λ = 0.5 y b = 0.30 m: v_ext,int = v(1 ± 0.5·0.30·2.0/2) = v(1 ± 0.15)."
+    ],
+    "result": "El vehículo gira a su radio mínimo (0.5 m) y la rueda exterior va 15 % más rápido; la trayectoria pedida no se puede seguir con exactitud y conviene suavizarla."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Respuesta al escalón de una planta de segundo orden con P, PI y PID",
+     "x": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95,
+      1.0,
+      1.05,
+      1.1,
+      1.15,
+      1.2,
+      1.25,
+      1.3,
+      1.35,
+      1.4,
+      1.45,
+      1.5,
+      1.55,
+      1.6,
+      1.65,
+      1.7,
+      1.75,
+      1.8,
+      1.85,
+      1.9,
+      1.95,
+      2.0,
+      2.05,
+      2.1,
+      2.15,
+      2.2,
+      2.25,
+      2.3,
+      2.35,
+      2.4,
+      2.45,
+      2.5,
+      2.55,
+      2.6,
+      2.65,
+      2.7,
+      2.75,
+      2.8,
+      2.85,
+      2.9,
+      2.95,
+      3.0,
+      3.05,
+      3.1,
+      3.15,
+      3.2,
+      3.25,
+      3.3,
+      3.35,
+      3.4,
+      3.45,
+      3.5,
+      3.55,
+      3.6,
+      3.65,
+      3.7,
+      3.75,
+      3.8,
+      3.85,
+      3.9,
+      3.95,
+      4.0,
+      4.05,
+      4.1,
+      4.15,
+      4.2,
+      4.25,
+      4.3,
+      4.35,
+      4.4,
+      4.45,
+      4.5,
+      4.55,
+      4.6,
+      4.65,
+      4.7,
+      4.75,
+      4.8,
+      4.85,
+      4.9,
+      4.95,
+      5.0,
+      5.05,
+      5.1,
+      5.15,
+      5.2,
+      5.25,
+      5.3,
+      5.35,
+      5.4,
+      5.45,
+      5.5,
+      5.55,
+      5.6,
+      5.65,
+      5.7,
+      5.75,
+      5.8,
+      5.85,
+      5.9,
+      5.95,
+      6.0
+     ],
+     "xlab": "Tiempo (s)",
+     "ylab": "Salida",
+     "series": [
+      {
+       "name": "P (Kp = 2)",
+       "values": [
+        0.0,
+        0.0032,
+        0.01229,
+        0.02651,
+        0.04515,
+        0.06753,
+        0.09302,
+        0.12104,
+        0.15102,
+        0.18246,
+        0.21491,
+        0.24795,
+        0.28119,
+        0.3143,
+        0.34698,
+        0.37898,
+        0.41007,
+        0.44006,
+        0.46879,
+        0.49614,
+        0.522,
+        0.54629,
+        0.56898,
+        0.59002,
+        0.6094,
+        0.62712,
+        0.64322,
+        0.65772,
+        0.67066,
+        0.6821,
+        0.6921,
+        0.70073,
+        0.70807,
+        0.71418,
+        0.71916,
+        0.72308,
+        0.72602,
+        0.72807,
+        0.72932,
+        0.72983,
+        0.72969,
+        0.72897,
+        0.72775,
+        0.72609,
+        0.72406,
+        0.72171,
+        0.71912,
+        0.71632,
+        0.71338,
+        0.71032,
+        0.7072,
+        0.70405,
+        0.70091,
+        0.6978,
+        0.69474,
+        0.69177,
+        0.6889,
+        0.68614,
+        0.68352,
+        0.68103,
+        0.67868,
+        0.67649,
+        0.67445,
+        0.67258,
+        0.67085,
+        0.66929,
+        0.66787,
+        0.66661,
+        0.66548,
+        0.6645,
+        0.66365,
+        0.66292,
+        0.66231,
+        0.66181,
+        0.66141,
+        0.66111,
+        0.66089,
+        0.66075,
+        0.66069,
+        0.66068,
+        0.66074,
+        0.66084,
+        0.66099,
+        0.66117,
+        0.66139,
+        0.66163,
+        0.66189,
+        0.66216,
+        0.66245,
+        0.66274,
+        0.66304,
+        0.66334,
+        0.66364,
+        0.66393,
+        0.66421,
+        0.66449,
+        0.66475,
+        0.665,
+        0.66524,
+        0.66547,
+        0.66568,
+        0.66588,
+        0.66606,
+        0.66623,
+        0.66638,
+        0.66652,
+        0.66664,
+        0.66675,
+        0.66685,
+        0.66693,
+        0.667,
+        0.66707,
+        0.66712,
+        0.66716,
+        0.66719,
+        0.66721,
+        0.66722,
+        0.66723,
+        0.66723,
+        0.66723,
+        0.66722
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "PI",
+       "values": [
+        0.0,
+        0.00569,
+        0.02139,
+        0.04607,
+        0.0787,
+        0.11825,
+        0.1637,
+        0.21407,
+        0.2684,
+        0.32578,
+        0.38533,
+        0.44626,
+        0.50778,
+        0.56921,
+        0.62989,
+        0.68926,
+        0.74681,
+        0.80207,
+        0.85467,
+        0.90427,
+        0.95061,
+        0.99349,
+        1.03275,
+        1.06828,
+        1.10003,
+        1.12799,
+        1.1522,
+        1.17271,
+        1.18964,
+        1.20311,
+        1.21327,
+        1.22031,
+        1.22441,
+        1.2258,
+        1.22468,
+        1.22128,
+        1.21584,
+        1.20859,
+        1.19976,
+        1.18958,
+        1.17828,
+        1.16607,
+        1.15315,
+        1.13973,
+        1.12599,
+        1.11211,
+        1.09823,
+        1.08451,
+        1.07108,
+        1.05806,
+        1.04554,
+        1.03362,
+        1.02237,
+        1.01185,
+        1.00212,
+        0.99319,
+        0.98511,
+        0.97788,
+        0.97151,
+        0.96599,
+        0.9613,
+        0.95742,
+        0.95433,
+        0.95198,
+        0.95034,
+        0.94937,
+        0.94902,
+        0.94923,
+        0.94997,
+        0.95116,
+        0.95278,
+        0.95475,
+        0.95702,
+        0.95956,
+        0.96231,
+        0.96521,
+        0.96824,
+        0.97133,
+        0.97447,
+        0.9776,
+        0.9807,
+        0.98374,
+        0.98669,
+        0.98953,
+        0.99223,
+        0.99478,
+        0.99716,
+        0.99938,
+        1.0014,
+        1.00324,
+        1.00489,
+        1.00634,
+        1.0076,
+        1.00867,
+        1.00956,
+        1.01027,
+        1.01081,
+        1.01119,
+        1.01142,
+        1.01151,
+        1.01147,
+        1.01131,
+        1.01105,
+        1.01069,
+        1.01025,
+        1.00974,
+        1.00917,
+        1.00856,
+        1.0079,
+        1.00722,
+        1.00652,
+        1.00581,
+        1.00511,
+        1.00441,
+        1.00372,
+        1.00305,
+        1.00241,
+        1.0018,
+        1.00122,
+        1.00068,
+        1.00017
+       ],
+       "color": "#5BA6F2"
+      },
+      {
+       "name": "PID",
+       "values": [
+        0.0,
+        0.00753,
+        0.02774,
+        0.05803,
+        0.09615,
+        0.14015,
+        0.18833,
+        0.23926,
+        0.29172,
+        0.34468,
+        0.39731,
+        0.44893,
+        0.49898,
+        0.54705,
+        0.59281,
+        0.63603,
+        0.67657,
+        0.71433,
+        0.74929,
+        0.78145,
+        0.81088,
+        0.83765,
+        0.86186,
+        0.88364,
+        0.90311,
+        0.92043,
+        0.93573,
+        0.94917,
+        0.96089,
+        0.97103,
+        0.97975,
+        0.98718,
+        0.99344,
+        0.99866,
+        1.00295,
+        1.00642,
+        1.00917,
+        1.01129,
+        1.01287,
+        1.01398,
+        1.01469,
+        1.01507,
+        1.01516,
+        1.01502,
+        1.0147,
+        1.01423,
+        1.01364,
+        1.01296,
+        1.01222,
+        1.01145,
+        1.01065,
+        1.00985,
+        1.00905,
+        1.00827,
+        1.00751,
+        1.00679,
+        1.0061,
+        1.00545,
+        1.00484,
+        1.00427,
+        1.00375,
+        1.00326,
+        1.00282,
+        1.00242,
+        1.00206,
+        1.00173,
+        1.00144,
+        1.00118,
+        1.00095,
+        1.00075,
+        1.00057,
+        1.00042,
+        1.00029,
+        1.00018,
+        1.00009,
+        1.00001,
+        0.99995,
+        0.9999,
+        0.99986,
+        0.99983,
+        0.9998,
+        0.99979,
+        0.99978,
+        0.99977,
+        0.99977,
+        0.99977,
+        0.99978,
+        0.99979,
+        0.99979,
+        0.9998,
+        0.99982,
+        0.99983,
+        0.99984,
+        0.99985,
+        0.99986,
+        0.99988,
+        0.99989,
+        0.9999,
+        0.99991,
+        0.99992,
+        0.99993,
+        0.99994,
+        0.99994,
+        0.99995,
+        0.99996,
+        0.99996,
+        0.99997,
+        0.99997,
+        0.99998,
+        0.99998,
+        0.99999,
+        0.99999,
+        0.99999,
+        0.99999,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "El P solo deja error en estado estable; el PI lo elimina pero oscila; el PID llega rápido y casi sin sobrepaso (curvas ilustrativas)."
+    },
+    {
+     "type": "flow",
+     "title": "El lazo de seguimiento del vehículo de la tesis",
+     "nodes": [
+      {
+       "id": "tray",
+       "label": "Trayectoria dibujada",
+       "text": "Puntos en el mapa",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "kal",
+       "label": "Visor + Kalman",
+       "text": "Pose (x, z, ψ)",
+       "col": 2
+      },
+      {
+       "id": "gen",
+       "label": "Generador 5 Hz",
+       "text": "κ, δ, velocidades",
+       "col": 3
+      },
+      {
+       "id": "ard",
+       "label": "Arduino + MD22",
+       "text": "Motores y servo",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tray",
+       "to": "gen",
+       "label": "referencia"
+      },
+      {
+       "from": "kal",
+       "to": "gen",
+       "label": "medición"
+      },
+      {
+       "from": "gen",
+       "to": "ard",
+       "label": "trama ALL"
+      },
+      {
+       "from": "ard",
+       "to": "kal",
+       "label": "el vehículo se mueve"
+      }
+     ],
+     "reading": [
+      "El lazo se cierra a través del visor: la posición medida corrige la siguiente orden."
+     ]
+    }
+   ],
+   "takeaways": [
+    "P actúa sobre el presente, I sobre el pasado y D sobre la tendencia.",
+    "Muestrear de 5 a 10 veces más rápido que la planta.",
+    "Saturar las órdenes para proteger los actuadores."
+   ],
+   "check": [
+    {
+     "q": "¿Qué acción elimina el error en estado estable?",
+     "a": "La integral."
+    },
+    {
+     "q": "¿A qué frecuencia calcula el control el generador de la tesis?",
+     "a": "A **5 Hz** (cada 200 ms)."
+    },
+    {
+     "q": "¿Qué hace el término atan(k·e/v) de Stanley?",
+     "a": "Corrige el error lateral; más error o menos velocidad, más corrección."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Un robot móvil completo: percibir, decidir y actuar",
+   "tagline": "La integración del Módulo XIII, como en el vehículo de la tesis.",
+   "flow": {
+    "title": "Un robot móvil completo: percibir, decidir y actuar",
+    "lanes": [
+     {
+      "id": "p",
+      "label": "Percepción"
+     },
+     {
+      "id": "d",
+      "label": "Decisión"
+     },
+     {
+      "id": "a",
+      "label": "Actuación"
+     },
+     {
+      "id": "m",
+      "label": "Mecánica"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "pose",
+      "label": "Sensor de posición",
+      "sub": "Visor 72–90 Hz",
+      "kind": "sensor",
+      "lane": "p",
+      "row": 1
+     },
+     {
+      "id": "enc",
+      "label": "Codificadores",
+      "sub": "400 ranuras",
+      "kind": "sensor",
+      "lane": "p",
+      "row": 2
+     },
+     {
+      "id": "kal",
+      "label": "Filtro de Kalman",
+      "sub": "Pose filtrada",
+      "kind": "model",
+      "lane": "p",
+      "row": 3
+     },
+     {
+      "id": "tray",
+      "label": "Trayectoria",
+      "sub": "Puntos",
+      "kind": "data",
+      "lane": "d",
+      "row": 1
+     },
+     {
+      "id": "ctrl",
+      "label": "Generador 5 Hz",
+      "sub": "Menger + Ackermann + Stanley",
+      "kind": "controller",
+      "lane": "d",
+      "row": 2
+     },
+     {
+      "id": "md22",
+      "label": "Puente H MD22",
+      "sub": "Tracción",
+      "kind": "actuator",
+      "lane": "a",
+      "row": 1
+     },
+     {
+      "id": "servo",
+      "label": "Servo de dirección",
+      "sub": "40–140°",
+      "kind": "actuator",
+      "lane": "a",
+      "row": 2
+     },
+     {
+      "id": "ack",
+      "label": "Dirección Ackermann",
+      "sub": "δ_int, δ_ext",
+      "kind": "plant",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "ruedas",
+      "label": "Ruedas y chasis",
+      "sub": "Movimiento",
+      "kind": "plant",
+      "lane": "m",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "pose",
+      "to": "kal",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "enc",
+      "to": "kal",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "kal",
+      "to": "ctrl",
+      "label": "error",
+      "style": "data"
+     },
+     {
+      "from": "tray",
+      "to": "ctrl",
+      "label": "referencia",
+      "style": "data"
+     },
+     {
+      "from": "ctrl",
+      "to": "md22",
+      "label": "velocidad",
+      "style": "control"
+     },
+     {
+      "from": "ctrl",
+      "to": "servo",
+      "label": "ángulo",
+      "style": "control"
+     },
+     {
+      "from": "servo",
+      "to": "ack",
+      "label": "",
+      "style": "control"
+     },
+     {
+      "from": "md22",
+      "to": "ruedas",
+      "label": "par",
+      "style": "control"
+     },
+     {
+      "from": "ack",
+      "to": "ruedas",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "ruedas",
+      "to": "pose",
+      "label": "se mueve",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Percibir",
+      "why": "El visor y los codificadores miden; el filtro de Kalman estima la pose.",
+      "nodes": [
+       "pose",
+       "enc",
+       "kal"
+      ],
+      "edges": [
+       "pose>kal",
+       "enc>kal"
+      ]
+     },
+     {
+      "title": "Comparar",
+      "why": "El controlador compara la pose con la trayectoria.",
+      "nodes": [
+       "kal",
+       "tray",
+       "ctrl"
+      ],
+      "edges": [
+       "kal>ctrl",
+       "tray>ctrl"
+      ]
+     },
+     {
+      "title": "Ordenar",
+      "why": "Calcula velocidad de tracción y ángulo de dirección.",
+      "nodes": [
+       "ctrl",
+       "md22",
+       "servo"
+      ],
+      "edges": [
+       "ctrl>md22",
+       "ctrl>servo"
+      ]
+     },
+     {
+      "title": "Mover",
+      "why": "La geometría Ackermann y los motores llevan al vehículo.",
+      "nodes": [
+       "servo",
+       "ack",
+       "md22",
+       "ruedas"
+      ],
+      "edges": [
+       "servo>ack",
+       "md22>ruedas",
+       "ack>ruedas"
+      ]
+     },
+     {
+      "title": "Cerrar el lazo",
+      "why": "La nueva posición vuelve a medirse.",
+      "nodes": [
+       "ruedas",
+       "pose"
+      ],
+      "edges": [
+       "ruedas>pose"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Fusionar sensores",
+     "b": "Ningún sensor solo es confiable; el filtro combina."
+    },
+    {
+     "t": "Saturar y vigilar",
+     "b": "Límites de ángulo y velocidad, y paro si se pierde la comunicación."
+    },
+    {
+     "t": "Mecánica primero",
+     "b": "Una geometría bien medida hace al control mucho más fácil."
+    }
+   ],
+   "refs": [
+    "Bolton, W. (2006) *Mecatrónica: sistemas de control electrónico en la ingeniería mecánica y eléctrica*. 3.ª ed. México: Alfaomega. ISBN 970-15-1117-4.",
+    "Barrientos, A., Peñín, L. F., Balaguer, C. y Aracil, R. (2007) *Fundamentos de robótica*. 2.ª ed. Madrid: McGraw-Hill/Interamericana de España. ISBN 978-84-481-5636-7.",
+    "Craig, J. J. (2006) *Robótica*. 3.ª ed. México: Pearson Educación.",
+    "Navarro Viadana, R. M. (2004) *Ingeniería de control: analógica y digital*. México: McGraw-Hill Interamericana. ISBN 970-10-4677-3.",
+    "Ogata, K. (2010) *Ingeniería de control moderna*. 5.ª ed. Madrid: Pearson Educación. ISBN 978-84-8322-660-5.",
+    "Zubizarreta Rodríguez, J. F. y Ayala Solares, J. R. (2008) *Control de vehículo robótico por Inteligencia Artificial*. Proyecto de Ingeniería Mecatrónica. México, D.F.: ITESM, Campus Ciudad de México.",
+    "Zubizarreta Rodríguez, J. F. (2026) *Integración progresiva de elementos de microelectrónica y robótica en un sistema de navegación autónoma con Realidad Aumentada*. Proyecto integrador, Técnico en Automatización Industrial. Ciudad de México: Colegio y Proyectos en Microelectrónica, S.C."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Robótica (Automatización)",
+   "tagline": "6 fórmulas en LaTeX, 1 derivación(es) paso a paso.",
+   "lead": "Un robot integra todo lo anterior: sensores, actuadores, mecánica y control en lazo cerrado.",
+   "cards": [
+    {
+     "t": "Brazo 2R",
+     "b": "$x = l_1 c_1 + l_2 c_{12}$, $y = l_1 s_1 + l_2 s_{12}$."
+    },
+    {
+     "t": "Ackermann",
+     "b": "$\\delta = \\arctan(L/\\rho)$."
+    },
+    {
+     "t": "PID",
+     "b": "$u = K_p e + K_i\\int e + K_d \\dot e$."
+    },
+    {
+     "t": "Pascal",
+     "b": "$F = PA$."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Ackermann interior y exterior",
+     "tex": "\\delta_{i,e} = \\arctan\\frac{L}{\\rho \\mp W/2}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Curvatura",
+     "tex": "\\kappa = \\frac{\\tan\\delta}{L}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Persecución pura",
+     "tex": "\\kappa = \\frac{2\\sin\\alpha}{L_d}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Stanley",
+     "tex": "\\delta = e_\\psi + \\arctan\\frac{k_{St}\\,e_{ct}}{v}",
+     "where": null,
+     "note": "Término lateral del modo 5 de la tesis."
+    },
+    {
+     "name": "Curvatura de Menger",
+     "tex": "\\kappa = \\frac{4A}{abc}",
+     "where": "A: área del triángulo; a, b, c: sus lados",
+     "note": "Saturada a 2.0 m$^{-1}$ en la tesis."
+    },
+    {
+     "name": "Reductor",
+     "tex": "T_o = n\\,\\eta\\,T_m",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [
+    {
+     "title": "Cinemática inversa del brazo 2R",
+     "steps": [
+      {
+       "tex": "\\cos\\theta_2 = \\frac{x^2 + y^2 - l_1^2 - l_2^2}{2 l_1 l_2}",
+       "why": "Ley de cosenos en el triángulo de los eslabones."
+      },
+      {
+       "tex": "\\theta_1 = \\operatorname{atan2}(y, x) - \\operatorname{atan2}(l_2\\sin\\theta_2,\\ l_1 + l_2\\cos\\theta_2)",
+       "why": "Ángulo al punto menos el ángulo interior."
+      },
+      {
+       "tex": "\\theta_2 \\to \\pm",
+       "why": "Dos soluciones: codo arriba y codo abajo."
+      }
+     ]
+    }
+   ],
+   "example": null,
+   "pitfalls": [
+    "Ajustar el PID sin saturar la salida.",
+    "Usar el modelo de bicicleta para repartir velocidades traseras sin diferencial."
+   ],
+   "takeaways": [
+    "El vehículo de la tesis calcula el control a 5 Hz."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Robótica",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "ackermann",
+     "values": {}
+    },
+    {
+     "id": "arm",
+     "values": {}
+    },
+    {
+     "id": "pid",
+     "values": {}
+    },
+    {
+     "id": "dcmotor",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Robótica (Automatización)",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "Un servo se centra con un pulso de:",
+     "options": [
+      "1.5 ms",
+      "1 ms",
+      "2 ms",
+      "20 ms"
+     ],
+     "answer": 0,
+     "why": "Cada 20 ms."
+    },
+    {
+     "q": "En la dirección Ackermann, la rueda que gira más es la:",
+     "options": [
+      "interior",
+      "exterior",
+      "trasera",
+      "ninguna"
+     ],
+     "answer": 0,
+     "why": "Su radio es menor."
+    },
+    {
+     "q": "La acción del PID que elimina el error en estado estable es la:",
+     "options": [
+      "integral",
+      "proporcional",
+      "derivativa",
+      "ninguna"
+     ],
+     "answer": 0,
+     "why": "Acumula el error."
+    },
+    {
+     "q": "Un cilindro de 50 mm a 6 bar empuja aproximadamente:",
+     "options": [
+      "1 178 N",
+      "300 N",
+      "60 N",
+      "6 000 N"
+     ],
+     "answer": 0,
+     "why": "F = PA."
+    },
+    {
+     "q": "¿A qué frecuencia trabaja el control de trayectoria de la tesis?",
+     "options": [
+      "5 Hz",
+      "72 Hz",
+      "50 Hz",
+      "1 kHz"
+     ],
+     "answer": 0,
+     "why": "Periodo de 200 ms."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explica cómo el vehículo de la tesis sigue una trayectoria dibujada.",
+     "points": [
+      "Pose del visor filtrada con Kalman",
+      "Error respecto a la trayectoria",
+      "Curvatura y ángulo de dirección a 5 Hz",
+      "Trama ALL al Arduino: MD22 y servo",
+      "Vigilante de 500 ms"
+     ]
+    }
+   ]
+  }
+ ]
+}

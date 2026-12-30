@@ -1,0 +1,1067 @@
+[Page 261]
+244      5. NEURAL NETWORKS
+
+      Figure 5.7   Illustration of the calculation of δj for hidden unit j by
+                   backpropagation of the δ’s from those units k to which zi                           δk
+                   unit j sends connections. The blue arrow denotes the                    δj
+                   direction of information ﬂow during forward propagation,          wji        wkj
+                   and the red arrows indicate the backward propagation
+                   of error information.                                                   zj
+                                                                                                       δ1
+
+
+                   provided we are using the canonical link as the output-unit activation function. To
+                   evaluate the δ’s for hidden units, we again make use of the chain rule for partial
+                   derivatives,
+                                                     ∂En  ∂En ∂ak
+                                              δj ≡        =                                      (5.55)
+                                                     ∂aj         ∂ak ∂aj
+                                                               k
+
+                   where the sum runs over all units k to which unit j sends connections. The arrange-
+                   ment of units and weights is illustrated in Figure 5.7. Note that the units labelled k
+                   could include other hidden units and/or output units. In writing down (5.55), we are
+                   making use of the fact that variations in aj give rise to variations in the error func-
+                   tion only through variations in the variables ak . If we now substitute the deﬁnition
+                   of δ given by (5.51) into (5.55), and make use of (5.48) and (5.49), we obtain the
+                   following backpropagation formula
+                                                                
+                                                  δj = h (aj )    wkj δk                           (5.56)
+                                                                k
+
+                   which tells us that the value of δ for a particular hidden unit can be obtained by
+                   propagating the δ’s backwards from units higher up in the network, as illustrated
+                   in Figure 5.7. Note that the summation in (5.56) is taken over the ﬁrst index on
+                   wkj (corresponding to backward propagation of information through the network),
+                   whereas in the forward propagation equation (5.10) it is taken over the second index.
+                   Because we already know the values of the δ’s for the output units, it follows that
+                   by recursively applying (5.56) we can evaluate the δ’s for all of the hidden units in a
+                   feed-forward network, regardless of its topology.
+                       The backpropagation procedure can therefore be summarized as follows.
+
+                       Error Backpropagation
+
+                         1. Apply an input vector xn to the network and forward propagate through
+                            the network using (5.48) and (5.49) to ﬁnd the activations of all the hidden
+                            and output units.
+                         2. Evaluate the δk for all the output units using (5.54).
+                         3. Backpropagate the δ’s using (5.56) to obtain δj for each hidden unit in the
+                            network.
+                         4. Use (5.53) to evaluate the required derivatives.
+
+[Page 262]
+5.3. Error Backpropagation             245
+
+
+     For batch methods, the derivative of the total error E can then be obtained by
+repeating the above steps for each pattern in the training set and then summing over
+all patterns:
+                                  ∂E       ∂En
+                                       =             .                        (5.57)
+                                 ∂wji          ∂wji
+                                            n
+In the above derivation we have implicitly assumed that each hidden or output unit in
+the network has the same activation function h(·). The derivation is easily general-
+ized, however, to allow different units to have individual activation functions, simply
+by keeping track of which form of h(·) goes with which unit.
+    5.3.2 A simple example
+     The above derivation of the backpropagation procedure allowed for general
+forms for the error function, the activation functions, and the network topology. In
+order to illustrate the application of this algorithm, we shall consider a particular
+example. This is chosen both for its simplicity and for its practical importance, be-
+cause many applications of neural networks reported in the literature make use of
+this type of network. Speciﬁcally, we shall consider a two-layer network of the form
+illustrated in Figure 5.1, together with a sum-of-squares error, in which the output
+units have linear activation functions, so that yk = ak , while the hidden units have
+logistic sigmoid activation functions given by
+                                   h(a) ≡ tanh(a)                                (5.58)
+where
+                                             ea − e−a
+                                tanh(a) =               .                         (5.59)
+                                             ea + e−a
+     A useful feature of this function is that its derivative can be expressed in a par-
+ticularly simple form:
+                                 h (a) = 1 − h(a)2 .                             (5.60)
+We also consider a standard sum-of-squares error function, so that for pattern n the
+error is given by
+                                       1
+                                           K
+                                En =         (yk − tk )2                          (5.61)
+                                       2
+                                          k=1
+where yk is the activation of output unit k, and tk is the corresponding target, for a
+particular input pattern xn .
+     For each pattern in the training set in turn, we ﬁrst perform a forward propagation
+using
+                                           
+                                           D
+                                                    (1)
+                                 aj   =           wji xi                         (5.62)
+                                           i=0
+                                 zj   = tanh(aj )                                (5.63)
+                                           
+                                           M
+                                                    (2)
+                                 yk   =           wkj zj .                       (5.64)
+                                           j =0
+
+[Page 263]
+246        5. NEURAL NETWORKS
+
+
+                Next we compute the δ’s for each output unit using
+
+                                                    δ k = yk − tk .                             (5.65)
+
+                Then we backpropagate these to obtain δs for the hidden units using
+
+                                                                
+                                                                K
+                                              δj = (1 − zj2 )         wkj δk .                  (5.66)
+                                                                k=1
+
+                Finally, the derivatives with respect to the ﬁrst-layer and second-layer weights are
+                given by
+                                         ∂En                   ∂En
+                                            (1)
+                                                = δj xi ,          (2)
+                                                                       = δ k zj .             (5.67)
+                                         ∂wji                  ∂wkj
+
+                    5.3.3 Efﬁciency of backpropagation
+                     One of the most important aspects of backpropagation is its computational efﬁ-
+                ciency. To understand this, let us examine how the number of computer operations
+                required to evaluate the derivatives of the error function scales with the total number
+                W of weights and biases in the network. A single evaluation of the error function
+                (for a given input pattern) would require O(W ) operations, for sufﬁciently large W .
+                This follows from the fact that, except for a network with very sparse connections,
+                the number of weights is typically much greater than the number of units, and so the
+                bulk of the computational effort in forward propagation is concerned with evaluat-
+                ing the sums in (5.48), with the evaluation of the activation functions representing a
+                small overhead. Each term in the sum in (5.48) requires one multiplication and one
+                addition, leading to an overall computational cost that is O(W ).
+                     An alternative approach to backpropagation for computing the derivatives of the
+                error function is to use ﬁnite differences. This can be done by perturbing each weight
+                in turn, and approximating the derivatives by the expression
+                                      ∂En    En (wji + ) − En (wji )
+                                           =                          + O()                    (5.68)
+                                      ∂wji              
+                where       1. In a software simulation, the accuracy of the approximation to the
+                derivatives can be improved by making  smaller, until numerical roundoff problems
+                arise. The accuracy of the ﬁnite differences method can be improved signiﬁcantly
+                by using symmetrical central differences of the form
+                                  ∂En    En (wji + ) − En (wji − )
+                                       =                             + O(2 ).                  (5.69)
+                                  ∂wji                2
+
+Exercise 5.14   In this case, the O() corrections cancel, as can be veriﬁed by Taylor expansion on
+                the right-hand side of (5.69), and so the residual corrections are O(2 ). The number
+                of computational steps is, however, roughly doubled compared with (5.68).
+                     The main problem with numerical differentiation is that the highly desirable
+                O(W ) scaling has been lost. Each forward propagation requires O(W ) steps, and
+
+[Page 264]
+5.3. Error Backpropagation           247
+
+Figure 5.8   Illustration of a modular pattern
+             recognition system in which the
+             Jacobian matrix can be used u                              v
+             to backpropagate error signals
+             from the outputs through to ear-                                                    y
+             lier modules in the system.
+
+                                             x               w          z
+
+
+             there are W weights in the network each of which must be perturbed individually, so
+             that the overall scaling is O(W 2 ).
+                  However, numerical differentiation plays an important role in practice, because a
+             comparison of the derivatives calculated by backpropagation with those obtained us-
+             ing central differences provides a powerful check on the correctness of any software
+             implementation of the backpropagation algorithm. When training networks in prac-
+             tice, derivatives should be evaluated using backpropagation, because this gives the
+             greatest accuracy and numerical efﬁciency. However, the results should be compared
+             with numerical differentiation using (5.69) for some test cases in order to check the
+             correctness of the implementation.
+
+                 5.3.4 The Jacobian matrix
+                  We have seen how the derivatives of an error function with respect to the weights
+             can be obtained by the propagation of errors backwards through the network. The
+             technique of backpropagation can also be applied to the calculation of other deriva-
+             tives. Here we consider the evaluation of the Jacobian matrix, whose elements are
+             given by the derivatives of the network outputs with respect to the inputs
+                                                          ∂yk
+                                                  Jki ≡                                     (5.70)
+                                                          ∂xi
+             where each such derivative is evaluated with all other inputs held ﬁxed. Jacobian
+             matrices play a useful role in systems built from a number of distinct modules, as
+             illustrated in Figure 5.8. Each module can comprise a ﬁxed or adaptive function,
+             which can be linear or nonlinear, so long as it is differentiable. Suppose we wish
+             to minimize an error function E with respect to the parameter w in Figure 5.8. The
+             derivative of the error function is given by
+                                           ∂E    ∂E ∂yk ∂zj
+                                              =                                             (5.71)
+                                           ∂w     ∂yk ∂zj ∂w
+                                                   k,j
+
+             in which the Jacobian matrix for the red module in Figure 5.8 appears in the middle
+             term.
+                 Because the Jacobian matrix provides a measure of the local sensitivity of the
+             outputs to changes in each of the input variables, it also allows any known errors ∆xi
+
+[Page 265]
+248   5. NEURAL NETWORKS
+
+
+           associated with the inputs to be propagated through the trained network in order to
+           estimate their contribution ∆yk to the errors at the outputs, through the relation
+                                                    ∂yk
+                                           ∆yk              ∆xi                            (5.72)
+                                                        ∂xi
+                                                     i
+
+           which is valid provided the |∆xi | are small. In general, the network mapping rep-
+           resented by a trained neural network will be nonlinear, and so the elements of the
+           Jacobian matrix will not be constants but will depend on the particular input vector
+           used. Thus (5.72) is valid only for small perturbations of the inputs, and the Jacobian
+           itself must be re-evaluated for each new input vector.
+                The Jacobian matrix can be evaluated using a backpropagation procedure that is
+           similar to the one derived earlier for evaluating the derivatives of an error function
+           with respect to the weights. We start by writing the element Jki in the form
+                                              ∂yk         ∂yk ∂aj
+                                       Jki =         =
+                                              ∂xi             ∂aj ∂xi
+                                                          j
+                                                                    ∂yk
+                                                    =          wji                         (5.73)
+                                                                     ∂aj
+                                                          j
+
+           where we have made use of (5.48). The sum in (5.73) runs over all units j to which
+           the input unit i sends connections (for example, over all units in the ﬁrst hidden
+           layer in the layered topology considered earlier). We now write down a recursive
+           backpropagation formula to determine the derivatives ∂yk /∂aj
+                                      ∂yk        ∂yk ∂al
+                                            =
+                                      ∂aj            ∂al ∂aj
+                                                  l
+                                                               ∂yk
+                                            = h (aj )      wlj                         (5.74)
+                                                                ∂al
+                                                           l
+
+           where the sum runs over all units l to which unit j sends connections (corresponding
+           to the ﬁrst index of wlj ). Again, we have made use of (5.48) and (5.49). This
+           backpropagation starts at the output units for which the required derivatives can be
+           found directly from the functional form of the output-unit activation function. For
+           instance, if we have individual sigmoidal activation functions at each output unit,
+           then
+                                             ∂yk
+                                                   = δkj σ  (aj )                        (5.75)
+                                             ∂aj
+           whereas for softmax outputs we have
+                                           ∂yk
+                                               = δkj yk − yk yj .                          (5.76)
+                                           ∂aj
+               We can summarize the procedure for evaluating the Jacobian matrix as follows.
+           Apply the input vector corresponding to the point in input space at which the Ja-
+           cobian matrix is to be found, and forward propagate in the usual way to obtain the
+
+[Page 266]
+5.4. The Hessian Matrix             249
+
+
+                    activations of all of the hidden and output units in the network. Next, for each row
+                    k of the Jacobian matrix, corresponding to the output unit k, backpropagate using
+                    the recursive relation (5.74), starting with (5.75) or (5.76), for all of the hidden units
+                    in the network. Finally, use (5.73) to do the backpropagation to the inputs. The
+                    Jacobian can also be evaluated using an alternative forward propagation formalism,
+                    which can be derived in an analogous way to the backpropagation approach given
+Exercise 5.15       here.
+                         Again, the implementation of such algorithms can be checked by using numeri-
+                    cal differentiation in the form
+                                          ∂yk   yk (xi + ) − yk (xi − )
+                                              =                           + O(2 )                     (5.77)
+                                          ∂xi               2
+                    which involves 2D forward propagations for a network having D inputs.
+
+
+                5.4. The Hessian Matrix
+
+                    We have shown how the technique of backpropagation can be used to obtain the ﬁrst
+                    derivatives of an error function with respect to the weights in the network. Back-
+                    propagation can also be used to evaluate the second derivatives of the error, given
+                    by
+                                                            ∂2E
+                                                                   .                             (5.78)
+                                                         ∂wji ∂wlk
+                    Note that it is sometimes convenient to consider all of the weight and bias parameters
+                    as elements wi of a single vector, denoted w, in which case the second derivatives
+                    form the elements Hij of the Hessian matrix H, where i, j ∈ {1, . . . , W } and W is
+                    the total number of weights and biases. The Hessian plays an important role in many
+                    aspects of neural computing, including the following:
+                       1. Several nonlinear optimization algorithms used for training neural networks
+                          are based on considerations of the second-order properties of the error surface,
+                          which are controlled by the Hessian matrix (Bishop and Nabney, 2008).
+                       2. The Hessian forms the basis of a fast procedure for re-training a feed-forward
+                          network following a small change in the training data (Bishop, 1991).
+                       3. The inverse of the Hessian has been used to identify the least signiﬁcant weights
+                          in a network as part of network ‘pruning’ algorithms (Le Cun et al., 1990).
+                       4. The Hessian plays a central role in the Laplace approximation for a Bayesian
+                          neural network (see Section 5.7). Its inverse is used to determine the predic-
+                          tive distribution for a trained network, its eigenvalues determine the values of
+                          hyperparameters, and its determinant is used to evaluate the model evidence.
+                         Various approximation schemes have been used to evaluate the Hessian matrix
+                    for a neural network. However, the Hessian can also be calculated exactly using an
+                    extension of the backpropagation technique.
+
+[Page 267]
+250   5. NEURAL NETWORKS
+
+
+               An important consideration for many applications of the Hessian is the efﬁciency
+           with which it can be evaluated. If there are W parameters (weights and biases) in the
+           network, then the Hessian matrix has dimensions W × W and so the computational
+           effort needed to evaluate the Hessian will scale like O(W 2 ) for each pattern in the
+           data set. As we shall see, there are efﬁcient methods for evaluating the Hessian
+           whose scaling is indeed O(W 2 ).
+
+               5.4.1 Diagonal approximation
+                Some of the applications for the Hessian matrix discussed above require the
+           inverse of the Hessian, rather than the Hessian itself. For this reason, there has
+           been some interest in using a diagonal approximation to the Hessian, in other words
+           one that simply replaces the off-diagonal elements with zeros, because its inverse is
+                                                                        that consists of a sum
+           trivial to evaluate. Again, we shall consider an error function
+           of terms, one for each pattern in the data set, so that E = n En . The Hessian can
+           then be obtained by considering one pattern at a time, and then summing the results
+           over all patterns. From (5.48), the diagonal elements of the Hessian, for pattern n,
+           can be written
+                                             ∂ 2 En    ∂ 2 En 2
+                                                    =         z .                         (5.79)
+                                             ∂wji 2
+                                                        ∂a2j i
+           Using (5.48) and (5.49), the second derivatives on the right-hand side of (5.79) can
+           be found recursively using the chain rule of differential calculus to give a backprop-
+           agation equation of the form
+
+                ∂ 2 En                           ∂ 2 En                    ∂E n
+                                 2                            
+                       = h   (aj )      wkj wk j          + h    (aj )   wkj      .       (5.80)
+                 ∂a2j                 
+                                                  ∂ak ∂ak                    ∂ak
+                                   k   k                                  k
+
+           If we now neglect off-diagonal elements in the second-derivative terms, we obtain
+           (Becker and Le Cun, 1989; Le Cun et al., 1990)
+
+                         ∂ 2 En                    2                
+                                          2     2 ∂ En                  ∂En
+                              2
+                                = h   (aj )    wkj    2
+                                                        + h    (aj )   wkj     .           (5.81)
+                          ∂aj                       ∂ak                    ∂ak
+                                            k                         k
+
+           Note that the number of computational steps required to evaluate this approximation
+           is O(W ), where W is the total number of weight and bias parameters in the network,
+           compared with O(W 2 ) for the full Hessian.
+               Ricotti et al. (1988) also used the diagonal approximation to the Hessian, but
+           they retained all terms in the evaluation of ∂ 2 En /∂a2j and so obtained exact expres-
+           sions for the diagonal terms. Note that this no longer has O(W ) scaling. The major
+           problem with diagonal approximations, however, is that in practice the Hessian is
+           typically found to be strongly nondiagonal, and so these approximations, which are
+           driven mainly be computational convenience, must be treated with care.
+
+[Page 268]
+5.4. The Hessian Matrix           251
+
+
+                    5.4.2 Outer product approximation
+                    When neural networks are applied to regression problems, it is common to use
+                a sum-of-squares error function of the form
+
+                                                       1
+                                                          N
+                                                E=        (yn − tn )2                            (5.82)
+                                                       2
+                                                         n=1
+
+                where we have considered the case of a single output in order to keep the notation
+Exercise 5.16   simple (the extension to several outputs is straightforward). We can then write the
+                Hessian matrix in the form
+                                                
+                                                N                 
+                                                                  N
+                                H = ∇∇E =             ∇yn ∇yn +         (yn − tn )∇∇yn .         (5.83)
+                                                n=1               n=1
+
+                If the network has been trained on the data set, and its outputs yn happen to be very
+                close to the target values tn , then the second term in (5.83) will be small and can
+                be neglected. More generally, however, it may be appropriate to neglect this term
+                by the following argument. Recall from Section 1.5.5 that the optimal function that
+                minimizes a sum-of-squares loss is the conditional average of the target data. The
+                quantity (yn − tn ) is then a random variable with zero mean. If we assume that its
+                value is uncorrelated with the value of the second derivative term on the right-hand
+Exercise 5.17   side of (5.83), then the whole term will average to zero in the summation over n.
+                     By neglecting the second term in (5.83), we arrive at the Levenberg–Marquardt
+                approximation or outer product approximation (because the Hessian matrix is built
+                up from a sum of outer products of vectors), given by
+                                                          
+                                                          N
+                                                   H           bn bT
+                                                                    n                            (5.84)
+                                                          n=1
+
+                where bn = ∇yn = ∇an because the activation function for the output units is
+                simply the identity. Evaluation of the outer product approximation for the Hessian
+                is straightforward as it only involves ﬁrst derivatives of the error function, which
+                can be evaluated efﬁciently in O(W ) steps using standard backpropagation. The
+                elements of the matrix can then be found in O(W 2 ) steps by simple multiplication.
+                It is important to emphasize that this approximation is only likely to be valid for a
+                network that has been trained appropriately, and that for a general network mapping
+                the second derivative terms on the right-hand side of (5.83) will typically not be
+                negligible.
+                     In the case of the cross-entropy error function for a network with logistic sigmoid
+Exercise 5.19   output-unit activation functions, the corresponding approximation is given by
+                                                   
+                                                   N
+                                             H          yn (1 − yn )bn bT
+                                                                         n.                      (5.85)
+                                                   n=1
+
+                An analogous result can be obtained for multiclass networks having softmax output-
+Exercise 5.20   unit activation functions.
+
+[Page 269]
+252        5. NEURAL NETWORKS
+
+
+                    5.4.3 Inverse Hessian
+                    We can use the outer-product approximation to develop a computationally ef-
+                ﬁcient procedure for approximating the inverse of the Hessian (Hassibi and Stork,
+                1993). First we write the outer-product approximation in matrix notation as
+                                                          
+                                                          N
+                                                  HN =          bn bT
+                                                                    n                           (5.86)
+                                                          n=1
+
+                where bn ≡ ∇w an is the contribution to the gradient of the output unit activation
+                arising from data point n. We now derive a sequential procedure for building up the
+                Hessian by including data points one at a time. Suppose we have already obtained
+                the inverse Hessian using the ﬁrst L data points. By separating off the contribution
+                from data point L + 1, we obtain
+                                            HL+1 = HL + bL+1 bT
+                                                              L+1 .                             (5.87)
+                In order to evaluate the inverse of the Hessian, we now consider the matrix identity
+                                               −1            (M−1 v) vT M−1
+                                   M + vvT          = M−1 −                                  (5.88)
+                                                                1 + vT M−1 v
+                where I is the unit matrix, which is simply a special case of the Woodbury identity
+                (C.7). If we now identify HL with M and bL+1 with v, we obtain
+                                                         H−            −1
+                                                          L bL+1 bL+1 HL
+                                                           1      T
+                                       H−      −1
+                                        L+1 = HL −
+                                         1
+                                                                   −1          .                (5.89)
+                                                              L+1 HL bL+1
+                                                         1 + bT
+                In this way, data points are sequentially absorbed until L+1 = N and the whole data
+                set has been processed. This result therefore represents a procedure for evaluating
+                the inverse of the Hessian using a single pass through the data set. The initial matrix
+                H0 is chosen to be αI, where α is a small quantity, so that the algorithm actually
+                ﬁnds the inverse of H + αI. The results are not particularly sensitive to the precise
+                value of α. Extension of this algorithm to networks having more than one output is
+Exercise 5.21   straightforward.
+                     We note here that the Hessian matrix can sometimes be calculated indirectly as
+                part of the network training algorithm. In particular, quasi-Newton nonlinear opti-
+                mization algorithms gradually build up an approximation to the inverse of the Hes-
+                sian during training. Such algorithms are discussed in detail in Bishop and Nabney
+                (2008).
+                    5.4.4 Finite differences
+                    As in the case of the ﬁrst derivatives of the error function, we can ﬁnd the second
+                derivatives by using ﬁnite differences, with accuracy limited by numerical precision.
+                If we perturb each possible pair of weights in turn, we obtain
+                             ∂2E       1
+                                     = 2 {E(wji + , wlk + ) − E(wji + , wlk − )
+                           ∂wji ∂wlk  4
+                                −E(wji − , wlk + ) + E(wji − , wlk − )} + O(2 ).           (5.90)
+
+[Page 270]
+5.4. The Hessian Matrix         253
+
+
+                Again, by using a symmetrical central differences formulation, we ensure that the
+                residual errors are O(2 ) rather than O(). Because there are W 2 elements in the
+                Hessian matrix, and because the evaluation of each element requires four forward
+                propagations each needing O(W ) operations (per pattern), we see that this approach
+                will require O(W 3 ) operations to evaluate the complete Hessian. It therefore has
+                poor scaling properties, although in practice it is very useful as a check on the soft-
+                ware implementation of backpropagation methods.
+                     A more efﬁcient version of numerical differentiation can be found by applying
+                central differences to the ﬁrst derivatives of the error function, which are themselves
+                calculated using backpropagation. This gives
+
+                         ∂2E       1        ∂E               ∂E
+                                 =              (wlk + ) −      (wlk − )              + O(2 ).   (5.91)
+                       ∂wji ∂wlk   2      ∂wji             ∂wji
+
+                Because there are now only W weights to be perturbed, and because the gradients
+                can be evaluated in O(W ) steps, we see that this method gives the Hessian in O(W 2 )
+                operations.
+
+                    5.4.5 Exact evaluation of the Hessian
+                     So far, we have considered various approximation schemes for evaluating the
+                Hessian matrix or its inverse. The Hessian can also be evaluated exactly, for a net-
+                work of arbitrary feed-forward topology, using extension of the technique of back-
+                propagation used to evaluate ﬁrst derivatives, which shares many of its desirable
+                features including computational efﬁciency (Bishop, 1991; Bishop, 1992). It can be
+                applied to any differentiable error function that can be expressed as a function of
+                the network outputs and to networks having arbitrary differentiable activation func-
+                tions. The number of computational steps needed to evaluate the Hessian scales
+                like O(W 2 ). Similar algorithms have also been considered by Buntine and Weigend
+                (1993).
+                     Here we consider the speciﬁc case of a network having two layers of weights,
+Exercise 5.22   for which the required equations are easily derived. We shall use indices i and i
+                to denote inputs, indices j and j  to denoted hidden units, and indices k and k  to
+                denote outputs. We ﬁrst deﬁne
+
+                                             ∂En                              ∂ 2 En
+                                      δk =       ,                  Mkk ≡                          (5.92)
+                                             ∂ak                             ∂ak ∂ak
+                where En is the contribution to the error from data point n. The Hessian matrix for
+                this network can then be considered in three separate blocks as follows.
+                  1. Both weights in the second layer:
+
+                                                     ∂ 2 En
+                                                     (2)      (2)
+                                                                    = zj zj  Mkk .                (5.93)
+                                                ∂wkj ∂wk j 
+
+[Page 271]
+254        5. NEURAL NETWORKS
+
+
+                   2. Both weights in the ﬁrst layer:
+
+                                          ∂ 2 En                                     
+                                                       = xi xi h (aj  )Ijj 
+                                                                                                (2)
+                                          (1)      (1)
+                                                                                           wkj  δk
+                                       ∂wji ∂wj  i                                 k
+                                                                          
+                                                                                        (2)         (2)
+                                            +xi xi h (aj  )h (aj )                 wk j  wkj Mkk .             (5.94)
+                                                                            k   k
+
+
+                   3. One weight in each layer:
+                                                                                                           
+                                 ∂ 2 En                                              
+                                                                                               (2)
+                                 (1)      (2)
+                                                = xi h (aj  )       δk Ijj  + zj         wk j  Hkk         .   (5.95)
+                              ∂wji ∂wkj                                             k
+
+
+                Here Ijj  is the j, j  element of the identity matrix. If one or both of the weights is
+                a bias term, then the corresponding expressions are obtained simply by setting the
+Exercise 5.23   appropriate activation(s) to 1. Inclusion of skip-layer connections is straightforward.
+
+                    5.4.6 Fast multiplication by the Hessian
+                    For many applications of the Hessian, the quantity of interest is not the Hessian
+                matrix H itself but the product of H with some vector v. We have seen that the
+                evaluation of the Hessian takes O(W 2 ) operations, and it also requires storage that is
+                O(W 2 ). The vector vT H that we wish to calculate, however, has only W elements,
+                so instead of computing the Hessian as an intermediate step, we can instead try to
+                ﬁnd an efﬁcient approach to evaluating vT H directly in a way that requires only
+                O(W ) operations.
+                    To do this, we ﬁrst note that
+
+                                                      vT H = vT ∇(∇E)                                               (5.96)
+
+                where ∇ denotes the gradient operator in weight space. We can then write down
+                the standard forward-propagation and backpropagation equations for the evaluation
+                of ∇E and apply (5.96) to these equations to give a set of forward-propagation and
+                backpropagation equations for the evaluation of vT H (Møller, 1993; Pearlmutter,
+                1994). This corresponds to acting on the original forward-propagation and back-
+                propagation equations with a differential operator vT ∇. Pearlmutter (1994) used the
+                notation R{·} to denote the operator vT ∇, and we shall follow this convention. The
+                analysis is straightforward and makes use of the usual rules of differential calculus,
+                together with the result
+                                                    R{w} = v.                                   (5.97)
+                    The technique is best illustrated with a simple example, and again we choose a
+                two-layer network of the form shown in Figure 5.1, with linear output units and a
+                sum-of-squares error function. As before, we consider the contribution to the error
+                function from one pattern in the data set. The required vector is then obtained as
+
+[Page 272]
+5.4. The Hessian Matrix          255
+
+
+usual by summing over the contributions from each of the patterns separately. For
+the two-layer network, the forward-propagation equations are given by
+                                        
+                               aj =         wji xi                         (5.98)
+                                                  i
+                                  zj    = h(aj )                                       (5.99)
+                                          
+                                  yk    =     wkj zj .                                (5.100)
+                                                  j
+
+We now act on these equations using the R{·} operator to obtain a set of forward
+propagation equations in the form
+                                  
+                    R{aj } =         vji xi                               (5.101)
+                                        i
+                      R{zj } = h (aj )R{aj }                                         (5.102)
+                                                
+                      R{yk } =      wkj R{zj } +   vkj zj                             (5.103)
+                                        j                      j
+
+where vji is the element of the vector v that corresponds to the weight wji . Quan-
+tities of the form R{zj }, R{aj } and R{yk } are to be regarded as new variables
+whose values are found using the above equations.
+     Because we are considering a sum-of-squares error function, we have the fol-
+lowing standard backpropagation expressions:
+
+                             δk    = yk − tk                                          (5.104)
+                                              
+                             δj    = h (aj )   wkj δk .                              (5.105)
+                                                      k
+
+Again, we act on these equations with the R{·} operator to obtain a set of backprop-
+agation equations in the form
+
+            R{δk } = R{yk }                                                           (5.106)
+                                                
+             R{δj } = h (aj )R{aj }                 wkj δk
+                                                 k
+                                                                   
+                           + h (aj )           vkj δk + h (aj )       wkj R{δk }.   (5.107)
+                                            k                       k
+
+Finally, we have the usual equations for the ﬁrst derivatives of the error
+                                    ∂E
+                                                 = δ k zj                             (5.108)
+                                   ∂wkj
+                                    ∂E
+                                                 = δj xi                              (5.109)
+                                   ∂wji
+
+[Page 273]
+256   5. NEURAL NETWORKS
+
+
+           and acting on these with the R{·} operator, we obtain expressions for the elements
+           of the vector vT H
+                                        ∂E
+                                  R              = R{δk }zj + δk R{zj }                     (5.110)
+                                       ∂wkj
+                                        ∂E
+                                  R              = xi R{δj }.                               (5.111)
+                                       ∂wji
+
+                The implementation of this algorithm involves the introduction of additional
+           variables R{aj }, R{zj } and R{δj } for the hidden units and R{δk } and R{yk }
+           for the output units. For each input pattern, the values of these quantities can be
+           found using the above results, and the elements of vT H are then given by (5.110)
+           and (5.111). An elegant aspect of this technique is that the equations for evaluating
+           vT H mirror closely those for standard forward and backward propagation, and so the
+           extension of existing software to compute this product is typically straightforward.
+                If desired, the technique can be used to evaluate the full Hessian matrix by
+           choosing the vector v to be given successively by a series of unit vectors of the
+           form (0, 0, . . . , 1, . . . , 0) each of which picks out one column of the Hessian. This
+           leads to a formalism that is analytically equivalent to the backpropagation procedure
+           of Bishop (1992), as described in Section 5.4.5, though with some loss of efﬁciency
+           due to redundant calculations.
+
+
+       5.5. Regularization in Neural Networks
+
+           The number of input and outputs units in a neural network is generally determined
+           by the dimensionality of the data set, whereas the number M of hidden units is a free
+           parameter that can be adjusted to give the best predictive performance. Note that M
+           controls the number of parameters (weights and biases) in the network, and so we
+           might expect that in a maximum likelihood setting there will be an optimum value
+           of M that gives the best generalization performance, corresponding to the optimum
+           balance between under-ﬁtting and over-ﬁtting. Figure 5.9 shows an example of the
+           effect of different values of M for the sinusoidal regression problem.
+               The generalization error, however, is not a simple function of M due to the
+           presence of local minima in the error function, as illustrated in Figure 5.10. Here
+           we see the effect of choosing multiple random initializations for the weight vector
+           for a range of values of M . The overall best validation set performance in this
+           case occurred for a particular solution having M = 8. In practice, one approach to
+           choosing M is in fact to plot a graph of the kind shown in Figure 5.10 and then to
+           choose the speciﬁc solution having the smallest validation set error.
+               There are, however, other ways to control the complexity of a neural network
+           model in order to avoid over-ﬁtting. From our discussion of polynomial curve ﬁtting
+           in Chapter 1, we see that an alternative approach is to choose a relatively large value
+           for M and then to control complexity by the addition of a regularization term to the
+           error function. The simplest regularizer is the quadratic, giving a regularized error
+
+[Page 274]
+5.5. Regularization in Neural Networks              257
+
+
+  1                      M =1            1                       M =3               1               M = 10
+
+  0                                      0                                          0
+
+ −1                                     −1                                         −1
+
+      0                            1         0                             1            0                     1
+Figure 5.9 Examples of two-layer networks trained on 10 data points drawn from the sinusoidal data set. The
+graphs show the result of ﬁtting networks having M = 1, 3 and 10 hidden units, respectively, by minimizing a
+sum-of-squares error function using a scaled conjugate-gradient algorithm.
+
+
+                        of the form
+                                                                       λ
+                                                      E(w)  = E(w) + wT w.                            (5.112)
+                                                                         2
+                        This regularizer is also known as weight decay and has been discussed at length
+                        in Chapter 3. The effective model complexity is then determined by the choice of
+                        the regularization coefﬁcient λ. As we have seen previously, this regularizer can be
+                        interpreted as the negative logarithm of a zero-mean Gaussian prior distribution over
+                        the weight vector w.
+
+                            5.5.1 Consistent Gaussian priors
+                            One of the limitations of simple weight decay in the form (5.112) is that is
+                        inconsistent with certain scaling properties of network mappings. To illustrate this,
+                        consider a multilayer perceptron network having two layers of weights and linear
+                        output units, which performs a mapping from a set of input variables {xi } to a set
+                        of output variables {yk }. The activations of the hidden units in the ﬁrst hidden layer
+
+          Figure 5.10   Plot of the sum-of-squares test-set
+                        error for the polynomial data set ver-
+                        sus the number of hidden units in the    160
+                        network, with 30 random starts for
+                        each network size, showing the ef-       140
+                        fect of local minima. For each new
+                        start, the weight vector was initial-    120
+                        ized by sampling from an isotropic
+                        Gaussian distribution having a mean      100
+                        of zero and a variance of 10.
+                                                                  80
+
+                                                                  60
+
+                                                                       0       2            4   6   8    10
+
+[Page 275]
+258        5. NEURAL NETWORKS
+
+
+                take the form                                                 
+                                                      
+                                            zj = h             wji xi + wj 0                  (5.113)
+                                                           i
+                while the activations of the output units are given by
+                                                     
+                                               yk =       wkj zj + wk0 .                      (5.114)
+                                                       j
+
+                Suppose we perform a linear transformation of the input data of the form
+                                                 xi → 
+                                                      xi = axi + b.                           (5.115)
+                Then we can arrange for the mapping performed by the network to be unchanged
+                by making a corresponding linear transformation of the weights and biases from the
+Exercise 5.24   inputs to the units in the hidden layer of the form
+                                                                1
+                                                ji =
+                                         wji → w                  wji                         (5.116)
+                                                                a
+                                                                        b
+                                                 j 0 = wj 0 −
+                                         wj 0 → w                          wji .              (5.117)
+                                                                        a
+                                                                           i
+
+                Similarly, a linear transformation of the output variables of the network of the form
+                                                 yk → 
+                                                      yk = cyk + d                            (5.118)
+                can be achieved by making a transformation of the second-layer weights and biases
+                using
+                                                   kj = cwkj
+                                            wkj → w                                           (5.119)
+                                                   k0 = cwk0 + d.
+                                            wk0 → w                                           (5.120)
+                If we train one network using the original data and one network using data for which
+                the input and/or target variables are transformed by one of the above linear transfor-
+                mations, then consistency requires that we should obtain equivalent networks that
+                differ only by the linear transformation of the weights as given. Any regularizer
+                should be consistent with this property, otherwise it arbitrarily favours one solution
+                over another, equivalent one. Clearly, simple weight decay (5.112), that treats all
+                weights and biases on an equal footing, does not satisfy this property.
+                     We therefore look for a regularizer which is invariant under the linear trans-
+                formations (5.116), (5.117), (5.119) and (5.120). These require that the regularizer
+                should be invariant to re-scaling of the weights and to shifts of the biases. Such a
+                regularizer is given by
+                                             λ 1  2 λ2  2
+                                                        w +           w                        (5.121)
+                                              2               2
+                                                w∈W1                w∈W2
+
+                where W1 denotes the set of weights in the ﬁrst layer, W2 denotes the set of weights
+                in the second layer, and biases are excluded from the summations. This regularizer
+
+[Page 276]
+5.5. Regularization in Neural Networks              259
+
+
+will remain unchanged under the weight transformations provided the regularization
+parameters are re-scaled using λ1 → a1/2 λ1 and λ2 → c−1/2 λ2 .
+     The regularizer (5.121) corresponds to a prior of the form
+                                                               
+                                   α 1  2 α2  2
+           p(w|α1 , α2 ) ∝ exp −             w −              w .         (5.122)
+                                    2               2
+                                       w∈W1                w∈W2
+
+Note that priors of this form are improper (they cannot be normalized) because the
+bias parameters are unconstrained. The use of improper priors can lead to difﬁculties
+in selecting regularization coefﬁcients and in model comparison within the Bayesian
+framework, because the corresponding evidence is zero. It is therefore common to
+include separate priors for the biases (which then break shift invariance) having their
+own hyperparameters. We can illustrate the effect of the resulting four hyperpa-
+rameters by drawing samples from the prior and plotting the corresponding network
+functions, as shown in Figure 5.11.
+     More generally, we can consider priors in which the weights are divided into
+any number of groups Wk so that
+                                                          
+                                            1
+                          p(w) ∝ exp −            αk w2k                     (5.123)
+                                            2
+                                               k
+
+where                                       
+                                 w2k =           wj2 .                       (5.124)
+                                           j∈Wk
+
+As a special case of this prior, if we choose the groups to correspond to the sets
+of weights associated with each of the input units, and we optimize the marginal
+likelihood with respect to the corresponding parameters αk , we obtain automatic
+relevance determination as discussed in Section 7.2.2.
+
+    5.5.2 Early stopping
+     An alternative to regularization as a way of controlling the effective complexity
+of a network is the procedure of early stopping. The training of nonlinear network
+models corresponds to an iterative reduction of the error function deﬁned with re-
+spect to a set of training data. For many of the optimization algorithms used for
+network training, such as conjugate gradients, the error is a nonincreasing function
+of the iteration index. However, the error measured with respect to independent data,
+generally called a validation set, often shows a decrease at ﬁrst, followed by an in-
+crease as the network starts to over-ﬁt. Training can therefore be stopped at the point
+of smallest error with respect to the validation data set, as indicated in Figure 5.12,
+in order to obtain a network having good generalization performance.
+     The behaviour of the network in this case is sometimes explained qualitatively
+in terms of the effective number of degrees of freedom in the network, in which this
+number starts out small and then to grows during the training process, corresponding
+to a steady increase in the effective complexity of the model. Halting training before
+
+[Page 277]
+260          5. NEURAL NETWORKS
+
+
+             αw        b        w        b
+              1 = 1, α 1 = 1, α 2 = 1, α 2 = 1                        αw        b        w         b
+                                                                       1 = 1, α 1 = 1, α 2 = 10, α 2 = 1
+      4                                                      40
+
+      2                                                      20
+
+      0                                                       0
+
+   −2                                                       −20
+
+   −4                                                       −40
+
+   −6                                                       −60
+    −1          −0.5         0          0.5         1         −1         −0.5          0         0.5          1
+          αw           b          w        b
+           1 = 1000, α 1 = 100, α 2 = 1, α 2 = 1                   αw           b           w        b
+                                                                    1 = 1000, α 1 = 1000, α 2 = 1, α 2 = 1
+      5                                                       5
+
+
+      0                                                       0
+
+
+   −5                                                        −5
+
+
+  −10                                                       −10
+    −1          −0.5         0          0.5         1         −1         −0.5          0         0.5          1
+Figure 5.11 Illustration of the effect of the hyperparameters governing the prior distribution over weights and
+biases in a two-layer network having a single input, a single linear output, and 12 hidden units having ‘tanh’
+activation functions. The priors are governed by four hyperparameters α1b , α1w , α2b , and α2w , which represent
+the precisions of the Gaussian distributions of the ﬁrst-layer biases, ﬁrst-layer weights, second-layer biases, and
+second-layer weights, respectively. We see that the parameter α2w governs the vertical scale of functions (note
+the different vertical axis ranges on the top two diagrams), α1w governs the horizontal scale of variations in the
+function values, and α1b governs the horizontal range over which variations occur. The parameter α2b , whose
+effect is not illustrated here, governs the range of vertical offsets of the functions.
+
+
+                       a minimum of the training error has been reached then represents a way of limiting
+                       the effective network complexity.
+                             In the case of a quadratic error function, we can verify this insight, and show
+                       that early stopping should exhibit similar behaviour to regularization using a sim-
+                       ple weight-decay term. This can be understood from Figure 5.13, in which the axes
+                       in weight space have been rotated to be parallel to the eigenvectors of the Hessian
+                       matrix. If, in the absence of weight decay, the weight vector starts at the origin and
+                       proceeds during training along a path that follows the local negative gradient vec-
+                       tor, then the weight vector will move initially parallel to the w2 axis through a point
+                       corresponding roughly to w  and then move towards the minimum of the error func-
+                       tion wML . This follows from the shape of the error surface and the widely differing
+                       eigenvalues of the Hessian. Stopping at a point near w  is therefore similar to weight
+                       decay. The relationship between early stopping and weight decay can be made quan-
+Exercise 5.25          titative, thereby showing that the quantity τ η (where τ is the iteration index, and η
+                       is the learning rate parameter) plays the role of the reciprocal of the regularization
+[Visual content - page 277: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 278]
+5.5. Regularization in Neural Networks                261
+
+
+                                                            0.45
+
+
+  0.25
+
+                                                             0.4
+
+   0.2
+
+
+  0.15                                                      0.35
+         0     10       20       30       40       50              0    10        20       30       40       50
+Figure 5.12 An illustration of the behaviour of training set error (left) and validation set error (right) during a
+typical training session, as a function of the iteration step, for the sinusoidal data set. The goal of achieving
+the best generalization performance suggests that training should be stopped at the point shown by the vertical
+dashed lines, corresponding to the minimum of the validation set error.
+
+
+                       parameter λ. The effective number of parameters in the network therefore grows
+                       during the course of training.
+
+                             5.5.3 Invariances
+                            In many applications of pattern recognition, it is known that predictions should
+                       be unchanged, or invariant, under one or more transformations of the input vari-
+                       ables. For example, in the classiﬁcation of objects in two-dimensional images, such
+                       as handwritten digits, a particular object should be assigned the same classiﬁcation
+                       irrespective of its position within the image (translation invariance) or of its size
+                       (scale invariance). Such transformations produce signiﬁcant changes in the raw
+                       data, expressed in terms of the intensities at each of the pixels in the image, and
+                       yet should give rise to the same output from the classiﬁcation system. Similarly
+                       in speech recognition, small levels of nonlinear warping along the time axis, which
+                       preserve temporal ordering, should not change the interpretation of the signal.
+                            If sufﬁciently large numbers of training patterns are available, then an adaptive
+                       model such as a neural network can learn the invariance, at least approximately. This
+                       involves including within the training set a sufﬁciently large number of examples of
+                       the effects of the various transformations. Thus, for translation invariance in an im-
+                       age, the training set should include examples of objects at many different positions.
+                            This approach may be impractical, however, if the number of training examples
+                       is limited, or if there are several invariants (because the number of combinations of
+                       transformations grows exponentially with the number of such transformations). We
+                       therefore seek alternative approaches for encouraging an adaptive model to exhibit
+                       the required invariances. These can broadly be divided into four categories:
+                          1. The training set is augmented using replicas of the training patterns, trans-
+                             formed according to the desired invariances. For instance, in our digit recog-
+                             nition example, we could make multiple copies of each example in which the
+
+[Page 279]
+262       5. NEURAL NETWORKS
+
+      Figure 5.13   A schematic illustration of why         w2
+                    early stopping can give similar
+                    results to weight decay in the
+                    case of a quadratic error func-
+                    tion. The ellipse shows a con-
+                    tour of constant error, and wML
+                                                                                      wML
+                    denotes the minimum of the er-
+                    ror function. If the weight vector
+                    starts at the origin and moves ac-              
+                                                                    w
+                    cording to the local negative gra-
+                    dient direction, then it will follow
+                    the path shown by the curve. By
+                    stopping training early, a weight
+                    vector w e is found that is qual-                                                     w1
+                    itatively similar to that obtained
+                    with a simple weight-decay reg-
+                    ularizer and training to the mini-
+                    mum of the regularized error, as
+                    can be seen by comparing with
+                    Figure 3.15.
+
+
+                          digit is shifted to a different position in each image.
+                       2. A regularization term is added to the error function that penalizes changes in
+                          the model output when the input is transformed. This leads to the technique of
+                          tangent propagation, discussed in Section 5.5.4.
+                       3. Invariance is built into the pre-processing by extracting features that are invari-
+                          ant under the required transformations. Any subsequent regression or classi-
+                          ﬁcation system that uses such features as inputs will necessarily also respect
+                          these invariances.
+                       4. The ﬁnal option is to build the invariance properties into the structure of a neu-
+                          ral network (or into the deﬁnition of a kernel function in the case of techniques
+                          such as the relevance vector machine). One way to achieve this is through the
+                          use of local receptive ﬁelds and shared weights, as discussed in the context of
+                          convolutional neural networks in Section 5.5.6.
+                    Approach 1 is often relatively easy to implement and can be used to encourage com-
+                    plex invariances such as those illustrated in Figure 5.14. For sequential training
+                    algorithms, this can be done by transforming each input pattern before it is presented
+                    to the model so that, if the patterns are being recycled, a different transformation
+                    (drawn from an appropriate distribution) is added each time. For batch methods, a
+                    similar effect can be achieved by replicating each data point a number of times and
+                    transforming each copy independently. The use of such augmented data can lead to
+                    signiﬁcant improvements in generalization (Simard et al., 2003), although it can also
+                    be computationally costly.
+                         Approach 2 leaves the data set unchanged but modiﬁes the error function through
+                    the addition of a regularizer. In Section 5.5.5, we shall show that this approach is
+                    closely related to approach 2.
+
+[Page 280]
+5.5. Regularization in Neural Networks               263
+
+
+Figure 5.14 Illustration of the synthetic warping of a handwritten digit. The original image is shown on the
+left. On the right, the top row shows three examples of warped digits, with the corresponding displacement
+ﬁelds shown on the bottom row. These displacement ﬁelds are generated by sampling random displacements
+∆x, ∆y ∈ (0, 1) at each pixel and then smoothing by convolution with Gaussians of width 0.01, 30 and 60
+respectively.
+
+
+                          One advantage of approach 3 is that it can correctly extrapolate well beyond the
+                      range of transformations included in the training set. However, it can be difﬁcult
+                      to ﬁnd hand-crafted features with the required invariances that do not also discard
+                      information that can be useful for discrimination.
+
+                          5.5.4 Tangent propagation
+                           We can use regularization to encourage models to be invariant to transformations
+                      of the input through the technique of tangent propagation (Simard et al., 1992).
+                      Consider the effect of a transformation on a particular input vector xn . Provided the
+                      transformation is continuous (such as translation or rotation, but not mirror reﬂection
+                      for instance), then the transformed pattern will sweep out a manifold M within the
+                      D-dimensional input space. This is illustrated in Figure 5.15, for the case of D =
+                      2 for simplicity. Suppose the transformation is governed by a single parameter ξ
+                      (which might be rotation angle for instance). Then the subspace M swept out by xn
+
+        Figure 5.15   Illustration of a two-dimensional input space x2
+                      showing the effect of a continuous transforma-                                 M
+                      tion on a particular input vector xn . A one-               τn
+                      dimensional transformation, parameterized by                              ξ
+                      the continuous variable ξ, applied to xn causes       xn
+                      it to sweep out a one-dimensional manifold M.
+                      Locally, the effect of the transformation can be
+                      approximated by the tangent vector τ n .
+
+
+                                                                                                          x1
+[Visual content - page 280: coloured chart, diagram or picture. See the original file for the visual itself.]

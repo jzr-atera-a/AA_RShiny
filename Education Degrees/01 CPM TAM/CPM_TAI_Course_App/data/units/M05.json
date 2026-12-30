@@ -1,0 +1,2886 @@
+{
+ "course": "M05",
+ "overview": {
+  "lead": "Con un flip-flop un circuito recuerda; con muchos, cuenta, desplaza datos y almacena programas.",
+  "paras": [
+   "Lógica con memoria (flip-flops, contadores) y tipos de memoria semiconductora: la antesala directa de las microcomputadoras.",
+   "**En la tesis CPM.** Los temporizadores del PIC y del Arduino son contadores; la EEPROM del PIC guarda el centro del servo y la constante de dirección de la tesis."
+  ],
+  "outcomes": [
+   "Explicar los flip-flops y su temporización.",
+   "Diseñar contadores y divisores de frecuencia.",
+   "Usar registros de corrimiento.",
+   "Distinguir los tipos de memoria semiconductora."
+  ],
+  "themes": [
+   "Circuitos secuenciales MSI",
+   "Contadores",
+   "Registros de corrimiento",
+   "Memorias estáticas y dinámicas",
+   "ROM, PROM y EPROM"
+  ],
+  "headline": [
+   {
+    "value": "4",
+    "label": "semanas"
+   },
+   {
+    "value": "5",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "2 de 6",
+    "label": "bloque: Digital"
+   },
+   {
+    "value": "3",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Circuitos secuenciales: latches y flip-flops"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Contadores"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Registros de corrimiento"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Memorias estáticas y dinámicas"
+     },
+     {
+      "label": "Tema 5",
+      "text": "Memorias ROM, PROM y EPROM"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Base de todas las etapas (Módulos I a V)"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "flipflops",
+   "kind": "unit",
+   "n": 1,
+   "title": "Circuitos secuenciales: latches y flip-flops",
+   "tagline": "La salida depende de las entradas y de lo que pasó antes.",
+   "topics": [
+    "Latch SR",
+    "Flip-flop D",
+    "Flip-flop JK",
+    "Flip-flop T",
+    "Disparo por flanco",
+    "Tiempos de setup y hold"
+   ],
+   "lead": "Un circuito **secuencial** tiene memoria: su salida depende del estado anterior. El **flip-flop** guarda un bit y cambia solo en el flanco del reloj; es el ladrillo de contadores, registros y memorias estáticas.",
+   "sections": [
+    {
+     "h": "Latch SR",
+     "p": [
+      "Dos NOR (o NAND) con realimentación cruzada. S = 1 pone Q = 1, R = 1 pone Q = 0, ambos en 0 mantienen; S = R = 1 está prohibido. Sirve para eliminar el **rebote** de un interruptor mecánico."
+     ]
+    },
+    {
+     "h": "Flip-flop D",
+     "p": [
+      "Copia la entrada D a la salida Q en el flanco de subida del reloj (7474). Entre flancos, D puede cambiar sin efecto. Es el que forma registros y la memoria de estado de una máquina secuencial."
+     ]
+    },
+    {
+     "h": "JK y T",
+     "p": [
+      "El JK (74LS76, 74LS112) no tiene estado prohibido: J = K = 1 invierte la salida (toggle). El T es un JK con J = K: cambia en cada flanco y divide la frecuencia entre 2."
+     ]
+    },
+    {
+     "h": "Tiempos",
+     "p": [
+      "La entrada debe estar estable un tiempo de **setup** antes del flanco y uno de **hold** después; si no, el flip-flop puede quedar metaestable. El retardo reloj-salida t_pd limita la frecuencia máxima."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Flanco",
+     "def": "Transición 0→1 (subida) o 1→0 (bajada) del reloj."
+    },
+    {
+     "term": "Metaestabilidad",
+     "def": "Estado indefinido si se violan setup o hold."
+    },
+    {
+     "term": "Toggle",
+     "def": "Invertir la salida en cada flanco."
+    },
+    {
+     "term": "Preset y clear",
+     "def": "Entradas asíncronas que fuerzan Q = 1 o Q = 0."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Flip-flop D",
+     "expr": "Q⁺ = D",
+     "note": null
+    },
+    {
+     "name": "Flip-flop JK",
+     "expr": "Q⁺ = J·Q' + K'·Q",
+     "note": null
+    },
+    {
+     "name": "Flip-flop T",
+     "expr": "Q⁺ = T ⊕ Q",
+     "note": null
+    },
+    {
+     "name": "Frecuencia máxima",
+     "expr": "f_max = 1/(t_pd + t_setup + t_lógica)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Divisor de frecuencia",
+    "setup": "Un reloj de 4 MHz pasa por tres flip-flops T en cascada.",
+    "steps": [
+     "Cada T divide entre 2.",
+     "4 MHz → 2 MHz → 1 MHz → 500 kHz."
+    ],
+    "result": "La salida del tercer flip-flop es de 500 kHz con ciclo de trabajo del 50 %."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Reloj y salidas de tres flip-flops T en cascada",
+     "x": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95,
+      1.0,
+      1.05,
+      1.1,
+      1.15,
+      1.2,
+      1.25,
+      1.3,
+      1.35,
+      1.4,
+      1.45,
+      1.5,
+      1.55,
+      1.6,
+      1.65,
+      1.7,
+      1.75,
+      1.8,
+      1.85,
+      1.9,
+      1.95,
+      2.0,
+      2.05,
+      2.1,
+      2.15,
+      2.2,
+      2.25,
+      2.3,
+      2.35,
+      2.4,
+      2.45,
+      2.5,
+      2.55,
+      2.6,
+      2.65,
+      2.7,
+      2.75,
+      2.8,
+      2.85,
+      2.9,
+      2.95,
+      3.0,
+      3.05,
+      3.1,
+      3.15,
+      3.2,
+      3.25,
+      3.3,
+      3.35,
+      3.4,
+      3.45,
+      3.5,
+      3.55,
+      3.6,
+      3.65,
+      3.7,
+      3.75,
+      3.8,
+      3.85,
+      3.9,
+      3.95,
+      4.0,
+      4.05,
+      4.1,
+      4.15,
+      4.2,
+      4.25,
+      4.3,
+      4.35,
+      4.4,
+      4.45,
+      4.5,
+      4.55,
+      4.6,
+      4.65,
+      4.7,
+      4.75,
+      4.8,
+      4.85,
+      4.9,
+      4.95,
+      5.0,
+      5.05,
+      5.1,
+      5.15,
+      5.2,
+      5.25,
+      5.3,
+      5.35,
+      5.4,
+      5.45,
+      5.5,
+      5.55,
+      5.6,
+      5.65,
+      5.7,
+      5.75,
+      5.8,
+      5.85,
+      5.9,
+      5.95,
+      6.0,
+      6.05,
+      6.1,
+      6.15,
+      6.2,
+      6.25,
+      6.3,
+      6.35,
+      6.4,
+      6.45,
+      6.5,
+      6.55,
+      6.6,
+      6.65,
+      6.7,
+      6.75,
+      6.8,
+      6.85,
+      6.9,
+      6.95,
+      7.0,
+      7.05,
+      7.1,
+      7.15,
+      7.2,
+      7.25,
+      7.3,
+      7.35,
+      7.4,
+      7.45,
+      7.5,
+      7.55,
+      7.6,
+      7.65,
+      7.7,
+      7.75,
+      7.8,
+      7.85,
+      7.9,
+      7.95,
+      8.0,
+      8.05,
+      8.1,
+      8.15,
+      8.2,
+      8.25,
+      8.3,
+      8.35,
+      8.4,
+      8.45,
+      8.5,
+      8.55,
+      8.6,
+      8.65,
+      8.7,
+      8.75,
+      8.8,
+      8.85,
+      8.9,
+      8.95,
+      9.0,
+      9.05,
+      9.1,
+      9.15,
+      9.2,
+      9.25,
+      9.3,
+      9.35,
+      9.4,
+      9.45,
+      9.5,
+      9.55,
+      9.6,
+      9.65,
+      9.7,
+      9.75,
+      9.8,
+      9.85,
+      9.9,
+      9.95,
+      10.0,
+      10.05,
+      10.1,
+      10.15,
+      10.2,
+      10.25,
+      10.3,
+      10.35,
+      10.4,
+      10.45,
+      10.5,
+      10.55,
+      10.6,
+      10.65,
+      10.7,
+      10.75,
+      10.8,
+      10.85,
+      10.9,
+      10.95,
+      11.0,
+      11.05,
+      11.1,
+      11.15,
+      11.2,
+      11.25,
+      11.3,
+      11.35,
+      11.4,
+      11.45,
+      11.5,
+      11.55,
+      11.6,
+      11.65,
+      11.7,
+      11.75,
+      11.8,
+      11.85,
+      11.9,
+      11.95,
+      12.0,
+      12.05,
+      12.1,
+      12.15,
+      12.2,
+      12.25,
+      12.3,
+      12.35,
+      12.4,
+      12.45,
+      12.5,
+      12.55,
+      12.6,
+      12.65,
+      12.7,
+      12.75,
+      12.8,
+      12.85,
+      12.9,
+      12.95,
+      13.0,
+      13.05,
+      13.1,
+      13.15,
+      13.2,
+      13.25,
+      13.3,
+      13.35,
+      13.4,
+      13.45,
+      13.5,
+      13.55,
+      13.6,
+      13.65,
+      13.7,
+      13.75,
+      13.8,
+      13.85,
+      13.9,
+      13.95,
+      14.0,
+      14.05,
+      14.1,
+      14.15,
+      14.2,
+      14.25,
+      14.3,
+      14.35,
+      14.4,
+      14.45,
+      14.5,
+      14.55,
+      14.6,
+      14.65,
+      14.7,
+      14.75,
+      14.8,
+      14.85,
+      14.9,
+      14.95,
+      15.0,
+      15.05,
+      15.1,
+      15.15,
+      15.2,
+      15.25,
+      15.3,
+      15.35,
+      15.4,
+      15.45,
+      15.5,
+      15.55,
+      15.6,
+      15.65,
+      15.7,
+      15.75,
+      15.8,
+      15.85,
+      15.9,
+      15.95,
+      16.0
+     ],
+     "xlab": "Ciclos de reloj",
+     "ylab": "Señal (desplazada)",
+     "series": [
+      {
+       "name": "Reloj",
+       "values": [
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        4.4,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        3.6,
+        4.4
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "Q₀ (÷2)",
+       "values": [
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        2.4,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        3.2,
+        2.4
+       ],
+       "color": "#3E93EF"
+      },
+      {
+       "name": "Q₁ (÷4)",
+       "values": [
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.2
+       ],
+       "color": "#5BA6F2"
+      },
+      {
+       "name": "Q₂ (÷8)",
+       "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.0
+       ],
+       "color": "#0F4C81"
+      }
+     ],
+     "takeaway": "Cada flip-flop cambia en el flanco de bajada del anterior: las salidas cuentan en binario."
+    },
+    {
+     "type": "table",
+     "title": "Flip-flop JK",
+     "columns": [
+      "J",
+      "K",
+      "Q⁺",
+      "Función"
+     ],
+     "rows": [
+      [
+       "0",
+       "0",
+       "Q",
+       "Mantener"
+      ],
+      [
+       "0",
+       "1",
+       "0",
+       "Borrar"
+      ],
+      [
+       "1",
+       "0",
+       "1",
+       "Poner"
+      ],
+      [
+       "1",
+       "1",
+       "Q'",
+       "Invertir"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "Latch: sensible al nivel; flip-flop: al flanco.",
+    "D copia; T invierte; JK hace las cuatro.",
+    "Respetar setup y hold."
+   ],
+   "check": [
+    {
+     "q": "¿Qué hace un JK con J = K = 1?",
+     "a": "Invierte su salida en cada flanco."
+    },
+    {
+     "q": "¿Para qué sirve un latch SR con un botón?",
+     "a": "Para eliminar el rebote mecánico."
+    },
+    {
+     "q": "¿Cuántos flip-flops T dividen entre 16?",
+     "a": "**4**."
+    }
+   ]
+  },
+  {
+   "id": "contadores",
+   "kind": "unit",
+   "n": 2,
+   "title": "Contadores",
+   "tagline": "Secuencias binarias para contar eventos, dividir frecuencias y medir tiempo.",
+   "topics": [
+    "Contador asíncrono",
+    "Contador síncrono",
+    "Módulo N",
+    "7490 y 74193",
+    "Aplicaciones"
+   ],
+   "lead": "Un **contador** es una cadena de flip-flops que recorre una secuencia de estados. En los **asíncronos** cada flip-flop dispara al siguiente; en los **síncronos** todos cambian con el mismo reloj, sin errores de propagación.",
+   "sections": [
+    {
+     "h": "Asíncrono (de rizo)",
+     "p": [
+      "La salida de un flip-flop es el reloj del siguiente. Es sencillo, pero los retardos se suman: con muchos bits aparecen estados falsos breves. El 7493 es un contador binario de rizo de 4 bits."
+     ]
+    },
+    {
+     "h": "Síncrono",
+     "p": [
+      "Todos los flip-flops comparten el reloj; la lógica decide quién cambia. El 74163 (binario) y el 74193 (ascendente/descendente con carga) son síncronos."
+     ]
+    },
+    {
+     "h": "Módulo N",
+     "p": [
+      "Un contador de módulo N recorre N estados. Para N = 10 (década) se detecta el 1010 y se borra; el 7490 ya trae esa lógica. Se encadenan décadas para contar en BCD y mostrar en exhibidores."
+     ]
+    },
+    {
+     "h": "Aplicaciones",
+     "p": [
+      "Frecuencímetros (contar pulsos durante 1 s), relojes digitales (÷60, ÷24), generación de baudios en una UART y el contador de programa de un microprocesador, que es un contador con carga paralela."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Módulo",
+     "def": "Número de estados de la secuencia."
+    },
+    {
+     "term": "Contador de rizo",
+     "def": "Asíncrono: cada etapa dispara la siguiente."
+    },
+    {
+     "term": "Carga paralela",
+     "def": "Pone un valor inicial en el contador."
+    },
+    {
+     "term": "Década",
+     "def": "Contador de módulo 10."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Flip-flops necesarios",
+     "expr": "n = ⌈log₂ N⌉",
+     "note": null
+    },
+    {
+     "name": "Frecuencia de salida",
+     "expr": "f_out = f_in / N",
+     "note": null
+    },
+    {
+     "name": "Retardo de rizo",
+     "expr": "t_total = n·t_pd",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Base de tiempo de 1 Hz",
+    "setup": "Cristal de 32 768 Hz.",
+    "steps": [
+     "32 768 = 2¹⁵.",
+     "Un contador binario de 15 bits (4060 + 4013) divide entre 32 768."
+    ],
+    "result": "Se obtiene 1 Hz exacto: así funcionan los relojes de cuarzo."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Estado de un contador de 4 bits módulo 10",
+     "x": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+     ],
+     "xlab": "Pulsos de reloj",
+     "ylab": "Estado (decimal)",
+     "series": [
+      {
+       "name": "Cuenta",
+       "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        0
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "Al llegar a 1010 el contador se borra: recorre de 0 a 9 y vuelve a empezar.",
+     "markers": true
+    },
+    {
+     "type": "versus",
+     "title": "Asíncrono frente a síncrono",
+     "mid": "vs",
+     "left": {
+      "title": "Asíncrono",
+      "items": [
+       "Simple y barato",
+       "Retardos acumulados",
+       "Estados falsos breves"
+      ]
+     },
+     "right": {
+      "title": "Síncrono",
+      "items": [
+       "Un solo reloj",
+       "Todas las salidas a la vez",
+       "Más lógica de control"
+      ]
+     }
+    }
+   ],
+   "takeaways": [
+    "n flip-flops cuentan hasta 2ⁿ estados.",
+    "Década = módulo 10.",
+    "En alta frecuencia, usar contadores síncronos."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántos flip-flops necesita un contador de módulo 60?",
+     "a": "⌈log₂ 60⌉ = **6**."
+    },
+    {
+     "q": "¿Qué frecuencia sale de un ÷10 con entrada de 1 MHz?",
+     "a": "**100 kHz**."
+    },
+    {
+     "q": "¿Por qué un contador de rizo de 16 bits es lento?",
+     "a": "Porque los retardos de las 16 etapas se suman."
+    }
+   ]
+  },
+  {
+   "id": "registros",
+   "kind": "unit",
+   "n": 3,
+   "title": "Registros de corrimiento",
+   "tagline": "Guardar y mover bits: la base de la comunicación serie.",
+   "topics": [
+    "Registro paralelo",
+    "SISO, SIPO, PISO, PIPO",
+    "74164 y 74165",
+    "Contador en anillo",
+    "Conversión serie-paralelo"
+   ],
+   "lead": "Un **registro** es un grupo de flip-flops que guarda una palabra. Si cada flip-flop pasa su bit al vecino en cada reloj, es un **registro de corrimiento**: convierte datos paralelos en serie y viceversa.",
+   "sections": [
+    {
+     "h": "Tipos",
+     "p": [
+      "Entrada serie–salida serie (SISO), serie–paralelo (SIPO, 74164), paralelo–serie (PISO, 74165) y paralelo–paralelo (PIPO, 74LS374). Los universales (74194) corren a la izquierda o la derecha y cargan en paralelo."
+     ]
+    },
+    {
+     "h": "Conversión serie-paralelo",
+     "p": [
+      "Una UART usa un PISO para transmitir un byte bit por bit y un SIPO para recibirlo. Un microcontrolador con pocas patas maneja 8, 16 o más salidas encadenando 74HC595."
+     ]
+    },
+    {
+     "h": "Contadores en anillo y Johnson",
+     "p": [
+      "Un registro cuya salida regresa a la entrada hace circular un 1: contador en anillo, útil para secuenciar las bobinas de un motor de pasos. El Johnson invierte la realimentación y da 2n estados con n flip-flops."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Corrimiento",
+     "def": "Mover todos los bits una posición por reloj."
+    },
+    {
+     "term": "SIPO",
+     "def": "Entra en serie, sale en paralelo."
+    },
+    {
+     "term": "PISO",
+     "def": "Entra en paralelo, sale en serie."
+    },
+    {
+     "term": "Latch de salida",
+     "def": "Registro que congela las salidas mientras se corre el dato (74HC595)."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tiempo para cargar n bits en serie",
+     "expr": "t = n / f_reloj",
+     "note": null
+    },
+    {
+     "name": "Corrimiento a la izquierda",
+     "expr": "multiplica por 2",
+     "note": null
+    },
+    {
+     "name": "Corrimiento a la derecha",
+     "expr": "divide entre 2 (sin signo)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Ocho LED con tres patas",
+    "setup": "Un 74HC595 recibe datos (DS), reloj (SHCP) y latch (STCP).",
+    "steps": [
+     "Mandar 8 bits por DS con 8 pulsos de SHCP.",
+     "Un pulso en STCP copia el dato a las salidas Q0–Q7.",
+     "Encadenar Q7' a otro 595 para 16 salidas."
+    ],
+    "result": "Con tres líneas del microcontrolador se controlan 8 (o 16, 24…) salidas."
+   },
+   "visuals": [
+    {
+     "type": "chevrons",
+     "title": "Un byte que entra en serie a un SIPO",
+     "items": [
+      {
+       "label": "Reloj 1",
+       "text": "b7 en Q0"
+      },
+      {
+       "label": "Reloj 4",
+       "text": "b7 en Q3"
+      },
+      {
+       "label": "Reloj 8",
+       "text": "Byte completo"
+      },
+      {
+       "label": "Latch",
+       "text": "Salidas en paralelo"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Contador en anillo de 4 bits (motor de pasos en paso completo)",
+     "columns": [
+      "Paso",
+      "Q0",
+      "Q1",
+      "Q2",
+      "Q3"
+     ],
+     "rows": [
+      [
+       "1",
+       "1",
+       "0",
+       "0",
+       "0"
+      ],
+      [
+       "2",
+       "0",
+       "1",
+       "0",
+       "0"
+      ],
+      [
+       "3",
+       "0",
+       "0",
+       "1",
+       "0"
+      ],
+      [
+       "4",
+       "0",
+       "0",
+       "0",
+       "1"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "SIPO recibe serie; PISO transmite serie.",
+    "Correr a la izquierda multiplica por 2.",
+    "El anillo secuencia motores de pasos."
+   ],
+   "check": [
+    {
+     "q": "¿Cuánto tarda en cargarse un byte a 1 MHz?",
+     "a": "8 µs."
+    },
+    {
+     "q": "¿Qué registro usa una UART para transmitir?",
+     "a": "Uno paralelo-serie (PISO)."
+    },
+    {
+     "q": "¿Cuántos estados tiene un Johnson de 4 bits?",
+     "a": "**8**."
+    }
+   ]
+  },
+  {
+   "id": "memorias",
+   "kind": "unit",
+   "n": 4,
+   "title": "Memorias estáticas y dinámicas",
+   "tagline": "Dónde vive el programa y los datos de una microcomputadora.",
+   "topics": [
+    "Organización de una memoria",
+    "SRAM",
+    "DRAM y refresco",
+    "Bus de direcciones y datos",
+    "Capacidad"
+   ],
+   "lead": "Una **memoria** es una matriz de celdas direccionables. La **SRAM** guarda cada bit en un flip-flop (rápida, no necesita refresco); la **DRAM** lo guarda en un capacitor (densa y barata, pero hay que refrescarla).",
+   "sections": [
+    {
+     "h": "Organización",
+     "p": [
+      "Una memoria de 2ⁿ × m tiene n líneas de dirección y m de datos. La 6116 es de 2 K × 8 (11 direcciones, 8 datos) y la 62256 de 32 K × 8. Las señales de control son CS' (selección), OE' (lectura) y WE' (escritura)."
+     ]
+    },
+    {
+     "h": "SRAM",
+     "p": [
+      "Cada celda es un latch de 4 o 6 transistores. Tiempos de acceso de 15 a 150 ns. Se usa en sistemas pequeños como el del Z80 del curso y como memoria caché."
+     ]
+    },
+    {
+     "h": "DRAM",
+     "p": [
+      "Cada celda es un transistor y un capacitor: cuatro veces más densa, pero la carga se fuga y hay que **refrescar** cada fila cada pocos milisegundos. El Z80 trae un registro de refresco (R) para DRAM. Usa direcciones multiplexadas (RAS' y CAS')."
+     ]
+    },
+    {
+     "h": "Ampliación",
+     "p": [
+      "Para más palabras se agregan chips y un decodificador; para más bits por palabra, chips en paralelo que comparten las direcciones."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Tiempo de acceso",
+     "def": "De dirección válida a dato válido."
+    },
+    {
+     "term": "Volátil",
+     "def": "Pierde el contenido sin energía (SRAM y DRAM)."
+    },
+    {
+     "term": "Refresco",
+     "def": "Reescribir periódicamente las celdas de DRAM."
+    },
+    {
+     "term": "Capacidad",
+     "def": "Palabras × bits: 32 K × 8 = 256 Kbit = 32 KB."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Capacidad",
+     "expr": "palabras = 2ⁿ (n líneas de dirección)",
+     "note": null
+    },
+    {
+     "name": "Bits totales",
+     "expr": "2ⁿ × m",
+     "note": null
+    },
+    {
+     "name": "Chips para ampliar",
+     "expr": "N = (capacidad deseada) / (capacidad del chip)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "32 KB de RAM para un Z80",
+    "setup": "Con chips 6116 (2 K × 8).",
+    "steps": [
+     "32 KB / 2 KB = 16 chips.",
+     "Con un solo 62256 (32 K × 8) basta un chip y 15 líneas de dirección (A0–A14).",
+     "A15 selecciona la mitad alta (RAM) o baja (ROM)."
+    ],
+    "result": "Un 62256 en la mitad superior del mapa: A15 = 1 lo habilita."
+   },
+   "visuals": [
+    {
+     "type": "versus",
+     "title": "SRAM frente a DRAM",
+     "mid": "vs",
+     "left": {
+      "title": "SRAM",
+      "items": [
+       "Celda: latch de 6 transistores",
+       "Rápida, sin refresco",
+       "Cara y menos densa"
+      ]
+     },
+     "right": {
+      "title": "DRAM",
+      "items": [
+       "Celda: 1 transistor y 1 capacitor",
+       "Necesita refresco",
+       "Barata y densa"
+      ]
+     }
+    },
+    {
+     "type": "bar",
+     "title": "Capacidad de algunas SRAM clásicas (KB)",
+     "labels": [
+      "2114",
+      "6116",
+      "6264",
+      "62256"
+     ],
+     "values": [
+      0.5,
+      2,
+      8,
+      32
+     ],
+     "suffix": " KB",
+     "horizontal": false,
+     "takeaway": "Cada generación cuadruplicó la capacidad con el mismo encapsulado de 24 o 28 patas."
+    }
+   ],
+   "takeaways": [
+    "n líneas de dirección → 2ⁿ palabras.",
+    "SRAM: flip-flops; DRAM: capacitores con refresco.",
+    "CS', OE' y WE' controlan cada chip."
+   ],
+   "check": [
+    {
+     "q": "¿Cuántas líneas de dirección tiene una memoria de 8 K × 8?",
+     "a": "**13** (2¹³ = 8 192)."
+    },
+    {
+     "q": "¿Por qué la DRAM necesita refresco?",
+     "a": "Porque la carga de sus capacitores se fuga."
+    },
+    {
+     "q": "¿Qué señal habilita la salida de datos en una lectura?",
+     "a": "OE' (habilitación de salida)."
+    }
+   ]
+  },
+  {
+   "id": "rom",
+   "kind": "unit",
+   "n": 5,
+   "title": "Memorias ROM, PROM y EPROM",
+   "tagline": "Memoria que conserva el programa sin energía.",
+   "topics": [
+    "ROM de máscara",
+    "PROM",
+    "EPROM 2716/2764",
+    "EEPROM y Flash",
+    "Programa de arranque"
+   ],
+   "lead": "Las memorias **no volátiles** guardan el programa de arranque de una microcomputadora. La **EPROM** se programa eléctricamente y se borra con luz ultravioleta; la **EEPROM** y la **Flash** se borran eléctricamente, como la memoria de programa del PIC16F877A.",
+   "sections": [
+    {
+     "h": "Tipos",
+     "p": [
+      "ROM de máscara: se graba en fábrica. PROM: se programa una vez quemando fusibles. EPROM (2716, 2732, 2764, 27256): se programa con un programador y se borra con UV por la ventana de cuarzo. EEPROM: se borra byte por byte. Flash: se borra por bloques; es la del PIC, el Arduino y las memorias USB."
+     ]
+    },
+    {
+     "h": "La EPROM 2764",
+     "p": [
+      "8 K × 8, tiempo de acceso de 250 ns, señales CE', OE' y PGM'. En el sistema del curso, la EPROM ocupa la dirección 0000h, donde el Z80 empieza a ejecutar después del reset: ahí va el programa monitor (Módulo VII)."
+     ]
+    },
+    {
+     "h": "Ciclo de vida",
+     "p": [
+      "Escribir el programa, ensamblarlo, grabar la EPROM, probar; si falla, borrar con UV unos 15 min y volver a grabar. Con Flash y programación en el circuito (ICSP) el ciclo baja a segundos."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "No volátil",
+     "def": "Conserva los datos sin alimentación."
+    },
+    {
+     "term": "Ventana de cuarzo",
+     "def": "Permite borrar una EPROM con luz UV."
+    },
+    {
+     "term": "Ciclos de escritura",
+     "def": "Vida de una EEPROM o Flash: de 10⁴ a 10⁶."
+    },
+    {
+     "term": "ICSP",
+     "def": "Programación en el circuito, sin sacar el chip."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Capacidad 27xx",
+     "expr": "27C64 = 64 Kbit = 8 KB;  27C256 = 32 KB",
+     "note": null
+    },
+    {
+     "name": "Retención típica",
+     "expr": "> 10 años (EPROM y Flash)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "¿Qué EPROM para un monitor de 6 KB?",
+    "setup": "El programa monitor ensamblado ocupa 6 144 bytes.",
+    "steps": [
+     "2716 = 2 KB: no alcanza.",
+     "2732 = 4 KB: no alcanza.",
+     "2764 = 8 KB: sí, sobran 2 KB."
+    ],
+    "result": "Una 2764 en 0000h–1FFFh, con espacio para crecer."
+   },
+   "visuals": [
+    {
+     "type": "timeline",
+     "title": "Evolución de la memoria no volátil",
+     "phases": [
+      {
+       "label": "ROM de máscara",
+       "start": 0,
+       "end": 2,
+       "items": [
+        "Grabada en fábrica"
+       ]
+      },
+      {
+       "label": "PROM",
+       "start": 2,
+       "end": 4,
+       "items": [
+        "Una sola vez"
+       ]
+      },
+      {
+       "label": "EPROM",
+       "start": 4,
+       "end": 6,
+       "items": [
+        "Borrado con UV"
+       ]
+      },
+      {
+       "label": "EEPROM",
+       "start": 6,
+       "end": 8,
+       "items": [
+        "Borrado eléctrico por byte"
+       ]
+      },
+      {
+       "label": "Flash",
+       "start": 8,
+       "end": 10,
+       "items": [
+        "Por bloques; PIC, Arduino, USB"
+       ]
+      }
+     ],
+     "axis_label": "de la más rígida a la más flexible",
+     "ticks": []
+    },
+    {
+     "type": "donut",
+     "title": "Mapa de memoria típico de 64 KB de un sistema Z80 del curso",
+     "labels": [
+      "EPROM monitor",
+      "Libre (expansión)",
+      "RAM"
+     ],
+     "values": [
+      8,
+      24,
+      32
+     ],
+     "suffix": " KB",
+     "takeaway": "La EPROM va abajo (0000h, donde arranca el Z80) y la RAM arriba."
+    }
+   ],
+   "takeaways": [
+    "EPROM: se borra con UV; EEPROM y Flash, eléctricamente.",
+    "El programa de arranque va en la dirección del reset.",
+    "Flash con ICSP acelera el desarrollo."
+   ],
+   "check": [
+    {
+     "q": "¿Cuánto mide una 27256?",
+     "a": "32 K × 8 = **32 KB**."
+    },
+    {
+     "q": "¿Por qué el monitor va en 0000h en un sistema Z80?",
+     "a": "Porque el Z80 empieza a ejecutar en 0000h después del reset."
+    },
+    {
+     "q": "¿Qué memoria no volátil tiene el PIC16F877A para su programa?",
+     "a": "Flash de 8 K palabras de 14 bits."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Lógica con memoria: del flip-flop a la memoria de programa",
+   "tagline": "Cómo crecen los bloques del Módulo V.",
+   "flow": {
+    "title": "Lógica con memoria: del flip-flop a la memoria de programa",
+    "lanes": [
+     {
+      "id": "b",
+      "label": "Bit"
+     },
+     {
+      "id": "w",
+      "label": "Palabra"
+     },
+     {
+      "id": "s",
+      "label": "Secuencia"
+     },
+     {
+      "id": "m",
+      "label": "Memoria"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "clk",
+      "label": "Reloj",
+      "sub": "Flancos",
+      "kind": "power",
+      "lane": "b",
+      "row": 1
+     },
+     {
+      "id": "ff",
+      "label": "Flip-flop D/JK",
+      "sub": "Guarda 1 bit",
+      "kind": "store",
+      "lane": "b",
+      "row": 2
+     },
+     {
+      "id": "reg",
+      "label": "Registro",
+      "sub": "8 bits en paralelo",
+      "kind": "store",
+      "lane": "w",
+      "row": 1
+     },
+     {
+      "id": "shift",
+      "label": "Corrimiento",
+      "sub": "Serie ↔ paralelo",
+      "kind": "process",
+      "lane": "w",
+      "row": 2
+     },
+     {
+      "id": "cont",
+      "label": "Contador",
+      "sub": "Módulo N",
+      "kind": "process",
+      "lane": "s",
+      "row": 1
+     },
+     {
+      "id": "div",
+      "label": "Divisor",
+      "sub": "f/N",
+      "kind": "result",
+      "lane": "s",
+      "row": 2
+     },
+     {
+      "id": "sram",
+      "label": "SRAM",
+      "sub": "Datos",
+      "kind": "store",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "eprom",
+      "label": "EPROM / Flash",
+      "sub": "Programa",
+      "kind": "store",
+      "lane": "m",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "clk",
+      "to": "ff",
+      "label": "",
+      "style": "control"
+     },
+     {
+      "from": "ff",
+      "to": "reg",
+      "label": "×8",
+      "style": "data"
+     },
+     {
+      "from": "reg",
+      "to": "shift",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "ff",
+      "to": "cont",
+      "label": "cascada",
+      "style": "data"
+     },
+     {
+      "from": "cont",
+      "to": "div",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "reg",
+      "to": "sram",
+      "label": "matriz",
+      "style": "data"
+     },
+     {
+      "from": "cont",
+      "to": "eprom",
+      "label": "dirección",
+      "style": "control"
+     }
+    ],
+    "steps": [
+     {
+      "title": "El reloj marca el tiempo",
+      "why": "Cada flanco permite cambiar de estado.",
+      "nodes": [
+       "clk",
+       "ff"
+      ],
+      "edges": [
+       "clk>ff"
+      ]
+     },
+     {
+      "title": "Bits a palabras",
+      "why": "Ocho flip-flops forman un registro.",
+      "nodes": [
+       "ff",
+       "reg"
+      ],
+      "edges": [
+       "ff>reg"
+      ]
+     },
+     {
+      "title": "Mover los bits",
+      "why": "El corrimiento convierte paralelo en serie.",
+      "nodes": [
+       "reg",
+       "shift"
+      ],
+      "edges": [
+       "reg>shift"
+      ]
+     },
+     {
+      "title": "Contar",
+      "why": "Los flip-flops en cascada recorren una secuencia y dividen la frecuencia.",
+      "nodes": [
+       "ff",
+       "cont",
+       "div"
+      ],
+      "edges": [
+       "ff>cont",
+       "cont>div"
+      ]
+     },
+     {
+      "title": "Matrices de memoria",
+      "why": "Miles de celdas con decodificación forman la SRAM; un contador de programa recorre la EPROM.",
+      "nodes": [
+       "reg",
+       "sram",
+       "cont",
+       "eprom"
+      ],
+      "edges": [
+       "reg>sram",
+       "cont>eprom"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Síncrono siempre que se pueda",
+     "b": "Un solo reloj evita estados falsos."
+    },
+    {
+     "t": "Respetar los tiempos",
+     "b": "Setup, hold y acceso de memoria fijan la velocidad máxima."
+    },
+    {
+     "t": "Elegir memoria por uso",
+     "b": "SRAM para datos, Flash para programa."
+    }
+   ],
+   "refs": [
+    "Tocci, R. J. y Widmer, N. S. (2003) *Sistemas digitales: principios y aplicaciones*. 8.ª ed. México: Pearson Educación. ISBN 970-26-0297-1.",
+    "Hermosa Donate, A. (2010) *Electrónica digital fundamental y programable*. 4.ª ed. Barcelona: Marcombo. ISBN 978-84-267-1664-4.",
+    "Floyd, T. L. (2006) *Fundamentos de sistemas digitales*. 9.ª ed. Madrid: Pearson Educación. ISBN 978-84-8322-085-6."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Electrónica Digital III",
+   "tagline": "3 fórmulas en LaTeX.",
+   "lead": "Los flip-flops dan memoria; agrupados forman registros, contadores y memorias.",
+   "cards": [
+    {
+     "t": "Flip-flop D",
+     "b": "$Q^+ = D$ en el flanco."
+    },
+    {
+     "t": "JK",
+     "b": "$Q^+ = J\\bar Q + \\bar K Q$."
+    },
+    {
+     "t": "Contador",
+     "b": "$n = \\lceil\\log_2 N\\rceil$ flip-flops."
+    },
+    {
+     "t": "Memoria",
+     "b": "$2^n$ palabras con $n$ direcciones."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Divisor de frecuencia",
+     "tex": "f_{out} = \\frac{f_{in}}{N}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Frecuencia máxima",
+     "tex": "f_{max} = \\frac{1}{t_{pd} + t_{su} + t_{logica}}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Capacidad",
+     "tex": "C = 2^n \\times m\\ \\text{bits}",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [],
+   "example": null,
+   "pitfalls": [
+    "Usar un contador de rizo para lógica rápida.",
+    "Olvidar el refresco en DRAM."
+   ],
+   "takeaways": [
+    "Setup antes y hold después del flanco."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simulador de Electrónica Digital III",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "counter",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Electrónica Digital III",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "Un flip-flop D copia D a Q:",
+     "options": [
+      "en el flanco activo del reloj",
+      "siempre",
+      "solo con preset",
+      "nunca"
+     ],
+     "answer": 0,
+     "why": "Es disparado por flanco."
+    },
+    {
+     "q": "¿Cuántos flip-flops necesita un contador de módulo 12?",
+     "options": [
+      "4",
+      "3",
+      "12",
+      "6"
+     ],
+     "answer": 0,
+     "why": "2⁴ = 16 ≥ 12."
+    },
+    {
+     "q": "La memoria que se borra con luz ultravioleta es la:",
+     "options": [
+      "EPROM",
+      "EEPROM",
+      "SRAM",
+      "Flash"
+     ],
+     "answer": 0,
+     "why": "Tiene ventana de cuarzo."
+    },
+    {
+     "q": "Una memoria de 32 K × 8 tiene ___ líneas de dirección:",
+     "options": [
+      "15",
+      "8",
+      "32",
+      "16"
+     ],
+     "answer": 0,
+     "why": "2¹⁵ = 32 768."
+    },
+    {
+     "q": "El registro que convierte paralelo en serie es:",
+     "options": [
+      "PISO",
+      "SIPO",
+      "PIPO",
+      "contador"
+     ],
+     "answer": 0,
+     "why": "Paralelo In, Serie Out."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explica cómo obtienes 1 Hz exacto de un cristal de 32 768 Hz.",
+     "points": [
+      "32 768 = 2¹⁵",
+      "15 flip-flops T en cascada",
+      "Cada uno divide entre 2"
+     ]
+    }
+   ]
+  }
+ ]
+}

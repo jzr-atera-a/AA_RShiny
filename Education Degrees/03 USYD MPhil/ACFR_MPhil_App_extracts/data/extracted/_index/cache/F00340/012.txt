@@ -1,0 +1,1024 @@
+[Page 221]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+A.5 Entropy and Kullback-Leibler Divergence                                                             203
+
+
+Note also that the determinant of a positive definite symmetric matrix can be                    determinant
+calculated efficiently by
+                          n
+                          Y                             n
+                                                        X
+                  |A| =         L2ii , or log |A| = 2         log Lii ,     (A.18)
+                          i=1                           i=1
+
+where L is the Cholesky factor from A.
+
+
+A.5      Entropy and Kullback-Leibler Divergence
+The entropy H[p(x)] of a distribution p(x) is a non-negative measure of the                          entropy
+amount of “uncertainty” in the distribution, and is defined as
+                                     Z
+                      H[p(x)] = − p(x) log p(x) dx.                  (A.19)
+
+The integral is substituted by a sum for discrete variables. Entropy is measured
+in bits if the log is to the base 2 and in nats in the case of the natural log. The
+entropy of a Gaussian in D dimensions, measured in nats is
+
+                     H[N (µ, Σ)] = 21 log |Σ| + D
+                                                2 (log 2πe).                (A.20)
+
+   The Kullback-Leibler (KL) divergence (or relative entropy) KL(p||q) be-
+tween two distributions p(x) and q(x) is defined as
+                                   Z
+                                               p(x)
+                       KL(p||q) =     p(x) log      dx.             (A.21)
+                                               q(x)
+
+It is easy to show that KL(p||q) ≥ 0, with equality if p = q (almost everywhere).
+For the case of two Bernoulli random variables p and q this reduces to                divergence of Bernoulli
+                                                                                            random variables
+                                         p               (1 − p)
+                  KLBer (p||q) = p log     + (1 − p) log         ,          (A.22)
+                                         q               (1 − q)
+
+where we use p and q both as the name and the parameter of the Bernoulli
+distributions. For two Gaussian distributions N (µ0 , Σ0 ) and N (µ1 , Σ1 ) we        divergence of Gaussians
+have [Kullback, 1959, sec. 9.1]
+
+       KL(N0 ||N1 ) = 21 log |Σ1 Σ−1
+                                  0 |+
+                             −1
+                                                                            (A.23)
+                       1
+                                   (µ0 − µ1 )(µ0 − µ1 )> + Σ0 − Σ1 .
+                                                                  
+                       2 tr Σ1
+
+Consider a general distribution p(x) on RD and a Gaussian distribution q(x) =            minimizing KL(p||q)
+N (µ, Σ). Then                                                                            divergence leads to
+                          Z                                                                moment matching
+                              1        > −1
+            KL(p||q) =        2 (x − µ) Σ    (x − µ)p(x) dx +
+                                                 Z                     (A.24)
+                          1           D
+                          2 log |Σ| + 2 log 2π +   p(x) log p(x) dx.
+
+[Page 222]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+204                                                                                     Mathematical Background
+
+
+                       Equation (A.24) can be minimized w.r.t. µ and Σ by differentiating w.r.t. these
+                       parameters and setting the resulting expressions to zero. The optimal q is the
+                       one that matches the first and second moments of p.
+                           The KL divergence can be viewed as the extra number of nats needed on
+                       average to code data generated from a source p(x) under the distribution q(x)
+                       as opposed to p(x).
+
+
+                       A.6        Limits
+                       The limit of a rational quadratic is a squared exponential
+
+                                                                  x2 −α         x2 
+                                                   lim 1 +               = exp −      .                        (A.25)
+                                                  α→∞             2α             2
+
+
+                       A.7        Measure and Integration
+                       Here we sketch some definitions concerning measure and integration; fuller
+                       treatments can be found e.g. in Doob [1994] and Bartle [1995].
+                           Let Ω be the set of all possible outcomes of an experiment. For example, for
+                       a D-dimensional real-valued variable, Ω = RD . Let F be a σ-field of subsets
+                       of Ω which contains all the events in whose occurrences we may be interested.2
+                       Then µ is a countably additive measure if it is real and non-negative and for
+                       all mutually disjoint sets A1 , A2 , . . . ∈ F we have
+                                                            ∞
+                                                            [                  ∞
+                                                                               X
+                                                                       
+                                                        µ         Ai       =         µ(Ai ).                   (A.26)
+                                                            i=1                i=1
+
+finite measure         If µ(Ω) < ∞ then µ is called a finite measure and if µ(Ω) = 1 it is called
+probability measure    a probability measure. The Lebesgue measure defines a uniform measure over
+Lebesgue measure       subsets of Euclidean space. Here an appropriate σ-algebra is the Borel σ-algebra
+                       B D , where B is the σ-algebra generated by the open subsets of R. For example
+                       on the line R the Lebesgue measure of the interval (a, b) is b − a.
+                          We now restrict Ω to be RD and wish to give meaning to integration of a
+                       function f : RD → R with respect to a measure µ
+                                                      Z
+                                                         f (x) dµ(x).                      (A.27)
+
+                       We assume that f is measurable, i.e. that for any Borel-measurable set A ∈ R,
+                       f −1 (A) ∈ B D . There are two cases that will interest us (i) when µ is the
+                       Lebesgue measure and (ii) when µ is a probability measure.
+                                                                               R    For the first case
+                       expression (A.27) reduces to the usual integral notation f (x)dx.
+                          2 The restriction to a σ-field of subsets is important technically to avoid paradoxes such as
+
+                       the Banach-Tarski paradox. Informally, we can think of the σ-field as restricting consideration
+                       to “reasonable” subsets.
+
+[Page 223]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+A.8 Fourier Transforms                                                                                      205
+
+
+   For a probability measure µ on x, the non-negative function p(x) is called
+the density of the measure if for all A ∈ B D we have
+                                        Z
+                              µ(A) =       p(x) dx.                   (A.28)
+                                            A
+If such a density exists it is uniquely determined almost everywhere, i.e. except
+for sets with measure zero. Not all probability measures have densities—only
+distributions that assign zero probability to individual points in x-space can
+have densities.3 If p(x) exists then we have
+                         Z                  Z
+                             f (x) dµ(x) =    f (x)p(x) dx.                (A.29)
+
+If µ does not have a density expression (A.27) still has meaning by the standard
+construction of the Lebesgue integral.
+    For Ω = RD the probability measure µ can be related to the distribution
+function F : RD → [0, 1] which is defined as F (z) = µ(x1 ≤ z1 , . . . xD ≤
+zD ). The distribution function is more general than the density as it is always
+defined for a given probability measure. A simple example of a random variable              “point mass” example
+which has a distribution function but no density is obtained by the following
+construction: a coin is tossed and with probability p it comes up heads; if it
+comes up heads x is chosen from U (0, 1) (the uniform distribution on [0, 1]),
+otherwise (with probability 1 − p) x is set to 1/2. This distribution has a “point
+mass” (or atom) at x = 1/2.
+
+
+A.7.1      Lp Spaces
+Let µ be a measure on an input set X . For some function f : X → R and
+1 ≤ p < ∞, we define
+                                   Z               1/p
+                   kf kLp (X ,µ) ,    |f (x)|p dµ(x)     ,       (A.30)
+
+if the integral exists. For p = ∞ we define
+                            kf kL∞ (X ,µ) = ess sup |f (x)|,                     (A.31)
+                                                x∈X
+
+where ess sup denotes the essential supremum, i.e. the smallest number that
+upper bounds |f (x)| almost everywhere. The function space Lp (X , µ) is defined
+for any p in 1 ≤ p ≤ ∞ as the space of functions for which kf kLp (X ,µ) < ∞.
+
+
+A.8       Fourier Transforms
+For sufficiently well-behaved functions on RD we have
+               Z ∞                            Z ∞
+     f (x) =        f˜(s)e2πis·x ds,  f˜(s) =     f (x)e−2πis·x dx,              (A.32)
+                 −∞                                   −∞
+   3 A measure µ has a density if and only if it is absolutely continuous with respect to
+
+Lebesgue measure on RD , i.e. every set that has Lebesgue measure zero also has µ-measure
+zero.
+
+[Page 224]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+206                                                                       Mathematical Background
+
+
+                       where f˜(s) is called the Fourier transform of f (x), see e.g. Bracewell [1986].
+                       We refer to the equation on the left as the synthesis equation, and the equation
+                       on the right as the analysis equation. There are other conventions for Fourier
+                       transforms, particularly those involving ω = 2πs. However, this tends to de-
+                       stroy symmetry between the analysis and synthesis equations so we use the
+                       definitions given above.
+                           Here we have defined Fourier transforms for f (x) being a function on RD .
+                       For related transforms for periodic functions, functions defined on the integer
+                       lattice and on the regular N -polygon see section B.1.
+
+
+                       A.9      Convexity
+                       Below we state some definitions and properties of convex sets and functions
+                       taken from Boyd and Vandenberghe [2004].
+convex sets                 A set C is convex if the line segment between any two points in C lies in C,
+                       i.e. if for any x1 , x2 ∈ C and for any θ with 0 ≤ θ ≤ 1, we have
+
+                                                     θx1 + (1 − θ)x2 ∈ C.                        (A.33)
+
+convex function        A function f : X → R is convex if its domain X is a convex set and if for all
+                       x1 , x2 ∈ X and θ with 0 ≤ θ ≤ 1, we have:
+
+                                        f (θx1 + (1 − θ)x2 ) ≤ θf (x1 ) + (1 − θ)f (x2 ),        (A.34)
+
+                       where X is a (possibly improper) subset of RD . f is concave if −f is convex.
+                          A function f is convex if and only if its domain X is a convex set and its
+                       Hessian is positive semidefinite for all x ∈ X .
+
+[Page 225]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Appendix B
+
+Gaussian Markov Processes
+Particularly when the index set for a stochastic process is one-dimensional such
+as the real line or its discretization onto the integer lattice, it is very interesting
+to investigate the properties of Gaussian Markov processes (GMPs). In this
+Appendix we use X(t) to define a stochastic process with continuous time pa-
+rameter t. In the discrete time case the process is denoted . . . , X−1 , X0 , X1 , . . .
+etc. We assume that the process has zero mean and is, unless otherwise stated,
+stationary.
+   A discrete-time autoregressive (AR) process of order p can be written as                          AR process
+                                     p
+                                     X
+                             Xt =          ak Xt−k + b0 Zt ,                       (B.1)
+                                     k=1
+
+where Zt ∼ N (0, 1) and all Zt ’s are i.i.d. . Notice the order-p Markov property
+that given the history Xt−1 , Xt−2 , . . ., Xt depends only on the previous p X’s.
+This relationship can be conveniently expressed as a graphical model; part of
+an AR(2) process is illustrated in Figure B.1. The name autoregressive stems
+from the fact that Xt is predicted from the p previous X’s through a regression
+equation. If one stores the current X and the p − 1 previous values as a state
+vector, then the AR(p) scalar process can be written equivalently as a vector
+AR(1) process.
+
+
+...                                                                                ...
+
+
+          Figure B.1: Graphical model illustrating an AR(2) process.
+
+    Moving from the discrete time to the continuous time setting, the question
+arises as to how generalize the Markov notion used in the discrete-time AR
+process to define a continuoous-time AR process. It turns out that the correct
+generalization uses the idea of having not only the function value but also p of
+its derivatives at time t giving rise to the stochastic differential equation (SDE)1             SDE: stochastic
+                                                                                            differential equation
+
+[Page 226]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+208                                                                            Gaussian Markov Processes
+
+
+                                       ap X (p) (t) + ap−1 X (p−1) (t) + . . . + a0 X(t) = b0 Z(t),            (B.2)
+                                 (i)
+                       where X (t) denotes the ith derivative of X(t) and Z(t) is a white Gaus-
+                       sian noise process with covariance δ(t − t0 ). This white noise process can be
+                       considered the derivative of the Wiener process. To avoid redundancy in the
+                       coefficients we assume that ap = 1. A considerable amount of mathemati-
+                       cal machinery is required to make rigorous the meaning of such equations, see
+                       e.g. Øksendal [1985]. As for the discrete-time case, one can write eq. (B.2) as
+                       a first-order vector SDE by defining the state to be X(t) and its first p − 1
+                       derivatives.
+                           We begin this chapter with a summary of some Fourier analysis results in
+                       section B.1. Fourier analysis is important to linear time invariant systems such
+                       as equations (B.1) and (B.2) because e2πist is an eigenfunction of the corre-
+                       sponding difference (resp differential) operator. We then move on in section
+                       B.2 to discuss continuous-time Gaussian Markov processes on the real line and
+                       their relationship to the same SDE on the circle. In section B.3 we describe
+                       discrete-time Gaussian Markov processes on the integer lattice and their re-
+                       lationship to the same difference equation on the circle. In section B.4 we
+                       explain the relationship between discrete-time GMPs and the discrete sampling
+                       of continuous-time GMPs. Finally in section B.5 we discuss generalizations
+                       of the Markov concept in higher dimensions. Much of this material is quite
+                       standard, although the relevant results are often scattered through different
+                       sources, and our aim is to provide a unified treatment. The relationship be-
+                       tween the second-order properties of the SDEs on the real line and the circle,
+                       and difference equations on the integer lattice and the regular polygon is, to
+                       our knowledge, novel.
+
+
+                       B.1        Fourier Analysis
+                       We follow the treatment given by Kammler [2000]. We consider Fourier analysis
+                       of functions on the real line R, of periodic functions of period l on the circle
+                       Tl , of functions defined on the integer lattice Z, and of functions on PN , the
+                       regular N -polygon, which is a discretization of Tl .
+                           For sufficiently well-behaved functions on R we have
+                                        Z ∞                             Z ∞
+                              f (x) =        f˜(s)e2πisx ds,    f˜(s) =     f (x)e−2πisx dx.                   (B.3)
+                                           −∞                                   −∞
+
+                       We refer to the equation on the left as the synthesis equation, and the equation
+                       on the right as the analysis equation.
+                           For functions on Tl we obtain the Fourier series representations
+                                        ∞
+                                                                     1 l
+                                       X                               Z
+                             f (x) =        f˜[k]e2πikx/l , f˜[k] =        f (x)e−2πikx/l dx,                  (B.4)
+                                                                     l 0
+                                        k=−∞
+                          1 The a coefficients in equations (B.1) and (B.2) are not intended to have a close relation-
+                                 k
+                       ship. An approximate relationship might be established through the use of finite-difference
+                       approximations to derivatives.
+
+[Page 227]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+B.1 Fourier Analysis                                                                            209
+
+
+where f˜[k] denotes the coefficient of e2πikx/l in the expansion. We use square
+brackets [ ] to denote that the argument is discrete, so that Xt and X[t] are
+equivalent notations.
+   Similarly for Z we obtain
+              Z l                                     ∞
+                                                  1 X
+     f [n] =      f˜(s)e2πisn/l ds,       f˜(s) =        f [n]e−2πisn/l .   (B.5)
+                0                                 l n=−∞
+
+Note that f˜(s) is periodic with period l and so is defined only for 0 ≤ s < l to
+avoid aliasing. Often this transform is defined for the special case l = 1 but the
+general case emphasizes the duality between equations (B.4) and (B.5).
+   Finally, for functions on PN we have the discrete Fourier transform
+                N −1                                  N −1
+                X                                 1 X
+      f [n] =          f˜[k]e2πikn/N ,    f˜[k] =       f [n]e−2πikn/N .    (B.6)
+                                                  N n=0
+                k=0
+
+Note that there are other conventions for Fourier transforms, particularly those
+involving ω = 2πs. However, this tends to destroy symmetry between the
+analysis and synthesis equations so we use the definitions given above.
+    In the case of stochastic processes, the most important Fourier relationship
+is between the covariance function and the power spectrum; this is known as
+the Wiener-Khintchine theorem, see e.g. Chatfield [1989].
+
+
+B.1.1     Sampling and Periodization
+We can obtain relationships between functions and their transforms on R, Tl ,
+Z, PN through the notions of sampling and periodization.
+
+Definition B.1 h-sampling: Given a function f on R and a spacing parameter                h-sampling
+h > 0, we construct a corresponding discrete function φ on Z using
+                               φ[n] = f (nh),       n ∈ Z.                (B.7)
+                                                                             
+Similarly we can discretize a function defined on Tl onto PN , but in this case
+we must take h = l/N so that N steps of size h will equal the period l.
+
+Definition B.2 Periodization by summation: Let f (x) be a function on R that         periodization by
+rapidly approaches 0 as x → ±∞. We can sum translates of the function to                  summation
+produce the l-periodic function
+                                          ∞
+                                          X
+                               g(x) =           f (x − ml),                 (B.8)
+                                         m=−∞
+
+for l > 0. Analogously, when φ is defined on Z and φ[n] rapidly approaches 0
+as n → ±∞ we can construct a function γ on PN by N -summation by setting
+                                         ∞
+                                         X
+                               γ[n] =           φ[n − mN ].                 (B.9)
+                                         m=−∞                                  
+
+[Page 228]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+210                                                                                   Gaussian Markov Processes
+
+
+                          Let φ[n] be obtained by h-sampling from f (x), with corresponding Fourier
+                       transforms φ̃(s) and f˜(s). Then we have
+                                                             Z ∞
+                                           φ[n] = f (nh) =       f˜(s)e2πisnh ds,            (B.10)
+                                                                           −∞
+                                                          Z l
+                                               φ[n] =            φ̃(s)e2πisn/l ds.                           (B.11)
+                                                             0
+
+                       By breaking up the domain of integration in eq. (B.10) we obtain
+                                                        ∞
+                                                        X Z (m+1)l
+                                           φ[n] =                          f˜(s)e2πisnh ds                   (B.12)
+                                                       m=−∞ ml
+                                                        ∞  Z l
+                                                        X                                0
+                                                   =                  f˜(s0 + ml)e2πinh(s +ml) ds0 ,         (B.13)
+                                                       m=−∞       0
+
+
+                       using the change of variable s0 = s − ml. Now set hl = 1 and use e2πinm = 1
+                       for n, m integers to obtain
+                                                             ∞
+                                                        Z l X                     
+                                             φ[n] =                      f˜(s + ml) e2πisn/l ds,             (B.14)
+                                                         0       m=−∞
+
+                       which implies that
+                                                                       ∞
+                                                                       X
+                                                        φ̃(s) =              f˜(s + ml),                     (B.15)
+                                                                      m=−∞
+                                                                                       P∞
+                       with l = 1/h. Alternatively setting l = 1 one obtains φ̃(s) = h1 m=−∞ f˜( s+mh ).
+                                                                      nl
+                       Similarly if f is defined on Tl and φ[n] = f ( N ) is obtained by sampling then
+                                                                      ∞
+                                                                      X
+                                                       φ̃[n] =               f˜[n + mN ].                    (B.16)
+                                                                      m=−∞
+
+                       Thus we see that sampling in x-space causes periodization in Fourier space.
+                           Now consider the periodization
+                                               P∞         of a function f (x) with x ∈ R to give the l-
+                       periodic function g(x) , m=−∞ f (x−ml). Let g̃[k] be the Fourier coefficients
+                       of g(x). We obtain
+                                     Z l                                     ∞
+                                                                         Z l X
+                                 1             −2πikx/l           1
+                         g̃[k] =           g(x)e             dx =                      f (x − ml)e−2πikx/l dx (B.17)
+                                 l    0                           l       0 m=−∞
+                                     Z ∞
+                                1                                        1 ˜ k 
+                              =             f (x)e−2πikx/l dx =            f      ,                          (B.18)
+                                l     −∞                                 l    l
+
+                       assuming that f (x) is sufficiently well-behaved that the summation and inte-
+                       gration operations can be exchanged. A similar relationship can be obtained
+                       for the periodization of a function defined on Z. Thus we see that periodization
+                       in x-space gives rise to sampling in Fourier space.
+
+[Page 229]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+B.2 Continuous-time Gaussian Markov Processes                                                 211
+
+
+B.2        Continuous-time Gaussian Markov Processes
+We first consider continuous-time Gaussian Markov processes on the real line,
+and then relate the covariance function obtained to that for the stationary
+solution of the SDE on the circle. Our treatment of continuous-time GMPs on
+R follows Papoulis [1991, ch. 10].
+
+
+B.2.1      Continuous-time GMPs on R
+We wish to find the power spectrum and covariance function for the stationary
+process corresponding to the SDE given by eq. (B.2). Recall that the covariance
+function of a stationary process k(t) and the power spectrum S(s) form a Fourier
+transform pair.
+   The Fourier transform of the stochastic process X(t) is a stochastic process
+X̃(s) given by
+               Z ∞                             Z ∞
+      X̃(s) =      X(t)e−2πist dt,    X(t) =        X̃(s)e2πist ds,      (B.19)
+                 −∞                                   −∞
+
+where the integrals are interpreted as a mean-square limit. Let ∗ denote complex
+conjugation and h. . .i denote expectation with respect to the stochastic process.
+Then for a stationary Gaussian process we have
+                          Z ∞Z ∞
+                                                                      0
+               ∗
+     hX̃(s1 )X̃ (s2 )i =             hX(t)X ∗ (t0 )ie−2πis1 t e2πis2 t dt dt0 (B.20)
+                           −∞ −∞
+                          Z ∞                        Z ∞
+                                                   0
+                       =        dt0 e−2πi(s1 −s2 )t      dτ k(τ )e−2πis1 τ    (B.21)
+                              −∞                    −∞
+                       = S(s1 )δ(s1 − s2 ),                                    (B.22)
+using the change of R variables   τ = t − t0 and the integral representation of
+                       −2πist
+the delta function e           dt = δ(s). This shows that X̃(s1 ) and X̃(s2 ) are
+uncorrelated for s1 6= s2 , i.e. that the Fourier basis are eigenfunctions of the
+differential operator. Also from eq. (B.19) we obtain
+                                   Z ∞
+                      X (k) (t) =      (2πis)k X̃(s)e2πist ds.             (B.23)
+                                     −∞
+
+Now if we Fourier transform eq. (B.2) we obtain
+                          p
+                          X
+                                ak (2πis)k X̃(s) = b0 Z̃(s),                   (B.24)
+                          k=0
+
+where Z̃(s) denotes the Fourier transform of the white noise. Taking the product
+of equation B.24 with its complex conjugate and taking expectations we obtain
+    Xp                  p
+                       X               
+         ak (2πis1 )k
+                           ak (−2πis2 ) hX̃(s1 )X̃ ∗ (s2 )i = b20 hZ̃(s1 )Z̃ ∗ (s2 )i.
+                                       k
+
+     k=0                k=0
+                                                                               (B.25)
+
+[Page 230]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+212                                                                          Gaussian Markov Processes
+
+                                   Pp        k
+                       Let A(z) =    k=0 ak z . Then using eq. (B.22) and the fact that the power
+                       spectrum of white noise is 1, we obtain
+
+                                                                       b20
+                                                       SR (s) =               .                         (B.26)
+                                                                   |A(2πis)|2
+
+                       Note that the denominator is a polynomial of order p in s2 . The relationship
+                       of stationary solutions of pth-order SDEs to rational spectral densities can be
+                       traced back at least as far as Doob [1944].
+                           Above we have assumed that the process is stationary. However, this de-
+                       pends on the coefficients a0 , . . . , ap . To analyze this issue we assume a solution
+                       of the form Xt ∝ eλt when the driving term b0 =P        0. This leads to the condition
+                                                                                 p
+                       for stationarity that the roots of the polynomial k=0 ak λk must lie in the left
+                       half plane [Arató, 1982, p. 127].
+AR(1) process          Example: AR(1) process. In this case we have the SDE
+
+                                                    X 0 (t) + a0 X(t) = b0 Z(t),                        (B.27)
+
+                       where a0 > 0 for stationarity. This gives rise to the power spectrum
+
+                                                             b20                 b20
+                                      S(s) =                               =              .             (B.28)
+                                                 (2πis + a0 )(−2πis + a0 )   (2πs)2 + a20
+
+                       Taking the Fourier transform we obtain
+
+                                                                   b20 −a0 |t|
+                                                        k(t) =         e       .                        (B.29)
+                                                                  2a0
+
+                       This process is known as the Ornstein-Uhlenbeck (OU) process [Uhlenbeck and
+                       Ornstein, 1930] and was introduced as a mathematical model of the velocity of
+                       a particle undergoing Brownian motion. It can be shown that the OU process
+                       is the unique stationary first-order Gaussian Markov process.
+AR(p) process                                           Pp the covariance
+                       Example: AR(p) process. In general                Pp transform corresponding
+                       to the power spectrum S(s) = ([ k=0 ak (2πis)k ][ k=0 ak (−2πis)k ])−1 can be
+                       quite complicated. For example, Papoulis [1991, p. 326] gives three forms of
+                       the covariance function for the AR(2) process depending on whether a21 − 4a0 is
+                       greater than, equal to or less than 0. However, if the coefficients a0 , a1 , . . . , ap
+                       are chosen in a particular way then one can obtain
+                                                                         1
+                                                      S(s) =                                            (B.30)
+                                                                 (4π 2 s2 + α2 )p
+
+                       for some α. It can be shown [Stein, 1999, p. 31] that the corresponding covari-
+                                                   Pp−1
+                       ance function is of the form k=0 βk |t|k e−α|t| for some coefficients β0 , . . . , βp−1 .
+                                                                        1 −α|t|
+                       For p = 1 we have already seen that k(t) = 2α     e      for the OU process. For
+                                                 1 −α|t|
+                       p = 2 we obtain k(t) = 4α3 e      (1+α|t|). These are special cases of the Matérn
+                       class of covariance functions described in section 4.2.1.
+
+[Page 231]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+B.2 Continuous-time Gaussian Markov Processes                                                          213
+
+
+Example: Wiener process. Although our derivations have focussed on stationary                Wiener process
+Gaussian Markov processes, there are also several important non-stationary
+processes. One of the most important is the Wiener process that satisfies the
+SDE X 0 (t) = Z(t) for t ≥ 0 with the initial condition X(0) = 0. This process
+has covariance function k(t, s) = min(t, s). An interesting variant of the Wiener
+process known as the Brownian bridge (or tied-down Wiener process) is obtained
+by conditioning on the Wiener process passing through X(1) = 0. This has
+covariance k(t, s) = min(t, s) − st for 0 ≤ s, t ≤ 1. See e.g. Grimmett and
+Stirzaker [1992] for further information on these processes.
+    Markov processes derived from SDEs of order p are p − 1 times MS differen-
+tiable. This is easy to see heuristically from eq. (B.2); given that a process gets
+rougher the more times it is differentiated, eq. (B.2) tells us that X (p) (t) is like
+the white noise process, i.e. not MS continuous. So, for example, the OU process
+(and also the Wiener process) are MS continuous but not MS differentiable.
+
+
+B.2.2      The Solution of the Corresponding SDE on the Cir-
+           cle
+The analogous analysis to that on the real line is carried out on Tl using
+                ∞                                         Z l
+                X                                     1
+    X(t) =           X̃[n]e2πint/l ,        X̃[n] =             X(t)e−2πint/l dt.   (B.31)
+              n=−∞
+                                                      l    0
+
+
+As X(t) is assumed stationary we obtain an analogous result to eq. (B.22),
+i.e. that the Fourier coefficients are independent
+                                         
+                               ∗           S[n] if m = n
+                      hX̃[m]X̃ [n]i =                               (B.32)
+                                           0     otherwise.
+
+Similarly, the covariance function on the cirle is given by k(t−s) = hX(t)X ∗ (s)i =
+P  ∞           2πin(t−s)/l
+   n=−∞ S[n]e              . Let ωl = 2π/l. Then plugging in the expression
+           P∞
+  (k)
+X (t) = n=−∞ (inωl )k X̃[n]einωl t into the SDE eq. (B.2) and equating terms
+in [n] we obtain
+                            Xp
+                               ak (inωl )k X̃[n] = b0 Z̃[n].               (B.33)
+                           k=0
+
+As in the real-line case we form the product of equation B.33 with its complex
+conjugate and take expectations to give
+
+                                                 b20
+                                 ST [n] =                .                          (B.34)
+                                             |A(inωl )|2
+
+Note that ST [n] is equal to SR nl , i.e. that it is a sampling of SR at intervals
+                                  
+
+1/l, where SR (s) is the power spectrum of the continuous process on the real
+line given in equation B.26. Let kT (h) denote the covariance function on the
+
+[Page 232]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+214                                                                          Gaussian Markov Processes
+
+
+                       circle and kR (h) denote the covariance function on the real line for the SDE.
+                       Then using eq. (B.15) we find that
+                                                                 ∞
+                                                                 X
+                                                    kT (t) =           kR (t − ml).                         (B.35)
+                                                               m=−∞
+
+
+                                                                                                       b2
+1st order SDE          Example: 1st-order SDE. On R for the OU process we have kR (t) = 2a00 e−a0 |t| .
+                       By summing the series (two geometric progressions) we obtain
+
+                                          b20        
+                                                        −a0 |t|    −a0 (l−|t|)
+                                                                                   b20 cosh[a0 ( 2l − |t|)]
+                        kT (t) =                       e        + e              =                           (B.36)
+                                   2a0 (1 − e−a0 l )                               2a0     sinh( a20 l )
+
+                       for −l ≤ t ≤ l. Eq. (B.36) is also given (up to scaling factors) in Grenander
+                       et al. [1991, eq. 2.15], where it is obtained by a limiting argument from the
+                       discrete-time GMP on Pn , see section B.3.2.
+
+
+                       B.3      Discrete-time Gaussian Markov Processes
+                       We first consider discrete-time Gaussian Markov processes on Z, and then re-
+                       late the covariance function obtained to that of the stationary solution of the
+                       difference equation on PN . Chatfield [1989] and Diggle [1990] provide good
+                       coverage of discrete-time ARMA models on Z.
+
+
+                       B.3.1       Discrete-time GMPs on Z
+                       Assuming that the process is stationary the covariance function k[i] denotes
+                       hXt Xt+i i ∀t ∈ Z. (Note that because of stationarity k[i] = k[−i].)
+                           We first use a Fourier approach to derive the power spectrum and hence the
+                       covariance function
+                                    Pp      of the AR(p) process. Defining a0 = −1, we can rewrite
+                       eq. (B.1) as k=0 ak Xt−k + b0 Zt = 0. The Fourier pair for X[t] is
+                                     Z l                                         ∞
+                                                                             1 X
+                            X[t] =         X̃(s)e2πist/l ds,     X̃(s) =            X[t]e−2πist/l .         (B.37)
+                                       0                                     l t=−∞
+                                             Pp
+                       Plugging this into      k=0 ak Xt−k + b0 Zt = 0 we obtain
+
+                                                     p
+                                                    X            
+                                               X̃(s)   ak e−iωl sk + b0 Z̃(s) = 0,                          (B.38)
+                                                       k=0
+
+                       where ωl = 2π/l. As above, taking the product of eq. (B.38) with its complex
+                       conjugate and taking expectations we obtain
+
+                                                                       b20
+                                                        SZ (s) =                 .                          (B.39)
+                                                                   |A(eiωl s )|2
+
+[Page 233]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+B.3 Discrete-time Gaussian Markov Processes                                                                  215
+
+
+    Above we have assumed that the process is stationary. However, this de-
+pends on the coefficients a0 , . . . , ap . To analyze this issue we assume a solution
+of the form Xt ∝ z t when the driving term b0 = 0.PThis leads to the condition
+                                                            p
+for stationarity that the roots of the polynomial k=0 ak z p−k must lie inside
+the unit circle. See Hannan [1970, Theorem 5, p. 19] for further details.
+   As well as deriving the covariance function from the Fourier transform of
+the power spectrum it can also be obtained by solving a set of linear equations.
+Our first observation is that Xs is independent of Zt for s < t. Multiplying
+equation B.1 through by Zt and taking expectations, we obtain hXt Zt i = b0
+and hXt−i Zt i = 0 for i > 0. By multiplying equation B.1 through by Xt−j for
+j = 0, 1, . . . and taking expectations we obtain the Yule-Walker equations                 Yule-Walker equations
+                                    p
+                                    X
+                          k[0] =          ai k[i] + b20                          (B.40)
+                                    i=1
+                                    Xp
+                          k[j] =          ai k[j − i]     ∀j > 0.                (B.41)
+                                    i=1
+
+The first p + 1 of these equations form a linear system that can be used to solve
+for k[0], . . . , k[p] in terms of b0 and a1 , . . . , ap , and eq. (B.41) can be used to
+obtain k[j] for j > p recursively.
+Example: AR(1) process. The simplest example of an AR process is the AR(1)                         AR(1) process
+process defined as Xt = a1 Xt−1 + b0 Zt . This gives rise to the Yule-Walker
+equations
+                k[0] − a1 k[1] = b20 , and k[1] − a1 k[0] = 0.        (B.42)
+                                                                         2 |j|
+The linear system for k[0], k[1] can easily be solved to give k[j] = a1 σX , where
+  2    2        2
+σX = b0 /(1 − a1 ) is the variance of the process. Notice that for the process to
+be stationary we require |a1 | < 1. The corresponding power spectrum obtained
+from equation B.39 is
+
+                                               b20
+                           S(s) =                            .                   (B.43)
+                                     1 − 2a1 cos(ωl s) + a21
+
+Similarly to the continuous case, the covariance function for the discrete-time
+AR(2) process has three different forms depending on a21 + 4a2 . These are
+described in Diggle [1990, Example 3.6].
+
+
+B.3.2      The Solution of the Corresponding Difference Equa-
+           tion on PN
+We now consider variables X = X0 , X1 , . . . , XN −1 arranged around the circle
+with N ≥ p. By appropriately modifying eq. (B.1) we obtain
+                                   p
+                                   X
+                         Xt =            ak Xmod(t−k,N ) + b0 Zt .               (B.44)
+                                   k=1
+
+[Page 234]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+216                                                                            Gaussian Markov Processes
+
+
+                       The Zt ’s are i.i.d. and ∼ N (0, 1). Thus Z = Z0 , Z1 , . . . , ZN −1 has density
+                                       PN −1
+                       p(Z) ∝ exp − 12 t=0 Zt2 . Equation (B.44) shows that X and Z are related by
+                       a linear transformation and thus
+                                                N −1      p                 2 
+                                            1 X         X
+                                p(X) ∝ exp − 2       Xt −   ak Xmod(t−k,N )      .                      (B.45)
+                                            2b0 t=0
+                                                                       k=1
+
+                       This is an N -dimensional multivariate Gaussian. For an AR(p) process the
+                       inverse covariance matrix has a circulant structure [Davis, 1979] consisting of
+                       a diagonal band (2p + 1) entries wide and appropriate circulant entries in the
+                       corners. Thus p(Xt |X \ Xt ) = p(Xt |Xmod(t−1,N ) , . . . , Xmod(t−p,N ) , Xmod(t+1,N ) ,
+                       . . . , Xmod(t+p,N ) ), which Geman and Geman [1984] call the “two-sided” Markov
+                       property. Notice that it is the zeros in the inverse covariance matrix that
+                       indicate the conditional independence structure; see also section B.5.
+                           The properties of eq. (B.44) have been studied by a number of authors,
+                       e.g. Whittle [1963] (under the name of circulant processes), Kashyap and Chel-
+                       lappa [1981] (under the name of circular autoregressive models) and Grenander
+                       et al. [1991] (as cyclic Markov process).
+                          As above, we define the Fourier transform pair
+                                    N −1                                          N −1
+                                    X                                          1 X
+                          X[n] =           X̃[m]e2πinm/N ,        X̃[m] =            X[n]e−2πinm/N .    (B.46)
+                                    m=0
+                                                                               N n=0
+
+                       By similar arguments to those above we obtain
+                                               p
+                                               X
+                                                     ak X̃[m](e2πim/N )k + b0 Z̃[m] = 0,                (B.47)
+                                               k=0
+
+                       where a0 = −1, and thus
+
+                                                                         b20
+                                                       SP [m] =                     .                   (B.48)
+                                                                  |A(e2πim/N )|2
+
+                       As in the continuous-time case, we see that SP [m] is obtained by sampling
+                              spectrum of the corresponding process on the line, so that SP [m] =
+                       the power
+                       SZ ml
+                           N . Thus using eq. (B.16) we have
+
+                                                                  ∞
+                                                                  X
+                                                     kP [n] =          kZ [n + mN ].                    (B.49)
+                                                                m=−∞
+
+
+AR(1) process          Example: AR(1) process. For this process Xt = a1 Xmod(t−1,n) + b0 Zt , the
+                       diagonal entries in the inverse covariance are (1 + a21 )/b20 and the non-zero off-
+                       diagonal entries are −a1 /b20 .
+                                                                       2                 |n|
+                          By summing the covariance function kZ [n] = σX a1 we obtain
+                                                2
+                                               σX       |n|  |N −n|
+                                kP [n] =              (a1 + a1      )          n = 0, . . . , N − 1.    (B.50)
+                                            (1 − aN
+                                                  1 )
+
+[Page 235]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+B.4 The Relationship Between Discrete-time and Sampled Continuous-time GMPs                   217
+
+
+We now illustrate this 2result for N = 3. In this case the covariance 2
+                                                                          matrix has
+                      σX           3                                 σX           2
+diagonal entries of (1−a 3 ) (1 + a1 ) and off-diagonal entries of (1−a3 ) (a1 + a1 ).
+                         1                                              1
+The inverse covariance matrix has the structure described above. Multiplying
+these two matrices together we do indeed obtain the identity matrix.
+
+
+B.4       The Relationship Between Discrete-time and
+          Sampled Continuous-time GMPs
+We now consider the relationship between continuous-time and discrete-time
+GMPs. In particular we ask the question, is a regular sampling of a continuous-
+time AR(p) process a discrete-time AR(p) process? It turns out that the answer
+will, in general, be negative. First we define a generalization of AR processes
+known as autoregressive moving-average (ARMA) processes.
+
+
+ARMA processes The AR(p) process defined above is a special case of the
+more general ARMA(p, q) process which is defined as
+                                 p
+                                 X                 q
+                                                   X
+                         Xt =          ai Xt−i +         bj Zt−j .             (B.51)
+                                 i=1               j=0
+
+Observe that the AR(p) process is in fact also an ARMA(p, 0) process. A
+spectral analysis of equation B.51 similar to that performed in section B.3.1
+gives
+                                      |B(eiωl s )|2
+                             S(s) =                 ,                   (B.52)
+                                      |A(eiωl s )|2
+               Pq
+where B(z) = j=0 bj z j . In continuous time a process with a rational spectral
+density of the form
+                                       |B(2πis)|2
+                              S(s) =                                    (B.53)
+                                       |A(2πis)|2
+is known as a ARMA(p, q) process.
+                          R       For this to define a valid covariance function
+we require q < p as k(0) = S(s)ds < ∞.
+
+
+Discrete-time observation of a continuous-time process Let X(t) be
+a continuous-time process having covariance function k(t) and power spectrum
+S(s). Let Xh be the discrete-time process obtained by sampling X(t) at interval
+h, so that Xh [n] = X(nh) for n ∈ Z. Clearly the covariance function of this
+process is given by kh [n] = k(nh). By eq. (B.15) this means that
+                                          ∞
+                                          X               m
+                            Sh (s) =           S(s +        )                  (B.54)
+                                        m=−∞
+                                                          h
+
+where Sh (s) is defined using l = 1/h.
+
+[Page 236]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+218                                                                             Gaussian Markov Processes
+
+
+                       Theorem B.1 Let X be a continuous-time stationary Gaussian process and
+                       Xh be the discretization of this process. If X is an ARMA process then Xh
+                       is also an ARMA process. However, if X is an AR process then Xh is not
+                       necessarily an AR process.                                              
+
+                       The proof is given in Ihara [1993, Theorem 2.7.1]. It is easy to see using the
+                       covariance functions given in sections B.2.1 and B.3.1 that the discretization
+                       of a continuous-time AR(1) process is indeed a discrete-time AR(1) process.
+                       However, Ihara shows that, in general, the discretization of a continuous-time
+                       AR(2) process is not a discrete-time AR(2) process.
+
+
+                       B.5        Markov Processes in Higher Dimensions
+                       We have concentrated above on the case where t is one-dimensional. In higher
+                       dimensions it is interesting to ask how the Markov property might be general-
+                       ized. Let ∂S be an infinitely differentiable closed surface separating RD into a
+                       bounded part S − and an unbounded part S + . Loosely speaking2 a random field
+                       X(t) is said to be quasi-Markovian if X(t) for t ∈ S − and X(u) for u ∈ S + are
+                       independent given X(s) for s ∈ ∂S. Wong [1971] showed that the only isotropic
+                       quasi-Markov Gaussian field with a continuous covariance function is the degen-
+                       erate case X(t) = X(0), where X(0) is a Gaussian variate. However, if instead
+                       of conditioning on the values that the field takes on in ∂S, one conditions on
+                       a somewhat larger set, then Gaussian random fields with non-trivial Markov-
+                                                     P For example,
+                       type structure can be obtained.                              random fields withPDan inverse
+                                                                          k1         kd         >
+                       power spectrum of   the  form       a
+                                                         k k1 ,...,kD 1  s    · · · sd   with k   1 =    j=1 kj ≤ 2p
+                                                              k1           kd
+                       and C(s · s)p ≤
+                                         P
+                                                             s
+                                            k 1=2p k1 ,...,kD 1
+                                             >     a               · · · s D      for  some   C >   0 are said to be
+                       pseudo-Markovian of orderQ   p. For example, the D-dimensional tensor-product
+                                                      D
+                       of the OU process k(t) = i=1 e−αi |ti | is pseudo-Markovian of order D. For
+                       further discussion of Markov properties of random fields see the Appendix in
+                       Adler [1981].
+                           If instead of RD we wish to define a Markov random field (MRF) on a graph-
+                       ical structure (for example the lattice ZD ) things become more straightforward.
+                       We follow the presentation in Jordan [2005]. Let G = (X, E) be a graph where
+                       X is a set of nodes that are in one-to-one correspondence with a set of ran-
+                       dom variables, and E be the set of undirected edges of the graph. Let C be
+                       the set of all maximal cliques of G. A potential function ψC (xC ) is a function
+                       on the possible realizations xC of the maximal clique XC . Potential functions
+                       are assumed to be (strictly) positive, real-valued functions. The probability
+                       distribution p(x) corresponding to the Markov random field is given by
+                                                              1 Y
+                                                    p(x) =           ψC (xC ),                   (B.55)
+                                                             Z
+                                                                      C∈C
+
+                                                                   statistical physics as the partition
+                       where Z is a normalization factor (known in Q
+                       function) obtained by summing/integrating C∈C ψC (xC ) over all possible as-
+                          2 For a precise formulation of this definition involving σ-fields see Adler [1981, p. 256].
+
+[Page 237]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+B.5 Markov Processes in Higher Dimensions                                                     219
+
+
+signments of values to the nodes X. Under this definition it is easy to show
+that a local Markov property holds, i.e. that for any variable x the conditional
+distribution of x given all other variables in X depends only on those variables
+that are neighbours of x. A useful reference on Markov random fields is Winkler
+[1995].
+   A simple example of a Gaussian Markov random field has the form
+                                X          X            
+               p(x) ∝ exp − α1     x2i − α2   (xi − xj )2 ,        (B.56)
+                                     i       i,j:j∈N (i)
+
+
+where N (i) denotes the set of neighbours of node xi and α1 , α2 > 0. On Z2
+one might choose a four-connected neighbourhood, i.e. those nodes to the north,
+south, east and west of a given node.
+
+[Page 238]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+[Page 239]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Appendix C
+
+Datasets and Code
+
+The datasets used for experiments in this book and implementations of the
+algorithms presented are available for download at the website of the book:
+
+                  http://www.GaussianProcess.org/gpml
+
+The programs are short stand-alone implementations and not part of a larger
+package. They are meant to be simple to understand and modify for a desired
+purpose. Some of the programs allow specification of covariance functions from
+a selection provided, or to link in user defined covariance code. For some of
+the plots, code is provided which produces a similar plot, as this may be a
+convenient way of conveying the details.
+
+[Page 240]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml

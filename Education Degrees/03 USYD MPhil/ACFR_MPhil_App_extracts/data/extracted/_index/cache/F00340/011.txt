@@ -1,0 +1,1026 @@
+[Page 201]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.3 Approximations for GPR with Fixed Hyperparameters                                         183
+
+
+             Method      Storage     Initialization    Mean        Variance
+             SD          O(m2 )      O(m3 )            O(m)        O(m2 )
+             SR          O(mn)       O(m2 n)           O(m)        O(m2 )
+             PP          O(mn)       O(m2 n)           O(m)        O(m2 )
+             BCM         O(mn)                         O(mn)       O(mn)
+
+
+Table 8.2: A comparison of the space and time complexity of the four methods
+using random selection of subsets. Initialization gives the time needed to carry out
+preliminary matrix computations before the test point x∗ is known. Mean (resp.
+variance) refers to the time needed to compute the predictive mean (variance) at x∗ .
+
+
+   For the SD method a subset of the training data of size m was selected at
+random, and the hyperparameters were set by optimizing the marginal likeli-
+hood on this subset. As ARD was used, this involved the optimization of D + 2
+hyperparameters. This process was repeated 10 times, giving rise to the mean
+and standard deviation recorded in Table 8.1. For the SR, PP and BCM meth-
+ods, the same subsets of the data and hyperparameter vectors were used as had
+been obtained from the SD experiments.4 Note that the m = 4096 result is not
+available for BCM as this gave an out-of-memory error.
+   These experiments were conducted on a 2.0 GHz twin processor machine
+with 3.74 GB of RAM. The code for all four methods was written in Matlab.5
+    A summary of the time complexities for the four methods are given in Table
+8.2. Thus for a test set of size n∗ and using full (mean and variance) predictions
+we find that the SD method has time complexity O(m3 ) + O(m2 n∗ ), for the
+SR and PP methods it is O(m2 n) + O(m2 n∗ ), and for the BCM method it
+is O(mnn∗ ). Assuming that n∗ ≥ m these reduce to O(m2 n∗ ), O(m2 n) and
+O(mnn∗ ) respectively. These complexities are in broad agreement with the
+timings in Table 8.1.
+    The results from Table 8.1 are plotted in Figure 8.1. As we would expect,
+the general trend is that as m increases the SMSE and MSLL scores decrease.
+Notice that it is well worth doing runs with small m so as to obtain a learning
+curve with respect to m; this helps in getting a feeling of how useful runs at
+large m will be. Both in terms of SMSE and MSLL we see (not surprisingly)
+that SD is inferior to the other methods, all of which have similar performance.
+    These results were obtained using a random selection of the active set. Some
+experiments were also carried out using active selection for the SD method
+(IVM) and for the SR method but these did not lead to significant improve-
+ments in performance. For BCM we also experimented with the use of p-means
+clustering instead of random assignment to partitions; again this did not lead
+to significant improvements in performance. Overall on this dataset our con-
+   4 In the BCM case it was only the hyperparameters that were re-used; the data was parti-
+
+tioned randomly into blocks of size m.
+   5 We thank Anton Schwaighofer for making his BCM code available to us.
+
+[Page 202]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+184                                                   Approximation Methods for Large Datasets
+
+
+                                0.1
+                                                        SD                                                 SD
+                                                                             −1.4
+                                                        SR and PP                                          PP
+                                                        BCM                                                SR
+                                                                                                           BCM
+
+                        SMSE
+
+
+                                                                      MSLL
+                                                                             −1.8
+                               0.05
+
+
+                                                                             −2.2
+                                 0
+                                  256   512    1024   2048     4096             256   512    1024   2048    4096
+                                                m                                             m
+
+                                              (a)                                           (b)
+                       Figure 8.1: Panel(a): plot of SMSE against m. Panel(b) shows the MSLL for the four
+                       methods. The error bars denote one standard deviation. For clarity in both panels
+                       the BCM results are slightly displaced horizontally w.r.t. the SR results.
+
+
+                       clusion is that for fixed m SR or PP are the methods of choice, as BCM has
+                       longer running times for similar performance. However, notice that if we com-
+                       pare on runtime, then SD for m = 4096 is competitive with the SR, PP and
+                       BCM results for m = 1024 on both time and performance.
+                           In the above experiments the hyperparameters for all methods were set by
+                       optimizing the marginal likelihood of the SD model of size m. This means that
+                       we get a direct comparison of the different methods using the same hyperparam-
+                       eters and subsets. However, one could alternatively optimize the (approximate)
+                       marginal likelihood for each method (see section 8.5) and then compare results.
+                       Notice that the hyperparameters which optimize the approximate marginal like-
+                       lihood may depend on the method. For example Figure 5.3(b) shows that
+                       the maximum in the marginal likelihood occurs at shorter length-scales as the
+                       amount of data increases. This effect has also been observed by V. Tresp and
+                       A. Schwaighofer (pers. comm., 2004) when comparing the SD marginal likeli-
+                       hood eq. (8.31) with the full marginal likelihood computed on all n datapoints
+                       eq. (5.8).
+                           Schwaighofer and Tresp [2003] report some experimental comparisons be-
+                       tween the BCM method and some other approximation methods for a number
+                       of synthetic regression problems. In these experiments they optimized the ker-
+                       nel hyperparameters for each method separately. Their results are that for fixed
+                       m BCM performs as well as or better than the other methods. However, these
+                       results depend on factors such as the noise level in the data generating pro-
+                       cess; they report (pers. comm., 2005) that for relatively large noise levels BCM
+                       no longer displays an advantage. Based on the evidence currently available
+                       we are unable to provide firm recommendations for one approximation method
+                       over another; further research is required to understand the factors that affect
+                       performance.
+
+[Page 203]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.4 Approximations for GPC with Fixed Hyperparameters                                         185
+
+
+8.4      Approximations for GPC with Fixed Hy-
+         perparameters
+The approximation methods for GPC are similar to those for GPR, but need
+to deal with the non-Gaussian likelihood as well, either by using the Laplace
+approximation, see section 3.4, or expectation propagation (EP), see section
+3.6. In this section we focus mainly on binary classification tasks, although
+some of the methods can also be extended to the multi-class case.
+
+PmFor the subset of regressors (SR) method
+                                       −1
+                                              we again use the model fSR (x∗ ) =
+   i=1 αi k(x∗ , xi ) with αm ∼ N (0, Kmm ). The likelihood is non-Gaussian but
+the optimization problem to find the MAP value of αm is convex and can be
+obtained using a Newton iteration. Using the MAP value α̂m and the Hessian
+at this point we obtain a predictive mean and variance for f (x∗ ) which can be
+fed through the sigmoid function to yield probabilistic predictions. As usual
+the question of how to choose a subset of points arises; Lin et al. [2000] select
+these using a clustering method, while Zhu and Hastie [2002] propose a forward
+selection strategy.
+    The subset of datapoints (SD) method for GPC was proposed in Lawrence
+et al. [2003], using an EP-style approximation of the posterior, and the differ-
+ential entropy score (see section 8.3.3) to select new sites for inclusion. Note
+that the EP approximation lends itself very naturally to sparsification: a sparse
+model results when some site precisions (see eq. (3.51)) are zero, making the cor-
+responding likelihood term vanish. A computational gain can thus be achieved
+by ignoring likelihood terms whose site precisions are very small.
+    The projected process (PP) approximation can also be used with non-
+Gaussian likelihoods. Csató and Opper [2002] present an “online” method
+where the examples are processed sequentially, while Csató et al. [2002] give
+an expectation-propagation type algorithm where multiple sweeps through the
+training data are permitted.
+    The Bayesian committee machine (BCM) has also been generalized to deal
+with non-Gaussian likelihoods in Tresp [2000]. As in the GPR case the dataset
+is broken up into blocks, but now approximate inference is carried out using the
+Laplace approximation in each block to yield an approximate predictive mean
+Eq [f∗ |Di ] and approximate predictive covariance covq (f∗ |Di ). These predictions
+are then combined as before using equations 8.29 and 8.30.
+
+
+8.5      Approximating the Marginal Likelihood and ∗
+         its Derivatives
+We consider approximations first for GP regression, and then for GP classifica-
+tion. For GPR, both the SR and PP methods give rise to the same approximate
+marginal likelihood as given in eq. (8.17). For the SD method, a very simple
+
+[Page 204]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+186                                                   Approximation Methods for Large Datasets
+
+
+                       approximation (ignoring the datapoints not in the active set) is given by
+                                                                        >
+                       log pSD (ym |Xm ) = − 12 log |Kmm + σ 2 I| − 21 ym (Kmm + σ 2 I)−1 ym − m
+                                                                                               2 log(2π),
+                                                                                                   (8.31)
+                       where ym is the subvector of y corresponding to the active set; eq. (8.31) is
+                       simply the log marginal likelihood under the model ym ∼ N (0, Kmm + σ 2 I).
+                          For the BCM, a simple approach would be to sum eq. (8.31) evaluated on
+                       each partition of the dataset. This ignores interactions between the partitions.
+                       Tresp and Schwaighofer (pers. comm., 2004) have suggested a more sophisti-
+                       cated BCM-based method which approximately takes these interactions into
+                       account.
+                          For GPC under the SR approximation, one can simply use the Laplace or EP
+                       approximations on the finite-dimensional model. For SD one can again ignore all
+                       datapoints not in the active set and compute an approximation to log p(ym |Xm )
+                       using either Laplace or EP. For the projected process (PP) method, Seeger
+                       [2003, p. 162] suggests the following lower bound
+                                                   Z                            Z
+                                                                                     p(y|f )p(f )
+                                log p(y|X) = log p(y|f )p(f ) df = log q(f )                      df
+                                                                                          q(f )
+                                                Z            p(y|f )p(f ) 
+                                             ≥ q(f ) log                     df                      (8.32)
+                                                                 q(f )
+                                                Z
+                                            =     q(f ) log q(y|f ) df − KL(q(f )||p(f ))
+                                                n Z
+                                                X
+                                            =          q(fi ) log p(yi |fi ) dfi − KL(q(fm )||p(fm )),
+                                                i=1
+
+                       where q(f ) is a shorthand for q(f |y) and eq. (8.32) follows from the equation
+                       on the previous line using Jensen’s inequality. The KL divergence term can
+                       be readily evaluated using eq. (A.23), and the one-dimensional integrals can be
+                       tackled using numerical quadrature.
+                         We are not aware of work on extending the BCM approximations to the
+                       marginal likelihood to GPC.
+                           Given the various approximations to the marginal likelihood mentioned
+                       above, we may also want to compute derivatives in order to optimize it. Clearly
+                       it will make sense to keep the active set fixed during the optimization, although
+                       note that this clashes with the fact that methods that select the active set
+                       might choose a different set as the covariance function parameters θ change.
+                       For the classification case the derivatives can be quite complex due to the fact
+                       that site parameters (such as the MAP values f̂ , see section 3.4.1) change as
+                       θ changes. (We have already seen an example of this in section 5.5 for the
+                       non-sparse Laplace approximation.) Seeger [2003, sec. 4.8] describes some ex-
+                       periments comparing SD and PP methods for the optimization of the marginal
+                       likelihood on both regression and classification problems.
+
+[Page 205]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.6 Appendix: Equivalence of SR and GPR Using the Nyström Approximate Kernel 187
+
+
+8.6      Appendix: Equivalence of SR and GPR Us- ∗
+         ing the Nyström Approximate Kernel
+In section 8.3 we derived the subset of regressors predictors for the mean and
+variance, as given in equations 8.14 and 8.15. The aim of this appendix is to
+show that these are equivalent to the predictors that are obtained by replacing
+k(x, x0 ) systematically with k̃(x, x0 ) in the GPR prediction equations 2.25 and
+2.26.
+   First for the mean. The GPR predictor is E[f (x∗ )] = k(x∗ )> (K + σn2 I)−1 y.
+Replacing all occurrences of k(x, x0 ) with k̃(x, x0 ) we obtain
+       E[f˜(x∗ )] = k̃(x∗ )> (K̃ + σn2 I)−1 y                             (8.33)
+                               >   −1           −1
+                  =   km (x∗ ) Kmm    Kmn (Knm Kmm Kmn + σn2 I)−1 y       (8.34)
+                                      −1
+                      σn−2 km (x∗ )> Kmm Kmn In − Knm Q−1 Kmn y
+                                                               
+                  =                                                       (8.35)
+                                      −1
+                      σn−2 km (x∗ )> Kmm  Im − Kmn Knm Q−1 Kmn y
+                                                           
+                  =                                                       (8.36)
+                                      −1
+                      σn−2 km (x∗ )> Kmm  σn2 Kmm Q−1 Kmn y
+                                                    
+                  =                                                       (8.37)
+                  =   km (x∗ )> Q−1 Kmn y,                                (8.38)
+where Q = σn2 Kmm + Kmn Knm , which agrees with eq. (8.14). Equation (8.35)
+follows from eq. (8.34) by use of the matrix inversion lemma eq. (A.9) and
+eq. (8.37) follows from eq. (8.36) using Im = (σn2 Kmm + Kmn Knm )Q−1 . For
+the predictive variance we have
+ V[f˜∗ ] = k̃(x∗ , x∗ ) − k̃(x∗ )> (K̃ + σn2 I)−1 k̃(x∗ )                 (8.39)
+                      −1
+                      >
+        =   km (x∗ ) Kmm km (x∗ )−                               (8.40)
+                    > −1           −1        2 −1      −1
+            km (x∗ ) Kmm Kmn (Knm Kmm Kmn + σn I) Knm Kmm km (x∗ )
+                      −1
+        = km (x∗ )> Kmm                                    −1
+                         km (x∗ ) − km (x∗ )> Q−1 Kmn Knm Kmm km (x∗ ) (8.41)
+                  >         −1               −1
+                                        
+        = km (x∗ ) Im − Q Kmn Knm Kmm km (x∗ )                         (8.42)
+                                 −1
+        = km (x∗ )> Q−1 σn2 Kmm Kmm km (x∗ )                              (8.43)
+        =   σn2 km (x∗ )> Q−1 km (x∗ ),                                   (8.44)
+in agreement with eq. (8.15). The step between eqs. (8.40) and (8.41) is obtained
+from eqs. (8.34) and (8.38) above, and eq. (8.43) follows from eq. (8.42) using
+Im = (σn2 Kmm + Kmn Knm )Q−1 .
+
+
+8.7      Exercises
+  1. Verify that the mean and covariance of the BCM predictions (equations
+     8.29 and 8.30) are correct. If you are stuck, see Tresp [2000] for details.
+                                                    −1
+  2. Using eq. (8.10) and the fact that Copt = Knm Kmm show that E(Copt ) =
+                                     −1
+     tr(K − K̃), where K̃ = Knm Kmm Kmn . Now consider adding one data-
+     point into set I, so that Kmm grows to K(m+1)(m+1) . Using eq. (A.12)
+
+[Page 206]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+188                                               Approximation Methods for Large Datasets
+
+
+                            show that the change in E due to adding the extra datapoint can be
+                            computed in time O(mn). If you need help, see Schölkopf and Smola
+                            [2002, sec. 10.2.2] for further details.
+
+[Page 207]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Chapter 9
+
+Further Issues and
+Conclusions
+
+In the previous chapters of the book we have concentrated on giving a solid
+grounding in the use of GPs for regression and classification problems, includ-
+ing model selection issues, approximation methods for large datasets, and con-
+nections to related models. In this chapter we provide some short descriptions
+of other issues relating to Gaussian process prediction, with pointers to the
+literature for further reading.
+    So far we have mainly discussed the case when the output target y is a single
+label, but in section 9.1 we describe how to deal with the case that there are
+multiple output targets. Similarly, for the regression problem we have focussed
+on i.i.d. Gaussian noise; in section 9.2 we relax this condition to allow the
+noise process to have correlations. The classification problem is characterized
+by a non-Gaussian likelihood function; however, there are other non-Gaussian
+likelihoods of interest, as described in section 9.3.
+    We may not only have observations of function values, by also on derivatives
+of the target function. In section 9.4 we discuss how to make use of this infor-
+mation in the GPR framework. Also it may happen that there is noise on the
+observation of the input variable x; in section 9.5 we explain how this can be
+handled. In section 9.6 we mention how more flexible models can be obtained
+using mixtures of Gaussian process models.
+    As well as carrying out prediction for test inputs, one might also wish to try
+to find the global optimum of a function within some compact set. Approaches
+based on Gaussian processes for this problem are described in section 9.7. The
+use of Gaussian processes to evaluate integrals is covered in section 9.8.
+    By using a scale mixture of Gaussians construction one can obtain a mul-
+tivariate Student’s t distribution. This construction can be extended to give a
+Student’s t process, as explained in section 9.9. One key aspect of the Bayesian
+framework relates to the incorporation of prior knowledge into the problem
+
+[Page 208]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+190                                                               Further Issues and Conclusions
+
+
+                       formulation. In some applications we not only have the dataset D but also ad-
+                       ditional information. For example, for an optical character recognition problem
+                       we know that translating the input pattern by one pixel will not change the
+                       label of the pattern. Approaches for incorporating this knowledge are discussed
+                       in section 9.10.
+                           In this book we have concentrated on supervised learning problems. How-
+                       ever, GPs can be used as components in unsupervised learning models, as de-
+                       scribed in section 9.11. Finally, we close with some conclusions and an outlook
+                       to the future in section 9.12.
+
+
+                       9.1     Multiple Outputs
+                       Throughout this book we have concentrated on the problem of predicting a
+                       single output variable y from an input x. However, it can happen that one
+                       may wish to predict multiple output variables (or channels) simultaneously.
+                       For example in the robot inverse dynamics problem described in section 2.5
+                       there are really seven torques to be predicted. A simple approach is to model
+                       each output variable as independent from the others and treat them separately.
+                       However, this may lose information and be suboptimal.
+                           One way in which correlation can occur is through a correlated noise process.
+                       Even if the output channels are a priori independent, if the noise process is
+                       correlated then this will induce correlations in the posterior processes. Such
+                       a situation is easily handled in the GP framework by considering the joint,
+                       block-diagonal, prior over the function values of each channel.
+                           Another way that correlation of multiple channels can occur is if the prior
+                       already has this structure. For example in geostatistical situations there may be
+                       correlations between the abundances of different ores, e.g. silver and lead. This
+                       situation requires that the covariance function models not only the correlation
+                       structure of each channel, but also the cross-correlations between channels.
+                       Some work on this topic can be found in the geostatistics literature under
+cokriging              the name of cokriging, see e.g. Cressie [1993, sec. 3.2.3]. One way to induce
+                       correlations between a number of output channels is to obtain them as linear
+                       combinations of a number of latent channels, as described in Teh et al. [2005];
+                       see also Micchelli and Pontil [2005]. A related approach is taken by Boyle and
+                       Frean [2005] who introduce correlations between two processes by deriving them
+                       as different convolutions of the same underlying white noise process.
+
+
+                       9.2     Noise Models with Dependencies
+                       The noise models used so far have almost exclusively assumed Gaussianity and
+                       independence. Non-Gaussian likelihoods are mentioned in section 9.3 below.
+coloured noise         Inside the family of Gaussian noise models, it is not difficult to model depen-
+                       dencies. This may be particularly useful in models involving time. We simply
+                       add terms to the noise covariance function with the desired structure, including
+
+[Page 209]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+9.3 Non-Gaussian Likelihoods                                                                  191
+
+
+hyperparameters. In fact, we already used this approach for the atmospheric
+carbon dioxide modelling task in section 5.4.3. Also, Murray-Smith and Girard
+[2001] have used an autoregressive moving-average (ARMA) noise model (see                  ARMA
+also eq. (B.51)) in a GP regression task.
+
+
+9.3     Non-Gaussian Likelihoods
+Our main focus has been on regression with Gaussian noise, and classification
+using the logistic or probit response functions. However, Gaussian processes can
+be used as priors with other likelihood functions. For example, Diggle et al.
+[1998] were concerned with modelling count data measured geographically using
+a Poisson likelihood with a spatially varying rate. They achieved this by placing
+a GP prior over the log Poisson rate.
+    Goldberg et al. [1998] stayed with a Gaussian noise model, but introduced
+heteroscedasticity, i.e. allowing the noise variance to be a function of x. This
+was achieved by placing a GP prior on the log variance function. Neal [1997]
+robustified GP regression by using a Student’s t-distributed noise model rather
+than Gaussian noise. Chu and Ghahramani [2005] have described how to use
+GPs for the ordinal regression problem, where one is given ranked preference
+information as the target data.
+
+
+9.4     Derivative Observations
+Since differentiation is a linear operator, the derivative of a Gaussian process
+is another Gaussian process. Thus we can use GPs to make predictions about
+derivatives, and also to make inference based on derivative information. In
+general, we can make inference based on the joint Gaussian distribution of
+function values and partial derivatives. A covariance function k(·, ·) on function
+values implies the following (mixed) covariance between function values and
+partial derivatives, and between partial derivatives
+
+              ∂fj    ∂k(xi , xj )           ∂fi ∂fj    ∂ 2 k(xi , xj )
+   cov fi ,         =              ,   cov       ,     =                 ,   (9.1)
+              ∂xdj      ∂xdj                 ∂xdi ∂xej    ∂xdi ∂xej
+
+see e.g. Papoulis [1991, ch. 10] or Adler [1981, sec. 2.2]. With n datapoints in
+D dimensions, the complete joint distribution of f and its D partial derivatives
+involves n(D+1) quantities, but in a typical application we may only have access
+to or interest in a subset of these; we simply remove the rows and columns
+from the joint matrix which are not needed. Observed function values and
+derivatives may often have different noise levels, which are incorporated by
+adding a diagonal contribution with differing hyperparameters. Inference and
+predictions are done as usual. This approach was used in the context of learning
+in dynamical systems by Solak et al. [2003]. In Figure 9.1 the posterior process
+with and without derivative observations are compared. Noise-free derivatives
+may be a useful way to enforce known constraints in a modelling problem.
+
+[Page 210]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+192                                                                                Further Issues and Conclusions
+
+
+                                        2                                                2
+
+                                        1                                                1
+                        output, y(x)
+
+
+                                                                         output, y(x)
+                                        0                                                0
+
+                                       −1                                               −1
+
+                                       −2                                               −2
+
+                                            −4   −2      0       2   4                       −4   −2      0       2   4
+                                                      input, x                                         input, x
+                                                      (a)                                              (b)
+                       Figure 9.1: In panel (a) we show four data points in a one dimensional noise-free
+                       regression problem, together with three functions sampled from the posterior and the
+                       95% confidence region in light grey. In panel (b) the same observations have been
+                       augmented by noise-free derivative information, indicated by small tangent segments
+                       at the data points. The covariance function is the squared exponential with unit
+                       process variance and unit length-scale.
+
+
+                       9.5                  Prediction with Uncertain Inputs
+                       It can happen that the input values to a prediction problem can be uncer-
+                       tain. For example, for a discrete time series one can perform multi-step-ahead
+                       predictions by iterating one-step-ahead predictions. However, if the one-step-
+                       ahead predictions include uncertainty, then it is necessary to propagate this
+                       uncertainty forward to get the proper multi-step-ahead predictions. One sim-
+                       ple approach is to use sampling methods. Alternatively, it may be possible to
+                       use analytical approaches. Girard et al. [2003] showed that it is possible to
+                       compute the mean and variance of the output analytically when using the SE
+                       covariance function and Gaussian input noise.
+                           More generally, the problem of regression with uncertain inputs has been
+                       studied in the statistics literature under the name of errors-in-variables regres-
+                       sion. See Dellaportas and Stephens [1995] for a Bayesian treatment of the
+                       problem and pointers to the literature.
+
+
+                       9.6                  Mixtures of Gaussian Processes
+                       In chapter 4 we have seen many ideas for making the covariance functions
+                       more flexible. Another route is to use a mixture of different Gaussian process
+                       models, each one used in some local region of input space. This kind of model
+                       is generally known as a mixture of experts model and is due to Jacobs et al.
+                       [1991]. In addition to the local expert models, the model has a manager that
+                       (probabilistically) assigns points to the experts. Rasmussen and Ghahramani
+                       [2002] used Gaussian process models as local experts, and based their manager
+                       on another type of stochastic process: the Dirichlet process. Inference in this
+                       model required MCMC methods.
+
+[Page 211]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+9.7 Global Optimization                                                                           193
+
+
+9.7      Global Optimization
+Often one is faced with the problem of being able to evaluate a continuous
+function g(x), and wishing to find the global optimum (maximum or minimum)
+of this function within some compact set A ⊂ RD . There is a very large
+literature on the problem of global optimization; see Neumaier [2005] for a
+useful overview.
+    Given a dataset D = {(xi , g(xi ))|i = 1, . . . , n}, one appealing approach is to
+fit a GP regression model to this data. This will give a mean prediction and
+predictive variance for every x ∈ A. Jones [2001] examines a number of criteria
+that have been suggested for where to make the next function evaluation based
+on the predictive mean and variance. One issue with this approach is that one
+may need to search to find the optimum of the criterion, which may itself be
+multimodal optimization problem. However, if evaluations of g are expensive
+or time-consuming, it can make sense to work hard on this new optimization
+problem.
+   For historical references and further work in this area see Jones [2001] and
+Ritter [2000, sec. VIII.2].
+
+
+9.8      Evaluation of Integrals
+Another interesting and unusual application of Gaussian processes is for the
+evaluation of the integrals of a deterministic function f . One evaluates the
+function at a number of locations, and then one can use a Gaussian process as
+a posterior over functions. This posterior over functions induces a posterior over
+the value of the integral (since each possible function from the posterior would
+give rise to a particular value of the integral). For some covariance functions
+(e.g. the squared exponential), one can compute the expectation and variance of
+the value of the integral analytically. It is perhaps unusual to think of the value
+of the integral as being random (as it does have one particular deterministic
+value), but it is perfectly in line of Bayesian thinking that you treat all kinds
+of uncertainty using probabilities. This idea was proposed under the name of
+Bayes-Hermite quadrature by O’Hagan [1991], and later under the name of
+Bayesian Monte Carlo in Rasmussen and Ghahramani [2003].
+    Another approach is related to the ideas of global optimization in the section       combining GPs
+9.7 above. One can use a GP model of a function to aid an MCMC sampling                    with MCMC
+procedure, which may be advantageous if the function of interest is computa-
+tionally expensive to evaluate. Rasmussen [2003] combines Hybrid Monte Carlo
+with a GP model of the log of the integrand, and also uses derivatives of the
+function (discussed in section 9.4) to get an accurate model of the integrand
+with very few evaluations.
+
+[Page 212]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+194                                                                Further Issues and Conclusions
+
+
+                       9.9     Student’s t Process
+scale mixture          A Student’s t process can be obtained by applying the scale mixture of Gaus-
+                       sians construction of a Student’s t distribution to a Gaussian process [O’Hagan,
+                       1991, O’Hagan et al., 1999]. We divide the covariances by the scalar τ and put
+                       a gamma distribution on τ with shape α and mean β so that
+                                                                         αα             τα
+                          k̃(x, x0 ) = τ −1 k(x, x0 ),  p(τ |α, β) = α        τ α−1 exp −       , (9.2)
+                                                                       β Γ(α)               β
+                       where k is any valid covariance function. Now the joint prior distribution of
+                       any finite number n of function values y becomes
+                                           Z
+                            p(y|α, β, θ) =   N (y|0, τ −1 Ky )p(τ |α, β)dτ
+                                                                                                    (9.3)
+                                           Γ(α + n/2)(2πα)−n/2      βy> Ky−1 y −(α+n/2)
+                                         =                       1 +                      ,
+                                             Γ(α)|β −1 Ky |−1/2         2α
+                       which is recognized as the zero mean, multivariate Student’s t distribution
+                       with 2α degrees of freedom: p(y|α, β, θ) = T (0, β −1 Ky , 2α). We could state a
+                       definition analogous to definition 2.1 on page 13 for the Gaussian process, and
+                       write
+                                                   f ∼ T P(0, β −1 K, 2α),                        (9.4)
+                       cf. eq. (2.14). The marginal likelihood can be directly evaluated using eq. (9.3),
+                       and training can be achieved using the methods discussed in chapter 5 regarding
+                       α and β as hyperparameters. The predictive distribution for test cases are also
+                       t distributions, the derivation of which is left as an exercise below.
+                          Notice that the above construction is clear for noise-free processes, but that
+                       the interpretation becomes more complicated if the covariance function k(x, x0 )
+noise entanglement     contains a noise contribution. The noise and signal get entangled by the com-
+                       mon factor τ , and the observations can no longer be written as the sum of
+                       independent signal and noise contributions. Allowing for independent noise
+                       contributions removes analytic tractability, which may reduce the usefulness of
+                       the t process.
+                       Exercise Using the scale mixture representation from eq. (9.3) derive the poste-
+                       rior predictive distribution for a Student’s t process.
+                       Exercise Consider the generating process implied by eq. (9.2), and write a pro-
+                       gram to draw functions at random. Characterize the difference between the
+                       Student’s t process and the corresponding Gaussian process (obtained in the
+                       limit α → ∞), and explain why the t process is perhaps not as exciting as one
+                       might have hoped.
+
+
+                       9.10      Invariances
+                       It can happen that the input is apparently in vector form but in fact it has
+                       additional structure. A good example is a pixelated image, where the 2-d array
+
+[Page 213]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+9.10 Invariances                                                                                                    195
+
+
+of pixels can be arranged into a vector (e.g. in raster-scan order). Imagine that
+the image is of a handwritten digit; then we know that if the image is translated
+by one pixel it will remain the same digit. Thus we have knowledge of certain
+invariances of the input pattern. In this section we describe a number of ways
+in which such invariances can be exploited. Our discussion is based on Schölkopf
+and Smola [2002, ch. 11].
+    Prior knowledge about the problem tells us that certain transformations of
+the input would leave the class label invariant—these include simple geometric
+transformations such as translations, rotations,1 rescalings, and rather less ob-
+vious ones such as line thickness transformations.2 Given enough data it should
+be possible to learn the correct input-output mapping, but it would make sense
+to try to make use of these known invariances to reduce the amount of training
+data needed. There are at least three ways in which this prior knowledge has
+been used, as described below.
+    The first approach is to generate synthetic training examples by applying                          synthetic training
+valid transformations to the examples we already have. This is simple but it                                    examples
+does have the disadvantage of creating a larger training set. As kernel-machine
+training algorithms typically scale super-linearly with n this can be problematic.
+    A second approach is to make the predictor invariant to small transforma-
+tions of each training case; this method was first developed by Simard et al.                              tangent prop
+[1992] for neural networks under the name of “tangent prop”. For a single
+training image we consider the manifold of images that are generated as various
+transformations are applied to it. This manifold will have a complex structure,
+but locally we can approximate it by a tangent space. The idea in “tangent
+prop” is that the output should be invariant to perturbations of the training
+example in this tangent space. For neural networks it is quite straightforward
+to modify the training objective function to penalize deviations from this in-
+variance, see Simard et al. [1992] for details. Section 11.4 in Schölkopf and
+Smola [2002] describes some ways in which these ideas can be extended to
+kernel machines.
+    The third approach to dealing with invariances is to develop a representation                invariant representation
+of the input which is invariant to some or all of the transformations. For
+example, binary images of handwritten digits are sometimes “skeletonized” to
+remove the effect of line thickness. If an invariant representation can be achieved
+for all transformations it is the most desirable, but it can be difficult or perhaps
+impossible to achieve. For example, if a given training pattern can belong to
+more than one class (e.g. an ambiguous handwritten digit) then it is clearly not
+possible to find a new representation which is invariant to transformations yet
+leaves the classes distinguishable.
+   1 The digit recognition problem is only invariant to small rotations; we must avoid turning
+
+a 6 into a 9.
+   2 i.e. changing the thickness of the pen we write with within reasonable bounds does not
+
+change the digit we write.
+
+[Page 214]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+196                                                               Further Issues and Conclusions
+
+
+                       9.11      Latent Variable Models
+                       Our main focus in this book has been on supervised learning. However, GPs
+                       have also been used as components for models carrying out non-linear dimen-
+                       sionality reduction, a form of unsupervised learning. The key idea is that data
+                       which is apparently high-dimensional (e.g. a pixelated image) may really lie on
+                       a low-dimensional non-linear manifold which we wish to model.
+                           Let z ∈ RL be a latent (or hidden) variable, and let x ∈ RD be a visible
+                       variable. We suppose that our visible data is generated by picking a point in
+                       z-space and mapping this point into the data space through aR(possibly non-
+                       linear) mapping, and then optionally adding noise. Thus p(x) = p(x|z)p(z)dz.
+                       If the mapping from z to x is linear and z has a Gaussian distribution then
+                       this is the factor analysis model, and the mean and covariance of the Gaussian
+                       in x-space can easily be determined. However, if the mapping is non-linear
+GTM                    then the integral cannot be computed exactly. In the generative topographic
+                       mapping (GTM) model [Bishop et al., 1998b] the integral was approximated
+                       using a grid of points in z-space. In the original GTM paper the non-linear
+                       mapping was taken to be a linear combination of non-linear basis functions,
+                       but in Bishop et al. [1998a] this was replaced by a Gaussian process mapping
+                       between the latent and visible spaces.
+                           More recently Lawrence [2004] has introduced a rather different model known
+GPLVM                  as the Gaussian process latent variable model (GPLVM). Instead of having a
+                       prior (and thus a posterior) distribution over the latent space, we consider that
+                       each data point xi is derived from a corresponding latent point zi through
+                       a non-linear mapping (with added noise). If a Gaussian process is used for
+                       this non-linear mapping, then one can easily write down the joint distribution
+                       p(X|Z) of the visible variables conditional on the latent variables. Optimization
+                       routines can then be used to find the locations of the latent points that opti-
+                       mize p(X|Z). This has some similarities to the work on regularized principal
+                       manifolds [Schölkopf and Smola, 2002, ch. 17] except that in the GPLVM one
+                       integrates out the latent-to-visible mapping rather than optimizing it.
+
+
+                       9.12      Conclusions and Future Directions
+                       In this section we briefly wrap up some of the threads we have developed
+                       throughout the book, and discuss possible future directions of work on Gaussian
+                       processes.
+                          In chapter 2 we saw how Gaussian process regression is a natural extension
+                       of Bayesian linear regression to a more flexible class of models. For Gaussian
+                       noise the model can be treated analytically, and is simple enough that the GP
+                       model could be often considered as a replacement for the traditional linear
+                       analogue. We have also seen that historically there have been numerous ideas
+                       along the lines of Gaussian process models, although they have only gained a
+                       sporadic following.
+
+[Page 215]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+9.12 Conclusions and Future Directions                                                        197
+
+
+    One may indeed speculate, why are GPs not currently used more widely in
+applications? We see three major reasons: (1) Firstly, that the application of
+Gaussian processes requires the handling (inversion) of large matrices. While
+these kinds of computations were tedious 20 years ago, and impossible further
+in the past, even naı̈ve implementations suffice for moderate sized problems on
+an anno 2005 PC. (2) Another possibility is that most of the historical work
+on GPs was done using fixed covariance functions, with very little guide as
+to how to choose such functions. The choice was to some degree arbitrary,
+and the idea that one should be able to infer the structure or parameters of
+the covariance function as we discuss in chapter 5 is not so well known. This
+is probably a very important step in turning GPs into an interesting method
+for practitioners. (3) The viewpoint of placing Gaussian process priors over
+functions is a Bayesian one. Although the adoption of Bayesian methods in the
+machine learning community is quite widespread, these ideas have not always
+been appreciated more widely in the statistics community.
+    Although modern computers allow simple implementations for up to a few
+thousand training cases, the computational constraints are still a significant
+limitation for applications where the datasets are significantly larger than this.
+In chapter 8 we have given an overview of some of the recent work on approx-
+imations for large datasets. Although there are many methods and a lot of
+work is currently being undertaken, both the theoretical and practical aspects
+of these approximations need to be understood better in order to be a useful
+tool to the practitioner.
+     The computations required for the Gaussian process classification models
+developed in chapter 3 are a lot more involved than for regression. Although
+the theoretical foundations of Gaussian process classification are well developed,
+it is not yet clear under which circumstances one would expect the extra work
+and approximations associated with treating a full probabilistic latent variable
+model to pay off. The answer may depend heavily on the ability to learn
+meaningful covariance functions.
+    The incorporation of prior knowledge through the choice and parameter-
+ization of the covariance function is another prime target for future work on
+GPs. In chapter 4 we have presented many families of covariance functions with
+widely differing properties, and in chapter 5 we presented principled methods
+for choosing between and adapting covariance functions. Particularly in the
+machine learning community, there has been a tendency to view Gaussian pro-
+cesses as a “black box”—what exactly goes on in the box is less important, as
+long as it gives good predictions. To our mind, we could perhaps learn some-
+thing from the statisticians here, and ask how and why the models work. In fact
+the hierarchical formulation of the covariance functions with hyperparameters,
+the testing of different hypotheses and the adaptation of hyperparameters gives
+an excellent opportunity to understand more about the data.
+    We have attempted to illustrate this line of thinking with the carbon dioxide
+prediction example developed at some length in section 5.4.3. Although this
+problem is comparatively simple and very easy to get an intuitive understanding
+of, the principles of trying out different components in the covariance structure
+
+[Page 216]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+198                                                               Further Issues and Conclusions
+
+
+                       and adapting their parameters could be used universally. Indeed, the use of
+                       the isotropic squared exponential covariance function in the digit classification
+                       examples in chapter 3 is not really a choice which one would expect to provide
+                       very much insight to the classification problem. Although some of the results
+                       presented are as good as other current methods in the literature, one could
+                       indeed argue that the use of the squared exponential covariance function for this
+                       task makes little sense, and the low error rate is possibly due to the inherently
+                       low difficulty of the task. There is a need to develop more sensible covariance
+                       functions which allow for the incorporation of prior knowledge and help us to
+                       gain real insight into the data.
+                           Going beyond a simple vectorial representation of the input data to take
+                       into account structure in the input domain is also a theme which we see as very
+                       important. Examples of this include the invariances described in section 9.10
+                       arising from the structure of images, and the kernels described in section 4.4
+                       which encode structured objects such as strings and trees.
+                           As this brief discussion shows, we see the current level of development of
+                       Gaussian process models more as a rich, principled framework for supervised
+                       learning than a fully-developed set of tools for applications. We find the Gaus-
+                       sian process framework very appealing and are confident that the near future
+                       will show many important developments, both in theory, methodology and prac-
+                       tice. We look forward very much to following these developments.
+
+[Page 217]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Appendix A
+
+Mathematical Background
+
+A.1       Joint, Marginal and Conditional Probability
+Let the n (discrete or continuous) random variables y1 , . . . , yn have a joint                     joint probability
+probability p(y1 , . . . , yn ), or p(y) for short.1 Technically, one ought to distin-
+guish between probabilities (for discrete variables) and probability densities for
+continuous variables. Throughout the book we commonly use the term “prob-
+ability” to refer to both. Let us partition the variables in y into two groups, yA
+and yB , where A and B are two disjoint sets whose union is the set {1, . . . , n},
+so that p(y) = p(yA , yB ). Each group may contain one or more variables.
+    The marginal probability of yA is given by                                                   marginal probability
+                                   Z
+                        p(yA ) =      p(yA , yB ) dyB .                              (A.1)
+
+The integral is replaced by a sum if the variables are discrete valued. Notice
+that if the set A contains more than one variable, then the marginal probability
+is itself a joint probability—whether it is referred to as one or the other depends
+on the context. If the joint distribution is equal to the product of the marginals,                     independence
+then the variables are said to be independent, otherwise they are dependent.
+    The conditional probability function is defined as                                         conditional probability
+
+                                               p(yA , yB )
+                               p(yA |yB ) =                ,                         (A.2)
+                                                 p(yB )
+
+defined for p(yB ) > 0, as it is not meaningful to condition on an impossible
+event. If yA and yB are independent, then the marginal p(yA ) and the condi-
+tional p(yA |yB ) are equal.
+   1 One can deal with more general cases where the density function does not exist by using
+
+the distribution function.
+
+[Page 218]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+200                                                                          Mathematical Background
+
+
+Bayes’ rule               Using the definitions of both p(yA |yB ) and p(yB |yA ) we obtain Bayes’
+                       theorem
+                                                           p(yA )p(yB |yA )
+                                              p(yA |yB ) =                  .                (A.3)
+                                                                p(yB )
+                       Since conditional distributions are themselves probabilities, one can use all of
+                       the above also when further conditioning on other variables. For example, in
+                       supervised learning, one often conditions on the inputs throughout, which would
+                       lead e.g. to a version of Bayes’ rule with additional conditioning on X in all
+                       four probabilities in eq. (A.3); see eq. (2.5) for an example of this.
+
+
+                       A.2      Gaussian Identities
+Gaussian definition    The multivariate Gaussian (or Normal) distribution has a joint probability den-
+                       sity given by
+
+                             p(x|m, Σ) = (2π)−D/2 |Σ|−1/2 exp − 21 (x − m)> Σ−1 (x − m) ,
+                                                                                         
+                                                                                                 (A.4)
+
+                       where m is the mean vector (of length D) and Σ is the (symmetric, positive
+                       definite) covariance matrix (of size D × D). As a shorthand we write x ∼
+                       N (m, Σ).
+                          Let x and y be jointly Gaussian random vectors
+                                                                                     −1 !
+                             x         µx     A         C                    µx     Ã     C̃
+                                ∼ N        ,                     = N             ,                      ,       (A.5)
+                             y         µy     C>        B                    µy     C̃ >   B̃
+
+conditioning and       then the marginal distribution of x and the conditional distribution of x given
+marginalizing          y are
+
+                          x ∼ N (µx , A), and x|y ∼ N µx + CB −1 (y − µy ), A − CB −1 C >
+                                                                                                  
+
+                                              or x|y ∼ N µx − Ã−1 C̃(y − µy ), Ã−1 .
+                                                                                       
+                                                                                                 (A.6)
+
+                       See, e.g. von Mises [1964, sec. 9.3], and eqs. (A.11 - A.13).
+products                  The product of two Gaussians gives another (un-normalized) Gaussian
+
+                           N (x|a, A)N (x|b, B) = Z −1 N (x|c, C)                                               (A.7)
+                                                        −1         −1                       −1          −1 −1
+                                       where c = C(A         a+B        b) and C = (A            +B         )   .
+
+                       Notice that the resulting Gaussian has a precision (inverse variance) equal to
+                       the sum of the precisions and a mean equal to the convex sum of the means,
+                       weighted by the precisions. The normalizing constant looks itself like a Gaussian
+                       (in a or b)
+
+                          Z −1 = (2π)−D/2 |A + B|−1/2 exp − 21 (a − b)> (A + B)−1 (a − b) . (A.8)
+                                                                                               
+
+                       To prove eq. (A.7) simply write out the (lengthy) expressions by introducing
+                       eq. (A.4) and eq. (A.8) into eq. (A.7), and expand the terms inside the exp to
+
+[Page 219]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+A.3 Matrix Identities                                                                                 201
+
+
+verify equality. Hint: it may be helpful to expand C using the matrix inversion
+lemma, eq. (A.9), C = (A−1 +B −1 )−1 = A−A(A+B)−1 A = B −B(A+B)−1 B.
+    To generate samples x ∼ N (m, K) with arbitrary mean m and covariance           generating multivariate
+matrix K using a scalar Gaussian generator (which is readily available in many           Gaussian samples
+programming environments) we proceed as follows: first, compute the Cholesky
+decomposition (also known as the “matrix square root”) L of the positive def-
+inite symmetric covariance matrix K = LL> , where L is a lower triangular
+matrix, see section A.4. Then generate u ∼ N (0, I) by multiple separate calls
+to the scalar Gaussian generator. Compute x = m + Lu, which has the desired
+distribution with mean m and covariance LE[uu> ]L> = LL> = K (by the
+independence of the elements of u).
+    In practice it may be necessary to add a small multiple of the identity
+matrix I to the covariance matrix for numerical reasons. This is because the
+eigenvalues of the matrix K can decay very rapidly (see section 4.3.1 for a
+closely related analytical result) and without this stabilization the Cholesky
+decomposition fails. The effect on the generated samples is to add additional
+independent noise of variance . From the context  can usually be chosen to
+have inconsequential effects on the samples, while ensuring numerical stability.
+
+
+A.3      Matrix Identities
+The matrix inversion lemma, also known as the Woodbury, Sherman & Morri-            matrix inversion lemma
+son formula (see e.g. Press et al. [1992, p. 75]) states that
+
+     (Z + U W V > )−1 = Z −1 − Z −1 U (W −1 + V > Z −1 U )−1 V > Z −1 ,    (A.9)
+
+assuming the relevant inverses all exist. Here Z is n×n, W is m×m and U and V
+are both of size n×m; consequently if Z −1 is known, and a low rank (i.e. m < n)
+perturbation is made to Z as in left hand side of eq. (A.9), considerable speedup
+can be achieved. A similar equation exists for determinants                                   determinants
+
+                 |Z + U W V > | = |Z| |W | |W −1 + V > Z −1 U |.          (A.10)
+
+Let the invertible n × n matrix A and its inverse A−1 be partitioned into                    inversion of a
+                                                                                    partitioned matrix
+                         P Q                        P̃ Q̃
+                 A =              ,      A−1 =              ,           (A.11)
+                         R S                        R̃ S̃
+
+where P and P̃ are n1 × n1 matrices and S and S̃ are n2 × n2 matrices with
+n = n1 + n2 . The submatrices of A−1 are given in Press et al. [1992, p. 77] as
+
+      P̃ = P −1 + P −1 QM RP −1 
+                                
+
+      Q̃ = −P −1 QM
+                                
+                                
+                                  where M = (S − RP −1 Q)−1 ,             (A.12)
+      R̃ = −M RP −1             
+                                
+                                
+      S̃ = M
+
+[Page 220]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+202                                                                         Mathematical Background
+
+
+                         or equivalently
+                                                          
+                                P̃ = N                    
+                                Q̃ = −N QS −1
+                                                          
+                                                          
+                                                            where N = (P − QS −1 R)−1 .             (A.13)
+                                R̃ = −S −1 RN             
+                                                          
+                                S̃ = S −1 + S −1 RN QS −1
+                                                          
+
+
+                         A.3.1     Matrix Derivatives
+derivative of inverse    Derivatives of the elements of an inverse matrix:
+                                                   ∂ −1         ∂K −1
+                                                      K = −K −1    K ,                              (A.14)
+                                                   ∂θ           ∂θ
+derivative of log        where ∂K∂θ is a matrix of elementwise derivatives. For the log determinant of a
+determinant              positive definite symmetric matrix we have
+                                                   ∂                    ∂K 
+                                                      log |K| = tr K −1      .                      (A.15)
+                                                   ∂θ                   ∂θ
+
+                         A.3.2     Matrix Norms
+                         The Frobenius norm kAkF of a n1 × n2 matrix A is defined as
+                                                         n1 X
+                                                         X  n2
+                                               kAk2F =             |aij |2 = tr(AA> ),              (A.16)
+                                                         i=1 j=1
+
+                         [Golub and Van Loan, 1989, p. 56].
+
+
+                         A.4      Cholesky Decomposition
+                         The Cholesky decomposition of a symmetric, positive definite matrix A decom-
+                         poses A into a product of a lower triangular matrix L and its transpose
+
+                                                            LL> = A,                                (A.17)
+
+                         where L is called the Cholesky factor. The Cholesky decomposition is useful
+                         for solving linear systems with symmetric, positive definite coefficient matrix
+solving linear systems   A. To solve Ax = b for x, first solve the triangular system Ly = b by forward
+                         substitution and then the triangular system L> x = y by back substitution.
+                         Using the backslash operator, we write the solution as x = L> \(L\b), where
+                         the notation A\b is the vector x which solves Ax = b. Both the forward and
+computational cost       backward substitution steps require n2 /2 operations, when A is of size n × n.
+                         The computation of the Cholesky factor L is considered numerically extremely
+                         stable and takes time n3 /6, so it is the method of choice when it can be applied.

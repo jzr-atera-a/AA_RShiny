@@ -1,0 +1,322 @@
+[Page 21]
+Linearisation of h(x)
+
+• Given we work within a limited region of the space of x, we can
+   transform the observation model into linear approximation:
+
+• Perform a 1st order Taylor series
+   expansion on x and z:
+
+
+                                                                 Where:
+
+
+• We now have a linear update model (note: model is now over
+   the variable           not   )
+
+
+           Mitch Bryson                         Estimation and the Kalman Filter: Part II
+[Visual content - page 21: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 22]
+Fusion with a Linearised Model
+
+• When is our linearised model useful?
+   • Firstly, out Taylor series expansion is only
+     accurate when                where is the true
+     value of x (so we need to have a pretty good
+     guess of in the first place!)
+   • Secondly, the expansion is only accurate in a
+     limited region of      using the approximation
+     to construct a likelihood or represent
+     probability distributions outside of this range
+     will cause inaccuracies
+   • That said, there are a lot of problems where
+     the approximation works well (and a lot
+     where it doesn’t)
+
+
+             Mitch Bryson                              Estimation and the Kalman Filter: Part II
+[Visual content - page 22: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 23]
+Fusion with a Linearised Model
+
+• Given we have a good guess of           :
+
+   • Compute:
+
+   • Construct Likelihood on    :
+
+
+   • Transform prior on   into prior on       :
+
+                                                    Easy! (because we assume
+                                                                )
+
+
+           Mitch Bryson                           Estimation and the Kalman Filter: Part II
+[Visual content - page 23: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 24]
+Fusion with a Linearised Model
+
+• Fusion (Two Gaussians):
+
+
+                         Where:
+
+
+• Finally, we can transform the estimate
+   back into the original state:
+
+
+          Mitch Bryson                     Estimation and the Kalman Filter: Part II
+[Visual content - page 24: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 25]
+Prediction with a Linearised Model
+
+• So now we can perform fusion with a non-linear observation
+  model and arrive at a posterior pdf which is Gaussian, using a
+  linear approximation
+• It would also be useful to be able to apply the same concept to
+  fusing/augmenting with non-linear process models:
+
+
+         Mitch Bryson                       Estimation and the Kalman Filter: Part II
+[Visual content - page 25: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 26]
+Prediction with a Linearised Model
+• Again apply a 1st order Taylor series expansion:
+
+
+                Mitch Bryson                         Estimation and the Kalman Filter: Part II
+[Visual content - page 26: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 27]
+Prediction with a Linearised Model
+
+• Now we can apply the
+   prediction (augmentation and
+   marginalisation) to the linear
+   system:
+
+
+• Lastly, transform the mean                           Where:
+   of the estimate back into
+   the original state:
+
+
+             Mitch Bryson            Estimation and the Kalman Filter: Part II
+[Visual content - page 27: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 28]
+Combined EKF Equations
+
+• Prediction:
+
+
+• Update:
+
+
+         Mitch Bryson        Estimation and the Kalman Filter: Part II
+[Visual content - page 28: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 29]
+EKF Example
+
+• Consider an example of 2D tracking with
+  a bearing-only sensor:
+
+
+• Process Model:
+
+
+                                            • Observation Model:
+
+
+           Mitch Bryson                        Estimation and the Kalman Filter: Part II
+[Visual content - page 29: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 30]
+EKF Example
+
+• Calculate the Jacobian of the observation model w.r.t
+  the state vector:
+
+
+ • At each observation, evaluate the Jacobian based on the
+    current estimate of xk and yk
+
+         Mitch Bryson                   Estimation and the Kalman Filter: Part II
+[Visual content - page 30: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 31]
+Outline
+
+• Review of Estimation and the Kalman Filter: Part I
+
+• Dealing with Non-Linear Models:
+   The Extended Kalman Filter (EKF)
+
+• Implementing the EKF
+    • Modelling the System
+    • Tuning the filter
+
+• Example EKF Implementation
+
+• Summary
+
+  Mitch Bryson                          Estimation and the Kalman Filter: Part II
+[Visual content - page 31: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 32]
+Implementing the EKF
+
+
+• Several practical issues involved:
+
+   • Modelling/understanding sensor/process models
+       • Filter Tuning
+       • Dealing with non-linearities
+       • Dealing with un-modelled dynamics and states
+
+
+       Mitch Bryson                        Estimation and the Kalman Filter: Part II
+[Visual content - page 32: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 33]
+Process Models – Continuous vs. Discrete
+         Time Systems
+• So far we have only considered discrete-time process models
+• Often process models are based on physical phenomena (such as
+    inertial properties of a robot, aerodynamics on an aircraft etc.)
+•   Process models in this case are often modelled using continuous-time
+    dynamic equations:
+
+
+• Theoretically, a continuous-time version of the Kalman filter exists,
+    but any practical implementation requires discrete-time models
+•   Typically we “discretise” our system equations
+
+
+         Mitch Bryson                             Estimation and the Kalman Filter: Part II
+[Visual content - page 33: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 34]
+Transforming Between Continuous and
+         Discrete-Time Systems
+
+• For linear systems:
+
+• We can integrate to solve the discrete-time representation:
+
+
+Where:                                            Where:
+
+            is the state transition matrix from time t1 to t2
+
+
+         Mitch Bryson                                Estimation and the Kalman Filter: Part II
+[Visual content - page 34: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 35]
+Transforming Between Continuous and
+          Discrete-Time Systems
+
+• The state
+    transition
+    matrix is
+    computed using
+    series expansion
+
+
+• Generally (t2 – t1) is small, therefore we only take a few orders in the
+    expansion (generally 1st order)
+•   i.e. we may choose to approximate the discrete state transition matrix of
+    a continuous linear system as:
+
+                                                  Where:
+
+
+          Mitch Bryson                               Estimation and the Kalman Filter: Part II
+[Visual content - page 35: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 36]
+Transforming Between Continuous and
+            Discrete-Time Systems
+• Calculation of the input terms is more tricky and depends on how big (t2 – t1)
+    is relative to the change in u(t) and q(t)
+•   Generally, for small (t2 – t1), we can approximate u(t), q(t) as being constant
+    over (t2 – t1):
+
+
+            Mitch Bryson                                Estimation and the Kalman Filter: Part II
+[Visual content - page 36: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 37]
+Transforming Between Continuous and
+         Discrete-Time Systems
+
+• The new discrete approximation of the continuous-time system
+  is thus:
+
+
+         Mitch Bryson                    Estimation and the Kalman Filter: Part II
+[Visual content - page 37: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 38]
+Transforming Between Continuous and
+          Discrete-Time Systems
+
+• For non-linear systems there is no general discretisation (not all
+  non-linear systems are solvable)
+
+
+• Assuming the time step between discrete states is small, a
+  reasonable, 1st order Euler approximation is:
+
+
+         Mitch Bryson                        Estimation and the Kalman Filter: Part II
+[Visual content - page 38: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 39]
+Dealing with Process and Sensor Noise
+      Model Uncertainty
+• So far we have assumed that the process and
+  observation models are known and accurate
+• In reality, this is rare: approximations of dynamics
+  almost always occur, un-modelled sections of the
+  system are labelled “higher-order” and are neglected
+• These effects may also be lumped in as part of the
+  process or observation noises
+   • This is an important issue: noise terms in the Kalman
+     filter are assumed uncorrelated to themselves and
+     other states
+   • In certain cases can cause filter inaccuracy,
+     inconsistency and even instability
+
+
+      Mitch Bryson                       Estimation and the Kalman Filter: Part II
+[Visual content - page 39: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 40]
+Dealing with Process and Sensor Noise
+      Model Uncertainty
+• The magnitudes of process and observation noise in our
+  models is usually unknown
+• We may have some idea beforehand based on sensor
+  calibration etc.
+   • this usually requires a series of ‘truth’ experiments using
+     sensor data which is assumed orders of magnitude above
+     the systems used in the actual application (usually not
+     practical)
+   • To assess the performance of the estimator we can
+     usually only use the sensor data itself – look for some
+     sense of “self-consistency”
+
+
+      Mitch Bryson                        Estimation and the Kalman Filter: Part II
+[Visual content - page 40: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]

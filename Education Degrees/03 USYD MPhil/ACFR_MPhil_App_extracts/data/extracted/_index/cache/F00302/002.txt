@@ -1,0 +1,191 @@
+[Page 21]
+10.2       Another Formulation of the BCM
+Based on our Gaussian assumptions we can also calculate the probability density of mea-
+surements given the query points P (g m |f q ). This density is also Gaussian with mean
+
+E(g m |f q ) = (Σqm )0 (Σqq )−1 f q ,                                              (18)
+
+and covariance
+
+cov(g m |f q ) = Ψmm + Σmm − (Σqm )0 (Σqq )−1 Σqm .                                (19)
+
+Now, the BCM approximation can also be written as
+                         M
+P̂ (f q |D) ∝ P (f q )         P (gim |f q ).
+                         Y
+
+                         i=1
+
+Then we obtain with Ai = (Σqm,i )0 (Σqq )−1
+              M
+           1 X
+     q
+Ê(f |D) =       A0i cov(gim |f q )−1 gim                                          (20)
+           C i=1
+
+with
+                                            M
+    d q |D)−1 = (Σqq )−1 +                        A0i cov(gim |f q )−1 Ai .
+                                            X
+C = cov(f                                                                          (21)
+                                            i=1
+
+Σqm,i is the the covariance matrix between training data for the i-th module and the
+query points. An online version can be obtained using the Kalman filter which yields the
+iterative set of equations, k = 1, 2, . . .
+
+Ê(f q |Dk ) = Ê(f q |Dk−1 ) + Kk (gkm − Ak f q )
+
+Kk = (Sk−1 A0k )(Ak Sk−1 A0k + cov(gkm |f q ))−1
+
+Sk = Sk−1 − Kk (Ak Sk−1 A0k + cov(gkm |f q ))Kk0
+
+with S0 = Σqq . In the iterations, no matrix of size NQ needs to be inverted.
+
+
+                                                               21
+
+[Page 22]
+50                                                                  50
+
+100                                                                 100
+
+150                                                                 150
+
+200                                                                 200
+
+250                                                                 250
+
+300                                                                 300
+
+350                                                                 350
+
+400                                                                 400
+       50     100   150       200     250       300     350   400         50   100   150   200   250   300   350   400
+
+
+Figure 5: Left: Absolute values of the covariance matrix. White pixels are entries larger
+than 0.8. Right: Absolute values of the inverse covariance matrix. White pixels are larger
+than 1.
+
+10.3     Independencies in the Inverse Covariance Matrix
+Figure 5 (left) shows the absolute values of the covariance matrix for K = 300 training
+data points (indices 1 to 300) and NQ = 100 query points (indices 301 to 400). The
+covariance matrix is calculated as
+                                  !
+  Σmm + Ψmm (Σqm )0
+                                      .
+     Σqm     Σqq
+
+It is apparent that there are strong correlations in all dimensions. Figure 5 (right) shows
+the absolute values of the inverse covariance matrix. Here, white pixels indicate strong
+dependencies. Apparent are the strong dependencies among the query points. Also ap-
+parent is the fact that there are strong dependencies between the training data and the
+query data but not in between the training data (given the query data) confirming that
+the approximation in Equation 1 is reasonable.
+    Readers not familiar with the relationship between the inverse covariance matrix and
+independencies are referred to the book by Whittaker (1990).
+
+10.4     Artificial Data
+Explicitly, the response is calculated as
+                                                2
+                                                   
+                             − ||x−centeri ||
+        P5
+            i=1 ai exp              2σ 2  a
+f (x) = P5                                 2
+                                                 .
+             i=1 exp       − ||x−center
+                                  2σa2
+                                       i ||
+
+
+                                                                22
+
+[Page 23]
+In most experiments
+
+σa = 0.36 a = (1.16, 0.63, 0.08, 0.35, −0.70)0
+
+and centeri is generated randomly according to a uniform density in the Dim-dimensional
+unit hypercube.
+
+References
+Bernardo, J., M., and Smith, A. F. M. (1994). Bayesian Theory. Wiley.
+Ferrari-Trecate, G., Williams, C. K. I and Opper, M. (1999). Finite-dimensional approx-
+imation of Gaussian processes, in M. S. Kearns, S. A. Solla, D. A. Cohn, eds., Advances
+in Neural Information Processing Systems 11, MIT Press, Cambridge MA.
+Gibbs, M. and MacKay, D. J. C. (1997). Efficient implementation of Gaussian processes.
+Available from http://wol.ra.phy.cam.ac.uk/mackay/homepage.html.
+Girosi, F. (1998). An equivalence between sparse approximation and support vector
+machines. Neural Computation, vol. 10, No. 6.
+Hastie, T. and Tibshirani R. J. (1990). Generalized additive models. Chapman & Hall.
+MacKay, D. J. C. (1992). Bayesian model comparison and backprop nets. In J. E. Moody,
+S. J. Hanson, and R. P. Lippmann (Eds.), Advances in neural information processing
+systems, 4. Morgan Kaufmann, San Mateo.
+MacKay, D. J. C. (1998). Introduction to Gaussian processes. In Bishop, C., M., (Ed.),
+Neural Networks and Machine Learning, NATO Asi Series. Series F, Computer and
+Systems Sciences, Vol 168.
+Moody, J. E. (1992). The effective number of parameters: an analysis of generalization
+and regularization in nonlinear learning systems. In J. E. Moody, S. J. Hanson, and
+R. P. Lippmann (Eds.), Advances in neural information processing systems, 4. Morgan
+Kaufmann, San Mateo, pp. 847-854.
+Moody, J. E., and Rögnvaldsson, T. S. (1997). Smoothing regularizers for projective basis
+function networks. In M. C. Mozer, M. I. Jordan, and T. Petsche (Eds.), Advances in
+neural information processing systems, 9. MIT Press, Cambridge MA.
+Neal, R. M. (1996) Bayesian learning for neural networks. New York: Springer Verlag.
+Neal, R. M. (1997) Monte Carlo implementation of Gaussian process models for Bayesian
+regression and classification. Tech. Rep. No. 9702, Department of Statistics, University
+of Toronto.
+Poggio, T., and Girosi, F. (1990). Networks for approximation and learning. Proceedings
+of the IEEE, 78, pp. 1481-1497.
+
+
+                                             23
+
+[Page 24]
+Poggio, T., and Girosi, F. (1998). A sparse representation for function approximation.
+Neural Computation, vol. 10, No. 6.
+Rasmussen, C. E. (1996). Evaluation of Gaussian processes and other methods for non-
+linear regression. Unpublished Ph.D. dissertation, Department of Computer Science,
+University of Toronto. Available from http:// www.cs.utoronto.ca/ carl/.
+Skilling, J. (1993). Bayesian numerical analysis. In Physics and Probability, W. T. Grandy
+and P. Milonni., eds., C. U. P.
+Smola, A. J., Schölkopf, B. and Müller, K.-R. (1998). The connection between regular-
+ization operators and support vector kernels. Neural Networks, Vol. 11, pp. 637–649.
+Sen, A. and Srivastava, M. (1990). Regression Analysis. Springer Verlag, New York.
+Taniguchi, M. and Tresp, V. (1997). Averaging regularized estimators, Neural Computa-
+tion, Vol. 9, Nr. 5.
+Tresp, V. and Taniguchi, M. (1995). Combining estimators using non-constant weighting
+functions, in G. Tesauro, D. S. Touretzky and T. K. Leen, eds., Advances in Neural
+Information Processing Systems 7, MIT Press, Cambridge MA. pp. 419-426.
+Vapnik, V. N. (1995). The nature of statistical learning theory. Springer, New York.
+Wahba, G. (1983). Bayesian “confidence intervals” for the cross-validated smoothing
+spline. J. Roy. Stat. Soc. Ser. B, Vol. 10, pp. 133-150.
+Wahba, G. (1990). Spline models for observational data. Philadelphia: Society for Indus-
+trial and Applied Mathematics.
+Whittaker, J. (1990). Graphical Models in Applied Multivariate Statistics. Wiley.
+Williams, C. K. I. and Rasmussen, C. E. (1996). Gaussian processes for regression. In D.
+S: Touretzki, M. C. Mozer, and M. E. Hasselmo (Eds.), Advances in Neural Processing
+systems, 8. Cambridge, MA: MIT Press, pp. 514-520.
+Williams, C. K. I. (1997). Computing with infinite networks. In M. C. Mozer, M. I.
+Jordan, and T. Petsche (Eds.), Advances in neural information processing systems, 9.
+Cambridge, MA: MIT Press.
+Williams, C. K. I. (1998a). Computing with infinite neural networks. Neural Computa-
+tion, 10, pp. 1203-1216.
+Williams, C. K. I. (1998b). Prediction with Gaussian processes: from linear regression
+to linear prediction and beyond. In Learning in Graphical Models, Jordan, M. I., editor,
+Kluwer Academic, pp. 599-621.
+Zhu, H., and Rohwer (1996). Bayesian regression filters and the issue of priors. Neural
+Comp. Appl, 4, 3, pp. 130-142.
+Zhu, H., Williams, C. K. I., Rohwer, R., and Morciniec, M. (1998). Gaussian regression
+
+                                           24
+
+[Page 25]
+and optimal finite dimensional linear models. In Bishop, C., M., (Ed.), Neural Networks
+and Machine Learning, NATO Asi Series. Series F, Computer and Systems Sciences, Vol
+168.
+
+
+                                          25

@@ -1,0 +1,579 @@
+[Page 241]
+APPENDIX A. NET SIZE AND GENERALIZATION IN BACKPROP NETS                                           241
+
+   1. How sensitive is generalization performance to network capacity? Is it critical to nd just the
+      right size, or is performance insensitive to small changes in capacity?
+   2. Does excess capacity reduce generalization performance as is widely believed? If so, how
+      much?
+   3. How e ective is early stopping at mitigating the e ects of over tting?
+   4. Do large networks learn qualitatively di erent internal representations than small networks?
+
+A.3.2 Methodology
+We selected seven test problems and trained nets of di erent sizes (2 to 800 hidden units) on them
+using backpropagation. We used hold-out sets to measure generalization performance during train-
+ing. Where possible, we collected complete generalization curves, i.e., we trained until generalization
+performance began to fall or became so at that we were reasonably con dent it would not improve
+later. Where possible we ran multiple trials. We kept training sets small to make generalization
+challenging. The study required approximately one Sparc year of computation.
+    The problems we used are:
+       NETtalk [Sejnowski 1986]
+       parity (7 bit and 12 bit)
+       an inverse kinematic model for a robot arm1
+       two sensor modeling tasks using real sonar data collected from a real robot
+       vision data used to steer an autonomous vehicle [Pomerleau 1992]
+    Some of these are boolean, others are continuous. Some have noise, others are noise-free. Some
+have large numbers of inputs or outputs, others have small numbers of inputs or outputs. Some are
+real, others are synthetic.
+
+A.3.3 Results
+Figure A.1 shows the generalization curves we obtained on four of the test problems. The results
+surprised us. On a few tasks, nets that were too large did have poorer peak generalization perfor-
+mance than smaller networks. But where there was a drop in generalization performance, it was
+always very small. Many replications were required before statistical tests could con rm that the
+  1
+      Many thanks to Sebastian Thrun for letting us use his robot arm simulation code.
+
+[Page 242]
+APPENDIX A. NET SIZE AND GENERALIZATION IN BACKPROP NETS                                                                 242
+
+                             di erences were statistically signi cant. Moreover, the data suggest that generalization performance
+                             is more likely to be hurt by using a network that is too small than by using one that is too large. It is
+                             better to err on the side of making the network too large than too small if generalization performance
+                             (and not training time) is the important criterion.
+                                                      NETtalk                                                                  Inverse Kinematics
+Cross-Validation RMS Error
+
+
+                                                                                   Cross-Validation RMS Error
+                                0.17                                                                            0.2
+                                                      10 hidden units                                           0.18                 2 hidden units
+                                0.16                  25 hidden units                                                                8 hidden units
+                                                      50 hidden units                                           0.16                32 hidden units
+                                                     100 hidden units                                                              128 hidden units
+                                0.15                 200 hidden units                                           0.14               512 hidden units
+                                                     400 hidden units
+                                                     800 hidden units                                           0.12
+                                0.14
+                                                                                                                0.1
+                                0.13                                                                            0.08
+
+                                                                                                                0.06
+                                0.12
+                                       0   100000 200000 300000 400000 500000                                          0   2e+06 4e+06 6e+06 8e+06      1e+07
+                                              Pattern Presentations                                                           Pattern Presentations
+
+
+                                           Base 1: Average of 10 Runs                                                      Base 2: Average of 10 Runs
+Cross-Validation RMS Error
+
+
+                                                                                   Cross-Validation RMS Error
+                                0.15                                                                            0.22
+                                0.14                   2 hidden units                                           0.21                 2 hidden units
+                                0.13                   8 hidden units                                            0.2                 8 hidden units
+                                                      32 hidden units                                                               32 hidden units
+                                0.12                 128 hidden units                                           0.19               128 hidden units
+                                0.11                 512 hidden units                                           0.18               512 hidden units
+                                 0.1                                                                            0.17
+                                0.09                                                                            0.16
+                                0.08                                                                            0.15
+                                0.07                                                                            0.14
+                                0.06                                                                            0.13
+                                0.05                                                                            0.12
+                                       0     2e+06    4e+06    6e+06       8e+06                                       0    200000   400000  600000     800000
+                                              Pattern Presentations                                                          Pattern Presentations
+
+
+                              Figure A.1: Generalization Performance vs. Network Size for Four of the Test Problems
+                                  For most tasks and net sizes we trained well beyond the point where generalization performance
+                             peaked. Because we had such complete generalization curves, we noticed something we did not
+                             expect. On some tasks, small nets over tted considerably. We conclude that early stopping is
+                             critical for nets of all sizes|not just ones that are too big. It is not safe to assume that because a
+                             net has restricted capacity that it is unlikely to over t the data.
+
+                             A.4 Why Excess Capacity Does Not Hurt Generalization
+                             A proper theoretical analysis of net capacity and generalization must to take into account the search
+                             procedure used to nd hypotheses consistent with the data. If backpropagation is used to train
+                             the net, hypotheses of di erent complexity are not given equal opportunity. Usually one initializes
+                             weights to small values. Weights become large only when the data require it and when the number
+
+[Page 243]
+APPENDIX A. NET SIZE AND GENERALIZATION IN BACKPROP NETS                                           243
+
+of weight updates is large enough to allow it. Thus backprop is biased to consider net hypotheses
+with small weights before considering hypotheses with large weights. Net with larger weight ranges
+have greater representational power, so this is tantamount to searching simpler hypotheses before
+searching more complex hypotheses.
+    We analyzed what nets of di erent sizes learned as they train. We compared the input/output
+behavior of networks at di erent stages of learning on large samples of test patterns drawn from
+their domain. For example, we compared the input/output behavior of a large net as it trained with
+the behavior of smaller nets as they trained on the same problem.
+    We discovered that large nets go through intermediate stages during training similar (in I/O
+behavior) to smaller nets. That is, a large net rst learns something most similar to what a very
+small net learns. Then it begins to learn what somewhat larger nets learn. Later, its behavior is
+most similar to intermediate sized nets. And so on. Thus nets with excess capacity rst learn what
+small nets can learn. Then, as small nets run out of capacity, large nets begin to behave more like
+intermediate size nets. . .
+    If the large net is too big, early stopping will detect where its generalization performance begins
+to drop. At this point it is functionally similar to some smaller net trained on that task. The only
+penalty of using a net that is too big is the extra computation required to train it. Early stopping
+provides an apparently reliable means of stopping the training on this net at a stage functionally
+equivalent to what might have been obtained with a smaller net. If the net is not too big, then it
+will perform better than smaller net.
+
+
+A.5 Conclusions
+   1. Early stopping is just as important with small nets as it is with large nets.
+   2. On some tasks, generalization performance does decrease with excess net capacity. But gener-
+      alization performance is remarkably insensitive to excess net capacity. When excess capacity
+      reduces generalization, it reduces it very little.
+   3. Using nets that are too small hurts generalization more than using nets that are too large.
+   4. Nets with excess capacity appear to go through a sequence of stages of learning that are
+      functionally similar to what smaller nets learn.
+   5. When comparing methods that need di erent sized nets (e.g., STL and MTL), a fair compar-
+      ison can be made if one is carefully not to use nets that are too small. One does not need to
+      precisely tune net size to each task or set of tasks.
+
+[Page 244]
+APPENDIX A. NET SIZE AND GENERALIZATION IN BACKPROP NETS                                          244
+
+A.6 Final Note
+Since completing this empirical study in 1992{1993, we have trained thousands of backprop nets
+on more than a dozen additional problems. For many of these problems we performed preliminary
+studies to quickly assess the e ect of net size on generalization performance. Because computers
+have become signi cantly more powerful, in some of these studies we were able to consider nets with
+thousands of hidden units. Also, we ran some of later studies using conjugate gradient backprop
+instead of steepest descent. The results of all our experiments are consistent with the results we
+report here. We nd little, if any, loss in generalization performance as nets become very large if
+early stopping is used to halt training. Where there is some small sensitivity to excess net capacity,
+the net size that is found to be optimal is usually much larger than one might expect. For example,
+it is not uncommon for the optimal net size on a problem with a few dozen inputs, a few outputs, and
+several hundred training patterns to be 1000 hidden units. Given that a net this size contains well
+over 10,000 free parameters, it is clear that the traditional rules that the number of free parameters
+should be less than the number of training cases does not apply to backprop nets trained with early
+stopping.
+
+[Page 245]
+Appendix B
+Rank-Based Error Metrics
+The methods described in this appendix are applicable to domains where the goal is to learn to
+rank instances, usually according to some unknown function or probability distribution. Instead of
+learning the function or probability Often we according to some unknown function such a proba-
+bility function. In addition to medical decision making, this class includes problems as diverse as
+investment analysis in nancial markets.
+
+
+B.1 Motivating Problem: Pneumonia Risk Prediction
+The Medis Pneumonia Database [Fine et al. 1995] contains 14,199 patients diagnosed with pneu-
+monia. The database indicates whether each patient lived or died. 1,542 (10.9%) of the patients
+died. The most useful decision aid for this problem would predict which patients will live or die.
+But this is too dicult. In practice, the best that can be achieved is to estimate a probability of
+death (POD) from the observed symptoms. In fact, it is sucient to learn to rank patients by POD
+so lower risk patients can be discriminated from higher risk patients. The patients at least risk may
+then be considered for outpatient care.
+     The performance criterion used by others working with the Medis database [Cooper et al. 1996]
+is the accuracy with which one can select a prespeci ed fraction of the patient population that do not
+die. For example, given a population of 10,000 patients, nd the 20% of this population at least risk.
+To do this we learn a risk model and a threshold for this model that allows 20% of the population
+(2000 patients) to fall below it. If 30 of the 2000 patients below this threshold died, the error rate
+is 30/2000 = 0.015. We say that the error rate for FOP 0.20 is 0.015 for this model (\FOP" stands
+for fraction of population). In this paper we consider FOPs 0.1, 0.2, 0.3, 0.4, and 0.5. Our goal is
+
+
+                                                 245
+
+[Page 246]
+APPENDIX B. RANK-BASED ERROR METRICS                                                                                                                                          246
+                      0.5                                                                                                             0.05
+                                                                    "./train.rms.plot"
+                                                                     "./test.rms.plot"                                               0.045
+                     0.45
+                                                                                                                                      0.04
+
+
+                                                                                                 Error (fraction of deaths) in FOP
+                                                                                                                                     0.035
+                      0.4
+SSE on 0/1 Targets
+
+
+                                                                                                                                      0.03
+
+                     0.35                                                                                                            0.025
+
+                                                                                                                                      0.02
+                      0.3                                                                                                                                                                 FOP = 0.1
+                                                                                                                                     0.015                                                FOP = 0.2
+                                                                                                                                                                                          FOP = 0.3
+                                                                                                                                                                                          FOP = 0.4
+                                                                                                                                      0.01                                                FOP = 0.5
+                     0.25
+                                                                                                                                     0.005
+
+                      0.2                                                                                                               0
+                            0   1e+07         2e+07          3e+07        4e+07          5e+07                                               0   1e+07         2e+07          3e+07        4e+07         5e+07
+                                     Pattern Presentations (Epochs X 1000)                                                                            Pattern Presentations (Epochs X 1000)
+
+
+                        Figure B.1: Learning Curves (left graph) and Error Rates For Each FOP (right graph)
+
+                     to learn models and model thresholds, such that the error rate at each FOP is minimized. Models
+                     with acceptably low error rates might then be employed to help determine which patients do not
+                     require hospitalization.
+
+
+                     B.2 The Traditional Approach: SSE on 0/1 Targets
+                     The straightforward approach to this problem is to use backprop to train a net to learn to predict
+                     which patients live or die, and then use the real-valued predictions of this net to sort patients by
+                     risk. This net has 30 inputs, 1 for each of the observed patient measurements, a hidden layer with
+                     8 units1 , and a single output trained with 0=lived, 1=died.2 Given an in nite training set, a net
+                     trained this way should learn to predict the probability of death for each patient, not which patients
+                     live or die. In the real world, however, where we rarely have an in nite number of training cases, a
+                     net will over t and begin to learn a very nonlinear function that outputs values near 0/1 for cases in
+                     the training set, but which does not generalize well. In this domain it is critical to use early stopping
+                     to halt training before this happens.
+                          Figure B.1 shows the learning curve for fully connected feedforward nets with 8 hidden units
+                     trained as described above with learning rate = 0.1 and momentum = 0.9.3 It is clear from the plot
+                     that signi cant over tting can occur. Figure 1 also shows the error rates for the di erent FOP values
+                          To make comparisons between methods fair, we rst found hidden layer sizes and learning parameters
+                            1
+
+                     that performed well for each method.
+                        2
+                          Di erent representations such as 0.15/0.85 and di erent error metrics such as cross entropy did not
+                     perform better than SSE on 0/1 targets.
+                        3
+                          To make the comparison between the methods fair, the size of the hidden layer and the learning pa-
+                     rameters have been tuned for each method via preliminary experiments to nd settings that yielded good
+                     performance with that method.
+
+[Page 247]
+APPENDIX B. RANK-BASED ERROR METRICS                                                             247
+
+(measured on the 1K halting set, not on nal 12K test set) as a function of training. Note that
+minimum FOP error does not occur at the same epoch where SSE is minimized. In fact, di erent
+FOPs reach minimum error at di erent epochs.
+    The fact that error rate performance at FOPs between 0.1 and 0.5 do not reach their best
+value when SSE on the test set is minimized suggests two things. First, better performance can be
+obtained by halting training based on FOP error rates instead of SSE. Second, if SSE on 0/1 targets
+does not correlate well with our performance criterion, perhaps it should not be used as the training
+criterion. The second issue is addressed by rankprop in the next section.
+    Given that our goal is to predict patient risk, this represents a serious lack of the appropriate
+training information that motivates our use of rank-based learning methods.
+    Table B.1 shows the error rates of nets trained with SSE on 0/1 targets for the ve FOPs. Each
+entry is the mean of ten trials. The rst entry in the table indicates that on average, in the 10% of
+the test population predicted by the nets to be at least risk, 1.4% died. We do not know the best
+achievable error rates for this data.
+
+                       Table B.1: Error Rates of SSE on 0/1 Targets
+                         FOP       0.1    0.2     0.3    0.4    0.5
+                      Error Rate .0140 .0190 .0252 .0340 .0421
+
+
+B.3 Rankprop
+Because the goal is to nd the fraction of the population least likely to die, it is sucient
+just to learn to rank patients by risk. Rankprop learns to rank patients without learning to
+predict mortality. \Rankprop" is short for \backpropagation using sum of squares errors
+on estimated ranks". The basic idea is to sort the training set using the target values, scale
+the ranks from this sort (we scale uniformly to [0.25,0.75] with sigmoid output units), and
+use the scaled ranks as target values for standard backprop with SSE instead of the 0/1
+values in the database.
+    Ideally, we'd rank the training set by the true probabilities of death. Unfortunately, all
+we know is which patients lived or died. In the Medis database, 89% of the target values
+are 0's and 11% are 1's. There are many possible sorts consistent with these values. Which
+sort should backprop try to t? It is the large number of possible sorts of the training set
+
+[Page 248]
+APPENDIX B. RANK-BASED ERROR METRICS                                                                   248
+
+that makes backpropagating ranks challenging. Rankprop solves this problem by using the
+net model as it is being learned to order the training set when target values are tied. In
+this database, where there are many ties because there are only two target values, nding
+a proper ranking of the training set is a serious problem. Rankprop learns to adjust the
+target ranks of the training set at the same time it is learning to predict ranks from that
+training set.
+    How does rankprop do this? Rankprop alternates between rank passes and backprop
+passes. On the rank pass it records the output of the net for each training pattern. It then
+sorts the training patterns using the target values (0 or 1 in the Medis database), but using
+the network's predictions for each pattern as a secondary sort key to break ties.4 The basic
+idea is to nd the legal rank of the target values (0 or 1) maximally consistent with the
+ranks the current model predicts. This closest match ranking of the target values is then
+used to de ne the target ranks used on the next backprop pass through the training set.
+Rankprop's pseudo code is:
+
+foreach epoch do {
+       foreach pattern do {
+         network_output[pattern] = forward_pass(pattern)}
+       target_rank = sort_and_scale_patterns(target_value, network_output)
+       foreach pattern do {
+         backprop(target_rank[pattern] - network_output[pattern])}}
+
+   where \sort and scale patterns" sorts and ranks the training patterns using the sort
+keys speci ed in its arguments, the second being used to break ties in the rst.
+   One might worry that the net could learn to order the 0's (or the 1's) backwards, ranking
+lower risk 0's above the higher risk 0's. In theory this is possible. What prevents this in
+practice is that the net must learn to rank 0's below 1's because patterns with 0 targets are
+   4
+     Actually, our implementation collects the net's outputs at the same time it is backpropagating errors
+computed using the sorted outputs collected during the previous epoch. This saves time because the col-
+lection forward pass is eliminated on all except the rst pass, but means that the error signals fed back are
+always one epoch out of date.
+
+[Page 249]
+APPENDIX B. RANK-BASED ERROR METRICS                                                      249
+
+always ranked less than patterns with 1 targets and this biases the net toward models that
+give lower rank to cases with less risk.
+    Table B.2 shows the mean rankprop performance using nets with 8 hidden units. The
+bottom row shows improvements over SSE on 0/1 targets. All di erences are statistically
+signi cant at .05 or better.
+
+     Table B.2: Error Rates of Rankprop and Improvement Over Standard Backprop
+               FOP         0.1       0.2       0.3       0.4      0.5
+            Error Rate .0083        .0144     .0210     .0289    .0386
+            % Change -40.7% * -24.2% * -16.7% * -15.0% * -8.3% *
+
+
+B.4 Soft Ranks
+Here's how soft ranks work. Suppose we have ve items, each with an associated real value
+that will be used to order the data. Sorting and ranking this data the usual way yields:
+
+                 A: 0.25                   E: 0.08 -> 1
+                 B: 0.13                   B: 0.13 -> 2
+                 C: 0.54         =>        A: 0.25 -> 3
+                 D: 0.27                   D: 0.27 -> 4
+                 E: 0.08                   C: 0.54 -> 5
+
+Because ranks are discrete, small changes to the predicted value of a case will not usually
+a ect the rankings of the cases. For example, if the predicted value of B changes from 0.13
+to 0.14, it still gets ranked second. It is dicult to apply gradient descent to error metrics
+de ned on discrete ranks because of these plateaus in the error metric.
+    A small modi cation to ranks eliminates this problem while preserving the semantics.
+Order the data as usual and temporarily assign to each item the traditional rank. Then,
+post-process the traditional ranks as follows:
+                                                      al(i) , V al(Prev(i))
+        SoftRank(i) = TradRank(Prev(i)) + 0:5 + V alV(Post  (i) , V al(Prev(i))
+
+[Page 250]
+APPENDIX B. RANK-BASED ERROR METRICS                                                                  250
+
+/noindent where TradRank(i) is the traditional rank of item i, SoftRank(i) is the contin-
+uous rank of item i, V al(i) is the value of item i, and Prev(i) and Post(i) denote the items
+that rank just before and just after item i, respectively.
+   The soft ranks computed this way for the ve items above are:
+
+                      E: 0.08 -> 1 -> 1
+                      B: 0.13 -> 2 -> 2.088
+                      A: 0.25 -> 3 -> 3.300
+                      D: 0.27 -> 4 -> 3.569
+                      C: 0.54 -> 5 -> 5
+
+Consider item A. Its value, 0.25, is closer to 0.27 (the value of D, the item ranked just after
+it) than to 0.13 (the value of B, the item ranked just before it). The soft rank re ects this
+by assigning to item A a soft rank closer to the soft rank of D than to the soft rank of B.
+    Notice that the soft rank of the rst and last items is the same as their traditional rank.
+For items in the interior, the SoftRank is always within 0:5 of its TradRank. Also, the
+TradRank and SoftRank have the same range.5
+    Qualitatively, soft ranks behave like traditional ranks, but have the nice additional
+property that they are continuous: small changes to item values yield small changes in the
+soft ranks. Moreover, if small changes in the values cause items to swap positions with
+neighboring items, the soft ranks re ect this in a smooth way. For example, if we increase
+the value of item A in the example above from 0.27 to 0.29, the new soft ranks are:
+
+                      E: 0.08 -> 1 -> 1
+                      B: 0.13 -> 2 -> 2.088
+                      D: 0.27 -> 3 -> 3.433
+                      A: 0.28 -> 4 -> 3.537
+                      C: 0.54 -> 5 -> 5
+   With a little more e ort, it is possible to de ne a SoftRank similar to the above where the range of the
+   5
+
+TradRank and SoftRank is not the same, but their means are the same. This SoftRank is more useful in
+some circumstances, but the extra complexity is not necessary here so we use the simpler de nition.
+
+[Page 251]
+APPENDIX B. RANK-BASED ERROR METRICS                                                      251
+
+The traditional ranks of items A and D change abruptly as A passes D, but the soft ranks
+do not. It is possible to use soft ranks in most error metrics that use traditional ranks.
+Most error metrics de ned on soft ranks will have behavior similar to their behavior when
+de ned on traditional ranks, except that smoothness of soft ranks will not make the error
+metric discontinuous as the traditional ranks would. This means that we can apply gradient
+descent to error metrics based on soft ranks.
+    The main prediction task in the pneumonia domain is mortality risk. KNN and LCWA
+are used to predict the risk of each new case by examining whether its neighbors in the
+training set lived or died. Predicted cases are then sorted by this predicted risk. The
+optimization error metric we use pneumonia risk is the sum of the soft ranks for all patients
+in the sample who live. The goal is to order patients by risk, least risk rst. Successfully
+ordering all patients that live before all patients that die minimizes this sum. We scale the
+sum of soft ranks so that 0 indicates all patients who live have been ranked with lower risk
+than all patients who die. This is ideal performance. The scaling is done so that a soft
+rank sum of 1 indicates that all patients who die have been ranked with lower risk than all
+patients who live. This is maximally poor performance. Random ordering of the patients
+yields soft rank sums around 0:5. Good performance on this domain requires soft rank sums
+less than 0:05.
+
+B.5 Discussion
+Why do sort-based methods like rankprop and soft rank sums work better than learning
+to rank patients by rst learning to estimate patients' probabilities of death? Consider
+traditional SSE on 0/1 targets on Medis. It attempts to drive every person who lived to a
+value of 0, and every person who dies to a value of 1, regardless of their true, but unknown,
+probability of death. Now compare this with a rank-based metric on the same database.
+Let's assume 90and 10does not have to drive all patients that live to one xed value. Instead,
+it has to nd some ordering of the patients that live. This means it is possible that the
+patients who live and have low probability of death will be sorted to the left of patients who
+live but have high(er) probability of death. Ditto for patients who die. If such orderings can
+
+[Page 252]
+APPENDIX B. RANK-BASED ERROR METRICS                                                                                                                                                             252
+
+be found, the function that is to be learned should be less nonlinear than the function that
+would have to be learned by SSE on 0/1/ targets. The reasoning behind this is similar to
+that for quantized data: there exists a ranking of the database (which only contains 0's and
+1's) such that the ranking is more similar to the original underlying probability function
+than the function SSE on 0/1 targets tries to learn.
+     Consider the function in Figure B.2a. Backprop should have no diculty learning it|
+it's the sigmoid. Now imagine that this function has been quantized by some process to
+  ve discrete levels as in Figure B.2b. We no longer know the function in Figure B.2a, we
+only get training data from Figure B.2b. Given a large training set, backprop can learn this
+new function well. As the number of training patterns is reduced, however, it will begin
+to have diculty. Suppose our true objective is to sort patterns according to the original
+underlying function in Figure B.2a, but we are only given a small number of samples from
+Figure B.2b. Must we learn the function f (x) in Figure B.2b, or might it be bene cial to
+learn something else instead? All we really need to do is learn some function g(x) such that
+[g(x1 )  g(x2 )] ! [f (x1 )  f (x2 )]. There can be many such functions g(x) for a given f (x),
+and some of these may be easier to learn well given a small training set.
+                                 a                                                                  b                                                                              c
+                                                                                                                                                         100
+                                                                                                                         rank(sort(quantized_5(f(x))))
+
+
+        1                                                                  1
+                                                                                                                                                          80
+       0.8                                                                0.8
+                                                      quantized_5(f(x))
+
+
+       0.6                                                                0.6                                                                             60
+f(x)
+
+
+       0.4                                                                0.4                                                                             40
+
+       0.2                                                                0.2
+                                                                                                                                                          20
+        0                                                                  0
+                                                                                                                                                          0
+             0   1   2   3   4   5 6   7   8   9 10                             0   1   2   3   4   5 6   7   8   9 10                                         0   1   2   3   4   5 6   7   8   9 10
+                                 x                                                                  x                                                                              x
+
+
+                 Figure B.2: E ects of Quantizing and then Ranking a Friendly Function
+
+    Figure B.2c shows one possible ranking of the data of Figure B.2b. Note that because
+ranks are evenly spaced, Figure B.2c is less nonlinear than Figure B.2b. If a net can learn
+a ranking similar to Figure B.2c for a training sample drawn from Figure B.2b, while at
+the same time learning a ranking function that predicts outputs for patterns corresponding
+to the rankings, it will sort future patterns well. On the other hand, if the net learns Fig-
+ure B.2b directly from a small sample, it will have diculty nding a function nonlinear
+
+[Page 253]
+APPENDIX B. RANK-BASED ERROR METRICS                                                                                                                                                                                                                                  253
+
+enough to t Figure B.2b, but not so nonlinear as to become at or nonmonotonic, either
+of which would hurt sort performance. The more coarsely quantized the data, the larger
+the potential di erence between rankprop and SSE on the quantized targets. The pneumo-
+nia database is a worst case scenario: the quantization is maximally coarse and has been
+corrupted by binomial noise. A net using SSE on corrupted 0/1 targets must not only learn
+the nonlinear quantization function, but also attempts to learn a function nonlinear enough
+to drive to 0 and 1 similar cases that by chance had di erent outcomes.
+    To make this more precise, we are given data from a target function f (x). Suppose
+the goal is not to learn a model of f (x), but to learn to sort patterns by f (x). Must we
+learn a model of f (x) and use its predictions for sorting? No. It suces to learn a function
+g(x) such that for all x1 ; x2 , [g(x1 )  g(x2 )] ! [f (x1)  f (x2)]. There can be many such
+functions g(x) for a given f (x), and some of these may be easier to learn than f (x).
+    Consider the probability function in Figure B.3a that assigns to each x the probability
+p = f (x) that the outcome is 1; with probability 1 , p the outcome is 0. Figure B.3b shows
+a training set sampled from this distribution. Where the probability is low, there are many
+0's. Where the probability is high, there are many 1's. Where the probability is near 0.5,
+there are 0's and 1's. This region causes problems for backprop using SSE on 0/1 targets:
+similar inputs are mapped to dissimilar targets.
+     .                                                                          .                                                                                             .
+
+                                   1                                                                           1                                                                                       1
+
+
+                                  0.8                                                                         0.8                                                                                     0.8
+                                                                                targets for traditional SSE
+     probability outcome is a 1
+
+
+                                                                                                                                                                              targets for best rank
+
+
+                                  0.6                                                                         0.6                                                                                     0.6
+
+                                                                                                                    0 0 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 0 1 1 0 1 1 1 1 1                                     0 0 0 0 0 1 1 0 0 1 0 1 0 1 1 0 0 0 1 1 1 1 1 1 1 1
+
+                                  0.4                                                                         0.4                                                                                     0.4
+
+
+                                  0.2                                                                         0.2                                                                                     0.2
+
+
+                                   0                                                                           0                                                                                       0
+
+                                        0   0.2   0.4       0.6   0.8   1                                           0        0.2       0.4       0.6       0.8       1                                      0        0.2       0.4       0.6       0.8       1
+                                                        x                                                                                    x                                                                                       x
+
+                                                                            .                                                                                             .                                                                                       .
+
+
+    Figure B.3: SSE on 0/1 Targets and on Ranks for a Simple Probability Function
+
+    Learning sees a very nonlinear function when trained on Figure B.3b. This is unfortu-
+nate: Figure B.3a is smooth and maps similar inputs to similar outputs. If the goal is to
+learn to rank the data, we can learn a simpler, less nonlinear function instead. There exists
+a ranking of the training data such that if the ranks are used as target values, the resulting
+function is less nonlinear than the original target function. Figure B.3c shows these target
+
+[Page 254]
+APPENDIX B. RANK-BASED ERROR METRICS                                                     254
+
+rank values. Similar input patterns have more similar rank target values than the original
+target values.
+     Rank-based methods like rankprop try to learn simple functions that directly support
+ranking. One diculty with this is that rankprop must learn a ranking of the training
+data while also training the model to predict ranks. We do not yet know under what
+conditions this parallel search will converge. We conjecture that when rank-based methods
+do converge, it will often be to simpler models than it would have learned from the original
+target values (0/1 in Medis), and that these simpler models will often generalize better.
+     Rankprop should work best when the following assumptions are satis ed: 1) the original
+underlying function, f (x), is less nonlinear than the discretized function, quantized(f (x)),
+for which we have training data; 2) there exists a function rank such that rank(quantized(f (x)))
+is less nonlinear than quantized(f (x)); 3) rankprop can learn this rank(quantized(f (x)));
+4) given the ranks imposed on the training set, backprop with SSE can learn to predict
+these ranks from the inputs; and 5) backprop generalizes better from limited data when
+learning less nonlinear functions.
+
+B.5.1 Other Applications of Rank-Based Methods
+Rank-Based Methods are applicable wherever a relative assessment is more useful or more
+learnable than an absolute one. One application is domains where quantitative measure-
+ments are not available, but relative ones are [Hsu 1991]. For example, a game player might
+not be able to evaluate moves quantitatively , but might excel at relative move evaluation
+[Utgo & Saxena 1987]. Another application is where the goal is to learn to order data
+drawn from a probability distribution, as in medical risk prediction. But it can also be ap-
+plied wherever the goal is to order data. For example, in information ltering it is usually
+important to present more useful information to the user rst, not to predict how important
+each is [Lang 1995].
+
+[Page 255]
+APPENDIX B. RANK-BASED ERROR METRICS                                                     255
+
+B.6 Summary
+This appendix presents two rank-based methods that can improve generalization on a broad
+class of problems. The rst method, rankprop, tries to learn simple models that support
+ranking future cases while simultaneously learning to rank the training set. The second
+method, the soft rank sum, is an error criterion that results from generalizing ranks so that
+they are di erentiable. Experiments using a database of pneumonia patients indicate that
+rankprop outperforms standard backpropagation by 10-40%.

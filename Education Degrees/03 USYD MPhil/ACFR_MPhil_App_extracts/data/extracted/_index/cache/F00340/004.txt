@@ -1,0 +1,1315 @@
+[Page 61]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.4 The Laplace Approximation for the Binary GP Classifier                                                            43
+
+
+following table:
+
+                                    ∂                           ∂2
+               log p(yi |fi )          log p(yi |fi )               log p(yi |fi )
+                                   ∂fi                         ∂fi2
+                             
+       − log 1 + exp(−yi fi )          t i − πi                  −πi (1 − πi )        (3.15)
+                                                                   2
+                                       yi N (fi )           N (fi )      yi fi N (fi )
+               log Φ(yi fi )                            −              −               (3.16)
+                                       Φ(yi fi )            Φ(yi fi )2    Φ(yi fi )
+
+where we have defined πi = p(yi = 1|fi ) and t = (y + 1)/2. At the maximum
+of Ψ(f ) we have                                       
+                   ∇Ψ = 0 =⇒ f̂ = K ∇ log p(y|f̂ ) ,                  (3.17)
+
+as a self-consistent equation for f̂ (but since ∇ log p(y|f̂ ) is a non-linear function
+of f̂ , eq. (3.17) cannot be solved directly). To find the maximum of Ψ we use
+Newton’s method, with the iteration                                                                   Newton’s method
+
+    f new = f − (∇∇Ψ)−1 ∇Ψ = f + (K −1 + W )−1 (∇ log p(y|f ) − K −1 f )
+                           = (K −1 + W )−1 W f + ∇ log p(y|f ) .
+                                                                
+                                                                      (3.18)
+
+To gain more intuition about this update, let us consider what happens to
+datapoints that are well-explained under f so that ∂ log p(yi |fi )/∂fi and Wii
+are close to zero for these points. As an approximation, break f into two
+subvectors, f1 that corresponds to points that are not well-explained, and f2 to
+those that are. Then it is easy to show (see exercise 3.10.4) that
+
+         f1new = K11 (I11 + W11 K11 )−1 W11 f1 + ∇ log p(y1 |f1 ) ,
+                                                                 
+
+                        −1 new
+                                                                          (3.19)
+         f2new = K21 K11   f1 ,
+
+where K21 denotes the n2 × n1 block of K containing the covariance between
+the two groups of points, etc. This means that f1new is computed by ignoring                    intuition on influence of
+entirely the well-explained points, and f2new is predicted from f1new using the                    well-explained points
+usual GP prediction methods (i.e. treating these points like test points). Of
+course, if the predictions of f2new fail to match the targets correctly they would
+cease to be well-explained and so be updated on the next iteration.
+    Having found the maximum posterior f̂ , we can now specify the Laplace
+approximation to the posterior as a Gaussian with mean f̂ and covariance matrix
+given by the negative inverse Hessian of Ψ from eq. (3.14)
+
+                      q(f |X, y) = N f̂ , (K −1 + W )−1 .
+                                                       
+                                                                         (3.20)
+
+    One problem with the Laplace approximation is that it is essentially un-
+controlled, in that the Hessian (evaluated at f̂ ) may give a poor approximation
+to the true shape of the posterior. The peak could be much broader or nar-
+rower than the Hessian indicates, or it could be a skew peak, while the Laplace
+approximation assumes it has elliptical contours.
+
+[Page 62]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+44                                                                                                 Classification
+
+
+                       3.4.2     Predictions
+                       The posterior mean for f∗ under the Laplace approximation can be expressed
+latent mean            by combining the GP predictive mean eq. (2.25) with eq. (3.17) into
+
+                                Eq [f∗ |X, y, x∗ ] = k(x∗ )> K −1 f̂ = k(x∗ )> ∇ log p(y|f̂ ).             (3.21)
+
+                       Compare this with the exact mean, given by Opper and Winther [2000] as
+                                              Z
+                         Ep [f∗ |X, y, x∗ ] =   E[f∗ |f , X, x∗ ]p(f |X, y)df                      (3.22)
+                                              Z
+                                            =   k(x∗ )> K −1 f p(f |X, y)df = k(x∗ )> K −1 E[f |X, y],
+
+                       where we have used the fact that for a GP E[f∗ |f , X, x∗ ] = k(x∗ )> K −1 f and
+                       have let E[f |X, y] denote the posterior mean of f given X and y. Notice the
+                       similarity between the middle expression of eq. (3.21) and eq. (3.22), where the
+                       exact (intractable) average E[f |X, y] has been replaced with the modal value
+                       f̂ = Eq [f |X, y].
+                           A simple observation from eq. (3.21) is that positive training examples will
+sign of kernel         give rise to a positive coefficient for their kernel function (as ∇i log p(yi |fi ) > 0
+coefficients           in this case), while negative examples will give rise to a negative coefficient;
+                       this is analogous to the solution to the support vector machine, see eq. (6.34).
+                       Also note that training points which have ∇i log p(yi |fi ) ' 0 (i.e. that are
+                       well-explained under f̂ ) do not contribute strongly to predictions at novel test
+                       points; this is similar to the behaviour of non-support vectors in the support
+                       vector machine (see section 6.4).
+                          We can also compute Vq [f∗ |X, y], the variance of f∗ |X, y under the Gaussian
+                       approximation. This comprises of two terms, i.e.
+
+                             Vq [f∗ |X, y, x∗ ] = Ep(f∗ |X,x∗ ,f ) [(f∗ − E[f∗ |X, x∗ , f ])2 ]
+                                                                                                           (3.23)
+                                                + Eq(f |X,y) [(E[f∗ |X, x∗ , f ] − E[f∗ |X, y, x∗ ])2 ].
+
+                       The first term is due to the variance of f∗ if we condition on a particular value
+                       of f , and is given by k(x∗ , x∗ ) − k(x∗ )> K −1 k(x∗ ), cf. eq. (2.19). The second
+                       term in eq. (3.23) is due to the fact that E[f∗ |X, x∗ , f ] = k(x∗ )> K −1 f depends
+                       on f and thus there is an additional term of k(x∗ )> K −1 cov(f |X, y)K −1 k(x∗ ).
+latent variance        Under the Gaussian approximation cov(f |X, y) = (K −1 + W )−1 , and thus
+
+                           Vq [f∗ |X, y, x∗ ] = k(x∗ , x∗ )−k>
+                                                             ∗K
+                                                                −1
+                                                                   k∗ + k>
+                                                                         ∗K
+                                                                            −1
+                                                                               (K −1 + W )−1 K −1 k∗
+                                              = k(x∗ , x∗ )−k>
+                                                             ∗ (K + W
+                                                                      −1 −1
+                                                                        ) k∗ ,                             (3.24)
+
+                       where the last line is obtained using the matrix inversion lemma eq. (A.9).
+averaged predictive       Given the mean and variance of f∗ , we make predictions by computing
+probability                                                    Z
+                                    π̄∗ ' Eq [π∗ |X, y, x∗ ] =   σ(f∗ )q(f∗ |X, y, x∗ ) df∗ , (3.25)
+
+[Page 63]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.4 The Laplace Approximation for the Binary GP Classifier                                                   45
+
+
+where q(f∗ |X, y, x∗ ) is Gaussian with mean and variance given by equations
+3.21 and 3.24 respectively. Notice that because of the non-linear form of the
+sigmoid the predictive probability from eq. (3.25) is different from the sigmoid
+of the expectation of f : π̂∗ = σ(Eq [f∗ |y]). We will call the latter the MAP
+prediction to distinguish it from the averaged predictions from eq. (3.25).                     MAP prediction
+    In fact, as shown in Bishop [1995, sec. 10.3], the predicted test labels                    identical binary
+given by choosing the class of highest probability obtained by averaged and                            decisions
+MAP predictions are identical for binary 9 classification. To see this, note
+that the decision boundary using the the MAP value Eq [f∗ |X, y, x∗ ] corre-
+sponds to σ(Eq [f∗ |X, y, x∗ ]) = 1/2 or Eq [f∗ |X, y, x∗ ] = 0. The decision bound-
+ary of the averaged prediction, Eq [π∗ |X, y, x∗ ] = 1/2, also corresponds to
+Eq [f∗ |X, y, x∗ ] = 0. This follows from the fact that σ(f∗ ) − 1/2 is antisym-
+metric while q(f∗ |X, y, x∗ ) is symmetric.
+    Thus if we are concerned only about the most probable classification, it is
+not necessary to compute predictions using eq. (3.25). However, as soon as we
+also need a confidence in the prediction (e.g. if we are concerned about a reject
+option) we need Eq [π∗ |X, y, x∗ ]. If σ(z) is the cumulative Gaussian function
+then eq. (3.25) can be computed analytically, as shown in section 3.9. On
+the other hand if σ is the logistic function then we need to resort to sampling
+methods or analytical approximations to compute this one-dimensional integral.
+One attractive method is to note that the logistic function λ(z) is the c.d.f.
+(cumulative density function) corresponding to the p.d.f. (probability density
+function) p(z) = sech2 (z/2)/4; this is known as the logistic or sech-squared
+distribution, see Johnson et al. [1995, ch. 23]. Then by approximating p(z) as a
+mixture of Gaussians, one can approximate λ(z) by a linear combination of error
+functions. This approximation was used by Williams and Barber [1998, app. A]
+and Wood and Kohn [1998]. Another approximation suggested in MacKay
+[1992d] is π̄∗ ' λ(κ(f∗ |y)f¯∗ ), where κ2 (f∗ |y) = (1 + πVq [f∗ |X, y, x∗ ]/8)−1 .
+The effect of the latent predictive variance is, as the approximation suggests,
+to “soften” the prediction that would be obtained using the MAP prediction
+π̂∗ = λ(f¯∗ ), i.e. to move it towards 1/2.
+
+
+3.4.3     Implementation
+We give implementations for finding the Laplace approximation in Algorithm
+3.1 and for making predictions in Algorithm 3.2. Care is taken to avoid numer-
+ically unstable computations while minimizing the computational effort; both
+can be achieved simultaneously. It turns out that several of the desired terms
+can be expressed in terms of the symmetric positive definite matrix
+                                                 1      1
+                                 B = I + W 2 KW 2 ,                                    (3.26)
+
+computation of which costs only O(n2 ), since W is diagonal. The B matrix has
+eigenvalues bounded below by 1 and bounded above by 1 + n maxij (Kij )/4, so
+for many covariance functions B is guaranteed to be well-conditioned, and it is
+  9 For multi-class predictions discussed in section 3.5 the situation is more complicated.
+
+[Page 64]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+46                                                                                               Classification
+
+
+                           input: K (covariance matrix), y (±1 targets), p(y|f ) (likelihood function)
+                        2: f := 0                                                              initialization
+                           repeat                                                       Newton iteration
+                        4:   W := −∇∇ log p(y|f )                  eval. W e.g. using eq. (3.15) or (3.16)
+                                                    1     1                                          1      1
+                             L := cholesky(I + W 2 KW 2 )                              B = I + W 2 KW 2
+                        6:   b := W f + ∇ log p(y|f )                        )
+                                          1            1
+                                             >
+                             a := b − W 2 L \(L\(W 2 Kb))                       eq. (3.18) using eq. (3.27)
+                        8:   f := Ka
+                           until convergence                               objective: − 12 a> f + log p(y|f )
+                                              1 >
+                                                                    P
+                       10: log q(y|X, θ) := − 2 a f + log p(y|f ) −   i log Lii                    eq. (3.32)
+                           return: f̂ := f (post. mode), log q(y|X, θ) (approx. log marg. likelihood)
+                       Algorithm 3.1: Mode-finding for binary Laplace GPC. Commonly used convergence
+                       criteria depend on the difference in successive values of the objective function Ψ(f )
+                       from eq. (3.12), the magnitude of the gradient vector ∇Ψ(f ) from eq. (3.13) and/or the
+                       magnitude of the difference in successive values of f . In a practical implementation
+                       one needs to secure against divergence by checking that each iteration leads to an
+                       increase in the objective (and trying a smaller step size if not). The computational
+                       complexity is dominated by the Cholesky decomposition in line 5 which takes n3 /6
+                       operations (times the number of Newton iterations), all other operations are at most
+                       quadratic in n.
+
+
+                       thus numerically safe to compute its Cholesky decomposition LL> = B, which
+                       is useful in computing terms involving B −1 and |B|.
+                          The mode-finding procedure uses the Newton iteration given in eq. (3.18),
+                       involving the matrix (K −1 +W )−1 . Using the matrix inversion lemma eq. (A.9)
+                       we get
+                                                                      1        1
+                                          (K −1 + W )−1 = K − KW 2 B −1 W 2 K,                 (3.27)
+                       where B is given in eq. (3.26). The advantage is that whereas K may have
+                       eigenvalues arbitrarily close to zero (and thus be numerically unstable to invert),
+                       we can safely work with B. In addition, Algorithm 3.1 keeps the vector a =
+                       K −1 f in addition to f , as this allows evaluation of the part of the objective
+                       Ψ(f ) in eq. (3.12) which depends on f without explicit reference to K −1 (again
+                       to avoid possible numerical problems).
+                          Similarly, for the computation of the predictive variance Vq [f∗ |y] from eq. (3.24)
+                       we need to evaluate a quadratic form involving the matrix (K + W −1 )−1 . Re-
+                       writing this as
+                                                 1     1                    1    1           1        1
+                         (K + W −1 )−1 = W 2 W − 2 (K + W −1 )−1 W − 2 W 2 = W 2 B −1 W 2                 (3.28)
+
+                       achieves numerical stability (as opposed to inverting W itself, which may have
+                       arbitrarily small eigenvalues). Thus the predictive variance from eq. (3.24) can
+                       be computed as
+                                                                    1                1
+                              Vq [f∗ |y] = k(x∗ , x∗ ) − k(x∗ )> W 2 (LL> )−1 W 2 k(x∗ )
+                                                                                         1
+                                                                                                          (3.29)
+                                         = k(x∗ , x∗ ) − v> v, where v = L\(W 2 k(x∗ )),
+
+                       which was also used by Seeger [2003, p. 27].
+
+[Page 65]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.4 The Laplace Approximation for the Binary GP Classifier                                                       47
+
+
+    input: f̂ (mode), X (inputs), y (±1 targets), k (covariance function),
+                                      p(y|f ) (likelihood function), x∗ test input
+ 2: W := −∇∇ log p(y|f̂ )
+                            1     1                                        1      1
+    L := cholesky(I + W 2 KW 2 )                               B = I + W 2 KW 2
+ 4: f¯∗ := k(x∗ )> ∇ log p(y|f̂ )                                        eq. (3.21)
+                 1       
+    v := L\ W 2 k(x∗ )                                o
+                             >                          eq. (3.24) using eq. (3.29)
+           R k(x∗ , x∗ ) − v v
+ 6: V[f∗ ] :=
+    π̄∗ := σ(z)N (z|f¯∗ , V[f∗ ])dz                                      eq. (3.25)
+ 8: return: π̄∗ (predictive class probability (for class 1))
+
+Algorithm 3.2: Predictions for binary Laplace GPC. The posterior mode f̂ (which
+can be computed using Algorithm 3.1) is input. For multiple test inputs lines 4 − 7 are
+applied to each test input. Computational complexity is n3 /6 operations once (line
+3) plus n2 operations per test case (line 5). The one-dimensional integral in line 7
+can be done analytically for cumulative Gaussian likelihood, otherwise it is computed
+using an approximation or numerical quadrature.
+
+
+   In practice we compute the Cholesky decomposition LL> = B during the
+Newton steps in Algorithm 3.1, which can be re-used to compute the predictive
+variance by doing backsubstitution with L as discussed above. In addition,
+                                               1     1
+L may again be re-used to compute |In + W 2 KW 2 | = |B| (needed P    for the
+computation of the marginal likelihood eq. (3.32)) as log |B| = 2 log Lii . To
+save computation, one could use an incomplete Cholesky factorization in the                     incomplete Cholesky
+Newton steps, as suggested by Fine and Scheinberg [2002].                                              factorization
+    Sometimes it is suggested that it can be useful to replace K by K +I where
+ is a small constant, to improve the numerical conditioning10 of K. However,
+by taking care with the implementation details as above this should not be
+necessary.
+
+
+3.4.4      Marginal Likelihood
+It will also be useful (particularly for chapter 5) to compute the Laplace ap-
+proximation of the marginal likelihood p(y|X). (For the regression case with
+Gaussian noise the marginal likelihood can again be calculated analytically, see
+eq. (2.30).) We have
+                          Z                       Z
+                                                             
+               p(y|X) =       p(y|f )p(f |X) df =   exp Ψ(f ) df .       (3.30)
+
+Using a Taylor expansion of Ψ(f ) locally around f̂ we obtain Ψ(f ) ' Ψ(f̂ ) −
+1          >
+2 (f − f̂ ) A(f − f̂ ) and thus an approximation q(y|X) to the marginal likelihood
+as
+                                          Z
+                                            exp − 12 (f − f̂ )> A(f − f̂ ) df . (3.31)
+                                                                         
+    p(y|X) ' q(y|X) = exp Ψ(f̂ )
+
+  10 Neal [1999] refers to this as adding “jitter” in the context of Markov chain Monte Carlo
+
+(MCMC) based inference; in his work the latent variables f are explicitly represented in
+the Markov chain which makes addition of jitter difficult to avoid. Within the analytical
+approximations of the distribution of f considered here, jitter is unnecessary.
+
+[Page 66]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+48                                                                                                    Classification
+
+
+                          This Gaussian integral can be evaluated analytically to obtain an approximation
+                          to the log marginal likelihood
+
+                                          log q(y|X, θ) = − 12 f̂ > K −1 f̂ + log p(y|f̂ ) − 21 log |B|,         (3.32)
+                                                                                1       1
+                          where |B| = |K| · |K −1 + W | = |In + W 2 KW 2 |, and θ is a vector of hyper-
+                          parameters of the covariance function (which have previously been suppressed
+                          from the notation for brevity).
+
+
+                     ∗ 3.5          Multi-class Laplace Approximation
+                          Our presentation follows Williams and Barber [1998]. We first introduce the
+                          vector of latent function values at all n training points and for all C classes
+                                                                                                                >
+                                           f = f11 , . . . , fn1 , f12 , . . . , fn2 , . . . , f1C , . . . , fnC . (3.33)
+
+                          Thus f has length Cn. In the following we will generally refer to quantities
+                          pertaining to a particular class with superscript c, and a particular case by
+                          subscript i (as usual); thus e.g. the vector of C latents for a particular case is
+                          fi . However, as an exception, vectors or matrices formed from the covariance
+                          function for class c will have a subscript c. The prior over f has the form
+                          f ∼ N (0, K). As we have assumed that the C latent processes are uncorrelated,
+                          the covariance matrix K is block diagonal in the matrices K1 , . . . , KC . Each
+                          individual matrix Kc expresses the correlations of the latent function values
+                          within the class c. Note that the covariance functions pertaining to the different
+                          classes can be different. Let y be a vector of the same length as f which for
+                          each i = 1, . . . , n has an entry of 1 for the class which is the label for example
+                          i and 0 for the other C − 1 entries.
+softmax                       Let πic denote output of the softmax at training point i, i.e.
+                                                                                    exp(fic )
+                                                      p(yic |fi ) = πic = P                   c0
+                                                                                                 .               (3.34)
+                                                                                    c0 exp(fi )
+
+un-normalized posterior   Then π is a vector of the same length as f with entries πic . The multi-class
+                          analogue of eq. (3.12) is the log of the un-normalized posterior
+                                                             n
+                                                             X            C
+                                                                          X
+                           Ψ(f ) , − 12 f > K −1 f +y> f −                      exp fic − 12 log |K|− Cn
+                                                                                       
+                                                                    log                                2 log 2π. (3.35)
+                                                              i=1         c=1
+
+                          As in the binary case we seek the MAP value f̂ of p(f |X, y). By differentiating
+                          eq. (3.35) w.r.t. f we obtain
+
+                                                          ∇Ψ = −K −1 f + y − π.                                  (3.36)
+
+                          Thus at the maximum we have f̂ = K(y − π̂). Differentiating again, and using
+                                                     ∂2          X                               0
+                                              −            0 log   exp(fij ) = πic δcc0 + πic πic ,              (3.37)
+                                                  ∂fic ∂fic      j
+
+[Page 67]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.5 Multi-class Laplace Approximation                                                                           49
+
+
+we obtain11
+
+              ∇∇Ψ = −K −1 − W, where W , diag(π) − ΠΠ> ,                              (3.38)
+
+where Π is a Cn×n matrix obtained by stacking vertically the diagonal matrices
+diag(π c ), and π c is the subvector of π pertaining to class c. As in the binary case
+notice that −∇∇Ψ is positive definite, thus Ψ(f ) is concave and the maximum
+is unique (see also exercise 3.10.2).
+    As in the binary case we use Newton’s method to search for the mode of Ψ,
+giving
+                     f new = (K −1 + W )−1 (W f + y − π).              (3.39)
+This update if coded naı̈vely would take O(C 3 n3 ) as matrices of size Cn have to
+be inverted. However, as described in section 3.5.1, we can utilize the structure
+of W to bring down the computational load to O(Cn3 ).
+    The Laplace approximation gives us a Gaussian approximation q(f |X, y) to
+the posterior p(f |X, y). To make predictions at a test point x∗ we need to com-                         predictive
+pute the posterior distribution q(f∗ |X, y, x∗ ) where f (x∗ ) , f∗ = (f∗1 , . . . , f∗C )> .   distribution for f∗
+In general we have
+                                     Z
+                  q(f∗ |X, y, x∗ ) =   p(f∗ |X, x∗ , f )q(f |X, y) df .              (3.40)
+
+As p(f∗ |X, x∗ , f ) and q(f |X, y) are both Gaussian, q(f∗ |X, y, x∗ ) will also be
+Gaussian and we need only compute its mean and covariance. The predictive
+mean for class c is given by
+
+       Eq [f c (x∗ )|X, y, x∗ ] = kc (x∗ )> Kc−1 f̂ c = kc (x∗ )> (yc − π̂ c ),       (3.41)
+
+where kc (x∗ ) is the vector of covariances between the test point and each of
+the training points for the cth covariance function, and f̂ c is the subvector of
+f̂ pertaining to class c. The last equality comes from using eq. (3.36) at the
+maximum f̂ . Note the close correspondence to eq. (3.21). This can be put into
+a vector form Eq [f∗ |y] = Q>
+                            ∗ (y − π̂) by defining the Cn × C matrix
+                                                            
+                             k1 (x∗ )    0      ...    0
+                               0     k2 (x∗ ) . . .   0     
+                  Q∗ =                                      .            (3.42)
+                                                            
+                                 ..       ..    ..      .
+                                                        ..
+                                 .        .       .         
+                                   0          0      . . . kC (x∗ )
+
+Using a similar argument to eq. (3.23) we obtain
+
+       covq (f∗ |X, y, x∗ ) = Σ + Q>
+                                   ∗K
+                                      −1
+                                         (K −1 + W )−1 K −1 Q∗
+                                                                                      (3.43)
+                            = diag(k(x∗ , x∗ )) − Q>
+                                                   ∗ (K + W
+                                                            −1 −1
+                                                              ) Q∗ ,
+
+where Σ is a diagonal C × C matrix with Σcc = kc (x∗ , x∗ ) − k>           −1
+                                                                c (x∗ )Kc kc (x∗ ),
+and k(x∗ , x∗ ) is a vector of covariances, whose c’th element is kc (x∗ , x∗ ).
+  11 There is a sign error in equation 23 of Williams and Barber [1998] but not in their
+
+implementation.
+
+[Page 68]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+50                                                                                                   Classification
+
+
+                           input: K (covariance matrix), y (0/1 targets)
+                        2: f := 0                                                                 initialization
+                           repeat                                                          Newton iteration
+                        4:   compute π and Π from f with eq. (3.34) and defn. of Π under eq. (3.38)
+                             for c := 1 . . . C do      1      1
+                        6:      L := cholesky(I
+                                         1
+                                                  n+D 1
+                                                        c Kc Dc )
+                                                        2      2
+
+                                                                                    1           1       1       1
+                                              >
+                                Ec :=PDc L \(L\Dc )
+                                         2            2
+                                                              E is block diag. D 2 (ICn + D 2 KD 2 )−1 D 2
+                                                                                           1
+                        8:      zc := i log Lii                                  compute 2 log determinant
+                             end for            P
+                       10:   M := cholesky( c Ec )
+                             b := (D − ΠΠ> )f + y − π                      b = W f + y − π from eq. (3.39)
+                       12:   c := EKb
+                                                                   )
+                             a := b − c + ERM > \(M \(R> c)) eq. (3.39) using eq. (3.45) and (3.47)
+                       14:   f := Ka
+                                                                           >
+                                                                     − 21 aP f + y> f +
+                                                                                         P         P          i
+                                                                                                                
+                           until convergence             objective:                       i log      c exp(fc )
+                       16: log q(y|X, θ) := − 21 a> f + y> f +
+                                                               P                    i
+                                                                                         P
+                                                                  i log      c exp(fc ) −    c zc     eq. (3.44)
+                           return: f̂ := f (post. mode), log q(y|X, θ) (approx. log marg. likelihood)
+                       Algorithm 3.3: Mode-finding for multi-class Laplace GPC, where D = diag(π), R
+                       is a matrix of stacked identity matrices and a subscript c on a block diagonal matrix
+                       indicates the n × n submatrix pertaining to class c. The computational complexity
+                       is dominated by the Cholesky decomposition in lines 6 and 10 and the forward and
+                       backward substitutions in line 7 with total complexity O((C + 1)n3 ) (times the num-
+                       ber of Newton iterations), all other operations are at most O(Cn2 ) when exploiting
+                       diagonal and block diagonal structures. The memory requirement is O(Cn2 ). For
+                       comments on convergence criteria for line 15 and avoiding divergence, refer to the
+                       caption of Algorithm 3.1 on page 46.
+
+
+                           We now need to consider the predictive distribution q(π ∗ |y) which is ob-
+                       tained by softmaxing the Gaussian q(f∗ |y). In the binary case we saw that the
+                       predicted classification could be obtained by thresholding the mean value of the
+                       Gaussian. In the multi-class case one does need to take the variability around
+                       the mean into account as it can affect the overall classification (see exercise
+                       3.10.3). One simple way (which will be used in Algorithm 3.4) to estimate
+                       the mean prediction Eq [π ∗ |y] is to draw samples from the Gaussian q(f∗ |y),
+                       softmax them and then average.
+marginal likelihood       The Laplace approximation to the marginal likelihood can be obtained in
+                       the same way as for the binary case, yielding
+
+                        log p(y|X, θ) ' log q(y|X, θ)                                                          (3.44)
+                                                               n            C
+                                                                           X                              1    1
+                                                               X
+                               = − 12 f̂ > K −1 f̂ + y> f̂ −         log         exp fˆic − 12 log |ICn + W 2 KW 2 |.
+                                                               i=1         c=1
+
+                       As for the inversion of K −1 + W , the determinant term can be computed effi-
+                       ciently by exploiting the structure of W , see section 3.5.1.
+                           In this section we have described the Laplace approximation for multi-class
+                       classification. However, there has also been some work on EP-type methods for
+                       the multi-class case, see Seeger and Jordan [2004].
+
+[Page 69]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.5 Multi-class Laplace Approximation                                                          51
+
+
+    input: K (covariance matrix), f̂ (posterior mode), x∗ (test input)
+ 2: compute π and Π from f̂            using eq. (3.34) and defn. of Π under eq. (3.38)
+    for c := 1 . . . C do          1       1
+ 4:     L := cholesky(I
+                  1
+                             n + D
+                                 1
+                                   2
+                                   c K c D 2
+                                           c )
+                                                                  1          1   1       1
+                     >
+        Ec := Dc L \(L\Dc )
+                  2              2
+                                              E is block diag. D 2 (ICn + D 2 KD 2 )−1 D 2
+ 6: end for
+                        P
+    M := cholesky( c Ec )
+ 8: for c := 1 . . . C do
+        µc∗ := (yc − π c )> kc∗                           latent test mean from eq. (3.41)
+10:     b := Ec kc∗
+        c := Ec (R(M > \(M \(R> b))))
+12:     for c0 := 1 . . . C do
+                           0
+           Σcc0 := c> kc∗
+                                                  )
+14:     end for                                     latent test covariance from eq. (3.43)
+        Σcc := Σcc + kc (x∗ , x∗ ) − b> kc∗
+16: end for
+    π ∗ := 0                                      initialize Monte Carlo loop to estimate
+18: for i := 1 : S do                     predictive class probabilities using S samples
+        f∗ ∼ N (µ∗ , Σ)             sample latent values from joint Gaussian posterior
+                                                0
+        π ∗ := π ∗ + exp(f∗c )/ c0 exp(f∗c )
+                                   P
+20:                                                      accumulate probability eq. (3.34)
+    end for
+22: π̄ ∗ := π ∗ /S                           normalize MC estimate of prediction vector
+    return: Eq(f ) [π(f (x∗ ))|x∗ , X, y] := π̄ ∗ (predicted class probability vector)
+Algorithm 3.4: Predictions for multi-class Laplace GPC, where D = diag(π), R is
+a matrix of stacked identity matrices and a subscript c on a block diagonal matrix
+indicates the n × n submatrix pertaining to class c. The computational complexity
+is dominated by the Cholesky decomposition in lines 4 and 7 with a total complexity
+O((C + 1)n3 ), the memory requirement is O(Cn2 ). For multiple test cases repeat
+from line 8 for each test case (in practice, for multiple test cases one may reorder the
+computations in lines 8-16 to avoid referring to all Ec matrices repeatedly).
+
+
+3.5.1     Implementation
+The implementation follows closely the implementation for the binary case de-
+tailed in section 3.4.3, with the slight complications that K is now a block
+diagonal matrix of size Cn × Cn and the W matrix is no longer diagonal, see
+eq. (3.38). Care has to be taken to exploit the structure of these matrices to
+reduce the computational burden.
+   The Newton iteration from eq. (3.39) requires the inversion of K −1 + W ,
+which we first re-write as
+
+                    (K −1 + W )−1 = K − K(K + W −1 )−1 K,                          (3.45)
+
+using the matrix inversion lemma, eq. (A.9). In the following the inversion of
+the above matrix K + W −1 is our main concern. First, however, we apply the
+
+[Page 70]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+52                                                                                             Classification
+
+
+                       matrix inversion lemma, eq. (A.9) to the W matrix:12
+                                    W −1 = (D − ΠΠ> )−1 = D−1 − R(I − R> DR)−1 R>
+                                                                                                          (3.46)
+                                                                = D−1 − RO−1 R> ,
+                       where D = diag(π), R = D−1 Π is a Cn × n matrix of stacked
+                                                                              P In unit matrices,
+                       we use the fact that π normalizes over classes: R> DR = c Dc = In and O is
+                       the zero matrix. Introducing the above in K + W −1 and applying the matrix
+                       inversion lemma, eq. (A.9) again we have
+                        (K + W −1 )−1 = (K + D−1 − RO−1 R> )−1                                     (3.47)
+                                                               >       −1       >        P      −1 >
+                                         = E − ER(O + R ER)                 R E = E − ER( c Ec ) R E.
+                                                         1         1        1         1
+                       where E = (KP   + D−1 )−1 = D 2 (I + D 2 KD 2 )−1 D 2 is a block diagonal matrix
+                              >
+                       and R ER = c Ec . The Newton iterations can now be computed by inserting
+                       eq. (3.47) and (3.45) in eq. (3.39), as detailed in Algorithm 3.3. The predictions
+                       use an equivalent route to compute the Gaussian posterior, and the final step
+                       of deriving predictive class probabilities is done by Monte Carlo, as shown in
+                       Algorithm 3.4.
+
+
+                       3.6      Expectation Propagation
+                       The expectation propagation (EP) algorithm [Minka, 2001] is a general approxi-
+                       mation tool with a wide range of applications. In this section we present only its
+                       application to the specific case of a GP model for binary classification. We note
+                       that Opper and Winther [2000] presented a similar method for binary GPC
+                       based on the fixed-point equations of the Thouless-Anderson-Palmer (TAP)
+                       type of mean-field approximation from statistical physics. The fixed points for
+                       the two methods are the same, although the precise details of the two algorithms
+                       are different. The EP algorithm naturally lends itself to sparse approximations,
+                       which will not be discussed in detail here, but touched upon in section 8.4.
+                           The object of central importance is the posterior distribution over the latent
+                       variables, p(f |X, y). In the following notation we suppress the explicit depen-
+                       dence on hyperparameters, see section 3.6.2 for their treatment. The posterior
+                       is given by Bayes’ rule, as the product of a normalization term, the prior and
+                       the likelihood
+                                                                        n
+                                                             1         Y
+                                               p(f |X, y) =    p(f |X)     p(yi |fi ),             (3.48)
+                                                             Z         i=1
+                       where the prior p(f |X) is Gaussian and we have utilized the fact that the likeli-
+                       hood factorizes over the training cases. The normalization term is the marginal
+                       likelihood                           Z          n
+                                                                       Y
+                                          Z = p(y|X) =         p(f |X)   p(yi |fi ) df .         (3.49)
+                                                                                i=1
+                         12 Readers who are disturbed by our sloppy treatment of the inverse of singular matrices
+
+                       are invited to insert the matrix (1 − ε)In between Π and Π> in eq. (3.46) and verify that
+                       eq. (3.47) coincides with the limit ε → 0.
+
+[Page 71]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.6 Expectation Propagation                                                                                  53
+
+
+So far, everything is exactly as in the regression case discussed in chapter 2.
+However, in the case of classification the likelihood p(yi |fi ) is not Gaussian,
+a property that was used heavily in arriving at analytical solutions for the
+regression framework. In this section we use the probit likelihood (see page 35)
+for binary classification
+                              p(yi |fi ) = Φ(fi yi ),                      (3.50)
+and this makes the posterior in eq. (3.48) analytically intractable. To overcome
+this hurdle in the EP framework we approximate the likelihood by a local like-
+lihood approximation 13 in the form of an un-normalized Gaussian function in
+the latent variable fi
+
+                   p(yi |fi ) ' ti (fi |Z̃i , µ̃i , σ̃i2 ) , Z̃i N (fi |µ̃i , σ̃i2 ),   (3.51)
+
+which defines the site parameters Z̃i , µ̃i and σ̃i2 . Remember that the notation                site parameters
+N is used for a normalized Gaussian distribution. Notice that we are approxi-
+mating the likelihood, i.e. a probability distribution which normalizes over the
+targets yi , by an un-normalized Gaussian distribution over the latent variables
+fi . This is reasonable, because we are interested in how the likelihood behaves
+as a function of the latent fi . In the regression setting we utilized the Gaussian
+shape of the likelihood, but more to the point, the Gaussian distribution for
+the outputs yi also implied a Gaussian shape as a function of the latent vari-
+able fi . In order to compute the posterior we are of course primarily interested
+in how the likelihood behaves as a function of fi .14 The property that the
+likelihood should normalize over yi (for any value of fi ) is not simultaneously
+achievable with the desideratum of Gaussian dependence on fi ; in the EP ap-
+proximation we abandon exact normalization for tractability. The product of
+the (independent) local likelihoods ti is
+                         n
+                         Y                                               Y
+                               ti (fi |Z̃i , µ̃i , σ̃i2 ) = N (µ̃, Σ̃)       Z̃i ,      (3.52)
+                         i=1                                             i
+
+
+where µ̃ is the vector of µ̃i and Σ̃ is diagonal with Σ̃ii = σ̃i2 . We approximate
+the posterior p(f |X, y) by q(f |X, y)
+                                            n
+                                1          Y
+             q(f |X, y) ,          p(f |X)     ti (fi |Z̃i , µ̃i , σ̃i2 ) = N (µ, Σ),
+                               ZEP         i=1
+
+              with µ = ΣΣ̃−1 µ̃, and Σ = (K −1 + Σ̃−1 )−1 ,                             (3.53)
+
+where we have used eq. (A.7) to compute the product (and by definition, we
+know that the distribution must normalize correctly over f ). Notice, that we use
+the tilde-parameters µ̃ and Σ̃ (and Z̃) for the local likelihood approximations,
+  13 Note, that although each likelihood approximation is local, the posterior approximation
+
+produced by the EP algorithm is global because the latent variables are coupled through the
+prior.
+  14 However, for computing the marginal likelihood normalization becomes crucial, see section
+
+3.6.2.
+
+[Page 72]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+54                                                                                       Classification
+
+
+                       and plain µ and Σ for the parameters of the approximate posterior. The nor-
+                       malizing term of eq. (3.53), ZEP = q(y|X), is the EP algorithm’s approximation
+                       to the normalizing term Z from eq. (3.48) and eq. (3.49).
+                            How do we choose the parameters of the local approximating distributions
+                       ti ? One of the most obvious ideas would be to minimize the Kullback-Leibler
+KL divergence          (KL) divergence (see section
+                                                    A.5) between the posterior and its approximation:
+                       KL p(f |X, y)||q(f |X, y) . Direct minimization of this KL divergence for the
+                       joint distribution on f turns out to be intractable. (One can alternatively 
+                       choose to minimize the reversed KL divergence KL q(f |X, y)||p(f |X, y) with
+                       respect to the distribution q(f |X, y); this has been used to carry out variational
+                       inference for GPC, see, e.g. Seeger [2000].)
+                           Instead, the key idea in the EP algorithm is to update the individual ti ap-
+                       proximations sequentially. Conceptually this is done by iterating the following
+                       four steps: we start from some current approximate posterior, from which we
+                       leave out the current ti , giving rise to a marginal cavity distribution. Secondly,
+                       we combine the cavity distribution with the exact likelihood p(yi |fi ) to get the
+                       desired (non-Gaussian) marginal. Thirdly, we choose a Gaussian approximation
+                       to the non-Gaussian marginal, and in the final step we compute the ti which
+                       makes the posterior have the desired marginal from step three. These four steps
+                       are iterated until convergence.
+                          In more detail, we optimize the ti approximations sequentially, using the
+                       approximation so far for all the other variables. In particular the approximate
+                       posterior for fi contains three kinds of terms:
+
+                          1. the prior p(f |X)
+
+                          2. the local approximate likelihoods tj for all cases j 6= i
+
+                          3. the exact likelihood for case i, p(yi |fi ) = Φ(yi fi )
+
+                       Our goal is to combine these sources of information and choose parameters of ti
+                       such that the marginal posterior is as accurate as possible. We will first combine
+                       the prior and the local likelihood approximations into the cavity distribution
+                                                      Z         Y
+                                         q−i (fi ) ∝    p(f |X)   tj (fj |Z̃j , µ̃j , σ̃j2 )dfj ,   (3.54)
+                                                                  j6=i
+
+                       and subsequently combine this with the exact likelihood for case i. Concep-
+                       tually, one can think of the combination of prior and the n − 1 approximate
+                       likelihoods in eq. (3.54) in two ways, either by explicitly multiplying out the
+                       terms, or (equivalently) by removing approximate likelihood i from the approx-
+                       imate posterior in eq. (3.53). Here we will follow the latter approach. The
+                       marginal for fi from q(f |X, y) is obtained by using eq. (A.6) in eq. (3.53) to
+                       give
+                                                  q(fi |X, y) = N (fi |µi , σi2 ),              (3.55)
+                       where σi2 = Σii . This marginal eq. (3.55) contains one approximate term
+
+[Page 73]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.6 Expectation Propagation                                                                                            55
+
+
+(namely ti ) “too many”, so we need to divide it by ti to get the cavity dis-                          cavity distribution
+tribution
+                                      2
+            q−i (fi ) , N (fi |µ−i , σ−i ),                                                   (3.56)
+       where µ−i =         2
+                          σ−i (σi−2 µi − σ̃i−2 µ̃i ),   and    2
+                                                              σ−i   =   (σi−2 − σ̃i−2 )−1 .
+Note that the cavity distribution and its parameters carry the subscript −i,
+indicating that they include all cases except number i. The easiest way to
+verify eq. (3.56) is to multiply the cavity distribution by the local likelihood
+approximation ti from eq. (3.51) using eq. (A.7) to recover the marginal in
+eq. (3.55). Notice that despite the appearance of eq. (3.56), the cavity mean
+and variance are (of course) not dependent on µ̃i and σ̃i2 , see exercise 3.10.5.
+    To proceed, we need to find the new (un-normalized) Gaussian marginal
+which best approximates the product of the cavity distribution and the exact
+likelihood
+                  q̂(fi ) , Ẑi N (µ̂i , σ̂i2 ) ' q−i (fi )p(yi |fi ). (3.57)
+It is well known that when q(x) is Gaussian, the distribution q(x) which min-
+imizes KL p(x)||q(x) is the one whose first and second moments match that
+of p(x), see eq. (A.24). As q̂(fi ) is un-normalized we choose additionally to
+impose the condition that the zero-th moments (normalizing constants) should
+match when choosing the parameters of q̂(fi ) to match the right hand side of
+eq. (3.57). This process is illustrated in Figure 3.4.
+   The derivation of the moments is somewhat lengthy, so we have moved the
+details to section 3.9. The desired posterior marginal moments are
+                                                    2
+                                                yi σ−i N (zi )
+    Ẑi = Φ(zi ),                   µ̂i = µ−i +     √           ,        (3.58)
+                                                              2
+                                             Φ(zi ) 1 + σ−i
+                     4
+                    σ−i N (zi )        N (zi )                  yi µ−i
+            2
+    σ̂i2 = σ−i −        2         z i +           , where zi = √           .
+                 (1 + σ−i )Φ(zi )       Φ(zi )                          2
+                                                                  1 + σ−i
+
+    The final step is to compute the parameters of the approximation ti which
+achieves a match with the desired moments. In particular, the product of the
+cavity distribution and the local approximation must have the desired moments,
+leading to
+                                   −2
+          µ̃i = σ̃i2 (σ̂i−2 µ̂i − σ−i µ−i ),       σ̃i2 = (σ̂i−2 − σ−i
+                                                                     −2 −1
+                                                                       ) ,
+                    √ p 2                                                                     (3.59)
+          Z̃i = Ẑi 2π σ−i + σ̃i2 exp           1             2   2      2
+                                                                            
+                                                2 (µ−i − µ̃i ) /(σ−i + σ̃i ) ,
+
+which is easily verified by multiplying the cavity distribution by the local ap-
+proximation using eq. (A.7) to obtain eq. (3.58). Note that the desired marginal
+posterior variance σ̂i2 given by eq. (3.58) is guaranteed to be smaller than the
+cavity variance, such that σ̃i2 > 0 is always satisfied.15
+   This completes the update for a local likelihood approximation ti . We then
+have to update the approximate posterior using eq. (3.53), but since only a
+   15 In cases where the likelihood is log concave, one can show that σ̃ 2 > 0, but for a general
+                                                                        i
+likelihood there may be no such guarantee.
+
+[Page 74]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+56                                                                                                Classification
+
+
+                          1                                               0.14
+                                                     likelihood
+                                                     cavity
+                                                     posterior            0.12
+                        0.8
+                                                     approximation
+                                                                           0.1
+                        0.6
+                                                                          0.08
+
+                        0.4                                               0.06
+
+                                                                          0.04
+                        0.2
+                                                                          0.02
+
+                          0                                                 0
+                              −5         0          5                10          −5     0          5        10
+                                             (a)                                            (b)
+                       Figure 3.4: Approximating a single likelihood term by a Gaussian. Panel (a) dash-
+                       dotted: the exact likelihood, Φ(fi ) (the corresponding target being yi = 1) as a
+                                                                                                         2
+                       function of the latent fi , dotted: Gaussian cavity distribution N (fi |µ−i = 1, σ−i = 9),
+                       solid: posterior, dashed: posterior approximation. Panel (b) shows an enlargement of
+                       panel (a).
+
+
+                       single site has changed one can do this with a computationally efficient rank-
+                       one update, see section 3.6.3. The EP algorithm is used iteratively, updating
+                       each local approximation in turn. It is clear that several passes over the data
+                       are required, since an update of one local approximation potentially influences
+                       all of the approximate marginal posteriors.
+
+
+                       3.6.1       Predictions
+                       The procedure for making predictions in the EP framework closely resembles
+                       the algorithm for the Laplace approximation in section 3.4.2. EP gives a Gaus-
+                       sian approximation to the posterior distribution, eq. (3.53). The approximate
+                       predictive mean for the latent variable f∗ becomes
+                               Eq [f∗ |X, y, x∗ ] = k>
+                                                     ∗K
+                                                        −1
+                                                           µ = k>
+                                                                ∗K
+                                                                   −1
+                                                                      (K −1 + Σ̃−1 )−1 Σ̃−1 µ̃
+                                                                                                          (3.60)
+                                                                 = k>
+                                                                    ∗ (K + Σ̃)
+                                                                               −1
+                                                                                  µ̃.
+                       The approximate latent predictive variance is analogous to the derivation from
+                       eq. (3.23) and eq. (3.24), with Σ̃ playing the rôle of W
+                                         Vq [f∗ |X, y, x∗ ] = k(x∗ , x∗ ) − k>
+                                                                             ∗ (K + Σ̃)
+                                                                                        −1
+                                                                                           k∗ .           (3.61)
+                       The approximate predictive distribution for the binary target becomes
+                                                                    Z
+                         q(y∗ = 1|X, y, x∗ ) = Eq [π∗ |X, y, x∗ ] =   Φ(f∗ )q(f∗ |X, y, x∗ ) df∗ , (3.62)
+
+                       where q(f∗ |X, y, x∗ ) is the approximate latent predictive Gaussian with mean
+                       and variance given by eq. (3.60) and eq. (3.61). This integral is readily evaluated
+                       using eq. (3.80), giving the predictive probability
+                                                                k>∗ (K + Σ̃)
+                                                                               −1
+                                                                                  µ̃          
+                            q(y∗ = 1|X, y, x∗ ) = Φ p                                           .    (3.63)
+                                                          1 + k(x∗ , x∗ ) − k>
+                                                                             ∗ (K + Σ̃)
+                                                                                        −1
+                                                                                           k∗
+
+[Page 75]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.6 Expectation Propagation                                                                           57
+
+
+3.6.2     Marginal Likelihood
+The EP approximation to the marginal likelihood can be found from the nor-
+malization of eq. (3.53)
+                              Z         Yn
+              ZEP = q(y|X) =    p(f |X)     ti (fi |Z̃i , µ̃i , σ̃i2 ) df . (3.64)
+                                              i=1
+
+Using eq. (A.7) and eq. (A.8) in an analogous way to the treatment of the
+regression setting in equations (2.28) and (2.30) we arrive at
+                     1              1
+     log(ZEP |θ) = − log |K + Σ̃| − µ̃> (K + Σ̃)−1 µ̃                      (3.65)
+                     2              2
+            n                       n                      n
+                                                          X (µ−i − µ̃i )2
+           X           yi µ−i  1 X         2
+         +     log Φ √         +       log(σ−i + σ̃i2 ) +        2 + σ̃ 2 ) ,
+           i=1
+                             2
+                       1 + σ−i   2 i=1                    i=1
+                                                              2(σ−i    i
+
+where θ denotes the hyperparameters of the covariance function. This expres-
+sion has a nice intuitive interpretation: the first two terms are the marginal
+likelihood for a regression model for µ̃, each component of which has inde-
+pendent Gaussian noise of variance Σ̃ii (as Σ̃ is diagonal), cf. eq. (2.30). The
+remaining three terms come from the normalization constants Z̃i . The first
+of these penalizes the cavity (or leave-one-out) distributions for not agreeing
+with the classification labels, see eq. (3.82). In other words, we can see that
+the marginal likelihood combines two desiderata, (1) the means of the local
+likelihood approximations should be well predicted by a GP, and (2) the corre-
+sponding latent function, when ignoring a particular training example, should
+be able to predict the corresponding classification label well.
+
+
+3.6.3     Implementation
+The implementation for the EP algorithm follows the derivation in the previous
+section closely, except that care has to be taken to achieve numerical stability,
+in similar ways to the considerations for Laplace’s method in section 3.4.3.
+In addition, we wish to be able to specifically handle the case were some site
+variances σ̃i2 may tend to infinity; this corresponds to ignoring the corresponding
+likelihood terms, and can form the basis of sparse approximations, touched upon
+in section 8.4. In this limit, everything remains well-defined, although this is
+not obvious e.g. from looking at eq. (3.65). It turns out to be slightly more
+convenient to use natural parameters τ̃i , ν̃i and τ−i , ν−i for the site and cavity   natural parameters
+parameters
+ τ̃i = σ̃i−2, S̃ = diag(τ̃ ),   ν̃ = S̃ µ̃,          −2
+                                              τ−i = σ−i ,   ν−i = τ−i µ−i (3.66)
+                            2
+rather than σ̃i2 , µ̃i and σ−i , µ−i themselves. The symmetric matrix of central
+importance is
+                                             1      1
+                                  B = I + S̃ 2 K S̃ 2 ,                   (3.67)
+which plays a rôle equivalent to eq. (3.26). Expressions involving the inverse of
+B are computed via Cholesky factorization, which is numerically stable since
+
+[Page 76]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+58                                                                                                Classification
+
+
+                           input: K (covariance matrix), y (±1 targets)
+                        2: ν̃ := 0, τ̃ := 0, Σ := K, µ := 0                    initialization and eq. (3.53)
+                           repeat
+                        4:   for i := 1 to n do
+                               τ−i := σi−2 − τ̃i                     o compute approximate cavity para-
+                                          −2
+                        6:     ν−i := σi µi − ν̃i                      meters ν−i and τ−i using eq. (3.56)
+                               compute the marginal moments µ̂i and σ̂i2                      using eq. (3.58)
+                        8:     ∆τ̃ := σ̂i−2 − τ−i − τ̃i and τ̃i := τ̃i + ∆τ̃ o update site parameters
+                               ν̃i := σ̂i−2 µ̂i − ν−i      −1 > o                τ̃i and ν̃i using eq. (3.59)
+                       10:     Σ := Σ − (∆τ̃ )−1 + Σii         si si    update Σ and µ by eq. (3.70) and
+                               µ := Σν̃                                      eq. (3.53). si is column i of Σ
+                       12:   end for
+                                                      1    1
+                             L := cholesky(In + S̃ 2 K S̃ 2 )                 re-compute the approximate
+                                                                          )
+                                           1
+                                     >
+                       14:   V := L \S̃ 2 K                                 posterior parameters Σ and µ
+                             Σ := K − V > V and µ := Σν̃                    using eq. (3.53) and eq. (3.68)
+                       16: until convergence
+                           compute log ZEP          using eq. (3.65), (3.73) and (3.74) and the existing L
+                       18: return: ν̃, τ̃ (natural site param.), log ZEP (approx. log marg. likelihood)
+
+                       Algorithm 3.5: Expectation Propagation for binary classification. The targets y are
+                       used only in line 7. In lines 13-15 the parameters of the approximate posterior are
+                       re-computed (although they already exist); this is done because of the large number of
+                       rank-one updates in line 10 which would eventually cause loss of numerical precision
+                       in Σ. The computational complexity is dominated by the rank-one updates in line
+                       10, which takes O(n2 ) per variable, i.e. O(n3 ) for an entire sweep over all variables.
+                       Similarly re-computing Σ in lines 13-15 is O(n3 ).
+
+
+                       the eigenvalues of B are bounded below by one. The parameters of the Gaussian
+                       approximate posterior from eq. (3.53) are computed as
+                                                                                              1      1
+                        Σ = (K −1 + S̃)−1 = K − K(K + S̃ −1 )−1 K = K − K S̃ 2 B −1 S̃ 2 K. (3.68)
+
+                       After updating the parameters of a site, we need to update the approximate
+                       posterior eq. (3.53) taking the new site parameters into account. For the inverse
+                       covariance matrix of the approximate posterior we have from eq. (3.53)
+
+                        Σ−1 = K −1 + S̃, and thus Σ−1
+                                                   new = K
+                                                           −1
+                                                              + S̃old + (τ̃inew − τ̃iold )ei e>
+                                                                                              i , (3.69)
+
+                       where ei is a unit vector in direction i, and we have used that S̃ = diag(τ̃ ).
+                       Using the matrix inversion lemma eq. (A.9), on eq. (3.69) we obtain the new Σ
+
+                                                                  τ̃inew − τ̃iold
+                                          Σnew = Σold −                                 si s>
+                                                                                            i ,           (3.70)
+                                                             1 + (τ̃inew − τ̃iold )Σold
+                                                                                    ii
+
+                       in time O(n2 ), where si is the i’th column of Σold . The posterior mean is then
+                       calculated from eq. (3.53).
+                           In the EP algorithm each site is updated in turn, and several passes over all
+                       sites are required. Pseudocode for the EP-GPC algorithm is given in Algorithm
+
+[Page 77]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.6 Expectation Propagation                                                                        59
+
+
+    input: ν̃, τ̃ (natural site param.), X (inputs), y (±1 targets),
+                                          k (covariance function), x∗ test input
+                               1  1                                        1      1
+ 2: L := cholesky(In + S̃ 2 K S̃ 2 )                           B = In + S̃ 2 K S̃ 2
+            1               1
+    z := S̃ 2 L> \(L\(S̃ 2 K ν̃))                    o
+                                                       eq. (3.60) using eq. (3.71)
+ 4: f¯∗ := k(x∗ ) (ν̃ − z)
+                  >
+                1          
+    v := L\ S̃ 2 k(x∗ )                              o
+                                >                      eq. (3.61) using eq. (3.72)
+ 6: V[f∗ ] := k(x√ ∗ , x∗ ) − v v
+    π̄∗ := Φ(f¯∗ / 1 + V[f∗ ])                                          eq. (3.63)
+ 8: return: π̄∗ (predictive class probability (for class 1))
+
+Algorithm 3.6: Predictions for expectation propagation. The natural site parameters
+ν̃ and τ̃ of the posterior (which can be computed using algorithm 3.5) are input. For
+multiple test inputs lines 4-7 are applied to each test input. Computational complexity
+is n3 /6 + n2 operations once (line 2 and 3) plus n2 operations per test case (line
+5), although the Cholesky decomposition in line 2 could be avoided by storing it in
+Algorithm 3.5. Note the close similarity to Algorithm 3.2 on page 47.
+
+
+3.5. There is no formal guarantee of convergence, but several authors have
+reported that EP for Gaussian process models works relatively well.16
+   For the predictive distribution, we get the mean from eq. (3.60) which is
+evaluated using
+
+ Eq [f∗ |X, y, x∗ ] = k>           ) S̃ ν̃ = k>
+                                 −1 −1 −1                   −1 −1
+                                                                     
+                       ∗ (K + S̃              ∗ I − (K + S̃     ) K ν̃
+                                                       1
+                                                          −1 21
+                                                                       (3.71)
+                                           = k>
+                                              ∗ (I − S̃ B
+                                                       2    S̃ K)ν̃,
+
+and the predictive variance from eq. (3.61) similarly by
+
+                 Vq [f∗ |X, y, x∗ ] = k(x∗ , x∗ ) − k>
+                                                     ∗ (K + S̃
+                                                               −1 −1
+                                                                 ) k∗
+                                                             1        1                 (3.72)
+                                    = k(x∗ , x∗ ) − k>
+                                                     ∗ S̃ B
+                                                         2  −1 2
+                                                              S̃ k∗ .
+
+Pseudocode for making predictions using EP is given in Algorithm 3.6.
+    Finally, we need to evaluate the approximate log marginal likelihood from
+eq. (3.65). There are several terms which need careful consideration, principally
+due to the fact the τ̃i values may be arbitrarily small (and cannot safely be
+inverted). We start with the fourth and first terms of eq. (3.65)
+           −1
+  1
+  2 log |T    + S̃ −1 | − 12 log |K + Σ̃|   = 12 log |S̃ −1 (I + S̃T −1 )| − 12 log |S̃ −1 B|
+                                                 X                         X
+                                                                   −1
+                                            = 12      log(1+ τ̃i τ−i  )−        log Lii , (3.73)
+                                                   i                       i
+
+                                                                −2
+where T is a diagonal matrix of cavity precisions Tii = τ−i = σ−i  and L is the
+Cholesky factorization of B. In eq. (3.73) we have factored out the matrix S̃ −1
+from both determinants, and the terms cancel. Continuing with the part of the
+   16 It has been conjectured (but not proven) by L. Csató (personal communication) that EP
+
+is guaranteed to converge if the likelihood is log concave.
+
+[Page 78]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+60                                                                                               Classification
+
+
+                       fifth term from eq. (3.65) which is quadratic in µ̃ together with the second term
+                          1 >
+                          2 µ̃ (T
+                                  −1
+                                     + S̃ −1 )−1 µ̃ − 12 µ̃> (K + Σ̃)−1 µ̃
+                                              = 21 ν̃ > S̃ −1 (T −1 + S̃ −1 )−1 − (K + S̃ −1 )−1 S̃ −1 ν̃
+                                                                                                
+                                                                                                            (3.74)
+                                              = 21 ν̃ > (K −1 + S̃)−1 − (T + S̃)−1 ν̃
+                                                                                     
+                                                                   1        1
+                                              = 12 ν̃ > K − K S̃ 2 B −1 S̃ 2 K − (T + S̃)−1 ν̃,
+                                                                                              
+
+
+                       where in eq. (3.74) we apply the matrix inversion lemma eq. (A.9) to both
+                       parenthesis to be inverted. The remainder of the fifth term in eq. (3.65) is
+                       evaluated using the identity
+                          1 >      −1
+                          2 µ−i (T    + S̃ −1 )−1 (µ−i − 2µ̃)    = 12 µ>
+                                                                       −i T (S̃ + T )
+                                                                                     −1
+                                                                                        (S̃µ−i − 2ν̃),      (3.75)
+
+                       where µ−i is the vector of cavity means µ−i . The third term in eq. (3.65)
+                       requires in no special treatment and can be evaluated as written.
+
+
+                       3.7      Experiments
+                       In this section we present the results of applying the algorithms for GP clas-
+                       sification discussed in the previous sections to several data sets. The purpose
+                       is firstly to illustrate the behaviour of the methods and secondly to gain some
+                       insights into how good the performance is compared to some other commonly-
+                       used machine learning methods for classification.
+                           Section 3.7.1 illustrates the action of a GP classifier on a toy binary pre-
+                       diction problem with a 2-d input space, and shows the effect of varying the
+                       length-scale ` in the SE covariance function. In section 3.7.2 we illustrate and
+                       compare the behaviour of the two approximate GP methods on a simple one-
+                       dimensional binary task. In section 3.7.3 we present results for a binary GP
+                       classifier on a handwritten digit classification task, and study the effect of vary-
+                       ing the kernel parameters. In section 3.7.4 we carry out a similar study using
+                       a multi-class GP classifier to classify digits from all ten classes 0-9. In section
+                       3.8 we discuss the methods from both experimental and theoretical viewpoints.
+
+
+                       3.7.1     A Toy Problem
+                       Figure 3.5 illustrates the operation of a Gaussian process classifier on a binary
+                       problem using the squared exponential kernel with a variable length-scale and
+                       the logistic response function. The Laplace approximation was used to make
+                       the plots. The data points lie within the square [0, 1]2 , as shown in panel (a).
+                       Notice in particular the lone white point amongst the black points in the NE
+                       corner, and the lone black point amongst the white points in the SW corner.
+                          In panel (b) the length-scale is ` = 0.1, a relatively short value. In this case
+                       the latent function is free to vary relatively quickly and so the classifications
+
+[Page 79]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+3.7 Experiments                                                                                61
+
+
+                                                                                     0.25
+     °                           °
+                                       •             •   •   0.75     0.5
+                 °
+                                           •         °                      0.25   0.5
+             °               •
+                                                         •
+                                           •
+                     °
+         °                   °
+                                               •
+                                                             0.5
+             •           °
+                                 •
+      °
+
+                                 (a)                                        (b)
+
+                                                                    0.7                  0.3
+                     0.7
+
+
+                     0.5                       0.3
+                                                                    0.5
+
+
+                                 (c)                                        (d)
+Figure 3.5: Panel (a) shows the location of the data points in the two-dimensional
+space [0, 1]2 . The two classes are labelled as open circles (+1) and closed circles (-
+1). Panels (b)-(d) show contour plots of the predictive probability Eq [π(x∗ )|y] for
+signal variance σf2 = 9 and length-scales ` of 0.1, 0.2 and 0.3 respectively. The de-
+cision boundaries between the two classes are shown by the thicker black lines. The
+maximum value attained is 0.84, and the minimum is 0.19.
+
+
+provided by thresholding the predictive probability Eq [π(x∗ )|y] at 0.5 agrees
+with the training labels at all data points. In contrast, in panel (d) the length-
+scale is set to ` = 0.3. Now the latent function must vary more smoothly, and
+so the two lone points are misclassified. Panel (c) was obtained with ` = 0.2.
+As would be expected, the decision boundaries are more complex for shorter
+length-scales. Methods for setting the hyperparameters based on the data are
+discussed in chapter 5.
+
+[Page 80]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+62                                                                                                                                                   Classification
+
+                                                      1
+                                                                                                                           15
+
+
+                        predictive probability, π*
+                                                     0.8                                                                   10
+
+
+                                                                                                  latent function, f(x)
+                                                     0.6                                                                    5
+
+
+                                                     0.4                                                                    0
+                                                                Class +1
+                                                                Class −1                                                  −5
+                                                     0.2        Laplace
+                                                                EP                                                                                              Laplace
+                                                                p(y|x)                                                    −10                                   EP
+                                                      0
+                                                           −8    −6    −4      −2     0   2   4                                 −8   −6   −4     −2     0   2       4
+                                                                             input, x                                                          input, x
+                                                                            (a)                                                            (b)
+                       Figure 3.6: One-dimensional toy classification dataset: Panel (a) shows the dataset,
+                       where points from class +1 have been plotted at π = 1 and class −1 at π = 0, together
+                       with the predictive probability for Laplace’s method and the EP approximation. Also
+                       shown is the probability p(y = +1|x) of the data generating process. Panel (b) shows
+                       the corresponding distribution of the latent function f (x), showing curves for the
+                       mean, and ±2 standard deviations, corresponding to 95% confidence regions.
+
+
+                       3.7.2                                    One-dimensional Example
+                       Although Laplace’s method and the EP approximation often give similar re-
+                       sults, we here present a simple one-dimensional problem which highlights some
+                       of the differences between the methods. The data, shown in Figure 3.6(a),
+                       consists of 60 data points in three groups, generated from a mixture of three
+                       Gaussians, centered on −6 (20 points), 0 (30 points) and 2 (10 points), where
+                       the middle component has label −1 and the two other components label +1; all
+                       components have standard deviation 0.8; thus the two left-most components
+                       are well separated, whereas the two right-most components overlap.
+                           Both approximation methods are shown with the same value of the hyperpa-
+                       rameters, ` = 2.6 and σf = 7.0, chosen to maximize the approximate marginal
+                       likelihood for Laplace’s method. Notice in Figure 3.6 that there is a consid-
+                       erable difference in the value of the predictive probability for negative inputs.
+                       The Laplace approximation seems overly cautious, given the very clear separa-
+                       tion of the data. This effect can be explained as a consequence of the intuition
+                       that the influence of “well-explained data points” is effectively reduced, see the
+                       discussion around eq. (3.19). Because the points in the left hand cluster are
+                       relatively well-explained by the model, they don’t contribute as strongly to the
+                       posterior, and thus the predictive probability never gets very close to 1. Notice
+                       in Figure 3.6(b) the 95% confidence region for the latent function for Laplace’s
+                       method actually includes functions that are negative at x = −6, which does
+                       not seem appropriate. For the positive examples centered around x = 2 on the
+                       right-hand side of Figure 3.6(b), this effect is not visible, because the points
+                       around the transition between the classes at x = 1 are not so “well-explained”;
+                       this is because the points near the boundary are competing against the points
+                       from the other class, attempting to pull the latent function in opposite di-
+                       rections. Consequently, the datapoints in this region all contribute strongly.

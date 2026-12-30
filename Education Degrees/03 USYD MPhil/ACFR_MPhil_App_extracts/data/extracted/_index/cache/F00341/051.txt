@@ -1,0 +1,895 @@
+[Page 1001]
+972                                                                       Chapter 27.          AI: Present and Future
+
+                   (Horvitz, 1989; Russell and Wefald, 1991 ; Horvitz and Breese, 1996). This method applies
+                   the theory of information value (Chapter 16) to the selection of computations. The value of a
+                  computation depends on both its cost (in terms of delaying action) and its benefits (in terms
+                  of improved decision quality). Metareasoning techniques can be used to design better search
+                  algorithms and to guarantee that the algorithms have the anytime property. Metareasoning is
+                  expensive, of course, and compilation methods can be applied so that the overhead is small
+                  compared to the costs of the computations being controlled.
+REFLECTIVE
+ARCHITECTURE             Metareasoning is but one aspect of a general reflective architecture-that is, an archi-
+                  tecture that enables deliberation about the computational entities and actions occurring within
+                  the architecture itself. A theoretical foundation for reflective architectures can be built by
+                  defining a joint state space composed from the environment state and the computational state
+                  of the agent itself. Decision-making and learning algorithms can be designed that operate
+                  over this joint state space and thereby serve to implement and improve the agent's compu-
+                  tational activities. Eventually, we expect task-specific algorithms such as alpha-beta search
+                  and backward chaining to disappear from A1 systems, to be replaced by general methods that
+                  direct the agent's computations toward the efficient generation of high-quality decisions.
+
+27.3           A RE WE G OING IN THE R IGHT D IRECTION ?
+
+                  The preceding section listed many advances and many opportunities for further progress. But
+                  where is this all leading? Dreyfus (1992) gives the analogy of trying to get to the moon by
+                  climbing a tree; one can report steady progress, all the way to the top of the tree. In this
+                  section, we consider whether AI's current path is more like a tree climb or a rocket trip.
+                        In Chapter 1, we said that our goal was to build agents that act rationally. However, we
+                  also said that
+                        . . . achieving perfect rationality-alwaysdoing the right thing-is not feasible in compli-
+                        cated environments. The computational demands are just too high. For most of the book,
+                        however, we will adopt the working hypothesis that perfect rationality is a good starting
+                        point for analysis.
+
+                  Now it is time to consider again what exactly the goal of A1 is. We want to build agents, but
+                  with what specification in mind? Here are four possibilities:
+PERFECT
+RATIONALITY             Perfect rationality. A perfectly rational agent acts at every instant in such a way as to
+                  maximize its expected utility, given the information it has acquired from the environment. We
+                  have seen that the calculations necessary to achieve perfect rationality in most environments
+                  are too time-consuming, so perfect rationality is not a realistic goal.
+CALCULATIVE
+RATIONALITY
+                        Calculative rationality. This is the notion of rationality that we have used implicitly
+                  in designing logical and decision-theoretic agents. A calculatively rational agent eventually
+                  returns what would have been the rational choice at the beginning of its deliberation. This is
+                  an interesting property for a system to exhibit, but in most environments, the right answer at
+                  the wrong time is of no value. In practice, A1 system designers are forced to compromise on
+                  decision quality to obtain reasonable overall performance; unfortunately, the theoretical basis
+
+[Page 1002]
+Section 27.3.      Are We Going in the Right Direction?                                                         973
+
+                of calculative rationality does not provide a well-founded way to make such compromises.
+BOUNDED
+RATIONALITY
+                      Bounded rationality. Herbert Simon (1957) rejected the notion of perfect (or even ap-
+                proximately perfect) rationality and replaced it with bounded rationality, a descriptive theory
+                of decision making by real agents. He wrote,
+                      The capacity of the human mind for formulating and solving complex problems is very
+                      small compared with the size of the problems whose solution is required for objectively
+                      rational behavior in the real world-or even for a reasonabte approximation to such ob-
+                      jective rationality.
+
+                He suggested that bounded rationality works primarily by satisficing-that is, deliberating
+                only long enough to come up with an answer that is "good enough." Simon won the Nobel
+                prize in economics for this work and has written about it in depth (Simon, 1982). It appears
+                to be a useful model of human behaviors in many cases. It is not a formal specification
+                for intelligent agents, however, because the definition of "good enough" is not given by the
+                theory. Furthermore, satisficing seems to be just one of a large range of methods used to cope
+                with bounded resources.
+BOUNDED
+OPTIMAUTY              Bounded optimality (BO). A bounded optimal agent behaves as well as possible, given
+                its computational resources. That is, the expected utility of the agent program for a bounded
+                optimal agent is at least as high as the expected utility of any other agent program running on
+                the same machine.
+                       Of these four possibilities, bounded optimality seems to offer the best hope for a strong
+                theoretical foundation for AI. It has the advantage of being possible to achieve: there is always
+                at least one best program-something that perfect rationality lacks. Bounded optimal agents
+                are actually useful in the real world, whereas calculatively rational agents usually are not, and
+                satisficing agents might or might not be, depending on their own whims.
+                       The traditional approach in A1 has been to start with calculative rationality and then
+                make compromises to meet resource constraints. If the problems imposed by the constraints
+                are minor, one would expect the final design to be similar to a BO agent design. But as the re-
+                source constraints become more critical--e.g., as the environment becomes more complex-
+                one would expect the two designs to diverge. In the theory of bounded optimality, these
+                constraints can be handled in a principled fashion.
+                       As yet, little is known about bounded optimality. It is possible to construct bounded
+                optimal programs for very simple machines and for somewhat restricted kinds of environ-
+                ments (Etzioni, 1989; Russell et al., 1993), but as yet we have no idea what BO programs
+                are like for large, general-purpose computers in complex environments. If there is to be a
+                constructive theory of bounded optimality, we have to hope that the design of bounded op-
+                timal programs does not depend too strongly on the details of the computer being used. It
+                would make scientific research very difficult if adding a few kilobytes of memory to a giga-
+                byte machine made a significant difference to the design of the BO program. One way to
+                make sure this cannot happen is to be slightly more relaxed about the criteria for bounded
+                optimality. By analogy with the notion of asymptotic complexity (Appendix A), we can de-
+ASYMPTOTIC
+BOUNDED
+OPTlMALlTY
+                fine asymptotic bounded optimality (ABO) as follows (Russell and Subramanian, 1995).
+                Suppose a program P is bounded optimal for a machine M in a class of environments E,
+
+[Page 1003]
+974                                                        Chapter 27.        AI: Present and Future
+
+       where the complexity of environments in E is unbounded. Then program P' is ABO for M
+       in E if it can outperform P by running on a machine kM that is k times faster (or larger)
+       than M. Unless k were enormous, we would be happy with a program that was ABO for
+       a nontrivial environment on a nontrivial architecture. There would be little point in putting
+       enormous effort into finding BO rather than ABO programs, because the size and speed of
+      available machines tends to increase by a constant factor in a fixed amount of time anyway.
+             We can hazard a guess that BO or ABO programs for powerful computers in complex
+      environments will not necessarily have a simple, elegant structure. We have already seen that
+      general-purpose intelligence requires some reflex capability and some deliberative capability,
+      a variety of forms of knowledge and decision making, learning and compilation mechanisms
+      for all of those forms, methods for controlling reasoning, and a large store of domain-specific
+      knowledge. A bounded optimal agent must adapt to the environment in which it finds itself,
+      so that eventually its internal organization will reflect optimizations that are specific to the
+      particular environment. This is only to be expected, and it is similar to the way in which
+      racing cars restricted by engine capacity have evolved into extremely complex designs. We
+      suspect that a science of artificial intelligence based on bounded optimality will involve a
+      good deal of study of the processes that allow an agent program to converge to bounded
+      optimality and perhaps less concentration on the details of the messy programs that result.
+             In sum, the concept of bounded optimality is proposed as a formal task for A1 research
+      that is both well defined and feasible. Bounded optimality specifies optimal programs rather
+      than optimal actions. Actions are, after all, generated by programs, and it is over programs
+      that designers have control.
+
+
+      In David Lodge's Small World (1984), a novel about the academic world of literary criticism,
+      the protagonist causes consternation by asking a panel of eminent but contradictory literary
+      theorists the following question: "What ifyou were right?" None of the theorists seems to
+      have considered this question before, perhaps because debating unfalsifiable theories is an
+      end in itself. Similar confusion can sometimes be evoked by asking A1 researchers, "What
+      if you succeed?'AI is fascinating, and intelligent computers are clearly more useful than
+      unintelligent computers, so why worry?
+            As Section 26.3 relates, there are ethical issues to consider. Intelligent computers are
+      more powerful, but will that power be used for good or ill? Those who strive to develop
+      A1 have a responsibility to see that the impact of their work is a positive one. The scope of
+      the impact will depend on the degree of success of AI. Even modest successes in A1 have
+      already changed the ways in which computer science is taught (Stein, 2002) and software
+      development is practiced. A1 has made possible new applications such as speech recognition
+      systems, inventory control systems, surveillance systems, robots, and search engines.
+            We can expect that medium-level successes in A1 would affect all kinds of people in
+      their daily lives. So far, computerized communication networks, such as cell phones and the
+
+[Page 1004]
+Section 27.4.      What if A1 Does Succeed?                                                                 975
+
+                Internet, have had this kind of pervasive effect on society, but A1 has not. We can imagine that
+                truly useful personal assistants for the office or the home would have a large positive impact
+                on people's lives, although they might cause some economic dislocation in the short term. A
+                technological capability at this level might also be applied to .the development of autonomous
+                weapons, which many view as an undesirable development.
+                      Finally, it seems likely that a large-scale success in AI--the creation of human-level in-
+                telligence and beyond-would change the lives of a majority of humankind. The very nature
+                of our work and play would be altered, as would our view of intelligence, consciousness, and
+                the future destiny of the human race. At this level, A1 systems could pose a more direct threat
+                to human autonomy, freedom, and even survival. For these reasons, we cannot divorce A1
+                research from its ethical consequences.
+                     Which way will the future go? Science fiction authors seem to favor dystopian futures
+                over utopian ones, probably because they make for more interesting plots. But so far, A1
+                seems to fit in with other revolutionary technologies (printing, plumbing, air travel, telephony)
+                whose negative repercussions are outweighed by their positive aspects.
+                     In conclusion, we see that A1 has made great progress in its short history, but the final
+                sentence of Alan Turing's essay on Computing Machinery and Intelligence is still valid today:
+
+                      We can see only a short distance ahead, but we can see that much remains to be done.
+
+[Page 1005]
+(no text on this page)
+[Visual content - page 1005: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 1006]
+MATHEMATICAL
+               A                   BACKGROUND
+
+
+A. 1 COMPLEXITY ANALYSIS AND O() NOTATION
+
+               Computer scientists are often faced with the task of comparing algorithms to see how fast
+               they run or how much memory they require. There are two approaches to this task. The first
+BENCHMARKING   is benchmarking-running the algorithms on a computer and measuring speed in seconds
+               and memory consumption in bytes. Ultimately, this is what really matters, but a benchmark
+               can be unsatisfactory because it is so specific: it measures the performance of a particular
+               program written in a particular language, running on a particular computer, with a particular
+               compiler and particular input data. From the single result that the benchmark provides, it can
+               be difficult to predict how well the algorithm would do on a different compiler, computer, or
+               data set.
+
+               Asymptotic analysis
+ANALYSIS OF
+ALGORITHMS     The second approach relies on a mathematical analysis of algorithms, independently of the
+               particular implementation and input. We will examine the approach via the following exam-
+               ple, a program to compute the sum of a sequence of numbers:
+
+
+                                                      q u e n ac number
+                 function S u ~ ~ ~ ~ ~ o ~ ( s e returns        e)
+                   sum + 0
+                   for i +- 1 to L ~ ~ ~ T ~ ( s e q u e n c e )
+                       sum t sum + sequence[i]
+                   return sum
+
+
+               The first step in the analysis is to abstract over tlie input, in order to find some parameter or
+               parameters that characterize the size of the input. In this example, the input can be character-
+               ized by the length of the sequence, which we will call n. The second step is to abstract over
+               the implementation, to find some measure that reflects the running time of the algorithm, but
+               is not tied to a particular compiler or computer. For the S U M M A TI O N program, this could
+               be just the number of lines of code executed, or it could be more detailed, measuring the
+               number of additions, assignments, array references, and branches executed by the algorithm.
+
+[Page 1007]
+978                                                            Appendix     A.      Mathematical background
+
+             Either way gives us a characterization of the total number of steps taken by the algorithm as
+             a function of the size of the input. We will call this characterization T ( n ) .If we count lines
+                                            +
+             of code, we have T ( n )= 2n 2 for our example.
+                    If all programs were as simple as S UMMATION, the analysis of algorithms would be a
+             trivial field. But two problems make it more complicated. First, it is rare to find a parameter
+             like n that completely characterizes the number of steps taken by an algorithm. Instead, the
+             best we can usually do is compute the worst case T.,,,,,,,t(n) or the average case T,,,(n).
+             Computing an average means that the analyst must assume some distribution of inputs.
+                   The second problem is that algorithms tend to resist exact analysis. In that case, it is
+             necessary to fall back on an approximation. We say that the SUMMATION algorithm is O(n),
+             meaning that its measure is at most a constant times n, with the possible exception of a few
+             small values of n. More formally,
+                                                <
+                   T ( n )is O(f ( n ) )if T ( n ) k f ( n )for some k, for all n > no .
+             The O ( )notation gives us what is called an asymptotic analysis. We can say without ques-
+             tion that, as n asymptotically approaches infinity, an O(n)algorithm is better than an 0 ( n 2 )
+             algorithm. A single benchmark figure could not substantiate such a claim.
+                   The O ( )notation abstracts over constant factors, which makes it easier to use, but less
+             precise, than the T ( )notation. For example, an O(n 2 )algorithm will always be worse than
+             an O(n)in the long run, but if the two algorithms are ~ ( 1)    +                +
+                                                                              n and~ T(100n 1000), then
+                       2
+             the 0( n )algorithm is actually better for n 5 110.
+                   Despite this drawback, asymptotic analysis is the most widely used tool for analyzing
+             algorithms. It is precisely because the analysis abstracts over both the exact number of oper-
+             ations (by ignoring the constant factor k) and the exact content of the input (by considering
+             only its size n) that the analysis becomes mathematically feasible. The O ( )notation is a good
+             compromise between precision and ease of analysis.
+
+             NP and inherently hard problems
+             The analysis of algorithms and the 00 notation allow us to talk about the efficiency of a
+             particular algorithm. However, they have nothing to say about whether there could be a better
+COMPLEXITY
+ANALYSIS     algorithm for the problem at hand. The field of complexity analysis analyzes problems rather
+             than algorithms. The first gross division is between problems that can be solved in polynomial
+             time and problems that cannot be solved in polynomial time, no matter what algorithm is
+             used. The class of polynomial problems-those which can be solved in time O(nk)for some
+             k-is called P. These are sometimes called "easy" problems, because the class contains those
+             problems with running times like O(1ogn ) and O(n).But it also contains those with time
+             ~ ( n ' so     ~ ~
+                         ~ the    ) ,"easy" should not be taken too literally.
+                               name
+                   Another important class of problems is NP, the class of nondeterministic polynomial
+             problems. A problem is in this class if there is some algorithm that can guess a solution
+             and then verify whether the guess is correct in polynomial time. The idea is that if you
+             have an arbitrarily large number of processors, so that you can try all the guesses at once,
+             or you are very lucky and always guess right the first time, then the NP problems become
+             P problems. One of the biggest open questions in computer science is whether the class
+
+[Page 1008]
+Section A.2.        Vectors, Matrices, and Linear Algebra                                                   979
+
+                  NP is equivalent to the class P when one does not have the luxury of an infinite number of
+                  processors or omniscient guessing. Most computer scientists are convinced that P # NP-
+                  that NP problems are inherently hard and have no p01:ynomial time algorithms. But this has
+                  never been proven.
+                         Those who are interested in deciding whether P = 1VP look at a subclass of NP called the
+NP-COMPLETE       NP-complete problems. The word "complete" is used here in the sense of "most extreme"
+                  and thus refers to the hardest problems in the class NP. It has been proven that either all
+                  the NP-complete problems are in P or none of them is. This makes the class theoretically
+                  interesting, but the class is also of practical interest because many important problems are
+                  known to be NP-complete. An example is the satisfiabi1it.y problem: given a sentence of
+                  propositional logic, is there an assignment of truth values to the proposition symbols of the
+                  sentence that make it true? Unless a miracle occurs and P = NP, there can be no algorithm
+                  that solves all satisfiability problems in polynomial time. However, A1 is more interested in
+                  whether there are algorithms that perform efficiently on typical problems drawn from a pre-
+                  determined distribution; as we saw in Chapter 7, there are algorithms such as WALKSATthat
+                   do quite well on many problems.
+CO-NP                     The class co-NP is the complement of NP, in the sense that, for every decision problem
+                                                                                   7
+                   in NP, there is a corresponding problem in co-NP with the "yes ' and "no7' answers reversed.
+                   We know that P is a subset of both NP and co-NP, and it is believed that there are problems
+CO-NP-COMPLETE     in co-NP that are not in P. The co-NP-complete problems are the hardest problems in co-NP.
+                          The class #P (pronounced "sharp P ) is the set of counting problems corresponding to
+                   the decision problems in NP. Decision problems have a yes-or-no answer: is there a solution
+                   to this 3-SAT formula? Counting problems have an integer answer: how many solutions are
+                   there to this 3-SAT formula? In some cases, the counting problem is much harder than the
+                   decision problem. For example, deciding whether a bipartite graph has a perfect matching
+                   can be done in time O ( V E )(where the graph has V vertices and E edges), but the counting
+                   problem "how many perfect matches does this bipartite graph have" is #P-complete, meaning
+                   that it is hard as any problem in #P and thus at least as hard as any NP problem.
+                          Also studied is the class of PSPACE problems-those that require a polynomial amount
+                   of space, even on a nondeterministic machine. It is believed that PSPACE-hard problems are
+                   worse than NP-complete problems, although it could turn olut that NP = PSPACE, just as it
+                   could turn out that P = NP.
+
+
+A.2           V E C T O R S , M ATRI CES, A N D L I N E A R ALGEBRA
+
+VECTOR            Mathematicians define a vector as a member of a vectlor space, but we will use a more con-
+                  crete definition: a vector is an ordered sequence of values. For example, in two-dimensional
+                  space, we have vectors such as x = (3,4) and y = (0,2). We follow the usual conven-
+                  tion of using bold face characters for vector names, althou,gh some authors use arrows or
+                  bars over the names: 2 or y. The elements of a vector can be accessed using subscripts:
+                  Z = (zl, z2,. . . , Zn).
+
+[Page 1009]
+980                                                       Appendix    A.      Mathematical background
+
+                 The two fundamental operations on vectors are vector addition and scalar multiplica-
+                                        +                              +          +
+         tion. The vector addition x y is the elementwise sum: x y = (3 0 , 4 2) = (3,6). +
+         Scalar multiplication multiplies each element by a constant: 5x = (5 x 3 , 5 x 4) = (15,20).
+                 The length of a vector is denoted 1x1 and is computed by talung the square root of the
+         sum of the squares of the elements: 1x1 =                    = 5 . The dot product (also called
+         scalar product) of two vectors x . y is the sum of the products of corresponding elements, that
+                                                                     +
+         is, x . y = Ci xiyi, or in our particular case, x . y = 3 x 0 4 x 2 = 8.
+                 Vectors are often interpreted as directed line segments (arrows) in an n-dimensional
+         Euclidean space. Vector addition is then equivalent to placing the tail of one vector at the
+         head of the other, and the dot product x . y is equal to 1x1 lyl cos 0, where 0 is the angle
+         between x and y.
+MATRIX          A matrix is a rectangular array of values arranged into rows and columns. Here is a
+         matrix m of size 3 x 4:
+
+
+         The first index of mi,j specifies the row and the second the column. In programming lan-
+         guages, mi,j is often written m [i, j I or m [ iI [ jI .
+               The sum of two matrices is defined by adding corresponding elements; thus, (m          +
+                        +
+         n)i,j = m i j nijj. (The sum is undefined if m and n have different sizes.) We can also
+         define the multiplication of a matrix by a scalar:         = cmij. Matrix multiplication (the
+         product of two matrices) is more complicated. The product mn is defined only if m is of size
+         a x b and n is of size b x c (i.e., the second matrix has the same number of rows as the first
+         has columns); the result is a matrix of size a x c. This means that matrix multiplication is not
+         commutative: mn # nm in general. If the matrices are of appropriate size, then the result is
+               (mn)i,k = xmi,jnj,b .
+                            j
+         The identity matrix I has elements Ii equal to 1 when i = j and equal to 0 otherwise. It has
+         the property that mI = m for all m. The transpose of m, written m T is formed by turning
+         rows into columns and vice versa, or, more formally, by mri = m,,i.
+               Matrices are used to solve systems of linear equations via a process called Gauss-
+         Jordan elimination, an 0 ( n 3 ) algorithm. Consider the following set of equations, for which
+         we want a solution in x, y,and z:
+
+
+         We can represent this system as a matrix:
+                    x   y z         c
+
+
+                                -!:)
+                    2   1 -1
+
+                (1: -; ;
+
+[Page 1010]
+Section A.3.     Probability Distributions                                                                  981
+
+               Here, the x y z c is not part of the matrix; it is just there as a reminder to the viewer. We know
+               that if we multiply both sides of an equation by a constant or add two equations, we get an
+               equally valid equation. Gauss-Jordan elimination works by repeatedly doing these operations
+               in such a way that we start by eliminating the first variable (x) from all but the first equation
+               and then continue on, eliminating the ith variable from all but the ith equation, for all i. We
+               eliminate x from the second equation by multiplying Ithe first equation by 3/2 and adding it
+               to the second. This gives us the following matrix:
+                           x   y    z      c
+
+                      ( .i 1 ;)
+                          -2   1    2   -3
+               We continue in this fashion, eliminating x, y, and z until we get
+                           x   y    x      c
+
+                      (    1   0
+
+                           0 0 1 -
+                                    0
+                                          :)   1
+               indicating that x = 2, y = 3, z = -1 is a solution. (Try it!)
+
+
+               A probability is a measure over a set of events that satisfies three axioms:
+                  1. The measure of each event is between 0 and 1. We write this as 0 5 P ( E = ei) 5 1,
+                     where E is a random variable representing an event and ei are the possible values of
+                     E. In general, random variables are denoted by uppercase letters and their values by
+                     lowercase letters.
+                  2. The measure of the whole set is 1; that is, C7=1P ( E = ei) = 1.
+                  3. The probability of a union of disjoint events is the sum of the probabilities of the indi-
+                                                                                   +
+                     vidual events; that is, P ( E = el V E = e 2 ) = P ( E = e l ) P ( E = e2),where el and
+                     e:!are disjoint.
+               A probabilistic model consists of a sample space of mutually exclusive possible outcomes,
+               together with a probability measure for each outcome. For example, in a model of the
+               weather tomorrow, the outcomes might be sunny, cloudy, rainy, and snowy. A subset of
+               these outcomes constitutes an event. For example, the event of precipitation is the subset
+               {rainy, snowy}.
+                     We use P ( E ) to denote the vector of values ( P ( E = e l ) ,. . . , P ( E = e,)). We also
+               use P(ei)as an abbreviation for P ( E = ei) and C , P(e)for Cr=2=1        P ( E = ei).
+                     The conditional probability P(B\ A ) is defined as P ( B fl A ) / P ( A ) . A and B are
+               conditionally independent if P(B1A) = P ( B ) (or equivalently, P(A1B) = P ( A ) ) . For
+               continuous variables, there are an infinite number of values, and unless there are point spikes,
+
+[Page 1011]
+Appendix     A.     Mathematical background
+
+                   the probability of any one value is 0. Therefore, we define a probability density function,
+                   which we also denote as P ( X ) , but which has a slightly different meaning from the discrete
+                   probability function P(A). The density function P ( X = c) is defined as the ratio of the
+                   probability that X falls into an interval around c, divided by the width of the interval, as the
+                   interval width goes to zero:
+                         P ( X = c) = lim P ( c 5 X 5 c + d x ) / d x .
+                                        dx+O
+                   The density function must be nonnegative for all x and must have
+
+
+                   We can also define a cumulative probability density function F (X),which is the probabil-
+                   ity of a random variable being less than x:
+
+
+                   Note that the probability density function has units, whereas the discrete probability function
+                   is unitless. For example, if X is measured in seconds, then the density is measured in Hz
+                   (i.e., l/sec). If X is a point in three-dimensional space measured in meters, then density is
+                   measured in 1/m3.
+GAUSSIAN
+DISTRIBUTION             One of the most important probability distributions is the Gaussian distribution, also
+                   known as the normal distribution. A Gaussian distribution with mean p and standard devi-
+                   ation a (and therefore variance a 2 ) is defined as
+
+
+                   where x is a continuous variable ranging from -oo to +oo. With mean p = 0 and variance
+STANDARD NORMAL
+DISTRIBUTION       a 2 = 1, we get the special case of the standard normal distribution. For a distribution over
+MULTIVARIATE       a vector x in n dimensions, there is the multivariate Gaussian distribution:
+GAUSSIAN
+
+
+COVARIANCEMATRIX   where p is the mean vector and Z is the covariance matrix of the distribution.
+CUMULATIVE
+DISTRIBUTION              In one dimension, we can also define the cumulative distribution function F ( x ) as the
+                   probability that a random variable will be less than x. For the standard normal distribution,
+                   this is given by
+
+
+                   where erf(x) is the so-called error function, which has no closed form representation.
+CENTRAL LIMIT            The central limit theorem states that the mean of n random variables tends to a normal
+THEOREM
+                   distribution as n tends to infinity. This holds for almost any collection of random variables,
+                   unless the variance of any finite subset of variables dominates the others.
+
+[Page 1012]
+Section A.3.     Probability Distributions                                                              983
+
+-   -    -
+
+
+BIBLIOGRAPHICAL AND H I S T O RI CAL NOTES
+
+               The O ( )notation so widely used in computer science today was first introduced in the context
+               of number theory by the German mathematician P. G. H. Ba.chmann (1894). The concept of
+               NP-completeness was invented by Cook (1971), and the modern method for establishing a
+               reduction from one problem to another is due to Karp (1972). Cook and Karp have both won
+               the Turing award, the highest honor in computer science, for their work.
+                     Classic works on the analysis and design of algorithms include those by Knuth (1973)
+               and Aho, Hopcroft, and Ullman (1974); more recent contributions are by Tarjan (1983) and
+               Cormen, Leiserson, and Rivest (1990). These books place an emphasis on designing and an-
+               alyzing algorithms to solve tractable problems. For the theory of NP-completeness and other
+               forms of intractability, see Garey and Johnson (1979) or Papadimitriou (1994). In addition to
+               the underlying theory, Garey and Johnson provide examples that convey very forcefully why
+               computer scientists are unanimous in drawing the line between tractable and intractable prob-
+               lems at the border between polynomial and exponential .timecomplexity. They also provide a
+               voluminous catalog of problems that are known to be NP-complete or otherwise intractable.
+                     Good texts on probability include Chung (1979), Ross (1988), Bertsekas and Tsitsiklis
+               (2002), and Feller (1971).
+
+[Page 1013]
+NOTES ON LANGUAGES
+                  B                   AND ALGORITHMS
+
+
+B. 1 D EFINING L ANGUAGES WITH BACKUS-NAUR F ORM (BNF)
+
+                  In this book, we define several languages, including the languages of propositional logic
+                  (page 204), first-order logic (page 247), and a subset of English (page 805). A formal lan-
+                  guage is defined as a set of strings where each string is a sequence of symbols. All the
+                  languages we are interested in consist of an infinite set of stings, so we need a concise way
+                  to characterize the set. We do that with a grammar. We write our grammars in a formalism
+BACKUS-NAUR
+FORM (BNF)        called Backus-Naur form (BNF). There are four components to a BNF grammar:
+TERMINALSYMBOLS        A set of terminal symbols. These are the symbols or words that make up the strings of
+                       the language. They could be letters (A, B, C, . . .) or words (a, aardvark, abacus, . . .).
+NONTERMINAL
+SYMBOLS                A set of nonterminal symbols that categorize subphrases of the language. For exam-
+                       ple, the nonterminal symbol NounPhrase in English denotes an infinite set of strings
+                       including "you" and "the big slobbery dog."
+START SYMBOL           A start symbol, which is the nonterminal symbol that denotes the complete strings of
+                       the language. In English, this is Sentence; for arithmetic, it might be Expr.
+                       A set of rewrite rules, of the form LHS 4 RHS, where LHS is a nonterminal and
+                       RHS is a sequence of zero or more symbols (either terminal or nonterminal).
+                  A rewrite rule of the form
+                        Sentence -+        NounPhrase VerbPhrase
+                  means that whenever we have two strings categorized as a NounPhrase and a VerbPhrase,
+                  we can append them together and categorize the result as a Sentence. As an abbreviation,
+                  the symbol ( can be used to separate alternative right-hand sides. Here is a BNF grammar for
+                  simple arithmetic expressions:
+                        Expr          +     Expr Operator Expr 1 ( Expr ) 1 Number
+
+                         Number       +     Digit [ Number Digit
+
+                         Digit        -t    01112(314(516/71819
+                         Operator     -3    +I   -   I +1   x
+
+[Page 1014]
+Section B.2.     Describing Algorithms with Pseudocode                                                      985
+
+               We cover languages and grammars in more detail in Chapter 22. Be aware that other books
+               use slightly different notations for BNF; for example, you might see (Digit)instead of Digit
+               for a nonterrninal, 'word' instead of word for a terminal, or : : = instead of -+ in a rule.
+
+B .2 D ESCRIBING A LGORI THMS W I T H P SEUDOCODE
+
+               In this book, we define over 80 algorithms in detail. Rather than picking a programming
+               language (and risking the possibility that readers who are unfamiliar with the language will
+               be lost), we have chosen to describe the algorithms in pseudocode. Most of the pseudocode
+               should be familiar to users of languages like Java, C-t-+, or Lisp. In some places we use
+               mathematical formulas or ordinary English to describe parts that would otherwise be more
+               cumbersome. A few idiosyncrasies should be noted.
+                      Static variables. We use the keyword static to say that a variable is given an initial
+               value the first time a function is called and retains that value (or the value given to it by a
+               subsequent assignment statement) on all subsequent calls to the function. Thus, static vari-
+               ables are like global variables in that they outlive a single call to their function, but they are
+               accessible only within the function. The agent programs in the book use static variables for
+               "memory." Programs with static variables can be implemented as "objects" in object-oriented
+               languages such as Java and Smalltalk. In functional languages, they can be implemented by
+               functional closures in an environment in which the required variables are defined.
+                      Functions as values. Functions and procedures have capitalized names, and variables
+               have lowercase italic names. So most of the time, a function call looks like FN(x). However,
+               we allow the value of a variable to be a function; for example, if the value of the variable f is
+                the square root function, then f (9) returns 3.
+                      Arrays start at 1. Unless stated otherwise, the first index of an array is 1 as in usual
+                mathematical notation, not 0, as in Java and C.
+                      Indentation is significant. Indentation is used lo mark the scope of a loop or condi-
+                tional, as in the language Python, and unlike Java and C++ (which use braces) or Pascal and
+                Visual Basic (which use end).
+
+
+               Most of the algorithms in the book have been implemented at our online code repository:
+                     aima.cs.berkeley.edu
+               If you have any comments, corrections, or suggestions for improving the book, we would
+               like to hear from you. Please visit the Web site for instructions on discussion lists, or send an
+               email message to:
+                     aima @cs.berkeley.edu
+
+[Page 1015]
+(no text on this page)
+[Visual content - page 1015: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 1016]
+Bibliography
+Aarup, M., Arentoft, M. M., Parrod, Y., Stader, J.,       Aldous, D. and Vazirani, U. (1994). "Go with the win-
+and Stokes, 1. (1994). OPTIMUM-AIV: A knowledge-          ners" algorithms. In Proceedings of the 35th Annual
+based planning and scheduling system for spacecraft       ,Symposiumon Foundations of Computer Science, pp.
+AIV. In Fox, M. and Zweben, M. (Eds.), Knowl-             492-501, Santa Fe, New Mexico. IEEE Computer So-
+edge Based Scheduling. Morgan Kaufmann, San Ma-           ciety Press.
+teo, California.                                          Allais, M. (1953). Le comportment de l'homme ra-
+Abramson, B. and Yung, M. (1989). Divide and con-         donne1 devant la risque: critique des postulats et ax-
+quer under global constraints: A solution to the N-       iomes de 1'Ccole AmCricaine. Econometrics, 21,503-
+queens problem. Journal of Parallel and Distributed       546.
+Computing, 6(3), 649-662.                                 Allen, J. F. (1983). Maintaining knowledge about tem-
+Aekley, D. H. and Littman, M. L. (1991). Interactions     poral intervals. Communications of the Association for
+between learning and evolution. In Langton, C., Tay-      Computirzg Muchineuy, 26(11), 832-843.
+lor, C., Farmer, J. D., and Ramussen, S. (Eds.), Arti-    Allen, J. F. (1984). Towards a general theory of action
+ficial Life II, pp. 487-509. Addison-Wesley, Redwood      and time. Artz5cial Intelligence, 23, 123-154.
+City, California.
+                                                          Allen, J. F. (1991). Time and time again: The many
+Adelson-Velsky, G. M., Arlazarov, V. L., Bitman,          ways to represent time. International Journal of lntel-
+A. R., Zhivotovsky, A. A., and Uskov, A. V. (1970).       ligent Systems, 6, 341-355.
+Programming a computer to play chess. Russian Math-
+                                                          Allen, J. F. (1995). Natural Language Understanding.
+ematical Surveys, 25,221-262.
+                                                          BenjamidCummings, Redwood City; California.
+Adelson-Velsky, G. M., Arlazarov, V. L., and Don-         Allen, J. F., Hendler, J., and Tate, A. (Eds.). (1990).
+skoy, M. V. (1975). Some methods of controlling the       Readings in Planning. Morgan Kaufmann, San Ma-
+tree search in chess programs. ArtGcial Intelligence,     teo, California.
+6(4), 361-371.
+                                                          Almuallim, H, and Dietterich, T. (1991). Learning
+Agmon, S. (1954). The relaxation method for linear        with many irrelevant features. In Proceedings of the
+inequalities. Canadian J. Math., 6(3), 382-392.           Ninth National Conference on Artificial Intelligence
+Agre, P. E. and Chapman, D. (1987). Pengi: an im-         ( M I - 9 I ) , Vol. 2, pp. 547-552, Anaheim. California.
+plementation of a theory of activity. In Proceedings of   AAAI Press.
+the Tenth Interrzational Joint Conference on Artificial   ALPAC (1966). Language and machines: Computers
+Irztelligence (IJCAI-871, pp. 268-272, Milan. Morgan      in translal-ionand linguistics. Tech. rep. 1416, The Au-
+Kaufmann.                                                 tomatic Language Processing Advisory Committee of
+Aha, A. V., Hopcroft, J., and Ullman, J. D. (1974).       the National Academy of Sciences, Washington, DC.
+The Design and Analysis of Computer Algorithms.           Alshawi, H. (Ed.). (1992). The Core Language En-
+Addison-Wesley, Reading, Massachusetts.                   gine. MIT Press, Cambridge, Massachusetts.
+Aho, A. V. and Ullman, J. D. (1972). The Theory           Alterman, R. (1988). Adaptive planning. Cognitive
+ofParsing, Translation and Compiling. Prentice-Hall,      Science, 12,393-422.
+Upper Saddle River, New Jersey.
+                                                          Amarel, S. (1968). On representations of problems of
+Ait-Kaci, H. and Podelski, A. (1993). Towards a           reasoning about actions. In Michie, D. (Ed.), Machine
+meaning of LIFE. Journal of Logic Programming,            Intelligence 3, Vol. 3, pp. 131-171. ElsevierPTorth-
+16(34), 195-234.                                          Holland, Amsterdam, London, New York.
+Aizerman, M., Braverman, E., and Rozonoer, L.             Ambros-hgerson, J. and Steel, S. (1988). Integrating
+(1964). Theoretical foundations of the potential func-    planning, execution and monitoring. In Proceedings
+tion method in pattern recognition learning. Automa-      of the Seventh Arational Conference on Artijicial Intel-
+tion and Remote Control, 25, 821-837.                     ligence (AAAZ-881,pp. 735-740, St. Paul, Minnesota.
+Albus, J. S. (1975). A new approach to manipulator        Morgan Kaufmann.
+control: The cerebellar model articulation controller     Amit, D., Gutfreund, H., and Sompolinsky. H. (1985).
+(CMAC). Journal of Dynamic Systems, Measurement,          Spin-glass models of neural networks. Physical Re-
+and Control, 97,270-277.                                  view, A 32, 1007-1018.
+
+[Page 1017]
+Bibliography
+
+Andersen, S. K., Olesen, K. G., Jensen, F. V., and        Ashby, W. R. (1940). Adaptiveness and equilibrium.
+Jensen, F. (1989). HUGIN-a shell for building             Journal of Mental Science, 86,478483.
+Bayesian belief universes for expert systems. In Pro-
+                                                          Ashby, W. R. (1948). Design for a brain. Electronic
+ceedings of the Eleventh International Joint Confer-
+                                                          Engineering, December, 379-383.
+ence on Artificial Intelligence (IJCAI-89), Vol. 2, pp.
+1080-1085, Detroit. Morgan Kaufmann.                      Ashby, W. R. (1952). Design for a Brain. Wiley, New
+Anderson, A. R. (Ed.). (1964). Minds and Machines.        York.
+Prentice-Hall, Upper Saddle River, New Jersey.            Asimov, 1. (1942). Runaround. Astounding Science
+Anderson, J. A. and Rosenfeld, E. (Eds.).                 Fiction, March.
+(1988). Neurocomputing: Foundations of Research.          Asimov, I. (1950). I, Robot. Doubleday, Garden City,
+MIT Press, Cambridge, Massachusetts.                      New York.
+Anderson, J. R. (1980). Cognitive Psychology and Its      Astrom, K. J. (1965). Optimal control of Markov
+Implications. W. H. Freeman, New York.                    decision processes with incomplete state estimation.
+Anderson, J. R. (1983). The Architecture of Cog-          J. Math. Anal. Applic., 10, 174-205.
+nition. Harvard University Press, Cambridge, Mas-
+                                                          Audi, R. (Ed.). (1999). The Cambridge Dictionary of
+sachusetts.
+                                                          Philosophy. Cambridge University Press, Cambridge,
+Andre, D. and Russell, S. J. (2002). State abstrac-       UK.
+tion for programmable reinforcement learning agents.
+                                                          Austin, J. L. (1962). How To Do Things with Words.
+In Proceedings of the Eighteenth National Conference
+                                                          Harvard University Press, Cambridge, Massachusetts.
+on Artificial Intelligence (AAAI-02),pp. 119-125, Ed-
+monton, Alberta. AAAI Press.                              Axelrod, R. (1985). The Evolution of Cooperation.
+Anshelevich, V. A. (2000). The game of Hex: An au-        Basic Books, New York.
+tomatic theorem proving approach to game program-         Bacchus, F. (1990). Representing and Reasoning
+ming. In Proceedings of the Seventeenth Natioizal         with Probabilistic Knowledge. MIT Press, Cambridge,
+Conference on Artificial Intelligence (AAAI-00), pp.      Massachusetts.
+189-194, Austin, Texas. AAAI Press.
+                                                          Bacchus, F. and Grove, A. (1995). Graphical models
+Anthony, M. and Bartlett, P. (1999). Neural Network       for preference and utility. In Uncertainty in Artificial
+Learning: Theoretical Foundations. Cambridge Uni-         Intelligence: Proceedings of the Eleventh Conference,
+versity Press, Cambridge, UK.                             pp. 3-10, Montreal, Canada. Morgan Kaufmann.
+Appel, K. and Haken, W. (1977). Every planar map is       Bacchus, F. and Grove, A. (1996). Utility indepen-
+four colorable: Part I: Discharging. Illinois J. Math.,   dence in a qualitative decision theory. In Proceedings
+21,429-490.                                               of the Fifth International Conference on the Princi-
+Apt, K. R. (1999). The essence of constraint propaga-     ples of Knowledge Representation and Reasoning, pp.
+tion. Theoretical Computer Science, 221(1-2), 179-        542-552, San Mateo, California. Morgan Kaufmann.
+210.                                                      Bacchus, F., Grove, A., Halpern, J. Y., and Koller,
+AptC, C., Damerau, F., and Weiss, S. (1994). Auto-        D. (1992). From statistics to beliefs. In Proceedings
+mated learning of decision rules for text categoriza-     of the Tenth National Conference on Artificial Intelli-
+tion. ACM Transactions on Information Systems, 12,        gence (AAAI-92),pp. 602-608, San Jose. AAAI Press.
+233-251.
+                                                          Bacchus, F. and van Beek, P. (1998). On the conver-
+Arkin, R. (1998). Behavior-Based Robotics. MIT            sion between non-binary and binary constraint satis-
+Press, Boston, MA.                                        faction problems. In Proceedings of the Fifeenth Na-
+Armstrong, D. M. (1968). A Materialist Theory of the      tional Conference on ArtiJicial Intelligence (AAAI-98),
+Mind. Routledge and Kegan Paul, London.                   pp. 311-318, Madison, Wisconsin. AAAI Press.
+Arnauld, A. (1662). La logique, ou l'art de penser.       Bacchus, F. and van Run, P. (1995). Dynamic variable
+Chez Charles Savreux, au pied de la Tour de Nostre        ordering in CSPs. In Proceedings of the First Interna-
+Dame, Paris.                                              tional Conference on Principles and Practice of Con-
+                                                          straint Programing, pp. 258-275, Cassis, France.
+Arora, S. (1998). Polynomial time approximation           Springer-Verlag.
+schemes for Euclidean traveling salesman and other
+geometric problems. Journal of the Association for        Bachmann, P. G. H. (1894). Die analytische Zahlen-
+Computing Machinery, 45(5), 753-782.                      theorie. B. G. Teubner, Leipzig.
+
+[Page 1018]
+Bibliography
+
+
+               Backus, J. W. (1996). Transcript of question and an-       Bartak, R. (2001). Theory and practice of constraint
+               swer session. In Wexelblat, R. L. (Ed.), History of Pro-   propagat~on. In Proceedings of the Third Workshop
+               gramming Languages, p. 162. Academic Press, New            on Constraint Programming for Decision and Control
+               York.                                                      JCPDC-01),pp. 7-14, Gliwice, Poland.
+               Baeza-Yates, R. and Ribeiro-Neto, B. (1999). Mod-          Barto, A. G., Bradtke, S. J., and Singh, S. P. (1995).
+               ern Information Retrieval. Addison Wesley Longman,         Learning to act using real-time dynamic programming.
+               Reading, Massachusetts.                                    ArtGcial Intelligence, 73(1), 81-138.
+               Bajcsy, R. and Lieberman, L. (1976). Texture gra-          Barto, A. G., Sutton, R. S., and Anderson, C. W.
+               dient as a depth cue. Computer Graphics and Image          (1983). Neuronlike adaptive elements that can solve
+               Processing, 5(1), 52-67.                                   difficult learning control problems. IEEE Transactions
+                                                                          on Systems, Man and Cybernetics, 13, 834-846.
+               Baker, C. L. (1989). English Syntax. MIT Press, Cam-
+               bridge, Massachusetts.                                     Barto, A. G., Sutton, R. S., and Brouwer, P. S. (1981).
+                                                                          Associative search network: A reinforcement learning
+               Baker, J. (1975). The Dragon system-an overview.
+                                                                          associative memory. Biological Cybernetics, 40(3),
+               IEEE Transactions on Acoustics, Speech, and Signal
+                                                                          201-21 11.
+               Processing, 23,24-29.
+                                                                          Barton, G. E., Benvick, R. C., and Ristad, E. S.
+               Baker, J. (1979). Trainable grammars for speech
+                                                                          (1987). Comp~~tational
+                                                                                               Complexity and Natural Lan-
+               recognition. In Speech Communication Papers for the
+                                                                          guage. MIT Press, Cambridge, Massachusetts.
+               97th Meeting of the Acoustical Society of America, pp.
+               547-550, Cambridge, Massachusetts. MIT Press.              Barwise, J. and Etchemendy, J. (1993). The Language
+                                                                          of First-Order Logic: Including the Macintosh Pro-
+               Baldwin, J. M. (1896). A new factor in evolution.
+                                                                          gram Tarski's World 4.0 (Third Revised and Expanded
+               American Naturalist, 30, 441-451. Continued on
+                                                                          edition). Center for the Study of Language and Infor-
+               pages 536-553.
+                                                                          rnation (CSLI), Stanford, California.
+               Ballard, B. W. (1983). The *-minimax search pro-
+                                                                          Bateman, J. A. (1997). Enabling technology for mul-
+               cedure for trees containing chance nodes. Art$cial
+                                                                          tilingual natural language generation: The KPML de-
+               Intelligence, 21 (3), 327-350.
+                                                                          velopment environment. Natural Language Engineer-
+               Baluja, S. (1997). Genetic algorithms and explicit         ing, 3(1), 15-55
+               search statistics. In Mozer, M. C., Jordan, M. I., and
+                                                                          Batemam, J. A., Kasper, R. T., Moore, J. D., and Whit-
+               Petsche, T. (Eds.), Advances in Neural Information
+                                                                          ney, R. A. (1989). A general organization of knowl-
+               Processing Systems, Vol. 9, pp. 319-325. MIT Press,
+                                                                          edge for natural language processing: The penman up-
+               Cambridge, Massachusetts.
+                                                                          per model. Tech. rep., Information Sciences Institute,
+               Bancilhon, F., Maier, D., Sagiv, Y., and Ullman, J. D.     Marina del Rey. CA.
+               (1986). Magic sets and other strange ways to imple-
+                                                                          Baum, E., Boneh, D., and Garrett, C. (1995). On
+               ment logic programs. In Proceedings of the Fifth ACM
+                                                                          genetic algorithms. In Proceedings of the Eighth
+               Symposium on Principles of Database Systems, pp. 1-
+                                                                          Annual Conference on Computational Learning The-
+               16, New York. ACM Press.
+                                                                          ory (COLT-92),pp. 230-239, Santa Cruz, California.
+               Bar-Hillel, Y. (1954). Indexical expressions. Mind,        ACM Press.
+               63,559-379.
+                                                                          Baum, E. and Haussler, D. (1989). What size net gives
+               Bar-Hillel, Y. (1960). The present status of automatic     valid generalization?. Neural Computation, 1(I), 15 1-
+               translation of languages. In Alt, F. L. (Ed.), Advances    160.
+               in Computers, Vol. 1, pp. 91-163. Academic Press,
+                                                                          Baum, E. and Smith, W. D. (1997). A Bayesian ap-
+               New York.
+                                                                          proach to relevance in game playing. Artijicial Intelli-
+                Bar-Shalom, Y. (Ed.). (1992).           Multitarget-      gence, 97(1-2), 195-242.
+                multisensor tracking: Advanced applications. Artech
+                                                                          Baum, E. and Wilczek, F. (1988). Supervised learn-
+                House, Norwood, Massachusetts.
+                                                                          ing of probability distributions by neural networks. In
+                Bar-Shalom, Y. and Fortmann, T. E. (1988). Tracking       Anderson, D. Z. (Ed.), Neural Information Process-
+                and Data Association. Academic Press, New York.           ing Systems, pp. 52-61. American Institute of Physics,
+                Barrett, A. and Weld, D. S. (1994).            Task-      New Yorlc.
+                decomposition via plan parsing. In Proceedings of the      Baum, L. E. and Petrie, T. (1966). Statistical infer-
+                Twevth National Conference on Artijcial Intelligence       ence for probabilistic functions of finite state Markov
+                (AAAI-94),pp. 1117-1122, Seattle. AAAI Press.              chains. Annals o f Mathematical Statistics, 41.
+
+[Page 1019]
+Bibliography
+
+ Baxter, J. and Bartlett, P. (2000). Reinforcement         Berger, J. 0.(1985). Statistical Decision Theory and
+ learning in POMDP's via direct gradient ascent. In        bayesian Analysis. Springer Verlag, Berlin.
+ Proceedings of the Seventeenth International Confer-
+                                                           Berlekamp, E. R., Conway, J. H., and Guy, R. K.
+ ence on Machine Learning, pp. 41-48, Stanford, Cali-
+                                                           (1 982). Wiizning Ways, For Your Mathematical Plays.
+ fornia. Morgan Kaufmann.
+                                                           Academic Press, New York.
+Bayardo, R. J. and Schrag, R. C. (1997). Using
+                                                           Berleur, J. and Brunnstein, K. (2001). Ethics of Com-
+CSP look-back techniques to solve real-world SAT in-
+                                                           pufing: Codes, Spaces for Discussioiz and Law. Chap-
+stances. In Proceedings of the Fourteenth National
+                                                           man and Hall, London.
+Conference on Artzjicial Intelligence (AAAI-97), pp.
+203-208, Providence, Rhode Island. AAAI Press.             Berliner, H. J. (1977). BKG-a program that plays
+Bayes, T. (1763). An essay towards solving a problem       backgammon. Tech. rep., Computer Science Depart-
+in the doctrine of chances. Philosophical Transactions     ment, Carnegie-Mellon University, Pittsburgh.
+of the Royal Society of London, 53, 370-418.               Berliner, H. J. (1979). The B* tree search algorithm:
+Beal, D. F. (1980). An analysis of minimax. In Clarke,     A best-first proof procedure. Art$cial Intelligence,
+M. R. B. (Ed.), Advances in Computer Chess 2,              12(1), 23-40.
+pp. 103-109. Edinburgh University Press, Edinburgh,        Berliner, H. J. (1980a). Backgammon computer pro-
+Scotland.                                                  gram beats world champion. Artzjicial Intelligence, 14,
+Beal, D. F. (1990). A generalised quiescence search        205-220.
+algorithm. ArtiJicial Intelligerzce, 43(1), 85-98.         Berliner, H. J. (1 980b). Computer backgammon. Sci-
+Beckert, B. and Posegga, J. (1995). Leantap: Lean,         entific American, 249(6), 64-72.
+tableau-based deduction. Journal of Automated Rea-         Berliner, H. J. and Ebeling, C. (1989). Pattern knowl-
+soning, 15(3), 339-358.                                    edge and search: The SUPREM architecture. Artificial
+Beeri, C., Fagin, R., Maier, D., and Yannakakis,           Intelligence, 38(2), 161-198.
+M. (1983). On the desirability of acyclic database         Bernardo, J. M. and Smith, A. F. M. (1994). Bayesian
+schemes. Journal of the Association for Computing          Theory. Wiley, New York.
+Machinery, 30(3), 479-513.
+                                                           Berners-Lee, T., Hendler, J., and Lassila, 0 . (2001).
+Bell, C. and Tate, A. (1985). Using temporal con-          The semantic web. Scientific American, 284(5), 34-
+straints to restrict search in a planner. In Proceedings   43.
+of the Third Alvey IKBS SIC Workshop, Sunningdale,
+Oxfordshire, U K . Institution of Electrical Engineers.    Bernoulli, D. (1738). Specimen theoriae novae de
+                                                           mensura sortis. Proceedi~~gs of the St. Petersburg Im-
+Bell, J. L. and Machover, M. (1977). A Course in
+                                                           perial Academy of Scierzces, 5, 175-192.
+Mathematical Logic. ElsevierATorth-Holland, Ams-
+terdam, London, New York.                                  Bernstein, A. and Roberts, M. (1958). Computer
+                                                           vs. chess player. Scientc9c Americaiz, 198(6), 96-105.
+Bellman, R. E. (1978). An Inrrocluction to Artificial
+Intelligence: Can Computer,~Think? Boyd & Fraser           Bernstein, A,, Roberts, M., Arbuckle, T., and Bel-
+Publishing Company, San Francisco.                         sky, M. S. (1958). A chess playing program for
+Bellman, R. E. and Dreyfus, S. E. (1962). Applied          the IBM 704. In Proceedings of the 1958 Westerrz
+                                                           Joint Computer Conference, pp. 157-159, Los Ange-
+Dynamic Programming. Princeton University Press,
+Princeton, New Jersey.                                     les. American Institute of Electrical Engineers.
+
+Bellman, R. E. (1957). Dyrianzic Programming.              Bernstein, P. L. (1996). Against the Odds: The Re-
+Princeton University Press, Princeton, New Jersey.         i~zarkableStory of Risk. Wiley, New York.
+Belongie, S., Malik, J., and Puzicha, J. (2002). Shape     Berron, C., Glavieux, A,, and Thitimajshima, P.
+matching and object recognition using shape contexts.      (1993). Near Shannon limit error control-correcting
+IEEE Transactions on Pattern Analysis and Machine          coding and decoding: Turbo-codes. 1. In Proc.
+Intelligence (PAMI),24(4), 509-522.                        IEEE International Conference on Communications,
+                                                           pp. 1064-1070, Geneva, Switzerland. IEEE.
+ Bender, E. A. (1996). Mathematical methods in arti-
+jicial intelligence. IEEE Computer Society Press, Los      Berry, D. A. and Fristedt, B. (1985). Bandit Prob-
+ Alamitos, California.                                     lems: Sequential Allocation of Experiments. Chapman
+                                                           and Hall, London.
+ Bentham, J. (1 823). Principles of Morals and Legis-
+ lation. Oxford University Press, Oxford, UK. Original     Bertele, U. and Brioschi, F. (1972). Nonserial dy-
+ work published in 1789.                                   namicprogramming. Academic Press, New York.
+
+[Page 1020]
+Bibliography
+
+               Bertoli, P., Cimatti, A., and Roveri, M. (2001a).          Birtwistle, G., Dahl, 0.-J., Myrhaug, B., and Ny-
+               Heuristic search + symbolic model checking = effi-         gaard, K. (1973). Simula Begin. St~~dentliteratur
+               cient conformant planning. In Proceedings of the Sev-      (Lund) and Auerbach, New York.
+               enteenth International Joint Conference on Artificial      Bishop, C. M. (1995). Neural Networks for Pattern
+               Intelligence (IJCAI-OI),pp. 467-472, Seattle. Morgan       Recognition. Oxford University Press, Oxford, UK.
+               Kaufmann.
+                                                                          Bistarelli, S., Montanari, U., and Rossi, F. (1997).
+               Bertoli, P., Cimatti, A,, Roveri, M., and Traverso, P.     Semiring-based constraint satisfaction and optirniza-
+               (200 lb). Planning in nondeterministic domains un-         tion. Journal of the Association for Computing Ma-
+               der partial observability via symbolic model checking.     c h i n e ~44(2),
+                                                                                     ,      201-236.
+               In Proceedings of the Seventeenth international Joint
+                                                                          Bitner, J. R. a,nd Reingold, E. M. (1975). Backtrack
+               Conference on Artificial Intelligence (IJCAI-Ol), pp.
+                                                                          programming techniques. Communications of the As-
+               473-478, Seattle. Morgan Kaufmann.
+                                                                          sociation for Computing Machinery, 18(1I), 651-656.
+               Bertsekas, D. (1987). Dynamic Programming: Deter-          Blei, D. M., Ng, A. Y., and Jordan, M. I. (2001). La-
+               ministic and Stochastic Models. Prentice-Hall, Upper       tent Dirichlet Allocation. In Neural Information Pro-
+               Saddle River, New Jersey.                                  cessing Systems, Vol. 14, Cambridge, Massachusetts.
+               Bertsekas, D. and Tsitsiklis, J. N. (1996). Neuro-         MIT Pfiess.
+               dynamic programming. Athena Scientific, Belmont,           Blinder, A. S. (1983). Issues in the coordination of
+               Massachusetts.                                             monetary and fiscal policies. In Monetary Policy Is-
+               Bertsekas, D. and Tsitsiklis, J. N. (2002). Introduc-      sues in the 1980s. Federal Reserve Bank, Kansas City,
+               tion to Probability. Athena Scientific, Belmont, Mas-      Missouri.
+               sachusetts.                                                Block, N. (Ed.). (1980). Readings in Philosophy of
+               Bibel, W. (1981). On matrices with connections.            Psychology, Vol. 1. Harvard University Press, Cam-
+               Journal of the Association for Computing Machinery,        'bridge, Massachusetts.
+               28(4), 633445.                                             Blum, A. L. and Furst, M. (1995). Fast planning
+               Bibel, W. (1993). Deduction: Automated b g i c . Aca-      through planning graph analysis. In Proceedings of
+               demic Press, London.                                       the Fourteenth International Joint Conference on Ar-
+                                                                          tijicial Intelligence (IJCAI-95),pp. 1636-1642, Mon-
+               Biggs, N. L., Lloyd, E. K., and Wilson, R. J. (1986).      treal. Morgan Kaufmann.
+               Graph Theory 1736-1936. Oxford University Press,
+               Oxford, UK.                                                Blum, A,. L. and Furst, M. (1997). Fast planning
+                                                                          through planning graph analysis. Artificial Intelli-
+               Binder, J., Koller, D., Russell, S. J., and Kanazawa, K.   gence, YO(1-2), 281-300.
+               (1997a). Adaptive probabilistic networks with hidden
+                                                                          Blumer, A., Ehrenfeucht, A., Haussler, D., and War-
+               variables. Machine Learning, 29,213-244.
+                                                                          muth, MI. (1989). Learnability and the Vapnik-
+               Binder, J., Murphy, K., and Russell, S. J. (1997b).        Chervonenkis dimension. Journal of the Association
+               Space-efficient inference in dynamic probabilistic net-    for Computing Machinery, 36(4), 929-965.
+               works. In Proceedings of the Fifeenth International         Bobrow-, D. G. (1967). Natural language input for a
+               Joint Conference on Artificial Intelligence (IJCAI-97),     computer problem solving system. In Minsky, M. L.
+               pp. 1292-1296, Nagoya, Japan. Morgan Kaufmann.              (Ed.), Semantic In$ormation Processing, pp. 133-215.
+                Binford, T. 0. (1971). Visual perception by computer.      MIT Press, Cambridge, Massachusetts.
+                Invited paper presented at the IEEE Systems Science        Bobrow, D. G., Kaplan, R., Kay, M., Norman, D. A.,
+                and Cybernetics Conference, Miami.                         Thompson, H., and Winograd, T. (1977). GUS, a
+                Binmore, K. (1982). Essays on Foundations of Game          framedriven dialog system. Artificial Intelligence, 8,
+                Theory. Pitman, London.                                    155-1731.
+                Birnbaum, L. and Selfridge, M. (1981). Concep-            Bobrow, D. G. and Raphael, B. (1974). New program-
+                tual analysis of natural language. In Schank, R. and      ming languages for artificial intelligence research.
+                Riesbeck, C. (Eds.), Inside Computer Understanding.       Computing Sun~eys,6(3), 153-174.
+                Lawrence Erlbaum, Potomac, Maryland.                       Boden, 1M. A. (1977). ArtiJicial Intelligence and Nat-
+                Biro, J. 1. and Shahan, R. W. (Eds.). (1982). Mind,        ural Man. Basic Books, New York.
+                Brain and Function: Essays in the Philosophy of            Boden, M. A. (Ed.). (1990). The Philosophy of Arti-
+                Mind. University of Oklahoma Press, Norman, Ok-           ficial Intelligence. Oxford University press: oxford,
+                lahoma.                                                    UK.

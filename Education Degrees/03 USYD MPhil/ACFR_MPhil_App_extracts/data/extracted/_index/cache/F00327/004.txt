@@ -1,0 +1,675 @@
+[Page 61]
+CHAPTER 2. DOES IT WORK?                                                                            61
+
+experts to predict pneumonia risk using this database, and whether the patient was still
+alive 30, 60, and 90 days after they were admitted. We use these variables as extra outputs
+for MTL while training the main task output to predict DireOutcome. As before, the
+expectation is that the extra outputs will bias the shared hidden layer toward representations
+that better capture important features of each patient's condition, and this will improve
+performance on the main DireOutcome prediction task. Some of the extra tasks in PORT
+are disjunctive subcomponents of the main task (see Equation 2.1), which was not the case
+when we applied MTL to the Medis problem in Section 2.3.
+
+2.4.5 Methodology
+The straightforward approach to this problem is to use backprop to train an STL net to
+learn to predict the boolean DireOutcome, and then compute the error measures such
+as the ROC area using the real-valued predictions of the trained net. This STL net has
+203 inputs, a single hidden layer, and a single output trained with boolean 0/1 targets.
+Because our training sets are small, the net will eventually over t and begin to learn a very
+nonlinear function that outputs values near 0/1 for cases in the training set, but which does
+not generalize well. It is critical to use early stopping to halt training before this happens.7
+    The STL net has 64 hidden units and one output for DireOutcome prediction. The
+MTL net also has 64 hidden units. The MTL net has the same 203 inputs as the STL net,
+and also has the same DireOutcome output. This is the main task. In addition to the main
+task, the MTL net also has 34 extra outputs.
+    We split the 2,287 cases in the PORT database into a nal test set containing 686
+patients, and a training set containing the remaining 1601 cases. This was done once: there
+is only one nal test set and training is never done using any of the cases in this nal test
+set. We randomly split the 1601 training cases into training sets containing 1200 cases, and
+early stopping test-sets containing 401 cases. We did this ten di erent times so we could
+run ten trials. For each trial, STL and MTL nets are trained with backpropagation on
+  7
+    Because the PORT database became available only recently, we have not yet applied Rankprop to it.
+The experiments we report here train the nets using standard squared error on 0/1 targets. We do not
+know if Rankprop would yield better performance than SSE on 0/1 targets, though it probably would. This
+di erence makes the results we present here more independent from the results presented in Section 2.3.
+
+[Page 62]
+CHAPTER 2. DOES IT WORK?                                                                                    62
+
+the training sets. Training is halted when performance on the halt-set is maximized. We
+use ROC area as the performance criterion for early stopping, not SSE error. As always,
+performance is only measured using the main task output; the extra tasks on the MTL nets
+are ignored when deciding where to halt training.
+
+2.4.6 Results
+Table 2.4 shows the average performance of the 10 STL and MTL nets on the held-out test
+set. MTL outperforms STL on every measure.8 The average improvement of MTL over
+STL is 8.75%. On the important ROC area measure, MTL improves the ROC area 10.5%.
+Note that we do not know what the best ROC area that could be achieved in this domain
+is. Because the domain is stochastic, however, it is unlikely that ROC areas near 1.0 are
+achievable. Thus MTL probably improves the ROC area more than 10.5%.
+
+Table 2.4: Performance of STL and MTL on the PORT DireOutcome prediction problem
+using a number of di erent performance measures. The Di erence column is the percent
+reduction in error of MTL over STL.
+METRIC                                STL                         MTL                          Difference
+Accuracy                              0.8717                      0.8819                           -7.95 %
+Positive PV                           0.4348                      0.4861                           -9.08 %
+Negative PV                           0.9206                      0.9283                           -9.70 %
+Sensitivity                           0.3797                      0.4430                          -10.20 %
+Speci city                            0.9357                      0.9390                           -5.13 %
+ROC Area                              0.8617                      0.8748                          -10.46 %
+Average                                                                                            -8.75 %
+
+    Figure 2.12 shows the average ROC curves for ten trials of STL and MTL. The ROC
+curve for MTL dominates the ROC curve for STL over most of the graph. This di erence
+is also re ected in the ROC area for STL and MTL in Table 2.4; the ROC area for MTL is
+10.5% closer to 1.0 than the STL ROC area.
+    We performed our experiments on the PORT Database as members of a larger project
+studying this problem. Members of this project applied other learning methods to the
+PORT problem using the same test and training sets we used for STL and MTL. These
+   8
+    Because the same held-out test set is used in each of the ten trials, it is inappropriate to use t-tests to
+estimate the signi cance of the improvements of MTL over STL as the test sets are not independent.
+
+[Page 63]
+CHAPTER 2. DOES IT WORK?                                                                    63
+                        1
+
+                                                                  "average.STL"
+                                                                  "average.MTL"
+                       0.8
+
+
+                       0.6
+         Sensitivity
+
+
+                       0.4
+
+
+                       0.2
+
+
+                        0
+                             0   0.2        0.4             0.6        0.8         1
+                                              1 - Specificity
+
+Figure 2.12: The ROC curve for MTL dominates the ROC curve for STL in most regions
+of the graph.
+
+researchers applied rule-learning methods, Bayesian methods, and logistic regression to the
+PORT problem. These researchers are experts in the methods they tried, and ran their
+experiments concurrently with our STL and MTL experiments; we did not know how well
+other methods would perform at the time we ran our experiments . Backprop nets trained
+with STL and MTL yielded better performance than all other methods tried on this problem.
+MTL is currently the best performing learning method we know of on this problem.
+
+2.4.7 Combining Multiple Models
+The results reported in Table 2.4 are the average performance of models trained on 1200
+cases and early stopped on 401 cases. Because of the need to do early stopping, none of the
+models was ever trained on the entire 1601 cases available for training. Because the same
+test set is used for all ten trials, we can combine the predictions from each of the models for
+the ten trials to make one prediction for each case in the test set. Because the 1200 cases
+
+[Page 64]
+CHAPTER 2. DOES IT WORK?                                                                64
+
+used for training are randomly re-sampled from the 1601 cases for each trial, this combined
+prediction better utilizes the total 1601 cases available for training.
+    To combine the ten models we averaged their predictions for each case in the test set.
+Table 2.5 shows the ROC areas for STL and MTL before and after combining model pre-
+dictions this way. As expected, combining model predictions does improve the performance
+of both STL and MTL. The e ect, however, is not large. Moreover, the bene t of us-
+ing MTL is almost as large after model predictions are combined as it is before they are
+combined. This demonstrates that in this domain the bene ts of MTL are not the same
+bene ts one achieves by combining multiple experts, and that some of the bene ts achieved
+by combining multiple experts are additive with the bene ts of MTL.
+
+Table 2.5: ROC Area of STL and MTL on PORT DIREOUT prediction before and after
+the predictions of the ten di erent models (from the ten trials) are combined. The entry
+in the bottom right cell is the di erence between STL without model combining and MTL
+with model combining.
+                                  STL                   MTL                  Difference
+Before Combining                  0.8617                0.8748                   -10.46 %
+After Combining                   0.8649                0.8769                    -8.88 %
+Difference                        -2.31 %               -1.68 %                  -11.00 %
+
+
+2.5 Chapter Summary
+In this chapter we demonstrated multitask learning on four realistic domains. The rst
+domain, 1D-ALVINN, used data generated using a simulator written by Pomerleau. The
+only modi cations made to this simulator were to make some internal variables available as
+extra task signals, and to simplify the problem by learning from a single horizontal stripe
+in the image. MTL reduced error on the important steering task in this domain by about
+20%.
+    The second domain, 1D-DOORS, was an attempt to create a domain similar to 1D-
+ALVINN that used real data instead of data generated with a simulator. In this domain,
+a robot wandered down the hallway in Wean Hall and collected images of doorways. The
+main tasks in this domain were to nd the horizontal location of doorknobs in the images
+
+[Page 65]
+CHAPTER 2. DOES IT WORK?                                                                  65
+
+and to estimate the width of the doorways. Although the domain was designed and the data
+were collected speci cally for experiments with MTL, every attempt was made to make this
+domain realistic. The robot imaged doorways from di erent distances, di erent angles, and
+under di erent illuminations, and the types of doorways included in the data set were as
+varied as the 5th oor of Wean Hall permits. In 1D-DOORS, MTL improved accuracy on
+the main tasks by about 25%.
+     The third domain, Medis pneumonia risk prediction, is a real medical decision making
+problem. The data were collected by researchers other than the author. We got involved
+in this project not because it looked promising for MTL, but because we were asked to
+apply backprop to the domain for comparison with other learning methods. Moreover,
+the rankprop method developed by the author (with Shumeet Baluja and Tom Mitchell) for
+single task learning in this domain is the strongest single task competitor we know of. (When
+we rst saw how much Rankprop improved the performance of STL on this domain we didn't
+think there was room left for improvement with MTL.) MTL reduces error 5{10% when
+trained on samples containing 1000 training cases. Additional experiments demonstrated
+that this bene t could not be achieved with feature nets, an alternate method for using the
+extra task signals. (In Section 6.3.3 we show how to combine MTL with feature nets to get
+even better performance.)
+     The fourth domain is the PORT pneumonia risk prediction problem. The data used in
+the PORT problem is very di erent from the data used in the Medis problem. There is an
+order of magnitude less data, an order of magnitude more features per case, the features
+used as extra outputs in Medis are used as inputs in PORT, and most of the extra tasks used
+for MTL in PORT are measurements not available in the Medis dataset. The prediction
+problems are also di erent. In Medis the goal was to predict which patients are at least risk
+from pneumonia. In PORT the goal is to predict patients that will experience a dire outcome
+(i.e., those patients at high risk) from their pneumonia. Rankprop, which was used for the
+Medis problem, was not used for the PORT problem. With PORT we used traditional
+SSE on 0/1 targets. The error metrics used for PORT and Medis also di er. In PORT we
+measure the overall accuracy of the prediction, it's positive and negative predictive values,
+it's sensitivity and speci city, and the ROC curve area. On the PORT DireOoutcome
+
+[Page 66]
+CHAPTER 2. DOES IT WORK?                                                              66
+
+problem, MTL reduces error on all measures, yielding an average reduction in error of
+8.75%, including an 10.5% reduction in error on the important ROC area measure.
+    From the results reported in this chapter, we conclude MTL works on real problems and
+yields large enough improvements to be worthwhile.
+
+[Page 67]
+Chapter 3
+How Does It Work?
+Chapters 1 and 2 showed that MTL works in backprop nets. How do MTL backprop nets
+bene t from the information in the training signals of the other tasks? What relationships
+between tasks enable MTL backprop to work? How do backprop nets trained with MTL
+know how tasks are related?
+    This chapter is an attempt to de ne what \related" means. Before discussing what
+related tasks are, Section 3.1 brie y reviews the experiments in Section 1.4 that show MTL
+only works if tasks are related. Section 3.2 is an informal discussion of how tasks must be
+related for backprop MTL to work. Section 3.3 presents seven detailed task relationships
+that allow backprop MTL nets to learn better internal representations for related tasks.
+The mechanism that enables MTL-backprop to bene t from these relationships is the con-
+structive and destructive interference of backprop error gradients when they are summed
+in the hidden layer shared by the tasks. Section 3.4 introduces the Peaks Functions, a
+set of synthetic problems speci cally designed to elucidate how MTL in backprop works.
+After demonstrating that MTL works on the peaks functions, we use the peaks functions
+to demonstrate some of the task relationships described in Section 3.3. Section 3.5 employs
+the peaks functions to show that backprop MTL discovers how tasks are related without
+being given explicit training signals about task relatedness. In this section we introduce a
+measure of task sharing that examines how di erent tasks overlap in their use of the hidden
+layer. Finally, Section 3.6 returns to the issue of related tasks. In this section we propose
+a de nition of \related" that, while not perfect, is (hopefully) a step in the right direction.
+                                              67
+
+[Page 68]
+CHAPTER 3. HOW DOES IT WORK?                                                                    68
+
+3.1 MTL Requires Related Tasks
+There are many potential reasons why adding extra outputs to a backprop net might improve
+generalization performance. In Section 1.4 we mentioned several of these:
+    Adding noise to backpropagation sometimes improves generalization [Holmstrom & Koistinen
+     1992]. To the extent that tasks are uncorrelated, their contribution to the aggregate gradient
+     (the gradient that sums the error fed back from each layer's outputs) can appear as noise to
+     other tasks. Thus uncorrelated tasks might improve generalization by acting as a source of
+     noise.
+    Adding tasks might change weight updating dynamics to somehow favor nets with more tasks.
+     For example, adding extra tasks increases the e ective learning rate on the input-to-hidden
+     layer weights relative to the hidden layer-to-output weights. Maybe larger learning rates on
+     the rst layer improves learning.
+    Reduced net capacity might improve generalization. MTL nets share the hidden layer between
+     all tasks. Perhaps the reduced capacity improves generalization.
+
+    There are many others. For example, backprop might be prone to getting stuck in local
+minima. The extra tasks might help push the hidden layer out of inferior local minima be-
+cause the local minima for di erent tasks might be in di erent places. As another example,
+MTL might introduce a competitive e ect in the hidden layer that acts as a regularizer.
+When only one task is trained on a net, any hidden unit that correlates with errors on the
+output will be tuned for that task. But with many tasks trained on the same net, there
+is a competition in the hidden layer for hidden units (assuming tasks do not all require
+the identical hidden layer representation). This competition will cause hidden units to be
+trained for a task only if the force exerted by that task on that hidden unit is stronger than
+the forces exerted on the hidden unit by other tasks. This means only those hidden units
+that are most relevant to each task are trained by that task. As a nal example, neural
+nets trained on single task su er from a problem called the \herd" e ect [Fahlman 1989]
+that causes all hidden units to try to t the largest source of error early in training. Then,
+after some hidden units t that error, the remaining hidden units \herd" again to try to t
+the largest residual error, etc. In other words, learning in backprop nets is more serial than
+parallel if one looks at the sequence of concepts being learned [Weigend 1993]. But training
+
+[Page 69]
+CHAPTER 3. HOW DOES IT WORK?                                                              69
+
+multiple tasks on one net might reduce the herd e ect by causing early di erentiation of
+hidden units because there are many di erent error signals to try to t at the same time.
+    There are many more potential explanations of why training multiple tasks in parallel
+on one backprop net might improve performance. In MTL we are mainly interested in
+improvements that are due to tasks being related. This is not because other e ects
+might not also be worthwhile or interesting, but because MTL is a method designed for
+inductive transfer, and inductive transfer between unrelated tasks does not seem sensible.
+    Because we are only interested in MTL if it works because tasks are related, in Section
+1.4 we ran experiments to try to disprove alternate mechanisms. In one experiment we
+trained the main task on an MTL net with extra random functions. In another experiment
+we trained multiple copies of the main task on an MTL net. In a third experiment we
+varied the number of hidden units to see if restricting the capacity of the net might improve
+generalization.
+    Each of these experiments attempts to disprove a single alternate explanation. There
+are many possible alternate explanation. It is impractical to devise tests to disprove each
+one individually. In Section 1.4 we ran an experiment that was not aimed at disproving any
+speci c alternate mechanism. In this experiment, we shued the training signals for the
+extra tasks to disrupt the relationships between the main task and the extra tasks, while
+preserving the distributions of the extra tasks. The shue test directly tests the assumption
+that MTL works because tasks are related. If the bene t disappears when the relationship
+between tasks is broken by shuing, this is evidence that the relationships are what was
+important.
+    In the experiments, the performance bene ts from MTL disappear when the relation-
+ship between the main task and extra tasks is disrupted. Similar ndings resulted from
+performing the shue test on the pneumonia risk prediction problem in Section 2.3. We
+conclude that the improvement from MTL is due to mechanism(s) that depend on the tasks
+being related. MTL leverages the information contained in the training signals for related
+tasks. If tasks are related, MTL can learn them better. If tasks are not related, MTL may
+learn worse than STL.
+
+[Page 70]
+CHAPTER 3. HOW DOES IT WORK?                                                                           70
+
+3.2 What are Related Tasks?
+What do we mean by related? This is a dicult question. Ideally, we would like to know
+what extra tasks would improve performance on the main task:
+                               Related(MainTask; ExtraTask) = 1
+                                                   
+                 Learning(MainTaskkExtraTask) > Learning(MainTask)
+This says we would like to de ne a relation Related which, given the main task and an
+extra task, is true i learning generalizes better on that main task when it learns the extra
+task in parallel with the main task.
+    One potential problem with this de nition is that it does not specify the learning pro-
+cedure. Clearly, not all learning methods are equivalent. Some learning methods may be
+better at multitask learning than others, and some methods may be able to exploit rela-
+tionships between tasks that other methods cannot. Given this, a more useful de nition of
+Related might be the following:
+                      Related(MainTask; ExtraTask; LearningAlg) = 1
+                                                   
+             LearningAlg(MainTaskkExtraTask) > LearningAlg(MainTask)
+This de nition acknowledges that the bene t may depend on the learning algorithm used
+for multitask learning.1 This de nition of Related is appealing, but raises several important
+issues. The rst of these issues was mentioned in the previous section. Suppose
+
+                     Related(MainTask1 ; ExtraTask1 ; LearningAlg1 ) = 1
+This says MainTask1 is learned better when trained with ExtraTask1 . Suppose, how-
+ever, that ExtraTask1 is a random function of the inputs. MainTask1 bene ts from being
+trained with ExtraTask1 because of some e ect ExtraTask1 has on the learning procedure
+LearningAlg1 , not because what is learned for the extra task is useful for the main task.
+Wouldn't it be better to modify the learning method so that it bene ts from this e ect
+   1
+    The bene t also may depend on other factors such as the number of training patterns and the parameters
+used to control learning such as learning rates. We assume all such information is encapsulated in the
+descriptions of the main task, the extra tasks, and the learning algorithm.
+
+[Page 71]
+CHAPTER 3. HOW DOES IT WORK?                                                               71
+
+without needing the training signals for ExtraTask1 ? If ExtraTask1 regularizes the back-
+prop net by acting as a source of random signals, wouldn't it be better to add randomness
+to backpropagation by a method that does not need extra training signals? If ExtraTask1
+helps because it alters learning rates, wouldn't it be better to nd a way to directly control
+learning rates? Should Related be de ned so that extra tasks are considered related that
+are bene cial solely because they perturb learning in ways that could be achieved by mod-
+ifying the learning algorithm and throwing away the extra task training signals? The extra
+task would become unrelated once we improved the algorithm. Should we have called the
+extra task Related in the rst place?
+    The second issue is exempli ed by the following:
+                     Related(MainTask1 ; ExtraTask1; LearningAlg1 )
+                                              6
+                                              =
+                     Related(MainTask1 ; ExtraTask1; LearningAlg2 )
+ExtraTask1 bene ts MainTask1 with one of two di erent learning algorithms. Assume
+LearningAlg1 bene ts and LearningAlg2 does not. Further assume that this is not a case
+where the extra task helps by some e ect that could be achieved without the extra task
+training signals by modifying the algorithm. LearningAlg1 is able to exploit relationships
+between tasks that LearningAlg2 cannot exploit. As an example, suppose we have two tasks
+that are identical except that their training signals have been corrupted by independent
+noise processes.
+                                  Task1 = Task + noise1
+                                  Task2 = Task + noise2
+We have more information about the task to be learned given both task signals. Task1 and
+Task2 are clearly related. An inductive transfer method that does not recognize nor bene t
+from this relationship is clearly imperfect. Is it reasonable to say that Task1 and Task2 are
+unrelated just because LearningAlg2 is not able to bene t from the relationship? Wouldn't
+it be better to recognize the relationship between the tasks, and then devise algorithms that
+could bene t from this type of relationship?
+    The third issue is probably the most important. Suppose we are given two tasks. Can
+we determine whether the Related relationship is true or false for these tasks before applying
+[Visual content - page 71: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 72]
+CHAPTER 3. HOW DOES IT WORK?                                                              72
+
+learning? Can relatedness be judged by mechanisms di erent (and hopefully easier and/or
+more reliable) than those used for multitask learning?
+    We do not know of reliable ways to judge task relatedness using the information typically
+present when tackling real-world machine learning problems. Does this mean we must resort
+to trying all possible extra tasks to see which help? No. We believe heuristics can be
+developed to make judging task relatedness reliable enough for most practical applications
+of multitask learning in the real world.
+    Do such heuristics exist? Yes. In Chapter 2 we did not use hospital tests from pneumonia
+patients as extra tasks for 1D-ALVINN. It is possible that the training signals from a
+patient's medical history might help us learn to drive their car better, but it is unlikely.
+Largely unconsciously, we dismissed a nearly in nite number of potential training signals
+because our models of driving did not suggest relationships between those extra tasks and
+steering. While it is almost certainly true that we failed to recognize some extra tasks that
+would have bene ted the steering main task in 1D-ALVINN, it is also certainly true that we
+successfully ignored many tasks that would not have helped steering. We did this without
+formal models of backpropagation, multitask learning, and autonomous navigation. We
+used heuristics.
+    Where possible, heuristics should be made precise. In this thesis we are interested in
+two kinds of heuristics:
+
+  1. heuristics that de ne what relationships between tasks can be exploited by some
+     particular learning algorithm
+  2. heuristics that de ne relationships between tasks that should be exploitable by any
+     good multitask learning algorithm
+
+The remainder of this chapter is devoted to heuristics of the rst type. (The next chapter
+is devoted to heuristics of the second type.) In Section 3.3 we will present seven speci c
+relationships between tasks that allow backprop to bene t when learning those tasks par-
+allel. Those relationships are the most precise de nition we have for what \related" means
+in backprop MTL. But those relationships are somewhat abstract. In the remainder of this
+section we address the issue of task relatedness at a more informal level before jumping to
+
+[Page 73]
+CHAPTER 3. HOW DOES IT WORK?                                                                73
+
+that level of detail.
+
+3.2.1 Related Tasks are not Correlated Tasks
+Correlation is one of the simplest ways of measuring a relationship between two variables.
+Correlation measures the joint variation of two variables. Unlike regression, correlation does
+not assume one of the variables is dependent on the other. Instead, correlation assumes both
+variables are measured by being drawn together from a population of instances. In many
+ways, though, correlation is similar to regression. In this section we use linear correlation.
+We are not interested in models that are necessarily linear. However, we have found that
+many real-world relationships that are more complex than linear still have reasonably strong
+linear components. Thus linear correlation serves as a useful, easily computable proxy for
+more precise relationships between variables such as mutual information.
+    One de nition of the correlation coecient, , for a sample of points X and Y is:
+                                  Pni (Xi , X )(Yi , Y )
+                                 q
+                               = Pn    =1
+                                                                                          (3.1)
+                                    i (Xi , X ) (Yi , Y )
+                                        =1
+                                                    2         2
+
+
+This formula makes it clear that correlation is a measure of the degree to which the variation
+of X above and below its mean co-occurs with variation of Y above and below (or below
+and above for negative correlations).
+    One might assume that for two tasks to be related, they would have to be correlated.
+This is not true. What counts for MTL is not that the task signals themselves be correlated,
+but that the internal representations that could be used for the di erent tasks be correlated.
+Related tasks are correlated, but at the level of representation, not necessarily at the output
+level.
+    To see this, consider the following synthetic tasks:
+    F 1(A; B ) = SIGMOID(A + B )
+    F 2(A; B ) = SIGMOID(A , B )
+where SIGMOID(x) = 1=(1 + e(,x) )
+    F1(A,B) and F2(A,B) do not correlate because A + B and A , B do not correlate. The
+correlation coecients for the training sets we create for this problem are typically less
+
+[Page 74]
+CHAPTER 3. HOW DOES IT WORK?                                                           74
+
+than 0:01. Figure 3.1 shows a scatter plot of F1(A,B) vs. F2(A,B) for A and B uniformly
+sampled from the interval [-5,+5].
+                           1
+
+
+                          0.8
+
+
+                          0.6
+                    A-B
+
+
+                          0.4
+
+
+                          0.2
+
+
+                           0
+                                0   0.2    0.4         0.6   0.8    1
+                                                 A+B
+
+Figure 3.1: Scatter plot of F1(A,B) vs. F2(A,B) shows there is no correlation between
+them.
+    Suppose A and B are presented as inputs to a backprop net by coding them rst using
+the standard powers-of-2 binary code. If we use 10 bits for A and 10 bits for B, there are
+10 inputs to the net coding for A, and 10 inputs to the net coding for B. A net trying to
+learn either F1(A,B) or F2(A,B) must learn to decode the inputs. Although F1(A,B) and
+F2(A,B) do not correlate, the internal representations each might learn in a hidden layer
+to decode the inputs strongly correlate.
+    We trained an STL net on just F1(A,B), and an MTL net on both F1(A,B) and F2(A,B).
+The STL net has 20 inputs, 16 hidden units, and one output. The MTL net has the same
+architecture, but two outputs, one for F1(A,B) and one for F2(A,B). We generate training
+sets containing 50 patterns. This is enough data to get good performance with STL on
+F1(A,B) or F2(A,B), but not so much that there is not room for improvement. Each trial
+uses new random training, halt, and test sets. We use large halt and test sets|1000 cases
+each|to minimize the e ect of sampling error in the measured performances. The target
+outputs are the unary real (unencoded) values for F1(A,B) and F2(A,B).
+    Table 3.1 shows the mean performance of 50 trials of STL and MTL. The MTL net
+
+[Page 75]
+CHAPTER 3. HOW DOES IT WORK?                                                                   75
+
+generalizes a little better. F1(A,B) and F2(A,B) are not correlated, but they are related
+because both bene t from decoding the binary input encodings for A and B. That is,
+F1(A,B) and F2(A,B) have correlated hidden layer representations. All related tasks are
+not correlated (but all correlated tasks are related).
+
+                 Table 3.1: Mean Test Set Root-Mean-Squared-Error on F1
+                       Network Trials Mean RMSE Signi cance
+                         STL      50       0.0648          -
+                        MTL       50       0.0631       0.013*
+
+    The improvement of MTL over STL in the previous experiment is small (though statis-
+tically signi cant). Many of our experiments with synthetic functions, both in this chapter
+and throughout the rest of this thesis, show modest improvements. This is because the
+bene t from any one task is usually small, particularly if that task has been designed to
+take advantage of only one or two of the task relationships to be presented in Section 3.3.
+Larger e ects can be obtained by adding more extra tasks to these synthetic domains. We
+use as few extra tasks as possible with synthetic problems to keep them simple, and count
+on careful experiments with many trials and large test sets to show the e ect. Using only
+one extra task is a kind of worst case for MTL.
+
+3.2.2 Related Tasks Must Share Input Features
+Suppose we have two tasks, T1 and T2, that are functions of subsets of the inputs to the
+backprop net, IT 1 and IT 2 . If IT 1 \ IT 2 = ;, the tasks are not related in a way that backprop
+MTL can bene t from. If T1 uses only IT 1 , and T2 uses only IT 2 , then the functions they
+compute from these disjoint sets of input features are also disjoint, and no sharing at the
+hidden layer can occur. Simple MTL nets share only the weights in the input-to-hidden
+layer (i.e., they share the hidden layer). They do not share the hidden-to-output layer
+weights. (See [Ghosn & Bengio 1996] for experiments with MTL architectures that do
+share the output weights.)
+    This is a limitation of the backprop MTL method discussed in this thesis. Other ap-
+proaches to inductive transfer might not have this limitation. The basic problem is that
+
+[Page 76]
+CHAPTER 3. HOW DOES IT WORK?                                                               76
+
+backprop nets are propositional. They cannot learn rst-order theories. This restricts MTL
+to bene ting from tasks that are related by propositional functions of the inputs.
+    One way to measure task relatedness is to measure the amount of overlap in the input
+features they share. Tasks that share many input features are likely to be more related
+because they are more likely to share hidden units computed on those input features. We
+use this measure of task relatedness later in Sections 3.4 and 3.5.
+
+3.2.3 Related Tasks Must Share Hidden Units to Bene t Each Other
+      when Trained with MTL-Backprop
+It is not sucient that tasks overlap in the input features they use. Two tasks that compute
+completely di erent functions (and subfunctions) of the same input features probably will
+not bene t each other when trained together. For MTL-backprop to bene t from related
+tasks, the tasks must share some of the representation learned at the hidden layer. Given
+that there are usually many internal representations that could be learned for a task, it
+is dicult to make this notion of task relatedness operational. Backprop nets often learn
+internal representations surprisingly di erent from the representations we expect (or want)
+them to learn. Tasks that look completely unrelated when we write down the mathematical
+description for them often turn out to be related in the hidden layer representations actually
+learned by the nets.
+
+3.2.4 Related Tasks Won't Always Help Each Other
+Just because tasks are related does not mean they will necessarily help each other. The
+e ect of learning related tasks together depends on the algorithm. Better algorithms will
+bene t more from di erent task relationships. To see this, consider the simple case of
+a modi ed backprop algorithm that trained multiple outputs by rst training the net to
+completion on output 1, then trained the net to completion on output 2, but using only
+those hidden units not already used by output 1. This is a legitimate algorithm for training
+nets with multiple outputs, but it speci cally precludes MTL. It would be wrong to decide
+that tasks are unrelated just because this algorithm did not bene t from the relationships.
+The tasks are related, but the algorithm failed to take advantage of it. The goal for a
+
+[Page 77]
+CHAPTER 3. HOW DOES IT WORK?                                                                 77
+
+theory of task relatedness in MTL, and inductive transfer in general, is to nd those task
+relationships that di erent algorithms can take advantage of. If we nd task relationships
+that an algorithm cannot bene t from (or is hurt by), then the mission is to improve the
+algorithm.
+
+3.2.5 Summary
+Tasks can be related in ways that backprop MTL cannot bene t from. For backprop MTL
+to work, tasks must be functions of some of the same inputs, and some of the subfunctions
+computed from those inputs must be correlated with each other. In the next section we
+present seven speci c relationships between tasks that MTL-backprop is able to use to
+develop a better hidden layer representation.
+
+3.3 Task Relationships that MTL-Backprop Can Exploit
+This section presents seven speci c task relationships that can improve generalization in
+backprop nets trained simultaneously on tasks with these relationships. The mechanism that
+allows backpropagation to bene t from these relationships is the summing of error gradient
+terms at the hidden layer from di erent task outputs. Each of the seven relationships
+bene ts from this error gradient summing in a somewhat di erent way. For any of these
+task relationships to bene t learning, backprop must perform an unsupervised clustering of
+what is learned at the hidden layer for di erent tasks because it is not given explicit training
+signals about how tasks are related. This critical unsupervised learning component of MTL
+is examined in Section 3.5.
+
+3.3.1 Data Ampli cation
+Data ampli cation is an e ective increase in sample size due to extra information in the
+training signal of related tasks. There are three types of data ampli cation.
+
+[Page 78]
+CHAPTER 3. HOW DOES IT WORK?                                                                 78
+
+Statistical Data Ampli cation
+Consider two tasks, T and T 0 . T and T 0 are two target functions to be learned from nite
+training sets. For simplicity, we assume that there are the same number of training patterns
+for T and T 0 , that T and T 0 are both to be learned from the same input features, I , and that
+we have the training signals for both T and T 0 for the same input vectors. In other words,
+we have one training set and for each pattern in this training set we have the training signal
+for both T and T 0 .
+    Statistical ampli cation, occurs when there is noise in the training signals. Suppose T
+and T 0 have independent noise added to their training signals. Further suppose that both
+T and T 0 bene t from computing a hidden layer feature F of their common inputs.
+    T (I ) = F (I ) + G(I ) + epsilon1
+    T 0(I ) = F (I ) + H (I ) + epsilon2
+where epsilon1 and epsilon2 are independent noise sources. A net learning both T and
+T 0 can, if it recognizes that the two tasks share F , use the two training signals to learn
+F better by averaging F through the di erent noise processes. The simplest case is when
+G(I ) = H (I ), so that T = T 0 . In this case the two outputs are independently corrupted
+versions of the same signal. If this is known apriori, we can train a net on one task whose
+training signals are the average of the training signals for T and T 0 . But this situation
+rarely occurs in practice, and training on the average training signal is incorrect otherwise.
+Training one MTL net with separate outputs for T and T 0 is more widely applicable.
+
+Sampling Data Ampli cation
+Sampling ampli cation is similar to statistical ampli cation, but occurs when there is no
+noise in the training signals. Consider two tasks, T and T 0 , with no noise added to their
+training signals, that both bene t from computing a hidden layer feature F of the inputs.
+    T (I ) = F (I ) + G(I )
+    T 0(I ) = F (I ) + H (I )
+Learning T or T 0 well from a small training sample may be dicult because nonlinear
+regions in the functions T or T 0 may not be sampled adequately by the small training
+sample. The number of data points necessary to adequately sample a nonlinear function of
+
+[Page 79]
+CHAPTER 3. HOW DOES IT WORK?                                                                  79
+
+I input dimensions grows exponentially with the number of input dimensions in the worst
+case. We rarely have enough training data in high dimensional spaces to fully characterize
+complex functions. Because of this, there may be many di erent models in the class of
+functions being learned that have similar error on this particular nite training set. In
+other words, we have more free parameters in our model class than we can set reliably with
+the small training sample.
+    By supposition, both T and T 0 bene t from computing the same hidden layer feature
+F from the inputs. A net learning both T and T 0 can, if it recognizes that the two tasks
+share F , use the two training signals to learn F better because the two di erent uses of F
+made by T and T 0 can yield di erent samples of F . If T and T 0 are such simple functions
+of F that nets training on T or T 0 would both see high- delity error signals at the hidden
+layer for F , then the net may not bene t from training T and T 0 if the training samples for
+T and T 0 are identical. This is because F is a function of the inputs I , and there is little
+bene t to internally computing the same error signals for F on the same sets of inputs. If,
+however, the training patterns for T and T 0 are di erent samples from the input space, then
+the error signals computed internally for F are not redundant. In this case, training both
+T and T 0 together on one net doubles the e ective sample size for F . This can improve the
+learning of F , which may then help T and T 0 be learned better. The simplest case of this
+is when T = T 0 , i.e., when the two outputs are the same function and we have di erent
+training samples for T and T 0 . This is a rather trivial case, however, and if we knew T and
+T 0 had this relationship we would do better by pooling the independent samples.
+    A more interesting, and more realistic, case of sampling ampli cation occurs when T
+and T 0 both bene t from F as before, but T and T 0 are di erent enough, and complex
+enough, functions of F that small training sets do not provide reliable error signals for F
+in nets learning T or T 0 . In these cases, the error signals for F provided by T and T 0 are
+not redundant, even if T and T 0 are sampled by the same training set. In this case, a net
+learning both T and T 0 in parallel can, if it recognizes that T and T 0 share F , learn a better
+internal model of F by combining the error signals for F backpropagated by T and T 0 . One
+of the simplest cases of this is:
+    T (I ) = c1  F (I )
+
+[Page 80]
+CHAPTER 3. HOW DOES IT WORK?                                                                  80
+
+   T 0(I ) = c2  F (I )
+Here T and T 0 are both simple linear functions of a common F , but the slopes c1 and c2
+in the linear relationships must be estimated from the data. Given a small training sample
+(relative to the complexity of F ), the estimates for c1 and c2 will be imperfect and thus will
+yield di erent error signals for F , even at the same points in the input space. A net learning
+both T and T 0 in parallel can combine these estimates to yield an improved internal model
+of F , which in turn will yield improved estimates of c1 and c2 and, therefore, learned models
+for T and T 0 .
+
+Blocking Data Ampli cation
+The third form of data ampli cation is really just an extreme form of sample ampli cation.
+Consider two tasks, T and T 0 , that use a common feature F computable from the inputs,
+but each uses F for di erent training patterns. A simple example is:
+    T =A W F
+    T 0 = NOT (A) W F
+(The parity functions from Section 1.3 are instances of this class.) T uses F when A = 0 and
+provides no information about F when A = 1. Conversely, T 0 provides information about F
+only when A = 1. A net learning just T gets information about F only on training patterns
+for which A = 0, but is blocked when A = 1. But a net learning both T and T 0 at the same
+time gets information about F on every training pattern; it is never blocked. It does not
+see more training patterns, it gets more information for each pattern. If the net learning
+both tasks recognizes the tasks share F , it will see a larger sample of F . Experiments with
+blocked functions like T and T 0 (where F is a hard but learnable function of the inputs
+such as parity) indicate backprop does learn common subfeatures better due to the larger
+e ective sample size.
+
+3.3.2 Eavesdropping
+Consider a feature F , useful to tasks, T and T 0 , that is easy to learn when learning T , but
+dicult to learn when learning T 0 because T 0 uses F in a more complex way. A net learning
+T will learn F , but a net learning just T 0 may not. If the net learning T 0 also learns T , T 0

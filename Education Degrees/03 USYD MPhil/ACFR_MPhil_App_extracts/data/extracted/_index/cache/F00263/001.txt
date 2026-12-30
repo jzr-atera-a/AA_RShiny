@@ -1,0 +1,1113 @@
+[Page 1]
+Visual Servoing with Dynamics: Control of an Unmanned Blimp
+                                 Hong Zhang               James P. Ostrowski
+          General Robotics, Automation, Sensing, and Perception (GRASP) Laboratory
+          University of Pennsylvania, 3401 Walnut Street, Philadelphia, PA 19104-6228
+                           E-mail: fhozhang, jpog@grip.cis.upenn.edu
+
+                     Abstract                              have driven camera-equipped vehicles on highways at
+   Image-based control of free- ying mechanical sys-       very high speeds. Frezza, Picci, and Soatto [8] have
+tems is addressed, with application to an indoor,          utilized vision-based approaches to steer a nonholo-
+vision-guided blimp. A methodology is developed for        nomic robot in path following tasks. These are just
+performing visual servoing by incorporating the phys-      two examples of an increasing utilization of vision in
+ical parameters of a mechanical system into the im-        robot motion control. Indeed, it is almost standard
+age plane dynamics. It is noted that under suitable        today for a mobile robot to be equipped with a visual
+conditions, namely the existence of a di eomorphism        system, e.g., the Nomad XR4000 from Nomadic Tech-
+between image features and the robot pose, many of         nology Inc. and the Mach 5 from Newton Research
+the tools from mechanical systems control theory can       Labs both have two on-board cameras installed.
+be used directly when applied in the image plane. It is       Important to our work here is the research of Ma,
+also shown that when a suitable Jacobian map exists        Kosecka, and Sastry [14], which was motivated by the
+between the pose and image feature spaces, dynamics        results from Frezza et al. [8]. They studied the use of
+for vision-based control of aerial and underwater ve-      visual servoing techniques in controlling a car driving
+hicles can easily be formulated. Experimental results      between solid lane markers. By restricting the types
+demonstrate initial success at spatial tracking of sim-    of features to be tracked, they were able to write down
+ple objects.                                               explicit equations relating control inputs to the motion
+                                                           of the image features. Under a further assumption on
+1 Introduction                                             the equilibrium point, this allows the formulation of
+   Visual servo control has rapidly emerged as an ex-      the control system based purely on the feature mea-
+citing new eld of research. Since its debut in the         surements (without reference to any inertial reference
+1980's, it has attracted increasing interest from both     frame). This is in contrast to much of the previous
+industry and academia. Early research in this area         work in visual servoing, which has assumed direct con-
+generally succeeded by separating the visual control       trol of the robot (or its end e ector) velocity.
+problem into its two constitutive components: vision          Our goal is to extend this idea to incorporate dy-
+and control, in a so-called \look-then-move" approach.     namics into the visual measurements, so the control
+More recently, researchers have begun to integrate the     forces and torques can be calculated directly from
+vision and control e orts with the concept of image-       image data. There are several advantages to this
+based control. In image-based control, the computa-        approach. First, computation time may be reduced
+tion of the control inputs is performed directly in the    (hence, increasing the system bandwidth), since we do
+image plane, based on features extracted from the vi-      not transform between image and position coordinates
+sual data. This allows one to bypass the computation       and do not ever need to estimate the absolute pose of
+of pose (i.e., position and orientation), and generally    the robot. Second, by formulating our goal in terms
+reduces the errors that may be introduced in mapping       of image plane measurements, we can achieve better
+between the visual image and robot pose spaces. An         tracking and encounter less unresolved error caused
+excellent tutorial introduction is given by Hutchinson,    by incorrect camera calibration. Finally, by model-
+Hager, and Corke in [11].                                  ing the full system dynamics, the controls are chosen
+   There is an extensive literature on applying vi-        to incorporate the second-order nature of the internal
+sion to the control of autonomous vehicles. Dick-          dynamics of the system, and its implied drift. This is
+manns, Mysliwetz, and Christians [5], for example,         in contrast to kinematic approaches, which can only
+
+[Page 2]
+react to errors in the velocity measurements caused by         sumptions to allow us to focus on issues of vision-based
+drift.                                                         control, and defer the deeper challenges in control of
+   Blimps (often referred to as Unmanned Aerial Vehi-          mechanical systems to future research. The other di-
+cles (UAV's)), have been used in various contexts [6,          culty is the analysis of the image. With only one cam-
+19], including some experimental work [3, 9]. There            era installed in the blimp, we can only get a monocular
+are two primary characteristics of most UAV's. First,          view. Thus, we depend heavily on assumptions about
+they are not rigidly attached to a reference frame, and        the color and shape of the objects to be tracked, which
+so one cannot directly measure internal con guration           supply just enough features for our purpose.
+variables to generate a pose (e.g., through forward               The remainder of the paper is organized as follows:
+kinematics). Additionally, the control inputs are ex-          Section 2 introduces the idea of bringing system dy-
+erted directly through the application of forces and           namics to the image plane. Section 3 applies the the-
+torques.                                                       ory to the blimp system, and describes a feedback lin-
+    The choice of appropriate sensors can be a dicult         earizing control law. Section 4 gives some results from
+one when working with UAV's, especially since they             simulation and experiment, and Section 5 discusses ar-
+often have payload restrictions. In some cases, we can         eas for improvement and future work.
+utilize the Global Positioning System (GPS) [6]. GPS
+is a great tool to enable the blimp to determine its ab-       2 Combining system dynamics with
+solute position quickly. However, there are many sit-            image features
+uations in which GPS signals are not available or are
+not feasible, for example, in indoor settings or where            In this section, we describe our e orts at under-
+greater resolution is required. Even when GPS is avail-        standing how to properly bring system mechanics into
+able, the user often may not have a map of the target          the image plane, in order to do visual servoing. By
+area with up-to-date information. Furthermore, GPS             \system mechanics" we refer to the physical dynam-
+will only give an absolute position of the blimp itself,       ics that naturally arise when considering a mechani-
+while our aim is often to use the blimp to track a             cal system, including mass and inertial e ects, coriolis
+target that may itself be moving, or, to follow phys-          terms, and external forces and torques.
+ical landmarks such as a road or a river [6]. In this
+case, an active sensor system is indispensable. Since a        2.1 System fundamentals
+signi cant number of blimps and other aerial vehicles
+are currently equipped with cameras and transmitters              Let us begin by de ning some of the spaces in which
+for the purpose of surveillance and video broadcast-           we would like to work. Generally, we will assume that
+ing, it is natural for us to study vision-based control        the state of the robot can be described by some set of
+of blimps.                                                     con guration variables, q 2 Q. A subset of these vari-
+    Blimps are generally propelled by thrust instead of        ables will then be assumed to describe the position and
+velocity inputs, hence we need to analyze not only the         orientation of some reference point on the robot, most
+kinematics but also the dynamics of the system. It is          often the center of mass. We denote these variables by
+only recently that researchers in the vision community         g 2 G, and call this the pose of the robot. Generally,
+have begun to study the e ect of dynamics on visual            this will be some subgroup of the Lie group of 3D mo-
+servoing response (e.g., Corke and Good [4]). Gen-             tions, SE (3). We call the remainder of the variables
+erally, though, the dynamics that have been studied            the shape of the system, labeled r 2 M , such that
+are system dynamics, such as processor delays, and             Q = G  M . The shape represents internal con gura-
+do not include the relevant physical parameters of the         tion variables that are not directly tied to the inertial
+system (e.g., mass, inertia) and laws of motion (New-          positioning of the system, which can be naturally in-
+ton's laws). We propose methods for incorporating              terpreted as the quotient space, M = Q=G [17]. We
+these ideas into the task of visual servoing. In addi-         will assume that the state of all shape variables can be
+tion, we will utilize the fact that UAV's are generally        directly measured by the robot. Finally, we de ne the
+unconstrained mechanical systems, so we can take ad-           input space, U , from which we take actuator torques
+vantage of invariances in their dynamics.                      and forces, u 2 U .
+    There are other challenges posed by studying a                For the image plane, we de ne a feature param-
+blimp. First, it is an underactuated system that has           eter space, which is denoted by f 2 F , to represent
+mixed types of control: thrust forces and angular in-          those parameters in the image plane which describe
+puts. In this paper, we make some simplifying as-              whatever image is being tracked. Thus, they could
+                                                               represent positions of individual points within the im-
+
+                                                           2
+
+[Page 3]
+age plane [11]; slopes and o sets of lines [14]; or other       2.2 When there exists a di eomorphism
+sizes and orientations of objects being viewed in the               between F and G
+image plane [7]. For each of these features, it is recog-
+nized that there is implicitly being made an assump-               In the \look-then-move" approach, the vision sys-
+tion regarding prior knowledge of the target objects.           tem becomes an estimator for both g and g_ . However,
+In our case, we will assume that a spherical object             if dim F = dim G, particularly when we allow for a
+is being tracked, so that the feature parameters are            structured environment, it may be possible to nd an
+centroid location and relative size. This choice of fea-        invertible relationship between pose and image feature
+ture parameter space is in contrast to potentially more         parameters. In other words, we assume, for this sec-
+general algorithms that utilize sets of correlated points       tion only, the existence of a (local) di eomorphism1
+measured in the image plane to extract pose.                    ? : F ! G, such that f and f_ are given by
+   Since additional information will help us achieve
+better performance, we always want to extract as                                f = ?(g); f_ = @ ? (g)g:_
+                                                                                                       @g
+many features as possible from the image. For ex-
+ample, for a robot moving in SE (3), we can easily              (we use the term \local" since it is likely that F and
+pick up at least three distinct points in the image             G are not globally di eomorphic, and we use only a
+plane, which gives us a feature space of dimension 6,           local parameterization of G). This provides a direct
+equal to that of the state space. Therefore, we will al-        solution to the problem, since the map ? e ectively
+ways assume dim F  dim G. Hashimoto, Ebine, and                de nes a change of coordinates from pose to image
+Kimura [10] proposed a linear quadratic algorithm to            feature space. De ne a Lagrangian function in the
+integrate the redundant features. Here, however, we             image space:                                   !
+will utilize a simple pseudo-inverse whenever redun-                                      @ ? ?1
+                                                                                   ?1
+                                                                   L (f; f_) = L ? (f );
+                                                                    f                                  ?1
+                                                                                                    (? (f ))f_ : (2)
+dant features are used.                                                                           @g
+   For dynamics, we assume that the robot is a simple
+mechanical system. Therefore, we assume the exis-               This function then de nes the full dynamics of the
+tence of a Lagrangian function, L(q; q_), that includes         mechanical system, including masses, inertias, etc., in
+all the relevant inertial parameters. The system dy-            the image feature space. For example, an image-plane
+namics, then, are described by Lagrange's equations:            mass-inertia matrix is de ned by
+            
+        d @L ? @L = C (q)u + F (q; q_);                                                            2 f
+       dt @ q_      @q               ext          (1)                                  Mijf = @_iL _j :
+                                                                                             @f @f
+where C (q)u are the input forces and Fext represents           One can compute Lagrange's equations using this
+any external forces, such as air drag, that can be ap-          function, as
+propriately modeled. We note that the Lagrangian
+can generally be divided into shape and pose, as                                 d  @Lf  ? @Lf = F f ;                       (3)
+L(g; r; g_ ; r_ ). Since the shape dynamics are assumed                          dt @ q_      @q
+to be directly measured and controlled, they e ec-
+tively can be decoupled from the dynamics involved              where
+                                                                                                          ?1
+with visual servoing (that is, they can be assumed to
+be controlled kinematically). Because of this decou-              F f = (C (??1 f )u + Fext (??1 f; @@g?             f_))  @@g?
+pling, and in order to simplify the presentation of this                                                          (4)
+material, we will restrict our attention to image-based
+control of the pose only, so that the Lagrangian be-            represents the proper transformation of the forces in
+comes L = L(g; g_ ). See [17, 21] for more details.             Lagrange's equations and where the external forces
+   We begin by looking at the case where the me-                have been written in their appropriate form as row
+chanical system is fully actuated, and the feature              vectors. From these equations, appropriate control
+space is of the same dimension as the pose space, i.e.,         laws can be directly computed based on image plane
+dim F = dim G = dim U . In such a system, the con-              measurements.
+trols can be chosen to drive the system to a desired               In the case that dim G = dim U and C is full rank,
+goal in the pose space, either locally using standard           straightforward computed torque methods can be ap-
+methods such as computed torque, or more globally               plied. When dim G > dim U (or C is not full rank),
+using recent methods based on Lie groups and using                 1 In fact, this map (and its inverse) need only be twice (C 2 )
+the structure of SE (3) [2].                                    di erentiable.
+
+                                                            3
+
+[Page 4]
+however, the system is underactuated and so not all               The form of Eq. 5 is important because we nd
+directions in the position and orientation can be con-        that most, if not all, robotic locomotion systems pos-
+trolled directly. However, there is an exciting new           sess invariances in their system dynamics with respect
+body of work on controlling underactuated mechani-            to position. In other words, the Lagrangian func-
+cal systems, which requires only the Lagrangian func-         tion L(g; g_ ) is invariant with respect to G such that
+tion in order to determine the necessary control al-          L(g; g_ ) = L(hg; hg_ ) for all h 2 G, where hg_ repre-
+gorithms [1] to generate actuation of all the desired         sents the lifted action, or tangent map, of h 2 G on
+positions and orientations. These results remain per-         g_ 2 Tg G. Noting this fact, we nd that the dynamics
+fectly valid when viewed in the image plane using Lf .        for any free oating mobile robot can be simpli ed to a
+   Although there is not space here to give a detailed        reduced set of equations, called the Euler-Poincare
+description of these results, the basic idea underlying       equations, based on a reduced Lagrangian function,
+the formulation is as follows. In the case of a kine-         l( ) = L(g?1g; g?1 g_ ), for  = g?1g_ . These equations
+matic nonholonomic systems, the Lie bracket is a com-         can be written as
+monly used tool from di erential geometry to test the                          
+                                                                           d @l ? ad @l = C ( )u + ;
+e ect of pairing two inputs to generate additional con-                                                                       (6)
+trolled degrees of freedom (see [14]). In an analogous                     dt @     @
+
+means, we can de ne a new operator, the symmet-               where  denotes the external forces written as body
+ric product, to determine the result of pairing input         forces, and ad represents the dual of the adjoint ac-
+forces coupled through system mechanics. For uncon-           tion and is a constant linear map dependent only on
+strained Lagrangian systems such as these, this oper-         the particular choice of Lie group, G (see [15] for more
+ator, denoted <:>f , is completely determined by the          details). Here, input forces are written separately for
+Lagrangian function. Using the symmetric product,             more visibility. We remark that this type of reduction
+together with the Lie bracket, one can test whether a         can also be performed for most robotic locomotion sys-
+system can be driven in directions not originally pro-        tems, including wheeled mobile robots and satellites
+vided for by the original inputs. For more details, the       with robotic arms [18].
+reader is strongly encouraged to refer to [1]. Although
+we only highlight this result here, we will continue in
+future work to investigate its implementation in un-          2.3.1 Pushing the dynamics to the image fea-
+deractuated systems such as the blimp.                              ture plane
+                                                              Whether taken directly from Eq. 6, or more generally
+2.3 Using the image Jacobian                                  for any mobile robot that may include nonholonomic
+                                                              constraints, we can write the equations of motion as a
+   In visual servoing for a mobile robot with on-board        di erential equation in  :
+camera, however, it is often not possible to nd a suit-
+able di eomorphism relating pose to image features.                             _ = B ( ) + C ( )u:           (7)
+Instead, we are more likely to nd a map between the
+velocities in the feature parameter space and (body-          Since dim F = dim U , the input force vector eld, C ,
+centered) velocities of the robot. That is,                   will be a square matrix.
+                                                                 An approach to this problem is to work in the fea-
+                      f_ = Jp (f );                (5)       ture space by expressing its dynamics explicitly. This
+                                                              is a natural extension of the current visual servoing
+where  = (gb )?1 (g_ )b = (v; !)T is the body velocity       technique to incorporate the dynamics of the robot.
+screw of the robot and Jp (f ) is often referred to as        A simpli ed block diagram of this approach is shown
+the image Jacobian [11]. The subscript p represents           in Fig. 1.
+the parameters that may need to be included in this
+mapping, such as camera calibration parameters and
+even certain pose variables, such as depth. These are                                                     ξ
+                                                                  d                        Fin                           f
+                                                              f       +     Compensator
+                                                                                                  Robot         Camera
+generally estimated online [16, 20].                                   -    & Controller
+
+   If we pick features carefully, we can always avoid                                            Robot with on-board camera
+
+degenerate con gurations, where the points lie in the
+null space of the image Jacobian. Therefore, we will          Figure 1: Block diagram of a visual servoing system.
+make a mild assumption that the Jacobian is always
+full rank, i.e., it is equal to dim G.
+
+                                                          4
+
+[Page 5]
+Di erentiate Eq. 5 once to expose the dynamics:                     the presence of already noisy data coming from vision-
+                                                                       based measurements, this step of di erentiation will
+             f = Jp (f )_ +   Hp (f )  ;   (8)                   tend to amplify the e ect of the noise and deteriorate
+where we de ne the image Hessian, Hp (f ), as                          the performance of the system.
+                                                                           For this reason, we introduce a second approach
+ @f Jp . Hp is an m  k  k matrix, where m = dim F
+@Jp
+                                                                       towards viewing dynamics for such systems that as-
+and k = dim G. The image Hessian and image Jaco-                       sumes the ability to extract body-centered rate infor-
+bian play a critical role in relating the dynamics of the              mation about the mobile robot. Thus, we decouple
+robot state space to the image feature space.                          our measurements into independent sensing of f and
+   In order to formulate the dynamics in the image                      , as shown in Figure 2.
+feature space, we need to nd the dependence of 
+on the image features. From Eq. 5, we can derive a                       f
+                                                                          d
+                                                                                                                       f
+relationship between  and f using the pseudo-inverse:                   ξ
+                                                                           d
+                                                                               +       Compensator     Fin   Robot &   ξ
+
+                        = Jpy (f )f;_
+                                                                                       & Controller          Camera
+                                                                               -
+
+where Jpy = Jp?1 when dim F = dim G, Jpy =
+(JpT Jp )?1 JpT when dim F > dim G, and we assume                      Figure 2: Block diagram of the same visual servoing
+that Jp is full rank. Substituting this, along with                    system using extended state space.
+Eq. 7, into Eq. 8 yields:
+                                   _ py f_ + Jp C (Jpy f_)u; (9)
+         f = Jp B (Jpy f_) + Hpf fJ                                      By combining the image space and the pose space,
+                                                                       we obtain an ?extended
+                                                                                             state space F  G with its
+where Hpf = @J @f . Eq. 9 gives a second order descrip-
+                  p                                                    element X = f . Then the system equations becomes
+tion of the dynamics in the image feature plane. In
+the case that the image Jacobian, Jp , is invertible,                                X_ = g0 (X ) + g1 (X )u;              (11)
+this leads to a simple method for computing a con-                                   Y = h(X ) = f:
+troller based solely on the image features. A computed                             ?                 ?
+                                                                       where g0 = JBp  and g1 = C0 , and Y is the output,
+torque method leads to the choice
+                                                                       which is just the vector of the features. In this ap-
+                                                _ p?1 f_ + PID);
+u = (Jp C (Jp?1 f_))?1  (?Jp B (Jp?1 f_) ? Hp fJ                      proach, the dynamics of the features is implied by the
+                                                          (10)         dynamics of the robot, and we extract f_ from  using
+                                                                       the image Jacobian in Eq. 5. A more general discus-
+where PID represents a proportional-integral-                          sion of how this can be an important formulation of
+derivative control law with suitably chosen gains.                     the problem is given in section 5 below.
+This is the method used in our experimental blimp
+system below.                                                          2.3.2 Stability
+   There are two important points to notice about this
+approach, however. First, in the case that there are                   Suppose we use a proportional control law after feed-
+more features than degrees of freedom of the robot,                    back linearization; that is, de ne the control law
+there is an uncontrollable submanifold of the image
+feature tangent space. This makes it slightly more dif-                             u = g1y [?g0 + Kp (X d ? X )];
+  cult to build an appropriate controller for the system.                                         
+The simple method of using the pseudo-inverse as is                    where Kp = K          11 K12
+                                                                                           K21 K22 is the proportional con-
+done in the kinematic case (by multiplying through
+Eq. 9 by Jpy ) can be shown to work, but takes a little                trol gain, g1y = g1?1 if dim F = dim G, and g1y =
+more e ort. The critical point is that this conver-                    (g1T g1 )?1 g1T if dim F > dim G. Then we have
+gence generally requires that the drift of the system
+fall in the null space of Jp , which is not necessarily                           X_ = g0 + g1 g1y [?g0 + Kp (X d ? X )]: (12)
+true. This problem can be avoided by working in the                                          ? 
+                                                                       Let e = X ? X d = ee , and de ne a positive de -
+                                                                                               f
+original con guration space (as shown below).
+   A second important point to note about the above                    nite Lyapunov function for this system: L = 21 kek2 =
+                                                                       1        d 2
+formulation is that it requires the calculation and esti-              2 kX ? X k . In order to check the stability, we ex-
+mation of the derivatives of the image features, f_. In                amine the derivative of L, and assume that the target
+
+                                                                   5
+
+[Page 6]
+goal is an equilibirium point, such that  d = 0 (so                     the noise is zero, i.e., E [Wn ] = 0, and the variation
+    e =  ). Then                                                           is given by var[Wn ] = E [Wn WnT ] = Q, where Q is a
+                                                                             diagonal matrix.
+        L_ = eT X_                                                              For the output, we have
+           = eT [g0 + g1 g1y (?g0 ? Kp e)]
+           = eT (I ? g1g1y )g0 ? eT g1g1y Kp e     (13)                                    Yn = Hn Xn + Vn :                 (15)
+                            ? 
+           = eT I0 00 JBp  ? eT K0 K0 e
+                 0 J                        21  22                         Again assume E [Vn ] = 0 and var[Vn ] = R, where R is
+                                                                             a diagonal matrix.
+           = e K K e:
+              T               p
+                                                                                For convenience, we next separate the state variable
+                     21       22
+                                                                             Xn into a stochastic part Xns and a deterministic part
+    For the situation of equal feature and pose dimensions,                  Xnd. The system equations can then be rewritten as:
+    choosing an appropriate K21 and K22 leads to a nega-
+    tive de nite L_ , thus guaranteeing that the system will                     Xnd+1 = Fn Xnd + Gn Un ; ...... deterministic
+    be Lyapunov stable. On the other hand, in the case                           Xns+1 = Fn Xns + Wn ; ......... stochastic
+    that dim F > dim G, we can only hope to show con-                            Xn+1 = Xnd+1 + Xns+1 :
+    vergence to a subset of features. Let e~f = Jp ef , and                                                                      (16)
+    rewrite Eq. 13 as
+                  e~f T  0 I e~f                                       Hence, we obtain the state variables after ltering.
+                     e      K~ 21 K~ 22 e :                                      Xnd =    Fn Xnd?1 + Gn Un ;
+                                                                                  ^
+                                                                                Xnsjn =     X^ nsjn?1 + Kn(Yn ? Hn Xnd ? Hn X^nsjn?1 );
+    where K~ 21 = K21 Jp + K~ 22 = K22 Jp . Again, for an ap-
+    propriate choice of K21 and K22?, Lf_ is negative semidef-               X^n+1jn =
+                                                                                s           Fn X^nsjn ;
+    inite, and negative de nite on ee~ .                                                                                        (17)
+
+    2.3.3 Noise Filtering                                                    where X^nsjn is the estimation of Xns at time n and
+    In order to deal with the noise introduced in the pro-                   X^ ns+1jn is the prediction of Xns+1 at time n, Kn is the
+    cess of robot actuation, image capture, and feature ex-                  intermediate variable which is solved for at each step.
+    traction, we utilize an (extended) Kalman lter. The
+    block diagram is shown as Fig. 3 below:
+                                                                             3 Application to visual servoing of a
+                           Filter                                  f
+                                                                    d          blimp system
+                                                                   ξ
+                                                                     d
+                                                       f
+    +                Fin                               ξ     - +                In the following section, we describe the application
+                                                                             of these ideas to the control of an unmanned aerial
+        Controller                  Robot & Camera
++
+                            Noise                    Noise                   vehicle. The vehicle used in our research is an 8 ft.
+                                                                             indoor blimp equipped with a monocular vision sensor
+                                    Compensator                              and wireless communication equipment. A picture of
+                                                                             the basic system is shown in Figure 4.
+    Figure 3: Block diagram of a visual servoing system
+    with ltering.
+
+       To setup this ltering, rewrite the system as an
+    iterative equation:
+                     Xn+1 = Fn Xn + Gn Un + Wn ;             (14)
+    where Xn ; Un , and Wn are the state variables, control
+            P noise at the nth frame or sampling time
+    input and
+    t(n) = ni=0 i with i the interval between two
+                                                                             Figure 4: Unmanned Aerial Vehicle (UAV) { Blimp
+    frames. For simplicity, we assume that the mean of
+
+                                                                         6
+
+[Page 7]
+3.1 System overview
+3.1.1 Hardware and con guration
+Because it is an indoor blimp, there are severe restric-
+tions on the payload (approximately 0.5 kg total). For
+this reason, we divide the system into two parts: the
+ground station and the on board control unit, see Fig-
+ure 5. The ground station is the center of control,
+while the on board control unit performs the local
+actuation control on the blimp. The ground station
+consists of a host computer, D/A and A/D converter,
+radio controller and wireless video receiver. The com-
+ponents of the blimp include a helium- lled mylar bag
+used for buoyancy; a central gondola that supports the                            Figure 6: 3-D ProE drawing of the blimp's gondola.
+camera, receiver, transmitter, and power supplies (see
+Figure 6); and a set of thrusters (a pair of vectored,
+di erential propellers mounted at the gondola, and a
+tail rotor with horizontal axis of rotation). The major-                          3.1.2 Operating the blimp
+ity of the sensing, communication, and control equip-
+ment is mounted on the gondola, which hangs under                                 The wireless communication of the ground station and
+the bag. This will tend to make the system bottom                                 the on board control unit make it possible to control
+heavy, and provide stability about the roll and pitch                             the blimp in real time. A more detailed schematic of
+axes. The blimp is also made to be approximately                                  the control layout is given in Figure 7.
+neutrally buoyant by adjusting the ballast.                                          From this schematic, we can get an outline of the
+                                                                                  operation:
+                       Blimp                                                        1. Observation: Images are captured by the micro-
+                                                                                       CCD camera (Rock House CM500), and then
+                                                                                       broadcast to the host computer via a mini wire-
+                       Blimp Bag                                                       less video transmitter/receiver pair (Micro Video
+                                          R/C receiver
+                                                                                       MV915VTx/RX402).
+                                          Camera                                    2. A/D conversion: In the host computer, the im-
+                                                                                       age signal is captured, digitized, and processed to
+                                          Gondola
+                                                                                       obtain desired features for future use. The host
+ Thruster                   Controller    Video Transmitter
+                                                                                       computer currently used is an SGI Indy with built
+                                                                     Target            in frame grabber and digitizer, but this could eas-
+               Video         Control                                                   ily be substituted by a PC with more powerful
+                                                                                       image processing capabilities.
+                                            Video Receiver                          3. Control: According to the mission, the host
+                                                                                       computer will calculate di erent control outputs
+                                                    R/C Controller
+                                                                                       for navigating, tracking, or maneuvering.
+                                                                                    4. D/A conversion: The digital control command
+                                                                                       is sent to an embedded system centered on a Ba-
+            Host Computer                Basic Stamp                                   sic Stamp II microprocessor. The Basic Stamp
+                                                                                       II reads the command and sends a Pulse Width
+                   Ground Station                                                      Modulated (PWM) signal via a Radio Control
+Figure 5: Hardware of the blimp and its ground sta-                                    (R/C) transmitter to the blimp.
+tion.                                                                               5. On board control: The R/C signal is received
+                                                                                       and interpreted by the on-board receiver and con-
+                                                                                       trol circuit. Then the thrust motors, tail rotor,
+
+                                                                              7
+
+[Page 8]
+and propeller tilt servo are controlled accordingly.                               blimp and camera frame, and the Y-axis is assumed
+    In our design, the tail rotor uses an analog signal                                to be the same in both frames.
+    proportional to the di erence between the pro-
+    peller thrusts.                                                                                                                           Image Plane
+
+
+                                                                   Blimp                                  Blimp
+          Host Computer
+                                                                                                                  Zb
+                                                                                                                       Yb ,Yc
+                        Parellel port
+                                         Basic Stamp                                                                                          (u, v, λ)
+      Control Signal                    +Microcontroller        Receiver                                                    Xb
+                                                                                                                  q                  β
+                                        (D/A convert)
+                                                                                                                                                            Object
+                                                             Throttle control              Zf                                   Zc
+     Motion Planning                                                                            Yf
+                                                                                                                  Xc
+                                                             Servo & Motor                 Of
+     Image processing,                                                                               Xf
+   find position,orientation                                                                                                                  (Xc,Yc,Zc)
+
+
+                       Analog video                                                    Figure 8: Coordinate systems. Let xf denote the cen-
+                                                                                       ter of the ball in the xed frame. The coordinate of
+       Digitizer        input port
+      (A/D convert)                     Video receiver     Wireless Video sender
+
+                                                                                       the same point will be xb in the blimp frame, xc in
+                                                                 Camera                the camera frame. The perspective projection of the
+                                                                                       point to the image plane will be xi .
+                                                                Environment
+
+
+       Figure 7: Flow chart of the blimp system                                        3.2 Kinematics of the blimp
+   For safety reasons, this control sequence can be                                       The gondola is attached to the soft bag of the blimp
+over-ridden at any time by manual control. Power is                                    via a horizontal \pin," and the center of gravity sits
+supplied by on-board rechargeable batteries that pro-                                  below the center of buoyancy. Thus, most of the pitch
+vide approximately 45 minutes of reliable ying time.                                   and roll motions will be ltered out. For this reason,
+Although our design is a prototype for an autonomous                                   we assume the state space of the blimp to be SE (2) 
+indoor blimp, it can be easily extended to an outdoor                                  R, which is the product of the planar motion with a
+airship, where the payload is not as critical.                                         purely vertical motion, a subset of SE (3).
+                                                                                          Guided by Section 2, we want to nd the relation-
+3.1.3 Coordinate Systems                                                               ship between the body velocities of the blimp and
+In order to analyze the blimp, we need a xed coordi-                                   those of the camera frame. Let the transformation
+nate system, and a coordinate system for the blimp,                                    from the xed frame to the blimp frame be xf = gfb xb .
+camera, and image. We will see that our nal equa-                                      Then the body velocity of the blimp is:
+tions rely only on the choice of coordinate frames for                                                                                    !^ v 
+the blimp relative to the camera, and yield the desired                                                     b = (gfb )?1 g_ fb =                     ;
+body velocities.                                                                                                                           0 0
+   The mobile blimp frame is obtained by rst trans-
+lating the xed frame, such that the origin coincides                                   where v=(vx ; vy ; vz )T and ! = (!x; !y ; !z )T , and we
+with the focal center of the camera, and then rotat-                                   will assume that !y = !z = 0.
+ing about the Z-axis such that the X-axis is parallel                                     As mentioned before, we are primarily interested in
+with the longest axis of the blimp bag and points for-                                 systems in which dim F = dim G = dim U . Since there
+ward. Thus, the Y-axis of the blimp corresponds to                                     is no direct forcing in the side-slip direction (neglect-
+the direction of side-slip. See Figure 8.                                              ing the external forces such as air currents), and since
+   Since the camera is mounted on the gondola facing                                   the large surface area provides a signi cant amount of
+forward with a tilt angle, > 0, towards the ground                                     drag, we will assume that vy  0. From simulations of
+(see Figures 6 and 8), we can obtain the camera coor-                                  the system which include full dynamics, we found that
+dinate frame by rotating the blimp coordinate frame                                    this approximate model works quite well. Our future
+about its Y axis, with angle 2 + . Thus, the op-                                      research will focus on including this extra degree of
+tical axis of the camera is the Z-axis of the camera                                   freedom by studying the control of underactuated me-
+frame. From our choice of coordinate systems, the op-                                  chanical systems [1], with an emphasis on vision-based
+tical center of the camera is also the origin of both the                              guidance.
+
+                                                                                   8
+
+[Page 9]
+3.3 Dynamics of the blimp                                            Substituting Eq. 20 and F;  into Eq. 18, we get
+                                                                  the dynamic equation of the system. Furthermore,
+   The speed of the blimp is slow (< 3m=s), and so                the assumptions we made above lead to _ x = _ y =
+the Reynolds number is relatively small ( 104 ). Thus            P_y = 0. Then Eq. 18 can be simpli ed to2 :
+we can model the blimp as a neutrally buoyant rigid
+body in an ideal uid. We also approximate the body                    mx v_ x = (F1 + F2 ) cos + Fxdrag
+as an ellipsoid (see Fig. 9).                                         mz v_ z = (F1 + F2 ) sin + Fzdrag
+                                                                      Jz !_ z = (F1 ? F2 )(kt lx + ly cos ) + zdrag ;
+                                       Tdrag
+
+                          Blimp   FB
+                                                F drag
+                                                                  where F1 and F2 are actuating forces of the motors,
+                                                                  Fxdrag ; Fzdrag ; zdrag are drag forces due to air resis-
+                                                                  tance, is the tilt angle of the propellers, and lx; ly
+        F
+            3
+                                  Zb
+                                                         F2       are acting lengths. The rotor force has been included
+                                  q        Yb
+                                                                  as F3 = kt (F1 ? F2 ), where kt is pre-determined.
+                                                                     For a slow moving object in the air, we can assume
+       Zf                                         Xb
+                                       FG
+
+                                                                  a linear relationship between the speed and the drag.
+                Yf
+                                       γ
+       O
+                                                                  De ne the inputs of the system to be forward thrust
+        f                                  F1
+                     Xf
+
+                                                                  F = (F1 + F2 ); torque  = (F1 ? F2 )lx ; and tilt angle
+        Figure 9: Forces acting on the blimp                       . Then we can rewrite the dynamic equations of the
+                                                                  system as:
+   Let p and  denote the linear and angular compo-                              0 v_ 1
+nents of the momentum with respect to the inertial                                    x
+frame, and P and  be the same components written                           _ = @ v_ z A = M?1 Fin ? M?1 B;                 (21)
+in the blimp frame. Then we have                                                     !_ z
+                   p = RP                                         where  had been rede ned as (vx ; vy ; !z )T , Fin =
+                    = R + q  p :                               (F cos ; F sin ;  (k + cos ))T , B = diag(B1; B2 ; B3 )
+   Let Fi and i be the forces and torques acting on              and M = diag(mx ; mz ; Jz ).
+the blimp, and i be the vectors from the origin of the
+blimp frame to the line of action of the corresponding            3.4 Dynamics of the image features
+forces. Using an approach similar to Leonard [13], we
+get a description of the governing equations                         In our experiment, the target being tracked is a ball
+     P_ = P  ! + P Fi P
+                                                                  with orange color. By analyzing the image sent back
+     _ =   ! + P  v + i  Fi ? i ;
+                                             P                    from the camera mounted on the blimp, we can use
+                                                                  a simple color segmentation algorithm to extract the
+                                                    (18)          features: the center of the target, (v; u), and its radius
+which are just Eq. 6 rewritten in terms of  = (v; !)             in the image plane, n. In fact, by projecting the ball
+and (P; ) = @ @l .                                              to the image plane, the shape of the image will be
+   Next, de ne the augmented mass [9, 13] and in-                 determined only by the outline of the ball. We will
+ertia matrices as: M = diag(mx; my ; mz ) and J =                 substitute the ball instantaneously by a disc which is
+diag(Jx; Jy ; Jz ), and ignore the cross-coupling terms           parallel to the image plane and has the same radius
+between linear and angular velocity since the rota-               and center, see Figures 8 and 10.
+tional motion is assumed to occur about a single axis.               Notice that if we assume the camera to be a perfect
+Then the reduced Lagrangian for the system is given               pinhole camera, we have
+by the kinetic energy of the blimp plus the air:
+                                                                               n2 = c( z R)2 ; or zc = D
+                                                                                                          n:
+              l = T = 21 (!T J! + vT M v) :         (19)                                     c
+                                                                             p
+                                                                  Here, D = R c, where R is the radius of the ball and
+   Di erentiating the Lagrangian L with respect to v               is the focal length of the camera; c is the number of
+and !, gives                                                      pixels per unit area of the image.
+                   P = @@lv = M v                   (20)             2 For a more detailed (and less restrictive) derivation, please
+                    = @!  @l = J!:
+                                                                  refer to the technical report version of this paper [21].
+
+                                                              9
+
+[Page 10]
+Di erentiating again, we get
+                                                                                         _ = Gf + H (f; f_):
+        n
+
+
+Y              (0,0)                                                        Written according to Eq. 9, we get the dynamic
+    (v,u)                                                                 equations governing motions of the features:
+              X
+                                                                             f + G?1 H + Jp M?1 BJp?1 f_ = Jp M?1 Fin : (25)
+       Figure 10: The image plane of the camera.                          Notice that Eq. 25 includes the mechanics of the sys-
+                                                                          tem. With M and B , we can describe system dynam-
+                                                                          ics in the image and feature space.
+    Projecting the center of the ball gives
+            0x 1 0                  vD=n
+                                                      1                   3.5 Feedback control
+            @ zcc A = @             D=n A :                  (22)
+                               ? tan?1 (u=)                                By analyzing the dynamic equation, we can obtain
+                                                                          a feedback control law for the system. We use a com-
+   On the other hand, in order to transfer the twist                      puted torque approach to derive a feedback linearizing
+from the blimp frame to the camera frame, we need                         controller, and then simply apply a PID controller.
+the adjoint transformation. Since the transformation                         Rewrite Eq. 25 as:
+of the coordinates from camera frame to blimp frame
+is                                                                                       f = g0 (f; f_) + g1 (f )Fin ;     (26)
+                           R (=2 + ) 0                                 Then we can use a PID controller after feedback lin-
+    xb = gb xc; where gb = Y 0
+          c            c
+                                             1 ;                          earizing the system. Let Fin = g1?1 (?g0 +PID). Then
+                                                                          we can choose the input Fin to enforce a PID con-
+we can easily express the twist of the body velocity in                   trol law and choose the control gains kp ; kd and ki
+the camera frame:                                                         such that the error for the system converges to zero
+                                                                          smoothly and quickly. From this input, we can solve
+                        c = gbc  b (gbc )?1 :               (23)        for the real input, (F; ; ), for the blimp.
+   Note that we can only get the features f = (v; u; n)
+from the image plane, which means x~ c = (xc ; zc ; )T                   4 Simulation and Experiment
+in the camera frame. By rewriting Eq. 23 with vy = 0,
+we can get an equation relating the nonzero compo-                        4.1 Simulation
+nents of the instantaneous velocity of the body veloc-
+ity to those of the camera velocity:
+    0v 1 0 ? sin cos                 0
+                                         1 0x_ 1                             We have used Simulink T M and Matlab T M to simu-
+        x                                      c                          late the full dynamic motions of the blimp system (i.e.,
+    @ vz A = @? cos ? sin            0 A @ z_c A ;                        Eq. 18). Figure 11 shows the trajectory of the target
+      !z           0       0      ? cos       _                          in the image plane. The center of the ball moves from
+                                                                          the initial position to the center of the image plane,
+or more concisely                                                         while its size increases to the desired value. We can
+                                                                          see that the state variables v; u, and n all reach and
+                             = x~_ c :                      (24)        stay at the desired steady state by using the PID con-
+   Combined with the di erentiation of Eq. 22, this                       trol law. Figure 11a is the trajectory of the target in
+yields                                                                    the image plane, while Figures 11b, 11c, and 11d plot
+                                                                          the change of v, u, and n in time. The dashed lines
+                     0                  0         D ? nv2 D 1             are the desired values of the outputs. For convenience,
+  = Gf;_ where G = @                            0 ? n2 D A ;
+                                                  n
+                                        0                                 we choose the blimp frame to coincide with the xed
+                                    ? 2 + u2 0          0               frame at the beginning of the simulation. The target
+                                                                          is put at [5; 1; 0]m.
+or written in accordance with Eq. 5:                                         Although the control law is obtained using the sim-
+                                                                          pli ed blimp model described above, we simulated
+        f_ = Jp (f ); where Jp (f ) = (G)?1 :                           the system using the full nonlinear equations. Notice
+
+                                                                     10
+
+[Page 11]
+that the features still converge rapidly to the desired                                                                                                          The input of the blimp is shown in Figure 13. The
+values. However, because of the nonlinearity of the                                                                                                           top plot (\F") is the total force of the thrusters; the
+system, we can expect some uctuation of the path.                                                                                                             middle (\dF") shows the di erence between the two,
+The control gains we used are: Kp = [?6; ?50; ?0:1],                                                                                                          which corresponds to the torque; and the bottom plot
+Kd = [?9; ?9; ?0:44] and Ki = [0; 0; 0:0008], where                                                                                                           (\Gamma") is the tilt angle. In our simulations, we
+the sequence for each gain is [v; u; n].                                                                                                                      have placed several saturation limits to better model
+                                                                                                                                                              the actual system. The force from the thruster is lim-
+                                 (a) Image position with size                                                               (b)
+                                                                                                                                                              ited since the motor can not perform above its max-
+                                                                                                                                                              imum speed. Also, because the power source we use
+                                                                                                   70
+            −200
+                                                                                                   60
+
+            −100                                                                                   50                                                         is a battery, we have restricted the maximum current
+                                                                                                                                                              which can be drawn to each actuator. Thus, we set
+                                                                                       n (pixel)
+v (pixel)
+
+
+                    0                                                                              40
+
+              100                                                                                  30                                                         up an upper limit of 5 Newton for the absolute value
+                                                                                                   20                                                         of the thruster force. On the other hand, the servo
+                                                                                                                                                              to tilt the thruster can only operate through a limited
+              200
+                                                                                                   10
+
+
+                                                                                                                                                              range. In our case, this is chosen to be 60.
+                                200               0               −200                                  0            5             10            15
+                                              u (pixel)                                                                   Time
+
+                                                  (c)                                                                       (d)
+                    0                                                                        150
+
+             −20
+                                                                                                                                                                                  10
+                                                                                             100
+             −40
+                                                                                                                                                                                   5
+                                                                                u (pixel)
+v (pixel)
+
+
+             −60
+
+
+                                                                                                                                                                       F (N)
+                                                                                                   50                                                                              0
+             −80
+                                                                                                                                                                                 −5
+            −100
+                                                                                                    0
+            −120                                                                                                                                                                −10
+                                                                                                                                                                                       0          5               10                15
+            −140                                                                             −50                                                                                                         Time
+                        0                 5                  10          15                             0            5             10            15                                1
+                                                  Time                                                                    Time
+                                                                                                                                                                   dF (N.m)
+
+
+                                                                                                                                                                                 0.5
+
+
+Figure 11: Simulation result by using linear feedback                                                                                                                              0
+
+control in the image plane.                                                                                                                                                     −0.5
+                                                                                                                                                                                       0          5               10                15
+                                                                                                                                                                                                         Time
+                                                                                                                                                                                 100
+                                                                                                                                                               Gamma (degree)
+
+
+                                                                                                                                                                                  50
+                                (a)Top view of the blimp pose
+                                                                                                            (b)3D plot of the global position
+             1.5                                                                                                                                                                   0
+
+                    1                                                                                                                                                           −50
+                                                                                                                                                     5
+y (m)
+
+
+             0.5                                                                                                                            4                                   −100
+                                                                              z (m)
+
+
+                    0                                                                 0.2
+                                                                                      0.1                                           3                                                  0          5               10                15
+                                                                                        0                                    2                                                                           Time
+            −0.5                                                                        1
+                                                                                         0.5                         1    x (m)
+                                                                                     y (m) 0                 0
+
+                                                                                                                                                                                 Figure 13: Simulation result of thruster forces.
+                            0     1           2          3         4     5
+                                  x (m)           (c)                                                                     (d)
+                    6                                                                        0.8
+
+                                                                                             0.6
+                    4
+            x (m)
+
+
+                                                                               y (m)
+
+
+                                                                                             0.4
+                    2
+                                                                                             0.2                                                                 In addition, we have simulated a wind blowing as
+                    0                                                                              0                                                          an uncontrollable external force acting on the blimp.
+                                                                                                                                                              We model this as a constant, homogeneous, horizon-
+                        0             5                      10          15                            0           5              10            15
+                                 Time(s)          (e)                                                         Time(s)      (f)
+             0.8                                                                             0.8
+
+             0.6                                                                             0.6                                                              tal, distributed force. The real force felt by the blimp
+                                                                               theta (Rad)
+
+
+                                                                                                                                                              depends on the size of the cross section of the blimp
+     z (m)
+
+
+             0.4                                                                             0.4
+
+             0.2                                                                             0.2                                                              facing the direction of the wind. Suppose the di-
+                    0                                                                              0
+                                                                                                                                                              rection of the wind is ?45 in the X ? Y plane of
+                                                                                                                                                              the xed frame with a strength of 0:2N=m2 (corre-
+                        0             5                      10          15                            0           5              10            15
+                                 Time(s)                                                                      Time(s)
+
+
+                            Figure 12: Simulation result in xed frame.                                                                                        sponding to about 2km=hr). Using modi ed control
+                                                                                                                                                              gains Ki = [0:04; 0; ?0:0055], we still nd that the sys-
+                                                                                                                                                              tem converges to the desired image feature points (see
+   Figure 12 is the corresponding trajectory of the                                                                                                           Fig. 14). The blimp rst moves along approximately
+blimp in the xed frame. The blimp moves from the                                                                                                              the same path at the beginning. The wind, however,
+initial position (denoted by ) to the nal position                                                                                                           causes the blimp to drift away and stabilize at the
+(denoted by +). Figure 12a is the projection of the                                                                                                           direction facing the wind. The other possible equilib-
+movement to the x-y plane. Figure 12b is the 3-D plot                                                                                                         rium pose of the blimp is just the opposite to the one
+of the trajectory. Figures 12c, 12d, 12e, and 12f are                                                                                                         shown. However, it can be shown that it is unstable
+the change of the state variables x; y; z;  with time.                                                                                                       and is not reachable from the given initial condition.
+
+                                                                                                                                                         11
+
+[Page 12]
+(a)Top view of the blimp pose                                 (b)3D plot of the global position                                                    (a) Image position with size                                                                      (b)
+                                                                                                                                                                                                                                                70
+             2
+                                                                                                                                                          −200
+         1.5                                                                                                                                                                                                                                    60
+ y (m)
+
+
+             1                                                                                                                       5                    −100                                                                                  50
+                                                                                                                            4
+
+
+                                                                 z (m)
+                                                                            0.2
+
+
+                                                                                                                                                                                                                                    n (pixel)
+                                                                                                                                              v (pixel)
+         0.5                                                                0.1
+                                                                              0                                    3
+             0                                                                                                                                                    0                                                                             40
+                                                                                                              2
+                                                                                   1               1     x (m)                                                                                                                                  30
+                     0     1       2          3    4     5                   y (m)     0     0                                                             100
+                           x (m)       (c)                                                              (d)
+             6                                                                2                                                                                                                                                                 20
+                                                                                                                                                           200
+                                                                             1.5                                                                                                                                                                10
+             4                                                                                                                                                             200              0       −200                                                0        10      20      30           40        50
+     x (m)
+
+
+                                                                    y (m)
+                                                                                                                                                                                        u (pixel)                                                                         Time (s)
+                                                                              1
+             2                                                                                                                                                                            (c)                                                                                 (d)
+                                                                             0.5                                                                              50                                                                           120
+
+             0                                                                0                                                                                                                                                            100
+                 0       10      20     30        40     50                        0       10      20     30           40       50
+                          Time(s)   (e)                                                     Time(s)   (f)                                                         0
+                                                                                                                                                                                                                                                80
+         0.8                                                                 0.5
+
+
+                                                                                                                                                                                                                               u (pixel)
+                                                                                                                                              v (pixel)
+                                                                                                                                                                                                                                                60
+         0.6                                                                                                                                               −50
+                                                              theta (Rad)
+
+
+                                                                              0                                                                                                                                                                 40
+ z (m)
+
+
+         0.4
+                                                                                                                                                                                                                                                20
+                                                                            −0.5                                                                          −100
+         0.2                                                                                                                                                                                                                                        0
+
+             0                                                               −1                                                                           −150                                                                             −20
+                 0       10      20          30   40     50                        0       10      20         30       40       50                                    0     10      20      30       40     50                                          0        10      20      30           40        50
+                          Time(s)                                                           Time(s)                                                                                  Time (s)                                                                             Time (s)
+
+
+Figure 14: Simulation result in xed frame with mild                                                                                           Figure 15: Simulation result in image frame with
+wind.                                                                                                                                         noise.
+
+
+                                                                                                                                                                          (a)Top view of the blimp pose
+
+    Similar results are achieved as the wind strength is
+                                                                                                                                                                                                                                                            (b)3D plot of the global position
+                                                                                                                                                              2
+
+
+increased up to a maximum of about 8km=hr. At this                                                                                                        1.5
+                                                                                                                                               y (m)
+
+
+                                                                                                                                                              1
+
+point, the thruster limits do not allow the blimp to
+                                                                                                                                                                                                                                                                                                            5
+                                                                                                                                                                                                                                                                                                   4
+
+
+                                                                                                                                                                                                                    z (m)
+                                                                                                                                                          0.5                                                                      0.2
+                                                                                                                                                                                                                                   0.1
+                                                                                                                                                                                                                                     0                                                   3
+
+resist the forces due to the wind.                                                                                                                            0
+                                                                                                                                                                                                                                                    1                   1
+                                                                                                                                                                                                                                                                                   2
+
+
+    To simulate the noise in the image plane, we added
+                                                                                                                                                                                                                                                                              x (m)
+                                                                                                                                                                      0     1       2           3   4      5                               y (m)            0     0
+                                                                                                                                                                            x (m)        (c)                                                                                 (d)
+
+pseudo white noise to the features at 20Hz, with mean
+                                                                                                                                                              6                                                                                 2
+
+
+[0; 0; 0] and standard deviation as [2; 2; 1]. The feature
+                                                                                                                                                                                                                                      1.5
+                                                                                                                                                              4
+                                                                                                                                                      x (m)
+
+
+trajectories become very jumpy, with spikes here and                                                                                                                                                                   y (m)
+                                                                                                                                                                                                                                                1
+                                                                                                                                                              2
+                                                                                                                                                                                                                                      0.5
+
+there. Using the regular movement model for a point                                                                                                           0                                                                                 0
+
+object, we apply the Kalman lter to reject noise in
+                                                                                                                                                                  0       10      20     30         40     50                                       0           10      20     30            40        50
+                                                                                                                                                                           Time(s)   (e)                                                                         Time(s)   (f)
+
+
+feature tracking. Even if we only have an estimate
+                                                                                                                                                          0.8                                                                         0.5
+
+
+of the standard deviation as [1; 1; 1], the magnitude
+                                                                                                                                                          0.6
+                                                                                                                                                                                                                 theta (Rad)
+
+
+                                                                                                                                                                                                                                                0
+                                                                                                                                               z (m)
+
+
+                                                                                                                                                          0.4
+
+of the oscillations are still decreased substantially. As                                                                                                 0.2
+                                                                                                                                                                                                                                 −0.5
+
+
+shown in Fig. 16, all the features still converge to the                                                                                                      0                                                                            −1
+
+desired value under our control law. On the other
+                                                                                                                                                                  0       10      20           30   40     50                                       0           10      20          30       40        50
+                                                                                                                                                                           Time(s)                                                                               Time(s)
+
+
+hand, since the blimp system can be viewed as a low
+pass lter, the global trajectory of the blimp itself is                                                                                       Figure 16: Simulation result in xed frame with noise.
+still smooth, see Fig. 16.
+4.2 Experiment
+                                                                                                                                              locating a target window. A boundary bu er is used
+   In implementing the experimental blimp system, we                                                                                          to keep the object from escaping. Then, after the im-
+take advantage of the color camera by segmenting the                                                                                          age is transfered to the computer and digitized, we
+images in the HSV color space [12]. We have found                                                                                             subsample the target window, check whether the sam-
+that even in di erent light conditions, the color of an                                                                                       pled pixel belongs to the object, store the position,
+object with an almost homogeneous surface tends to                                                                                            and count the total number of pixels. Next, we cal-
+cluster in RGB or HSV space. Further more, when                                                                                               culate the center and radius of the object according
+projected to the HV plane, the distributions are sta-                                                                                         to the total number of matching pixels. A predic-
+tistically normal. This leads to an ecient way to                                                                                            tion algorithm is then used to determine the position
+segment the target from the background in the image.                                                                                          and size of the next object window. The control law
+   First, we specify the target by picking a color and                                                                                        is then computed and sent via a modi ed hand-held
+
+                                                                                                                                         12
+
+[Page 13]
+R/C controller.                                                                                                         dant information makes it slightly more dicult to an-
+   Figure 17 shows the results of an experiment using                                                                   alyze the dynamics. We have presented one approach
+PD control. The goal of the blimp is to maintain a                                                                      towards utilizing all of the redundant features in Sec-
+  xed value, (v; u; n) = (0; 0; 60), which related to a                                                                 tion 2 above. For the blimp system we studied here,
+  xed distance and orientation from the target. Here,                                                                   the severe payload restrictions forced us to use only
+the blimp is released from a state which is relatively                                                                  the camera information. The results were generally
+far away from the target. During the test, the blimp                                                                    satisfactory since the robot dynamics were relatively
+moves forward and rotates to place the target image in                                                                  slow, and the estimation of image feature velocities
+the center of the image plane, and maintain a proper                                                                    gave reasonable results.
+size. Because of the noise in the control signal, and                                                                       More generally, however, we would like to use
+the uncertain parameters of the blimp, the features do                                                                  vision-guided principles to control more dynamic mo-
+not converge as fast and smooth as the simulation.                                                                      bile robots, such as helicopter and spacecraft. To do
+                                                                                                                        this, we will investigate a two-tiered approach illus-
+                                                                               140
+                                                                                                                        trated in Fig 18. In this scenario, we divide the control
+                                                                                                                        into an inner loop, which performs lower level, high-
+            −200
+                                                                               120
+
+
+                                                                                                                        speed velocity control based on rate feedback, and an
+            −100                                                               100
+v (pixel)
+
+
+                                                                    n(pixel)
+
+
+                                                                                80
+               0
+                                                                                60                                      outer loop, which determines velocity set-points that
+             100                                                                40
+                                                                                                                        will lead to desired image features and feature veloc-
+             200
+                                                                                20
+                                                                                                                        ities. This approach, motivated by Dickmanns' work
+                                                                                                                        with high-speed cars [5], allows us to wrap the slower,
+                                                                                 0
+                       200            0            −200                              0   10              20   30
+                                  u (pixel)                                                   time (s)
+
+                                                                                                                        but richer, data stream given by vision around a faster,
+             200
+
+             150
+                                                                                50
+                                                                                                                        but low level, body-centered, stabilizing control loop.
+                                                                                 0
+             100                                                                                                              d
+                                                                                                                          f                                                                 f
+                                                               u (pixel)
+v (pixel)
+
+
+              50                                                               −50                                        .d                                                       Camera
+                                                                                                                          f       +   Compensator    +       Inner Loop
+               0                                                                                                                                                          Robot
+                                                                                                                                  -   & Controller   +       Control
+            −50
+                                                                           −100
+                                                                                                                                                                                            ξ
+                                                                                                                                                                                   Gyro
+            −100                                                           −150
+                   0         10               20          30                         0   10              20   30
+                                  time (s)                                                    time (s)
+                                                                                                                                                         f                .
+                                                                                                                                                         .                f
+               Figure 17: Experimental result of the blimp.                                                                                              f                    Jp
+
+
+                                                                                                                        Figure 18: Proposed block diagram for dynamic visual
+                                                                                                                        servoing.
+5 Conclusion, discussion and future
+  work                                                                                                                     In addition, future work will include the tracking of
+                                                                                                                        fully dynamic image-plane objects. This is in contrast
+   In this paper, we address the use of visual servo-                                                                   to the current experiments where xed-point stabi-
+ing techniques to control mechanical systems, such as                                                                   lization relative to a quasi-static object was the goal.
+free- ying aerial vehicles. In particular, we developed                                                                 Also, we plan to develop a second prototype blimp
+methods for transferring the dynamic parameters of                                                                      which uses better components and which could incor-
+the system, such as masses and inertias, into the im-                                                                   porate a vertical propeller to give direct altitude con-
+age plane. We have veri ed the results using sim-                                                                       trol. We are also working on a full nonlinear analy-
+ulations and through an experimental blimp system                                                                       sis to drive the underactuated system relaxing the as-
+which is controlled via wireless communication. Our                                                                     sumption that vy  0. Meanwhile, we are combining
+results suggest a good initial solution to the problem,                                                                 this e ort with our current work in motion planning
+though further research is required to fully implement                                                                  to make the blimp a fully autonomous robot.
+nonlinear controllers for such underactuated systems
+(when dim G > dim U ).                                                                                                                        Acknowledgments
+   In this paper, we focused on the case when the sys-
+tem is fully actuated and dim F = dim G. However,                                                                         The authors thank Prof. V. Kumar for his advise
+we often nd that there is useful redundant informa-                                                                     and support, L. Coelho, M. Mistry and Prof. M. Cam-
+tion in the sensor, i.e., dim F > dim G. This redun-                                                                    pos for their help. The research is supported by NSF
+
+                                                                                                                   13
+
+[Page 14]
+grants IRI97-11834, MIP94-20397, IRI93-3980, IRI93-                [14] Y. Ma, J. Kosecka, and S. Sastry. Vision guided nav-
+07126, CISE Research Infrastructure, and ARO grants                     igation for a nonholonomic mobile robot. In The
+P-34150-MA-AAS, DAAH04-96-1-0007, and DURIP                             Con uence of Vision and Control, pages 134{145.
+DAAG55-97-1-0064.                                                       Springer Verlag, 1998.
+                                                                   [15] J. E. Marsden and T. S. Ratiu. Introduction to me-
+References                                                              chanics and symmetry: a basic exposition of classical
+                                                                        mechanical systems. New York : Springer{Verlag,
+                                                                        1994.
+ [1] F. Bullo, N. E. Leonard, and A. D. Lewis. Control-            [16] S. J. Maybank and O. D. Faugeras. A theory of self-
+     lability and motion algorithms for underactuated La-               calibration of a moving camera. International Journal
+     grangian systems on Lie groups. Submitted to IEEE                  of Computer Vision, 8(2):123{151, 1992.
+     Transactions on Automatic Control, February 1998.
+                                                                   [17] J. P. Ostrowski.         The Mechanics and Con-
+ [2] F. Bullo and R. Murray. Proportional derivative (PD)               trol of Undulatory Robotic Locomotion.
+     control on the Euclidean group. In European Control                Ph.D. thesis, California Institute of Technology,
+     Conference, Rome, June 1995.                                       Pasadena, CA, 1995. Available        electronically at
+ [3] L. Coelho, M. Campos, and V. Kumar. Computer                       http://www.cis.upenn.edu/ jpo/papers.html.
+     vision-based navigation for autonomous blimps. In             [18] J. P. Ostrowski and J. W. Burdick. Gait kinematics
+     European Conference on Computer Vision, Germany,                   for a serpentine robot. In Proc. IEEE Int. Conf. on
+     1998.                                                              Robotics and Automation, pages 1294{9, April 1996.
+ [4] P. I. Corke and M. C. Good. Dynamic e ects in visual          [19] E. Paulos and J. Canny. PRoP: Personal roving pres-
+     closed-loop systems. IEEE Transactions on Robotics                 ence. In ACM Special Interest Group on Computer-
+     and Automation, 12(5):671{683, 1996.                               Human Interaction, 1998.
+ [5] E. Dickmanns, B. Mysliwetz, and T. Christians. An             [20] A. Rizzi and D. Koditschek. An active visual esti-
+     integrated spatiotemporal approach to automatic vi-                mator for dexterous manipulation. In IEEE Interna-
+     sual guidance of autonomous vehicles. IEEE Transac-                tional Conference on Robotics and Automation, San
+     tions on Systems, Man, and Cybernetics, 20(6):1273{                Diego, 1994.
+     1284, 1990.                                                   [21] H. Zhang and J. P. Ostrowski. Visual servoing with
+ [6] A. Elfes, S. S. Bueno, M. Bergerman, and J. J. G.                  dynamics: Control of an unmanned blimp. Technical
+     Ramos. A semi-autonomous robotic airship for envi-                 report, 1998. In preparation.
+     ronmental monitoring mission. In IEEE International
+     Conference on Robotics and Automation, pages 3449{
+     3455, 1998.
+ [7] B. Espiau, F. Chaumette, and P. Rives. A new ap-
+     proach to visual servoing in robotics. IEEE Trans-
+     actions on Robotics and Automation, 8(3):313{326,
+     June 1992.
+ [8] R. Frezza, G. Picci, and S. Soatto. A Lagrangian
+     formulation of nonholonomic path following. In The
+     Con uence of Vision and Control, pages 118{133.
+     Springer Verlag, 1998.
+ [9] S. B. V. Gomes and J. J. G. Ramos. Airship dynamic
+     modeling for autonomous operation. In IEEE In-
+     ternational Conference on Robotics and Automation,
+     pages 3462{3467, 1998.
+[10] K. Hashimoto, T. Ebine, and H. Kimura. Visual ser-
+     voing with hand-eye manipulator { optimal control
+     approach. IEEE Trans. Robotics and Automation,
+     12:766{774, 5 1996.
+[11] S. Hutchinson, G. D. Hager, and P. I. Corke. A tu-
+     torial on visual servo control. IEEE Transactions on
+     Robotics and Automation, 12(5):651{670, 1996.
+[12] K. Jack. Video Demysti ed { A Handbook for the
+     Digital Engineer. HighText Publications Inc., Solana
+     Beach,CA, 1993.
+[13] N. E. Leonard. Stabilization of underwater vehicle dy-
+     namics with symmetry-breaking potentials. Systems
+     and Control Letters, 1998. To appear.
+
+                                                              14

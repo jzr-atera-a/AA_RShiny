@@ -1,0 +1,862 @@
+[Page 281]
+252                                                                            Chapter 8.           First-Order Logic
+
+       On the other hand, to say "There is someone who is loved by everyone," we write
+              3 y b'x Loves(x, y) .
+      The order of quantification is therefore very important. It becomes clearer if we insert paren-
+      theses. 'd x (3 y Loves ( x , y ) ) says that everyone has a particular property, namely, the prop-
+      erty that they love someone. On the other hand, 3 y ('dx Loves(x, y ) ) says that someone in
+      the world has a particular property, namely the property of being loved by everybody.
+            Some confusion can arise when two quantifiers are used with the same variable name.
+      Consider the sentence
+              'd x [Crown( x ) V ( 3 x Brother (Richard,x ) ) ].
+      Here the x in Brother(Richard, x ) is existentially quantified. The rule is that the variable
+      belongs to the innermost quantifier that mentions it; then it will not be subject to any other
+      quantification.7 Another way to think of it is this: 3 2 Brother(Richard, x ) is a sentence
+      about Richard (that he has a brother), not about x; so putting a b'x outside it has no effect. It
+      could equally well have been written 3 z Brother (Richard,z ) . Because this can be a source
+      of confusion, we will always use different variables.
+
+      Connections between 'd and 3
+      The two quantifiers are actually intimately connected with each other, through negation. As-
+      serting that everyone dislikes parsnips is the same as asserting there does not exist someone
+      who likes them, and vice versa:
+              'dx lLilces(x,Parsnips) is equivalent to 13 x Likes(x, Parsnips) .
+      We can go one step further: "Everyone likes ice cream" means that there is no one who does
+      not like ice cream:
+              'd x Likes ( x ,IceCream) is equivalent to              13 x iLikes(x,IceCream) .
+      Because 'd is really a conjunction over the universe of objects and 3 is a disjunction, it should
+      not be surprising that they obey De Morgan's rules. The De Morgan rules for quantified and
+      unquantified sentences are as follows:
+
+
+      Thus, we do not really need both 'd and 3, just as we do not really need both A and V. Still,
+      readability is more important than parsimony, so we will keep both of the quantifiers.
+         It is the potential for interference between quantifiers using the same variable name that motivates the slightly
+      baroque mechanism of extended interpretations in the semantics of quantifi ed sentences. The more intuitively
+      obvious approach of substituting objects for every occurrence of x fails in our example because the z in
+      Brother(Richard, x) would be 'kaptured" by the substitution. Extended interpretations handle this correctly
+      because the inner quantifi er's assignment for z overrides the outer quantifi er's.
+
+[Page 282]
+Section 8.3.     Using First-Order Logic                                                                   253
+
+                Equality
+                First-order logic includes one more way to make atomic sentences, other than using a pred-
+EQUALINSYMBOL   icate and terms as described earlier. We can use the equality symbol to make statements to
+                the effect that two terms refer to the same object. For example,
+                      Father( John) = Henry
+                says that the object referred to by Father(John) and the object referred to by Henry are the
+                same. Because an interpretation fixes the referent of any term, determining the truth of an
+                equality sentence is simply a matter of seeing that the referents of the two terms are the same
+                object.
+                      The equality symbol can be used to state facts about a given function, as we just did for
+                the Father symbol. It can also be used with negation to insist that two terms are not the same
+                object. To say that Richard has at least two brothers, we would write
+                      3 x , y Brother(x,Richard) A Brother(y, Richard) ,2 ~ (= xy) .
+                The sentence
+                      3 x , y Brother(%,Richard) A Brother(y,Richard) ,
+                does not have the intended meaning. In particular, it is true in the model of Figure 8.2, where
+                Richard has only one brother. To see this, consider the extended interpretation in which both
+                x and y are assigned to King John. The addition of - l ( x= y) rules out such models. The
+                notation x # y is sometimes used as an abbreviation far ~ (= y).   x
+
+
+                Now that we have defined an expressive logical language, it is time to learn how to use it. The
+                best way to do this is through examples. We have seen some simple sentences illustrating the
+                various aspects of logical syntax; in this section, we will provide more systematic represen-
+DOMAINS         tations of some simple domains. In knowledge representation, a domain is just some part of
+                the world about which we wish to express some knowledge.
+                      We will begin with a brief description of the TELIIASKinterface for first-order knowl-
+                edge bases. Then we will look at the domains of family relatiolnships, numbers, sets, and lists,
+                and at the wumpus world. The next section contains a more substantial example (electronic
+                circuits) and Chapter 10 covers everything in the universe.
+
+                Assertions and queries in first-order logic
+                Sentences are added to a knowledge base using TELL, exactly as in propositional logic. Such
+ASSERTIONS      sentences are called assertions. For example, we can assert that John is a king and that kings
+                are persons:
+                       TELL(KB,King (John)).
+                                     , x King(x) + Person(x)).
+                       T E L L ( K B tI
+
+[Page 283]
+254                                                                          Chapter 8.       First-Order Logic
+
+               We can ask questions of the knowledge base using ASK. For example,
+
+
+QUERIES        returns true. Questions asked using A SK are called queries or goals (not to be confused
+GOALS          with goals as used to describe an agent's desired states). Generally speaking, any query that
+               is logically entailed by the knowledge base should be answered affirmatively. For example,
+               given the two assertions in the preceding paragraph, the query
+
+
+               should also return true. We can also ask quantified queries, such as
+
+
+               The answer to this query could be true, but this is neither helpful nor amusing. (It is rather
+               like answering "Can you tell me the time?'with "Yes.") A query with existential variables
+               is asking "Is there an x such that . . .," and we solve it by providing such an x. The standard
+SUBSTITUTION   form for an answer of this sort is a substitution or binding list, which is a set of variable/term
+BINDING LIST   pairs. In this particular case, given just the two assertions, the answer would be {xlJohn).
+               If there is more than one possible answer, a list of substitutions can be returned.
+
+               The kinship domain
+               The first example we consider is the domain of family relationships, or kinship. This domain
+               includes facts such as "Elizabeth is the mother of Charles" and "Charles is the father of
+                       7
+               William ' and rules such as "One's grandmother is the mother of one's parent."
+                     Clearly, the objects in our domain are people. We will have two unary predicates,
+               Male and Female. Kinship relations-parenthood, brotherhood, marriage, and so on-will
+               be represented by binary predicates: Parent, Sibling, Brother, Sister, Child, Daughter,
+               Son, Spouse, WQe, Husband, Grandparent, Grandchild, Cousin, Aunt, and Uncle. We
+               will use functions for Mother and Father, because every person has exactly one of each of
+               these (at least according to nature's design).
+                     We can go through each function and predicate, writing down what we know in terms
+               of the other symbols. For example, one's mother is one's female parent:
+                     'dm,c Mother(c)= m w Female(m) A Parent(m, c) .
+               One's husband is one's male spouse:
+                    'dw,h Husband(h,w) # Male(h) A Spouse(h,w).
+               Male and female are disjoint categories:
+                     ti x Male(x) w iFemale(x).
+               Parent and child are inverse relations:
+                     tip, c Parent (p,c) % Child (c, p ) .
+               A grandparent is a parent of one's pai-ent:
+                                                  ( ~ ,% 3 p Parent ( g ,P ) A Parent (p,c)
+                     tig, c G r a n d ~ a r e n t c)
+
+[Page 284]
+Section 8.3.    Using First-Order Logic                                                                    255
+
+               A sibling is another child of one's parents:
+                     'dx, y Szbling(x, y) e x # y A 3 p Parent(p,x ) /\ Parent(p, y ) .
+               We could go on for several more pages like this, and E:xercise 8.11 asks you to do just that.
+AXIOM                Each of these sentences can be viewed as an axiom of the kinship domain.. Axioms
+               are commonly associated with purely mathematical domains-we will see some axioms for
+               numbers shortly-but they are needed in all domains. They provide the basic factual informa-
+DEFINITION     tion from which useful conclusions can be derived. Our kinship axioms are also definitions;
+               they have the form 'dz,   y P ( x , y) + . . .. The axioms define the Mother function and the
+               Husband, Male, Parent, Grandparent, and Sibling predicates in terms of other predicates.
+               Our definitions "bottom out" at a basic set of predicates (Child, Spouse, and Female) in
+               terms of which the others are ultimately defined. This is a very natural way in which to build
+               up the representation of a domain, and it is analogous to the ,way in which software packages
+               are built up by successive definitions of subroutines from primitive library functions. No-
+               tice that there is not necessarily a unique set of primitive predicates; we could equally well
+               have used Parent, Spouse, and Male. In some domains, as we will see, there is no clearly
+               identifiable basic set.
+THEOREM               Not all logical sentences about a domain are axioms. Some are theorems-that is, they
+               are entailed by the axioms. For example, consider the assertion that siblinghood is symmetric:
+                     'dx, y Sibling(x, y) + Szbling(y,x ) .
+               Is this an axiom or a theorem? In fact, it is a theorem that follows logically from the axiom
+               that defines siblinghood. If we A S K the knowledge base this sentence, it should return true.
+                      From a purely logical point of view, a knowledge base need contain only axioms and
+               no theorems, because the theorems do not increase the set of conclusions that follow from
+               the knowledge base. From a practical point of view, theorems are essential to reduce the
+               computational cost of deriving new sentences. Without them.,a reasoning system has to start
+               from first principles every time, rather like a physicist having to rederive the rules of calculus
+               for every new problem.
+                      Not all axioms are definitions. Some provide more general information about certain
+               predicates without constituting a definition. Indeed, some predicates have no complete defi-
+               nition because we do not know enough to characterize them fully. For example, there is no
+               obvious way to complete the sentence:
+
+
+               Fortunately, first-order logic allows us to make use of the Person predicate without com-
+               pletely defining it. Instead, we can write partial specifications of properties that every person
+               has and properties that make something a person:
+                      'd x Person(x) + . . .
+                     'dx . . . + Person(z).
+                     Axioms can also be "just plain facts," such as Male(J:im)and Spouse(Jim, Laura).
+               Such facts form the descriptions of specific problem instances, enabling specific questions
+               to be answered. The answers to these questions will then be theorems that follow from the
+
+[Page 285]
+256                                                                                  Chapter 8.           First-Order Logic
+
+                  axioms. Often, one finds that the expected answers are not forthcoming-for example, from
+                  Male(George)and Spouse(George,Laura),one expects to be able to infer Fenzale(Laura);
+                  but this does not follow from the axioms given earlier. This is a sign that an axiom is missing.
+                  Exercise 8.8 asks you to supply it.
+
+                  Numbers, sets, and lists
+                  Numbers are perhaps the most vivid example of how a large theory can be built up from a
+NATURAL NUMBERS   tiny kernel of axioms. We will describe here the theory of natural numbers or nonnegative
+                  integers. We need a predicate NatNum that will be true of natural numbers; we need one
+PEANOAXIOMS       constant symbol, 0; and we need one function symbol, S (successor). The Peano axioms
+                                                             .~
+                  define natural numbers and a d d i t i ~ n Natural numbers are defined recursively:
+
+
+                  That is, 0 is a natural number, and for every object n, if n is a natural number then S(n)is
+                  a natural number. So the natural numbers are 0, S(O),S(S(O)),and so on. We also need
+                  axioms to constrain the successor function:
+                        'dn 0 # S ( n ) .
+                        'dm,n m # n          *
+                                             S ( m )# S ( n ) .
+                  Now we can define addition in terms of the successor function:
+                      'dm NatNum(m) +                 +
+                                                   (0,m)= m .
+                      V m ,n NatNum(m)A NatNum(n) +                        +
+                                                                    ( S ( m )n, ) = S(+(m,n ) ).
+                  The first of these axioms says that adding 0 to any natural number m gives m itself. Notice
+                  the use of the binary function symbol "+" in the term +(m,0 ) ;in ordinary mathematics, the
+INFIX             term would be written m + 0 using infix notation. (The notation we have used for first-order
+PREFIX            logic is called prefix.) To make our sentences about numbers easier to read, we will allow
+                  the use of infix notation. We can also write S(n)as n + 1, so that the second axiom becomes
+                         'dm,n NatNum(m) A NatNum(n) +- ( m                    + 1 ) + n = ( m+ n) + 1.
+                  This axiom reduces addition to repeated application of the successor function.
+SYNTACTIC SUGAR          The use of infix notation is an example of syntactic sugar, that is, an extension to
+                  or abbreviation of the standard syntax that does not change the semantics. Any sentence that
+                  uses sugar can be "de-sugared to produce an equivalent sentence in ordinary first-order logic.
+                         Once we have addition, it is straightforward to define multiplication as repeated addi-
+                  tion, exponentiation as repeated multiplication, integer division and remainders, prime num-
+                  bers, and so on. Thus, the whole of number theory (including cryptography) can be built up
+                  from one constant, one function, one predicate and four axioms.
+SETS                    The domain of sets is also fundamental to mathematics as well as to commonsense
+                  reasoning. (In fact, it is possible to build number theory on top of set theory.) We want to be
+                  able to represent individual sets, including the empty set. We need a way to build up sets by
+                     The Peano axioms also include the principle of induction, which is a sentence of second-order logic rather
+                  than of first-order logic. The importance of this distinction is explained in Chapter 9.
+
+[Page 286]
+Section 8.3.     Using First-Order Logic                                                                    257
+
+               adding an element to a set or taking the union or intersection of two sets. We will want to
+               know whether an element is a member of a set and to be able to distinguish sets from objects
+               that are not sets.
+                     We will use the normal vocabulary of set theory as syntactic sugar. The empty set is a
+               constant written as { ). There is one unary predicate, Set, which is true of sets. The binary
+               predicates are x E s ( x is a member of set s) and sl 5: s2 (set sl is a subset, not necessarily
+               proper, of set s2). The binary functions are sl fl sz (the intersection of two sets), sl U s2
+               (the union of two sets), and { x ( s )(the set resulting f ~ o madjoining element x to set s). One
+               possible set of axioms is as follows:
+                  1. The only sets are the empty set and those made by adjoining something to a set:
+
+
+                  2. The empty set has no elements adjoined into it:. In other words, there is no way to
+                     decompose { ) into a smaller set and an element:
+                                             ) {) .
+                            1 3 2 , s { X I S=
+                  3. Adjoining an element already in the set has no effect:
+
+
+                  4. The only members of a set are the elements that were adjoined into it. We express
+                     this recursively, saying that x is a member of s if and only if s is equal to some set s2
+                     adjoined with some element y, where either y is Ithe same as x or x is a member of s2:
+                            vx,s xEs          [3y,s2 ( s = { y l s s ) A ( z = y ~ z € s ~ ) ) ] .
+                  5. A set is a subset of another set if and only if all of the ltirst set's members are members
+                     of the second set:
+                          'ds1,s2 sl S s2 # ('dx X E S l         *  xEs2).
+                  6. Two sets are equal if and only if each is a subset of the other:
+                          'd ~ 1~2, ( ~ 1 =~ 2 @)   ( ~C  1 ~2 A ~2 E S I ) .
+                  7. An object is in the intersection of two sets if and only if it is a member of both sets:
+
+
+                  8. An object is in the union of two sets if and only if it is a member of either set:
+                            ' d x , s l , s 2 X E ( S ~ U S ~#) ( X E S ~ V X E S ~ ) .
+LISTS          Lists are similar to sets. The differences are that lists are ordered and the same element can
+               appear more than once in a list. We can use the vocabulary of Lisp for lists: Nil is the constant
+               list with no elements; Cons, Append, First, and Rest are functions; and Find is the pred-
+               icate that does for lists what Member does for sets. List? is a predicate that is true only of
+               lists. As with sets, it is common to use syntactic sugar in logical sentences involving lists. The
+               empty list is [ 1. The term Cons ( x , y), where y is a nonempty list, is written [x1 y]. The term
+                Cons(x,Nil), (i.e., the list containing the element x), is written as [XI. A list of several ele-
+               ments, such as [A, B, C ] ,corresponds to the nested term Cons(A,Cons (B, Cons (C,Nil))).
+               Exercise 8.14 asks you to write out the axioms for lists.
+
+[Page 287]
+258                                                                      Chapter 8.       First-Order Logic
+
+             The wumpus world
+             Some propositional logic axioms for the wumpus world were given in Chapter 7. The first-
+             order axioms in this section are much more concise, capturing in a very natural way exactly
+             what we want to say.
+                   Recall that the wumpus agent receives a percept vector with five elements. The corre-
+             sponding first-order sentence stored in the knowledge base must include both the percept and
+             the time at which it occurred; otherwise the agent will get confused about when it saw what.
+             We will use integers for time steps. A typical percept sentence would be
+                    Percept([Stench,Breeze, Glitter, None, None],5)
+             Here, Percept is a binary predicate and Stench and so on are constants placed in a list. The
+             actions in the wumpus world can be represented by logical terms:
+                    Turn(Right), Turn(Left), Forward, Shoot, Grab, Release, Climb .
+             To determine which is best, the agent program constructs a query such as
+
+
+             A SK should solve this query and return a binding list such as {alGrab). The agent program
+             can then return Grab as the action to take, but first it must T ELL its own knowledge base that
+             it is performing a Grab.
+                    The raw percept data implies certain facts about the current state. For example:
+                   'dt , S , g , m, c Percept([s,Breeze, g , m, c], t ) + Breeze(t) ,
+                   'dt,s, b, m, c Percept([s,b, Glitter, m, c],t ) + Glitter(t),
+             and so on. These rules exhibit a trivial form of the reasoning process called perception, which
+             we study in depth in Chapter 24. Notice the quantification over time t . In propositional logic,
+             we would need copies of each sentence for each time step.
+                  Simple "reflex" behavior can also be implemented by quantified implication sentences.
+             For example, we have
+
+
+             Given the percept and rules from the preceding paragraphs, this would yield the desired con-
+             clusion BestAction(Grab,5)-that is, Grab is the right thing to do. Notice the correspon-
+             dence between this rule and the direct percept-action connection in the circuit-based agent in
+             Figure 7.20; the circuit connection implicitly quantifies over time.
+SYNCHRONIC         So far in this section, the sentences dealing with time have been synchronic ("same
+             time") sentences, that is, they relate properties of a world state to other properties of the
+DIACHRONIC   same world state. Sentences that allow reasoning "across time" are called diachronic; for
+             example, the agent needs to know how to combine information about its previous location
+             with information about the action just taken in order to determine its current location. We
+             will defer discussion of diachronic sentences until Chapter 10; for now, just assume that the
+             required inferences have been made for location and other time-dependent predicates.
+                   We have represented the percepts and actions; now it is time to represent the environ-
+             ment itself. Let us begin with objects. Obvious candidates are squares, pits, and the wumpus.
+
+[Page 288]
+Section 8.3.        Using First-Order Logic                                                                                       259
+
+                   We could name each square-Squarel,:! and so on--but then the fact that Squarel,:!and
+                                ~ ,adjacent
+                   S q ~ a r eare   ~       would have to be an "extra" facit, and we would need one such fact for
+                   each pair of squares. It is better to use a complex term1 in which the row and column appear
+                   as integers; for example, we can simply use the list terrn [I,21. Adjacency of any two squares
+                   can be defined as
+                          b ' ~ ?a , b Adjacent([%, [a,bl)
+                              ?,                          ,I           *
+                                ~ a , ~ l ~ ~ I ~ : + ~ ~ ~ l ~ [ ~ - ~ , ~ l ~ ~ ~ , ~ + ~ l , ~ ~
+                   We could also name each pit, but this would be inappropriate for a different reason: there
+                   is no reason to distinguish among the pits.9 It is much simpler to use a unary predicate Pit
+                   that is true of squares containing pits. Finally, since there is exactly one wumpus, a constant
+                   Wumpus is just as good as a unary predicate (and perhaps more dignified from the wumpus's
+                   viewpoint). The wumpus lives in exactly one square, so it is a good idea to use a function
+                   such as Home( Wumpus) to name that square. This completely avoids the cumbersome set
+                   of sentences required in propositional logic to say that exactly one square contains a wumpus.
+                   (It would be even worse for propositional logic with two wunnpuses.)
+                          The agent's location changes over time, so we will write At(Agent, s, t ) to mean that
+                   the agent is at square s at time t. Given its current location, the agent can infer properties of
+                   the square from properties of its current percept. For example, if the agent is at a square and
+                   perceives a breeze, then that square is breezy:
+                          b' s, t At (Agent,s, t ) A Breeze(t) + Breezy(s) .
+                   It is useful to know that a square is breezy because we know that the pits cannot move about.
+                   Notice that Breezy has no time argument.
+                          Having discovered which places are breezy (or smelly) and, very importantly, not breezy
+                   (or not smelly), the agent can deduce where the pits =e (and where the wumpus is). There
+                   are two l n d s of synchronic rules that could allow such deductions:
+DIAGNOSTIC RULES          Diagnostic rules:
+                          Diagnostic rules lead from observed effects to hidden causes. For finding pits, the ob-
+                          vious diagnostic rules say that if a square is breezy, some adjacent square must contain
+                          a pit, or
+                                   'd s Breezy(s) =s- 3 r Adjacent (r,s ) A Pit(r) ,
+                          and that if a square is not breezy, no adjacent square contains a pit: lo
+                                   b' s 1Breezy ( s ) + 13r Adjacent ( r ,s) l'\ Pit (,r)
+                          Combining these two, we obtain the biconditional sentence
+                                   b' s Breezy ( s ) # 3 r Adjacent(r,s) A Pit ( r ).                                            (8.3)
+                   "Similarly,    most of us do not name each bird that flies overhead as it migrates to warmer regions in winter. An
+                   ornithologist wishing to study migration patterns, survival rates, and so on does name each bird, by means of a
+                   ring on its leg, because individual birds must be tracked.
+                      There is a natural human tendency to forget to write down negative information such as this. In conversation,
+                   this tendency is entirely normal-it would be strange to say "There are two cups on the table and there are not
+                   three or more," even though "There are two cups on the table" is, strictly speaking, still true when there are three.
+                   We will return to this topic in Chapter 10.
+
+[Page 289]
+260                                                                        Chapter 8.        First-Order Logic
+
+CAUSAL RULES         Causal rules:
+                     Causal rules reflect the assumed direction of causality in the world: some hidden prop-
+                     erty of the world causes certain percepts to be generated. For example, a pit causes all
+                     adjacent squares to be breezy:
+
+
+                     and if all squares adjacent to a given square are pitless, the square will not be breezy:
+                           'd s ['dr Adjacent ( r ,s ) + 1Pit ( r ) ] 3 1Breezy ( s ) .
+                     With some work, it is possible to show that these two sentences together are logically
+                     equivalent to the biconditional sentence in Equation (8.3). The biconditional itself can
+                     also be thought of as causal, because it states how the truth value of Breezy is generated
+                     from the world state.
+
+REASONING      Systems that reason with causal rules are called model-based reasoning systems, because
+               the causal rules form a model of how the environment operates. The distinction between
+               model-based and diagnostic reasoning is important in many areas of AI. Medical diagnosis
+               in particular has been an active area of research, in which approaches based on direct associ-
+               ations between symptoms and diseases (a diagnostic approach) have gradually been replaced
+               by approaches using an explicit model of the disease process and how it manifests itself in
+               symptoms. The issues come up again in Chapter 13.
+                     Whichever kind of representation the agent uses, ifthe axioms correctly and completely
+               describe the way the world works and the way that percepts are produced, then any complete
+               logical inference procedure will infer the strongest possible description of the world state,
+               given the available percepts. Thus, the agent designer can concentrate on getting the knowl-
+               edge right, without worrying too much about the processes of deduction. Furthermore, we
+               have seen that first-order logic can represent the wumpus world no less concisely than the
+               original English-language description given in Chapter 7.
+
+
+               The preceding section illustrated the use of first-order logic to represent knowledge in three
+               simple domains. This section describes the general process of knowledge base construction-
+               a process called knowledge engineering. A knowledge engineer is someone who investigates
+               a particular domain, learns what concepts are important in that domain, and creates a formal
+               representation of the objects and relations in the domain. We will illustrate the knowledge
+               engineering process in an electronic circuit domain that should already be fairly familiar,
+               so that we can concentrate on the representational issues involved. The approach we will
+               take is suitable for developing special-purpose knowledge bases whose domain is carefully
+               circumscribed and whose range of queries is known in advance. General-purpose knowledge
+               bases, which are intended to support queries across the full range of human knowledge, are
+               discussed in Chapter 10.
+
+[Page 290]
+Section 8.4.    Knowledge Engineering in First-Order Logic                                               261
+
+               The knowledge engineering process
+               Knowledge engineering projects vary widely in content, scope, and difficulty, but all such
+               projects include the following steps:
+                 1. Identib the task. The knowledge engineer must delineate the range of questions that
+                    the knowledge base will support and the kinds of facts that will be available for each
+                    specific problem instance. For example, does the wunnpus knowledge base need to be
+                    able to choose actions or is it required to answer questions only about the contents
+                    of the environment? Will the sensor facts include the current location? The task will
+                    determine what knowledge must be represented in order to connect problem instances to
+                    answers. This step is analogous to the PEAS process for designing agents in Chapter 2.
+                 2. Assemble the relevant knowledge. The knowledge engineer might already be an expert
+                    in the domain, or might need to work with real experts to extract what they know-a
+KNOWLEDGE
+ACQUISITION          process called knowledge acquisition. At this stage, the knowledge is not represented
+                    formally. The idea is to understand the scope of the knowledge base, as determined by
+                     the task, and to understand how the domain actually works.
+                          For the wumpus world, which is defined by an artificial set of rules, the relevant
+                     knowledge is easy to identify. (Notice, however, that the definition of adjacency was
+                     not supplied explicitly in the wumpus-world rules.) For real domains, the issue of
+                     relevance can be quite difficult-for example, a system for simulating VLSI designs
+                     might or might not need to take into account stray capacitances and skin effects.
+                 3. Decide on a vocabulary of predicates, functions, and (constants. That is, translate the
+                     important domain-level concepts into logic-level names. This involves many questions
+                     of knowledge engineering style. Like programming style, this can have a significant
+                     impact on the eventual success of the project. For example, should pits be represented
+                     by objects or by a unary predicate on squares? Should the agent's orientation be a
+                     function or a predicate? Should the wumpus's location depend on time? Once the
+ONTOLOGY             choices have been made. the result is a vocabulary th,at is known as the ontology of
+                     the domain. The word ontology means a particular theory of the nature of being or
+                     existence. The ontology determines what kinds of things exist, but does not determine
+                     their specific properties and interrelationships.
+                 4. Encode general /cnowledge about the domain. The knowledge engineer writes down
+                     the axioms for all the vocabulary terms. This pins down (to the extent possible) the
+                      meaning of the terms, enabling the expert to check the content. Often, this step reveals
+                      misconceptions or gaps in the vocabulary that must be fixed by returning to step 3 and
+                      iterating through the process.
+                  5. Encode a description of the specijic problem insttznce. If the ontology is well thought
+                     out, this step will be easy. It will involve writing simple atomic sentences about in-
+                     stances of concepts that are already part of the on~tology.For a logical agent, problem
+                     instances are supplied by the sensors, whereas a "disembodied" knowledge base is sup-
+                      plied with additional sentences in the same way that traditional programs are supplied
+                      with input data.
+
+[Page 291]
+262                                                                Chapter 8.        First-Order Logic
+
+         6. Pose queries to the inference procedure and get answers. This is where the reward is:
+            we can let the inference procedure operate on the axioms and problem-specific facts to
+            derive the facts we are interested in knowing.
+         7. Debug the knowledge base. Alas, the answers to queries will seldom be correct on
+            the first try. More precisely, the answers will be correct for the knowledge base as
+            written, assuming that the inference procedure is sound, but they will not be the ones
+            that the user is expecting. For example, if an axiom is missing, some queries will not be
+            answerable from the knowledge base. A considerable debugging process could ensue.
+            Missing axioms or axioms that are too weak can be identified easily by noticing places
+            where the chain of reasoning stops unexpectedly. For example, if the knowledge base
+            includes one of the diagnostic axioms for pits,
+                  b' s Breezy ( s ) + 3 r Adjacent (r,s ) A Pit ( r ),
+            but not the other, then the agent will never be able to prove the absence of pits. Incor-
+            rect axioms can be identified because they are false statements about the world. For
+            example, the sentence
+                  'd x NumOfLegs ( x ,4 ) + Mammal(x)
+            is false for reptiles, amphibians, and, more important, tables. The falsehood of this
+            sentence can be determined independently of the rest of the knowledge base. In contrast,
+            a typical error in a program looks like this:
+                  offset = position + 1 .
+           It is impossible to tell whether this statement is correct without looking at the rest of the
+           program to see whether, for example, offset is used to refer to the current position,
+           or to one beyond the current position, or whether the value of posi tion is changed
+           by another statement and so offset should also be changed again.
+      To understand this seven-step process better, we now apply it to an extended example-the
+      domain of electronic circuits.
+
+      The electronic circuits domain
+      We will develop an ontology and knowledge base that allow us to reason about digital circuits
+      of the kind shown in Figure 8.4. We follow the seven-step process for knowledge engineering.
+
+      Identify the task
+      There are many reasoning tasks associated with digital circuits. At the highest level, one
+      analyzes the circuit's functionality. For example, does the circuit in Figure 8.4 actually add
+      properly? If all the inputs are high, what is the output of gate A2? Questions about the
+      circuit's structure are also interesting. For example, what are all the gates connected to the
+      first input terminal? Does the circuit contain feedback loops? These will be our tasks in this
+      section. There are more detailed levels of analysis, including those related to timing delays,
+      circuit area, power consumption, production cost, and so on. Each of these levels would
+      require additional knowledge.
+
+[Page 292]
+Section 8.4.        Knowledge Engineering in First-Order Logic                                                         263
+
+
+               1       Figure 8.4 A digital circuit C1, purporting to be a one-bit. full adder. The first two inputs         1
+                       are the two bits to be added and the third input is a carry bit. The first output is the sum, and
+                       the second output is a carry bit for the next adder. The circuit contains two XOR gates, two
+                       AND gates and one OR gate.
+
+
+               Assemble the relevant knowledge
+               What do vie know about digital circuits? For our purposes, they are composed of wires and
+               gates. Signals flow along wires to the input terminalls of gates, and each gate produces a
+               signal on the output terminal that flows along another wire. To determine what these signals
+               will be, we need to know how the gates transform their input signals. There are four types
+               of gates: AND, OR, and XOR gates have two input terminals, and NOT gates have one. All
+               gates have one output terminal. Circuits, like gates, have input and output terminals.
+                     To reason about functionality and connectivity, vlre do not need to talk about the wires
+               themselves, the paths the wires take, or the junctions where two wires come together. All
+               that matters is the connections between terminals-we can say that one output terminal is
+               connected to another input terminal without having to mention the wire that actually connects
+               them. There are many other factors of the domain that are irrelevant to our analysis, such as
+               the size, shape, color, or cost of the various components.
+                     If our purpose were something other than verifying designs at the gate level, the ontol-
+               ogy would be different. For example, if we were interested in debugging faulty circuits, then
+               it would probably be a good idea to include the wires in the ontology, because a faulty wire
+               can corrupt the signal flowing along it. For resolving tirning faults, we would need to include
+               gate delays. If we were interested in designing a product that would be profitable, then the
+               cost of the circuit and its speed relative to other products on the market would be important.
+
+                   Decide on a vocabulary
+                   We now know that we want to talk about circuits, terminals, signals, and gates. The next
+                   step is to choose functions, predicates, and constants to represent them. We will start from
+                   individual gates and move up to circuits.
+                         First, we need to be able to distinguish a gate from other gates. This is handled by
+                   naming gates with constants: X I , X 2 , and so on. Althlough each gate is connected into the
+                   circuit in its own individual way, its behavior-the way it transforms input signals into output
+
+[Page 293]
+264                                                                      Chapter 8.          First-Order Logic
+
+       signals-depends only on its type. We can use a function to refer to the type of the gate." For
+       example, we can write Type(X1)= XOR. This introduces the constant XOR for a particular
+       type of gate; the other constants will be called OR, AND, and NOT. The Type function is
+       not the only way to encode the ontological distinction. We could have used a binary predicate,
+        Type(Xl7XOR), or several individual type predicates, such as X O R ( X 1 ) . Either of these
+      choices would work fine, but by choosing the function Type, we avoid the need for an axiom
+       which says that each individual gate can have only one type. The semantics of functions
+      already guarantees this.
+             Next we consider terminals. A gate or circuit can have one or more input terminals and
+      one or more output terminals. We could simply name each one with a constant, just as we
+      named gates. Thus, gate X 1 could have terminals named X I Inl7X I In2, and X I Outl. The
+      tendency to generate long compound names should be avoided, however. Calling something
+      X 1Inl does not make it the first input of X I ; we would still need to say this using an explicit
+      assertion. It is probably better to name the gate using a function, just as we named King
+      John's left leg LeftLeg (John). Thus, let In (1,X I ) denote the first input terminal for gate
+      X I . A similar function Out is used for output terminals.
+             The connectivity between gates can be represented by the predicate Connected, which
+      takes two terminals as arguments, as in Connected (Out(1,X I ) ,In(1, X 2 ) ) .
+             Finally, we need to know whether a signal is on or off. One possibility is to use a
+      unary predicate, On, which is true when the signal at a terminal is on. This makes it a little
+      difficult, however, to pose questions such as "What are all the possible values of the signals
+      at the output terminals of circuit C1 ?" We will therefore introduce as objects two "signal
+      values" 1 and 0, and a function Signal that takes a terminal as argument and denotes the
+      signal value for that terminal.
+
+      Encode general knowledge of the domain
+      One sign that we have a good ontology is that there are very few general rules which need
+      to be specified. A sign that we have a good vocabulary is that each rule can be stated clearly
+      and concisely. With our example, we need only seven simple rules to describe everything we
+      need to know about circuits:
+         1. If two terminals are connected, then they have the same signal:
+                Y t l 7t z Connected(t17t 2 ) + Signal(t1)= Signal(t2)
+         2. The signal at every terminal is either 1 or 0 (but not both):
+                b't Signal ( t )= 1 V Signal ( t )= 0
+                I f 0
+         3. Connected is a commutative predicate:
+                V t 1 7t 2 Connected (t17    t 2 ) e Connected(t2,t l )
+         4. An OR gate's output is 1 if and only if any of its inputs is 1:
+                'dg Type(g)= O R +
+                     Signal (Out ( 1 , g ) )= 1 @ 3 n Signal(In(n,g ) ) = 1
+      l1 Note that we have used names beginning with appropriate letters-Al,     XI, and so on-purely to make the
+      example easier to read. The knowledge base must still contain type information for the gates.
+
+[Page 294]
+Section 8.4.    Knowledge Engineering in First-Order Logic                                                 265
+
+                 5. An A.ND gate's output is 0 if and only if any of its inputs is 0:
+                       b'g Type ( g ) = AND +
+                          Signal (Out(1,g ) ) = 0 + 3 n Signal ( I n ( n ,g ) ) = 0
+                 6. An XOR gate's output is 1 if and only if its inputs are different:
+                       V g Type ( g ) = XOR +
+                         Signal(Out(1,g ) ) = 1 .=$ Signal(In(1,g ) ) # Signal(In(2,g ) )
+                 7. A NOT gate's output is different from its input:
+                       V g (Type(g)= N O T )      * Signal(Out(1,g ) ) # Signal(In(1,g ) )
+
+               Encode the specific problem instance
+               The circuit shown in Figure 8.4 is encoded as circuit C1 with the following description. First,
+               we categorize the gates:
+                     Type(X1)= XOR Type(X2)= XOR
+                     Type(A1)= AND Type(A2)= AND
+                     Type(Ol)= OR
+               Then, we show the connections between them:
+                      Connected(Out(1,X I ) , In(1, X2)) Connected(In(1,C 1 ) ,In(1;X I ) )
+                      Connected(Out(1,X I ) , In(2, A2)) Connected(In(1,C l ) ,In(1, A I ) )
+                      Connected(Out(1,Az), In(1,Ol)) Connected(In(2,C l ) ,In(2, XI))
+                      Connected(Out(1,A I ) ,In(2,01)) Connected (In(2,C 1 ) ,In(2,A 1 ) )
+                      Connected(Out(1,X2), Out(1,C I ) ) Connected(In(3,C l ) ,In(2,X 2 ) )
+                      Connected(O.lat(I,@), Out (2,C I ) ) Connected(Irr(3,C 1 ) ,In(1, A 2 ) ).
+               Pose queries to the inference procedure
+               What combinations of inputs would cause the first output of Cl (the sum bit) to be 0 and the
+               second output of C1 (the carry bit) to be l?
+
+
+               The answers are substitutions for the variables i l , i2,and i3such that the resulting sentence
+               is entailed by the knowledge base. There are three such substitutions:
+
+
+               What are the possible sets of values of all the terminals for the adder circuit?
+                                                                                     ( 2 , =i2
+                      3 i l ,i2,is, 0 1 , 0 2 Signal(In(1,C1))=il A S i g n ~ l ( ~ hC1))
+                              A Szgnal(In(3,C l ) )=is A Signal(Out(1,C I ) =    ) 01 A Signal(Out(2,C1)):= 02 .
+               This final query will return a complete input-output table for the device, which can be used
+               to check that it does in fact add its inputs correctly. This is a simple example of circuit
+               verification. We can also use the definition of the circuit to lbuild larger digital systems, for
+               which the same kind of verification procedure can be carried out. (See Exercise 8.17.) Many
+               domains are amenable to the same kind of structured knowledge-base development, in which
+               more complex concepts are defined on top of simpler concepts.
+
+[Page 295]
+266                                                                         Chapter 8.           First-Order Logic
+
+      Debug the knowledge base
+      We can perturb the knowledge base in various ways to see what kinds of erroneous behaviors
+      emerge. For example, suppose we omit the assertion that 1 # 0. l2 Suddenly, the system will
+      be unable to prove any outputs for the circuit, except for the input cases 000 and 110. We can
+      pinpoint the problem by asking for the outputs of each gate. For example, we can ask
+              3i l l iz, o Signal(In(1,C l ) )= il A Signal(In(2,C1))= i2 A Szgnal(Out(1,X I ) )
+      which reveals that no outputs are known at X I for the input cases 10 and 01. Then, we look
+      at the axiom for XOR gates, as applied to XI:
+              Signal(Out(1,X I ) ) = 1       * Signal (In(1,XI)) # Signal(In(2,X I ) ).
+      If the inputs are known to be, say, 1 and 0, then this reduces to
+              Signal (Out (1,X I ) )= 1 + 1 # 0 .
+      Now the problem is apparent: the system is unable to infer that Signal (Out (1,X I ) )= 1, so
+      we need to tell it that 1 # 0.
+
+
+      This chapter has introduced first-order logic, a representation language that is far more pow-
+      erful than propositional logic. The important points are as follows:
+            Knowledge representation languages should be declarative, compositional, expressive,
+            context-independent, and unambiguous.
+            Logics differ in their ontological commitments and epistemological commitments.
+            While propositional logic commits only to the existence of facts, first-order logic com-
+            mits to the existence of objects and relations and thereby gains expressive power.
+            A possible world, or model, for first-order logic is defined by a set of objects, the
+            relations among them, and the functions that can be applied to them.
+            Constant symbols name objects, predicate symbols name relations, and function
+            symbols name functions. An interpretation specifies a mapping from symbols to the
+            model. Complex terms apply function symbols to terms to name an object. Given an
+            interpretation and a model, the truth of a sentence is determined.
+            An atomic sentence consists of a predicate applied to one or more terms; it is true
+            just when the relation named by the predicate holds between the objects named by the
+            terms. Complex sentences use connectives just like propositional logic, and quantified
+            sentences allow the expression of general rules.
+            Developing a knowledge base in first-order logic requires a careful process of analyzing
+            the domain, choosing a vocabulary, and encoding the axioms required to support the
+            desired inferences.
+      l2 This kind of omission is quite common because humans typically assume that different names refer to different
+      things. Logic programming systems, described in Chapter 9, also make this assumption.
+
+[Page 296]
+Section 8.5.     Summary                                                                                   267
+
+  -
+
+
+BIBLIOGRAPHICAL
+             AND H I S T ORI CAL NOTES
+
+               Although even Aristotle's logic deals with generalizatnons over objects, true first-order logic
+               dates from the introduction of quantifiers in Gottlob Frege's (1879) Begriffschrift ("Concept
+               Writing" or "Conceptual Notation"). Frege's ability to nest quantifiers was a big step forward,
+               but he used an awkward notation. (An example appears on the front cover of this book.) The
+               present notation for first-order logic is due substantiallly to Giuseppe Peano (1889), but the
+               semantics is virtually identical to Frege's. Oddly enough, Peano's axioms were due in large
+               measure to Grassmann (1861) and Dedekind (1888).
+                       A major barrier to the development of first-order logic had been the concentration on
+               one-place predicates to the exclusion of many-place relational predicates. This fixation on
+               one-place predicates had been nearly universal in logical systems from Aristotle up to and
+               including Boole. The first systematic treatment of relations was given by Augustus De Mor-
+               gan (18641, who cited the following example to show the sorts of inferences that Aristotle's
+               logic could not handle: "All horses are animals; therefore, the head of a horse is the head of
+               an animal." This inference is inaccessible to Aristotle because any valid rule that can support
+               this inference must first analyze the sentence using the two-place predicate "x is the head
+               of y." The logic of relations was studied in depth by Charles Sanders Peirce (1870), who also
+               developed first-order logic independently of Frege, although slightly later (Peirce, 1883).
+                       Leopold Lowenheim (1915) gave a systematic treatment of model theory for first-order
+               logic in 1915. This paper also treated the equality symbol as an integral part of logic.
+               Lowenheim's results were further extended by Thoralf Skolem (1920). Alfred Tarski (1935,
+               1956) gave an explicit definition of truth and model-theoretic satisfaction in first-order logic,
+               using set theory.
+                       McCarthy (1958) was primarily responsible for the introduction of first-order logic as a
+               tool for building A1 systems. The prospects for logic-based Al' were advanced significantly by
+               Robinson's (1965) development of resolution, a complete procedure for first-order inference
+               described in Chapter 9. The logicist approach took root at Stanford. Cordell Green (1969a,
+                1969b) developed a first-order reasoning system, QA3, leading to the first attempts to build
+                a logical robot at SRI (Fikes and Nilsson, 1971). First-order logic was applied by Zohar
+                Manna and Richard Waldinger (1971) for reasoning about programs and later by Michael
+                Genesereth (1984) for reasoning about circuits. In Europe, logic programming (a restricted
+                form of first-order reasoning) was developed for linguistic analysis (Colmerauer et al., 1973)
+                and for general declarative systems (Kowalski, 1974). Computational logic was also well
+                entrenched at Edinburgh through the LCF (Logic for Computable Functions) project (Gordon
+                et al., 1979). These developments are chronicled furtheir in Chapters 9 and 10.
+                       There are a number of good modern introductory texts or1first-order logic. Quine (1982)
+                is one of the most readable. Endei-ton (1972) gives a more mathematically oriented perspec-
+                tive. A highly formal treatment of first-order logic, along with many more advanced topics
+                in logic, is provided by Bell and Machover (1977). Manna and Waldinger (1985) give a
+                readable introduction to logic from a computer science perspective. Gallier (1986) provides
+                an extremely rigorous mathematical exposition of first-order logic, along with a great deal
+
+[Page 297]
+268                                                               Chapter 8.        First-Order Logic
+
+      of material on its use in automated reasoning. Logical Foundations of ArtiJicial Intelligence
+      (Genesereth and Nilsson, 1987) provides both a solid introduction to logic and the first sys-
+      tematic treatment of logical agents with percepts and actions.
+
+
+      8.1 A logical knowledge base represents the world using a set of sentences with no explicit
+      structure. An analogical representation, on the other hand, has physical structure that corre-
+      sponds directly to the structure of the thing represented. Consider a road map of your country
+      as an analogical representation of facts about the country. The two-dimensional structure of
+      the map corresponds to the two-dimensional surface of the area.
+        a. Give five examples of symbols in the map language.
+        b. An explicit sentence is a sentence that the creator of the representation actually writes
+           down. An implicit sentence is a sentence that results from explicit sentences because
+           of properties of the analogical representation. Give three examples each of implicit and
+           explicit sentences in the map language.
+        c. Give three examples of facts about the physical structure of your country that cannot be
+           represented in the map language.
+        d. Give two examples of facts that are much easier to express in the map language than in
+           first-order logic.
+        e. Give two other examples of useful analogical representations. What are the advantages
+           and disadvantages of each of these languages?
+
+      8.2 Consider a knowledge base containing just two sentences: P(a) and P(b). Does this
+      knowledge base entail 'v'x P(x)?Explain your answer in terms of models.
+      8.3 Is the sentence 3 z, y x = y valid? Explain.
+      8.4 Write down a logical sentence such that every world in which it is true contains exactly
+      one object.
+      8.5 Consider a symbol vocabulary that contains c constant symbols, p k predicate symbols of
+                                                                      <
+      each arity k, and f k function symbols of each arity k , where 1 k 5 A. Let the domain size
+      be fixed at D. For any given interpretation-model combination, each predicate or function
+      symbol is mapped onto a relation or function, respectively, of the same arity. You may assume
+      that the functions in the model allow some input tuples to have no value for the function (i.e.,
+      the value is the invisible object). Derive a formula for the number of possible interpretation-
+      model combinations for a domain with D elements. Don't worry about eliminating redundant
+      combinations.
+      8.6 Represent the following sentences in first-order logic, using a consistent vocabulary
+      (which you must define):
+        a. Some students took French in spring 2001.
+
+[Page 298]
+Section 8.5.    Summary                                                                                    269
+
+                 b. Every student who takes French passes it.
+                 c. Only one student took Greek in spring 2001.
+                 d. The best score in Greek is always higher than the best score in French.
+                 e. Every person who buys a policy is smart.
+                 f. No person buys an expensive policy.
+                 g. There is an agent who sells policies only to people who are not insured.
+                 h. There is a barber who shaves all men in town who do not shave themselves.
+                  i. A person born in the UK, each of whose parents is a IJK citizen or a UK resident, is a
+                     UK citizen by birth.
+                  j. A person born outside the UK, one of whose parents is a UK citizen by birth, is a UK
+                     citizen by descent.
+                 k. Politicians can fool some of the people all of the time, and they can fool all of the people
+                     some of the time, but they can't fool all of the people all of the time.
+
+               8.7 Represent the sentence "All Germans speak the same languages" in predicate calculus.
+               Use Speaks (x,1), meaning that person x speaks language 1.
+               8.8 What axiom is needed to infer the fact Female(L,aura;igiven the facts Male( Jim) and
+               Spouse( Jim, Laura)?
+               8.9 Write a general set of facts and axioms to represent ithe assertion "Wellington heard
+               about Napoleon's death" and to correctly answer the ques.tion "Did Napoleon hear about
+               Wellington's death?"
+               8.10 Rewrite the propositional wumpus world facts from Section 7.5 into first-order logic.
+               How much more compact is this version?
+               8.11 Write axioms describing the predicates Grandchild, GreatGrandparent, Brother,
+               Sister, Daughter, Son, Aunt, Uncle, BrotherInLaw, SisterInLaw, and Firstcousin.
+               Find out the proper definition of nzth cousin n times removed, and write the definition in
+               first-order logic.
+                      Now write down the basic facts depicted in the family tree in Figure 8.5. Using a suit-
+               able logical reasoning system, T ELL it all the sentences you have written down, and A S K
+               it who are Elizabeth's grandchildren, Diana's brothers-in-law, and Zara's great-grandparents.
+
+
+               8.12 Write down a sentence asserting that + is a commutative function. Does your sentence
+               follow from the Peano axioms? If so, explain why; if not, give a model in which the axioms
+               are true and your sentence is false.
+               8.13 Explain what is wrong with the following proparsed definition of the set membership
+               predicate E :
+
+[Page 299]
+270                                                                                 Chapter 8.          First-Order Logic
+
+                                                         George W Mum
+
+                                                         A
+
+                                            William Hany     Peter       Zara Beatrice Eugenie
+            - -    -   -    -   -   -   -   -   -    -   -   -   -   -    -     -   -
+
+
+                Figure 8.5      A typical family tree. The symbol "w" connects spouses and arrows point to
+                children.
+
+
+           8.14 Using the set axioms as examples, write axioms for the list domain, including all the
+           constants, functions, and predicates mentioned in the chapter.
+           8.15 Explain what is wrong with the following proposed definition of adjacent squares in
+           the wumpus world:
+                 V x ,y Adjacent([x,y ] , [ x       + 1,yl) A Adjacent([x,y ] , [x,y + 11).
+           8.16 Write out the axioms required for reasoning about the wumpus's location, using a
+           constant symbol Wumpus and a binary predicate In( Wumpus , Location). Remember that
+           there is only one wumpus.
+
+fggiijqF   8.17 Extend the vocabulary from Section 8.4 to define addition for n-bit binary numbers.
+           Then encode the description of the four-bit adder in Figure 8.6, and pose the queries needed
+           to verify that it is in fact correct.
+           8.18 The circuit representation in the chapter is more detailed than necessary if we care
+           only about circuit functionality. A simpler formulation describes any m-input, n-output gate
+           or circuit using a predicate with m + n arguments, such that the predicate is true exactly when
+
+
+                        xo -                                               20
+                        yo -
+
+                        x1                                                 21
+                                                                                             x3   x2 x1    xo
+                        Yl
+                                                                                        +    y3   y2   y1 yo
+
+                        x2
+                        y2 -                                                            z4   z3   22   1
+                                                                                                       2   zo
+                        x3
+                        y3
+
+
+               Figure 8.6       A four-bit adder.
+
+[Page 300]
+Section 8.5.     Summary                                                                                   271
+
+               the inputs and outputs are consistent. For example, NOT-gates are described by the binary
+               predicate N O T (i, o), for which N O T ( 0 , l ) and N O T ( 1 , O ) are known. Compositions of
+               gates are defined by conjunctions of gate predicates in which shared variables indicate direct
+               connections. For example, a NAND circuit can be cornposed from ANDs and NOTs:
+
+
+               Using this representation, define the one-bit adder in Figure 8.4 and the four-bit adder in
+               Figure 8.6, and explain what queries you would use to verify the designs. What lunds of
+               queries are not supported by this representation that (are supported by the representation in
+               Section 8.4.?
+               8.19 Obtain a passport application for your country, identify the rules determining eligi-
+               bility for a passport, and translate them into first-order logic, following the steps outlined in
+               Section 8.4.

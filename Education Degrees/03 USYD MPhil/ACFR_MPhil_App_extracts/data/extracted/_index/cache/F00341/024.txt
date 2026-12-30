@@ -1,0 +1,835 @@
+[Page 461]
+432                                         Chapter 12.        Planning and Acting in the Real World
+
+        Let's consider an example to clarify the differences among the various kinds of agents. The
+        problem is this: given an initial state with a chair, a table, and some cans of paint, with
+       everything of unknown color, achieve the state where the chair and table have the same color.
+              A classical planning agent could not handle this problem, because the initial state is
+       not fully specified-we don't know what color the furniture is.
+              A sensorless planning agent must find a plan that works without requiring any sensors
+       during plan execution. The solution is to open any can of paint and apply it to both chair and
+       table, thus coercing them to be the same color (even though the agent doesn't know what
+       the color is). Coercion is most appropriate when propositions are expensive or impossible to
+       perceive. For example, doctors often prescribe a broad-spectrum antibiotic rather than using
+       the conditional plan of doing a blood test, then waiting for the results to come back, and then
+       prescribing a more specific antibiotic. They do this because the delays and costs involved in
+       performing the blood tests are usually too great.
+              A conditional planning agent can generate a better plan: first sense the color of the
+       table and chair; if they are already the same then the plan is done. If not, sense the labels on
+       the paint cans; if there is a can that is the same color as one piece of furniture, then apply the
+       paint to the other piece. Otherwise paint both pieces with any color.
+              A replanning agent could generate the same plan as the conditional planner, or it
+      could generate fewer branches at first and fill in the others at execution time as needed. It
+      could also deal with incorrectness of its action descriptions. For example, suppose that the
+       Paint ( o bj , color) action is believed to have the deterministic effect Color (obj, color). A
+      conditional planner would just assume that the effect has occurred once the action has been
+      executed, but a replanning agent would check for the effect, and if it were not true (perhaps
+      because the agent was careless and missed a spot), it could then replan to repaint the spot.
+      We will return to this example on page 441.
+             A continuous planning agent, in addition to handling unexpected events, can revise its
+      plans appropriately if, say, we add the goal of having dinner on the table, so that the painting
+      plan must be postponed.
+             In the real world, agents use a combination of approaches. Car manufacturers sell spare
+      tires and air bags, which are physical embodiments of conditional plan branches designed
+      to handle punctures or crashes; on the other hand, most car drivers never consider these
+      possibilities, so they respond to punctures and crashes as replanning agents. In general, agents
+      create conditional plans only for those contingencies that have important consequences and
+      a nonnegligible chance of going wrong. Thus, a car driver contemplating a trip across the
+      Sahara desert might do well to consider explicitly the possibility of breakdowns, whereas a
+      trip to the supermarket requires less advance planning.
+             The agents we describe in this chapter are designed to handle indeterminacy, but are not
+      capable of making tradeoffs between the probability of success and the cost of plan construc-
+      tion. Chapter 16 provides additional tools for dealing with these issues.
+
+[Page 462]
+(no text on this page)
+[Visual content - page 462: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 463]
+434                                                  Chapter    12.          Planning and Acting in the Real World
+
+                 <test> is a Boolean function of the state variables. For example, a conditional step for the
+                 vacuum world might be, "if AtL A CleanL then Right else Suck." The execution of such a
+                 step proceeds in the obvious way. By nesting conditional steps, plans become trees.
+                       We want conditional plans that work regardless of which actiorz outcomes actually oc-
+                 cur. We have seen this problem before, in a different guise. In two-player games (Chapter 6),
+                 we want moves that will win regardless of which moves the opponent makes. For this reason,
+GAMES AGAINST    nondeterministic planning problems are often called games against nature.
+NATURE
+                       Let us consider a specific example in the vacuum world. The initial state has the robot
+                in the right square of a clean world; because the environment is fully observable, the agent
+                knows the full state description, AtR A CleanL A CleanR. The goal state has the robot in the
+                left square of a clean world. This would be quite trivial, were it not for the "double Murphy"
+                vacuum cleaner that sometimes deposits dirt when it moves to a clean destination square and
+                sometimes deposits dirt if Suck is applied to a clean square.
+                       A "game tree" for this environment is shown in Figure 12.9. Actions are taken by
+                the robot in the "state" nodes of the tree, and nature decides what the outcome will be at the
+                "chance" nodes, shown as circles. A solution is a subtree that (1) has a goal node at every leaf,
+                (2) specifies one action at each of its "state" nodes, and (3) includes every outcome branch at
+                each of its "chance" nodes. The solution is shown in bold lines in the figure; it corresponds
+                                                                        [I
+                to the plan [Left,if AtL A CleanL A CleanR then else Suck]. (For now, because we are
+                using a state-space planner, the tests in conditional steps will be complete state descriptions.)
+                      For exact solutions of games, we use the minimax algorithm (Figure 6.3). For condi-
+                tional planning, there are typically two modifications. First, MAX and MIN nodes can become
+
+
+                             GOAL       n.-r,   / \ .rc               LOOP        r ax+   / \    V.,-I,
+
+
+                                                \        GOAL           / \\              / \    LOOP
+
+                    Figure 12.9 The first two levels of the search tree for the "double Murphy" vacuum world.
+                    State nodes are O R nodes where some action must be chosen. Chance nodes, shown as circles,
+                    are A N D nodes where every outcome must be handled, as indicated by the arc linking the
+                    outgoing branches. The solution is shown in bold lines.
+
+[Page 464]
+Section 12.4.     Conditional Planning                                                                              435
+
+
+                 function A N D - O R - G R A P H - S E A R C H                    ~ ~ ~ ) plan, o r failure
+                                                                       ( ~ ~ Oa ~contlitional
+                                                                     returns
+                   O R - S E A R C H ( I N I T I A L - S T A T E [problem,
+                                                                   ~~~~~~~], [I)                             -
+                 function OR-sEARCH(state, problem, path) returns a conditional plan, o r failure
+                   if GOAL-TEs~[prob~em](state)          then return the empty plan
+                   if state is on path then return failure
+                   for each action, state-set in S ~ C C ~ ~ S ~ R S [ p r o b ~ e m ] do (state)
+                        plan c A N ~ - s E ~ R c ~ ( s t a t e - sproblem,
+                                                                   et,     [state I path])
+                        if plan # failure then return [action / plan]
+                   return failure
+
+                                                         a t e _ spath)
+                  function A ~ ~ - s ~ ~ ~ ~ ~ ( s tproblem,       e t ,returns a conditional plan, o r failure
+                    for each si in state-set do
+                                                      ~,
+                        plani c O R - S E A R C H ( ~problem, path)
+                        if plan =failure then return failure
+                    return [if sl then plan, else if sz then plan, else . . . iif s,-1 then plan,-, else plan,]
+
+
+                    Figure 12.10      An algorithm for searching AND-OR graphs generated by nondeterministic
+                    environments. We assume that S U C C E S S O R S returns a list of actions, each associated with a
+                    set of possible outcomes. The aim is to find a conditional plain that reaches a goal state in all
+                    circumstances.
+
+                O R and A N D nodes. Intuitively, the plan needs to take some action at every state it reaches,
+                but must handle every outcome for the action it takes. Second, the algorithm needs to return
+                a conditional plan rather than just a single move. At an OR node, the plan is just the action
+                selected, followed by whatever comes next. At an AND node, the plan is a nested series of if-
+                then-else steps specifying subplans for each outcome; tlhe tests in these steps are the complete
+                state d e ~ c r i ~ t i o n s . ~
+                       Formally speaking, the search space we have defined is an AND- OR graph. In Chap-
+                ter 7, AND-OR graphs showed up in propositional Horn clause inference. Here, the branches
+                are actions rather than logical inference steps, but the algorjthm is the same. Figure 12.10
+                gives a recursive, depth-first algorithm for AND-OR graph search.
+                       One key aspect of the algorithm is the way in which it deals with cycles, which often
+                arise in nondeterministic planning problems (e.g., if an action sometimes has no effect, or if
+                an unintended effect can be corrected). If the current state is identical to a state on the path
+                from the root, then it returns with failure. This doesn't mean that there is no solution from the
+                current state; it simply means that if there is a noncyclic solution, it must be reachable from
+                the earlier incarnation of the current state, so the new incarnation can be discarded. With
+                this check, we ensure that the algorithm terminates in every finite state space, because every
+                path must reach a goal, a dead end, or a repeated state. Notice that the algorithm does not
+                check whether the current state is a repetition of a state on some other path from the root.
+                Exercise 12.15 investigates this issue.
+                  Such plans could also be written using a case construct.
+
+[Page 465]
+436                                                   Chapter    12.      Planning and Acting in the Real World
+
+
+                      Figure 12.11 The first level of the search graph for the "triple Murphy" vacuum world,
+                      where we have shown cycles explicitly. All solutions for this problem are cyclic plans.
+
+
+                        The plans returned by A ND -O R -G RAPH -S EARCH contain conditional steps that test
+                 the entire state description to decide on a branch. In many cases, we can get away with less
+                 exhaustive tests. For example, the solution plan in Figure 12.9 could be written simply as
+                                        [I
+                 [Left, if CleanL then else Suck].This is because the single test, CleanL, suffices to divide
+                 the states at the AND-node into two singleton sets, so that after the test the agent knows exactly
+                 what state it is in. In fact, a series of if-then-else tests of single variables always suffices to
+                 divide a set of states into singletons, provided that the state is fully observable. We could,
+                 therefore, restrict the tests to be of single variables without loss of generality.
+                       There is one final complication that often arises in nondeterministic domains: things
+                 don't always work the first time, and one has to try again. For example, consider the "triple
+                 Murphy" vacuum cleaner, which (in addition to its previously stated habits) sometimes fails to
+                 move when commanded-for example, Left can have the disjunctive effect AtL V AtR, as in
+                                                                         [I
+                 Equation (12.1). Now the plan [Left,if CleanL then else Suck] is no longer guaranteed to
+                 work. Figure 12.11 shows part of the the search graph; clearly, there are no longer any acyclic
+                 solutions, and A ND -O R -G RAPH -S EARCH would return with failure. There is, however, a
+CYCLICSOLUTION   cyclic solution, which is to keep trying Left until it works. We can express this solution
+LABEL            by adding a label to denote some portion of the plan and using that label later instead of
+                 repeating the plan itself. Thus, our cyclic solution is
+
+                       [L1: Left, if AtR then L1 else if CleanL then [ I else Suck] .
+                 (A better syntax for the looping part of this plan would be "while AtR do Left.") The modi-
+                 fications needed to A ND -O R -G RAPH -S EARCH are covered in Exercise 12.16. The key real-
+                 ization is that a loop in the state space back to a state L translates to a loop in the plan back
+                 to the point where the subplan for state L is executed.
+                        Now we have the ability to synthesize complex plans that look more like programs,
+                 with conditionals and loops. Unfortunately, these loops are, potentially, inJinite loops. For
+                 example, nothing in the action representation for the triple Murphy world says that Left will
+                 eventually succeed. Cyclic plans are therefore less desirable than acyclic plans, but they may
+                 be considered solutions, provided that every leaf is a goal state and a leaf is reachable from
+                 every point in the plan.
+
+[Page 466]
+Section 12.4.      Conditional Planning                                                                                  437
+
+                Conditional planning in partially observable enviroinments
+                The preceding section dealt with fully observable environments, which have the advantage
+                that condit.ional tests can ask any question at all and be sure of getting an answer. In the real
+                world, partial observability is much more common. In the initial state of a partially observable
+                planning problem, the agent knows only a certain amount about the actual state. The simplest
+                way to model this situation is to say that the initial state belongs to a state set; the state set is
+                a way of describing the agent's initial belief state.8
+                       Suppose that a vacuum-world agent knows that it is iin the right-hand square and that
+                the square is clean, but it cannot sense the presence or absence of dirt in other squares. Then
+                as far as it knows it could be in one of two states: the left-hand square might be either clean
+                or dirty. This belief state is marked A in Figure 12.112. The figure shows part of the AND-
+                O R graph for the "alternate double Murphy" vacuum world, in which dirt can sometimes
+                be left behind when the agent leaves a clean ~ q u a r e .If~ the world were fully observable,
+                the agent could construct a cyclic solution of the forrn "Keep moving left and right, sucking
+                 up dirt whenever it appears, until both squares are cl~eanarid I'm in the left square." (See
+                 Exercise 12.16.) Unfortunately, with local dirt sensing, this plan is unexecutable, because the
+                 truth value sf the test "both squares are clean" cannot be determined.
+                       Let us look at how the AND-OR graph is constructed. Ekom belief state A, we show the
+                 outcome of moving Left. (The other actions make no sense.) Because the agent can leave dirt
+                 behind, the two possible initial worlds become four possible worlds, as shown in B and C.
+                 The worlds form two distinct belief states, classified by the available sensor information. lo In
+                 B, the agent knows CleanL;in C it knows 1CleanL. From C , cleaning up the dirt moves the
+                 agent to B. From B, moving Right might or might not leave dirt behind, so there are again
+                 four possible worlds, divided according to the agent's knowledge of CleanR (back to A) or
+                 1CleanR (belief state D).
+
+                       In sum, nondeterministic, partially observable emvironnnents give us an AND-OR graph
+                 of belief states. Conditional plans can be found, therefore, usiing exactly the same algorithm as
+                 in the fully observable case, namely A ND -O R -G RAPH -S EARCH . Another way to understand
+                 what's going on is to see that the agent's belief state is alwtzys fully observable--it always
+                 knows what it knows. "Standard fully observable problem solving is just a special case in
+                 which every belief state is a singleton set containing exactly one physical state.
+                       Are we done? Not quite! We still need to decide how belief states should be represented,
+                 how sensing works, and how action descriptions shoullcl be written in this new setting.
+                       There are three basic choices for belief states:
+                    1. Sets of full state descriptions. For example, the initial belief state in Figure 12..12is
+                               { ( A t R A CleanR A CleanL), (AtR A CleianRA 1CleanL) } .
+                       This representation is simple to work with, but very expensive: if there are n Boolean
+                    These concepts are introduced in Section 3.6, which the reader might wish to consult before proceeding.
+                    Parents with young children will be familiar with this phenomenon. Apologies to others, as usual.
+                 lo Notice that they are not classified by whether there is dirt left behind when the agent moves. Branching in
+                 belief-state space is caused by alternative knowledge outcomes, not alternative physical outcomes.
+
+[Page 467]
+438                                      Chapter 12.         Planning and Acting in the Real World
+
+
+        Figure 12.12 Part of the AND-OR graph for the "alternate double Murphy" vacuum world,
+        in which dirt can sometimes be left behind when the agent leaves a clean square. The agent
+        cannot sense dirt in other squares.
+
+         propositions defining the state, then a belief state can contain 0 ( 2 n ) physical state de-
+         scriptions, each of size O ( n ) .Exponentially large belief states will occur whenever the
+         agent knows only a fraction of the propositions-the less it knows, the more possible
+         states it might be in.
+      2. Logical sentences that capture exactly the set of possible worlds in the belief state. For
+         example, the initial state can be written as
+               AtR /\ CleanR .
+        Clearly, every belief state can be captured exactly by a single logical sentence; if we
+        have to, we can use the disjunction of all the conjunctive state descriptions, but our
+        example shows that more compact sentences could exist.
+            One drawback with general logical sentences is that, because there are many dif-
+        ferent, logically equivalent sentences that describe the same belief state, repeated state
+        checking in the graph search algorithm can require general theorem proving. For this
+
+[Page 468]
+Section 12.4.         Conditional Planning                                                                                   439
+
+                         reason, we would like a canonical representation for sentences in which every belief
+                         state corresponds to exactly one sentence.ll One such representation uses a conjunc-
+                         tion of literals ordered by proposition name-AtR A CleanR is an example. This is just
+                         the standard state representation under the open-.worltlassumption from Chapter 11.
+                         Not all logical sentences can be written in such form--for example, there is no way to
+                         represent AtL V CleanR-but many domains can be handled.
+                      3. Knowledge propositions describing the agent's kaowledge. (See also Section 7.7.) For
+                         the initial state, we have
+
+
+                          Here, K stands for "knows that" and K ( P ) means that the agent knows that P is true.12
+                          With knowledge propositions, we use the closed-world assumption-if a knowledge
+                          proposition does not appear in the list, it is assumed false. For example, lK(C1eanL)
+                          and l K ( 1 C l e a n L ) are implicit in the sentence above, so it captures the fact that the
+                          agent is ignorant of the truth value of CleanL.
+                    It turns out that the second and third options are roughly equivalent, but we will use the third
+                    option, knowledge propositions, because it gives a more vivid description of sensing and be-
+                    cause we already know how to write S TRIPS descriptions with the closed-world assumption.
+                           In both options, each proposition symbol can appear in one sf three ways: positive,
+                    negative, or unknown. Therefore, there are exactly 3n possible belief states that can be de-
+                    scribed this way. Now, the set of belief states is the powerset (set of all subsets) of the set
+                    of physical states. There are 2n physical states, so there are ~ 2 belief ~ " states-far more than
+                    3", so options 2 and 3 are quite restricted as representations of belief states. This currently is
+                    believed to be inevitable, because any scheme capable of representing every possible belief
+                    state will require O ( l 0 ~ ~ ( 2 ~=" 0) () 2 n ) bits to represent each one in the worst case. Our
+                    simple schemes require only O ( n ) bits to represent each beljef state, trading expressiveness
+                    for compactness. In particular, if an action occurs, one of whose preconditions is ~mknown,
+                    then the resulting belief state will not be exactly representable and the action outcome be-
+                    comes unknown.
+                           Now we need to decide how sensing works. There are two choices here. We can
+AUTOMATIC SENSING   have automatic sensing, which means that at every time step the agent gets all the available
+                    percepts. The example in Figure 12.12 assumes automatic sensing of location and local dirt.
+ACTIVESENSING       Alternatively, we can insist on active sensing, which means that percepts are obtained only
+SENSORY ACTIONS     by executing specific sensory actions such as CheckDirt and ChleckLocatzon.We will treat
+                    each lund of sensing in turn.
+                           Let us now write an action description using kn~owleclgepropositions. Suppose the
+                     agent moves Left in the alternate-double-Murphy world with automatic local dirt sensing;
+                     according to the rules for that world, the agent might or might not leave dirt behind if the
+                     square was clean. As aphysical effect, this would be disjunctive; but as a knowledge effect, it
+                    l1 The best-known canonical representation for a general propositiolnal sentence is the binary decision diagram,
+                    or BDD (Bryant, 1992).
+                    l 2 This is the same notation used for circuit-based agents in Chapter 7. Some authors use it to mean "knows
+                    whether P is true." Translating between the two representations is sltraightforwai-d.
+
+[Page 469]
+440                                         Chapter 12.         Planning and Acting in the Real World
+
+      simply deletes the agent's knowledge of CleanR. The agent will also know whether CleanL
+      is true, one way or the other, because of local dirt sensing, and it will know that it is AtL:
+               Action(Left, P RE C O N D : AtR,
+                        E F F E C T : K ( AA~lLK) ( A t R )A when CleanR: iK(C1eanR)A
+                                                                                                   (12.2)
+                                  when CleanL: K ( CleanL) A
+                                  when 1CleanL: K ( 1CleanL)).
+       Notice that the preconditions and when conditions are plain propositions, not knowledge
+       propositions. This is as it should be, because the outcomes of actions do depend on the actual
+       world, but how do we check the truth of those conditions when all we have is the belief
+      state? If the agent knows a proposition, say K(AtR), in the current belief state, then the
+      proposition must be true in the current physical state, and indeed the action is applicable. If
+      the agent doesn't know a proposition-for example, the when condition CleanL--then the
+      belief state must include worlds in which CleanL is true and worlds in which CleanLis false.
+      It is this that gives rise to multiple belief states resulting from the action. Thus, if the initial
+      state is (K( AtR) A K ( CleanR)),then after the move Lef%,the two outcome belief states are
+       (K(AtL)A K(C1eanL))and (K(AtL)A K ( 1CleanL)). In both cases, the truth value of
+       CleanL is known, so the CleanL test can be used in the plan.
+             With active sensing (as opposed to automatic sensing), the agent gets new percepts only
+      by asking for them. Thus, after moving Left, the agent will not know whether the left-hand
+      square is dirty, so the last two conditional effects no longer appear in the action description
+      in Equation (12.2). To find out whether the square is dirty, the agent can CheckDirt:
+              Action(CheckDirt, EFFECT:^^^^ AtL A CleanL: K(C1eanL) A
+                                      when AtL A ~CleanL:     K ( 1CleanL) A
+                                                                                               (12.3)
+                                      when AtR A CleanR: K(C1eanR) A
+                                      when AtR A 1CleanR: K ( 1CleanR)).
+      It is easy to show that Lefl followed by CheckDirt in the active sensing setting results in
+      the same two belief states as Left did in the automatic sensing setting. With active sensing,
+      it is always the case that physical actions map a belief state into a single successor belief
+      state. Multiple belief states can be introduced only by sensory actions, which provide specific
+      knowledge and hence allow conditional tests to be used in plans.
+             We have described a general approach to conditional planning based on state-space
+      AND- OR search. The approach has proved to be quite effective on some test problems, but
+      other problems are intractable. Theoretically, it can be shown that conditional planning be-
+      longs to a harder complexity class than classical planning. Recall that the definition of the
+      class NP is that a candidate solution can be checked to see whether it really is a solution in
+      polynomial time. This is true for classical plans (at least, for those of polynomial size) so
+      the problem of classical planning is in NP. But in conditional planning a candidate must be
+      checked to see whether, for all possible states, there exists some path through the plan that
+      satisfies the goal. Checking the "all/some" combination cannot be done in polynomial time,
+      so conditional planning is harder than NP. The only way out is to ignore some of the possible
+      contingencies during the planning phase and to handle them only when they actually occur.
+      This is the approach we pursue in the next section.
+
+[Page 470]
+Section 12.5.         Execution Monitoring and Replanning                                                       441
+
+12.5 E XECUTION M ONITORING AND R EPLANNING
+
+
+                   An execution monitoring agent checks its percepts to see whether everything is going ac-
+                   cording to plan. Murphy's law tells us that even the best-laid plans of mice, men, and con-
+                   ditional planning agents frequently fail. The problem is unbounded indeterminacy-some
+                   unanticipated circumstance will always arise for which the agent's actions descriptions are
+                   incorrect. Therefore, execution monitoring is a necessity in realistic environments. We will
+                   consider two kinds of execution monitoring: a simple, but w~eakform called action monitor-
+                   ing, whereby the agent checks the environment to verify that the next action will work, and
+                   a more complex but more effective form called plan monitoring, in which the agent verifies
+                   the entire remaining plan.
+                          A replanning agent knows what to do when something unexpected happens: call a
+                   planner again to come up with a new plan to reach the goal. To avoid spending too much time
+                   planning, this is usually done by trying to repair the old plan-to find a way from the current
+                   unexpected state back onto the plan.
+                          As an example, let us return to the double Murphy vacuum world in Figure 12.9. In
+                   this world, moving into a clean square sometimes deposits dirt in that square; but what if the
+                   agent doesn't know that or doesn't worry about it? Then it will come up with a very simple
+                    solution: [Left].If no dirt is dumped on arrival when the plan is actually executed, then the
+                   agent will detect the achievement of the goal. Otherwsse, because the CleanL precondition of
+                    the implicit Finish step is not satisfied, the agent will generate a new plan: [Suck].Execution
+                    of this plan always succeeds.
+                          Together, execution monitoring and replanning fiorm a general strategy that can be ap-
+                    plied to both fully and partially observable environments, and to a variety of planning repre-
+                    sentations including state-space, partial-order, and conditional plans. One simple approach
+                    to state-space planning is shown in Figure 12.13. The planning agent starts with a goal and
+                    creates an initial plan to achieve it. The agent then starts executing actions one by one.
+                    The replanning agent, unlike our other planning agents, keeps track of both the remaining
+                    unexecuted plan segment plan and the complete original plan whole-plan. It uses action
+ACTIONMONITORING    monitoring: before carrying out the next action of plan, the agent examines its percepts to
+                    see whether any preconditions of the plan have unexpectedly become unsatisfied. If they
+                    have, the agent will try to get back on track by replanning a sequence of actions that should
+                    take it back to some point in the whole-plan.
+                           Figure 12.14 provides a schematic illustration of the process. The replanner notices
+                    that the preconditions of the first action in plan are not satisfied by the current state. It then
+                    calls the planner to come up with a new subplan called repazr that will get from the current
+                    situation to some state s on whole-plan. In this example, the state s happens to be one step
+                    back from the current remaining plan. (That is why we keep track of the whole plan, rather
+                    than just the remaining plan.) In general, we choose s to be as close as possible to the current
+                    state. The concatenation of repair and the portion of whole-plan from s onward, which we
+                    call continuation, makes up the new plan, and the agent is ready to resume execution.
+
+[Page 471]
+442                                        Chapter         12.     Planning and Acting in the Real World
+
+
+      function ~ E P L A N N I N C - A G E N T   returns ~ ~action
+                                                   ( ~ ~ an   ~~~)
+        static: K B , a knowledge base (includes action descriptions)
+                                      [I
+                plan, a plan, initially
+                whole-plan, a plan, initially [I
+                goal, a goal
+        TELL(KBM                                                     ) ~~~~~,
+                     , A K E - P E R C E P T - S E N T E N C E ( t~) ~
+        current +- STATE-DESCRIPTION(KB,            t)
+        if plan = [I then
+            whole-plan +- plan +PL~NNER(current,goal, K B )
+        if P R E C ~ N D I T I ~ N S ( F I R S T     ~ ~ ~ ) )true in K B then
+                                                 ( ~currently
+                                               not
+            candidates c SoRT(whole-plan, ordered by distance to current)
+            find state s in candidates such that
+                  failure # repair +- PLAN~ER(current,S , K B )
+            continuation +- the tail of whole-plan starting at s
+                                                           ir,
+            whole-plan +- plan +- A ~ ~ E N ~ ( r e p acontinuation)
+        return Pop(p1an)
+
+        Figure 12.13 An agent that does action monitoring and replanning. It uses a complete
+        state-space planning algorithm called P LANNER as a subroutine. If the preconditions of the
+        next action are not met, the agent loops through the possible points p in whole-plan, trying to
+        find one that P LANNER can plan a path to. This path is called repair. If P LANNER succeeds
+        in finding a repair, the agent appends repair and the tail of the plan after p, to create the new
+        plan. The agent then returns the first step in the plan.
+
+
+                                           1;
+                                            li                   continuation
+
+
+                                                I repair
+
+
+       Figure 12.14 Before execution, the planner comes up with a plan, here called whole-plan,
+       to get from S to G. The agent executes the plan until the point marked E. Before executing
+       the remaining plan, it checks preconditions as usual and finds that it is actually in state 0
+       rather than state E. It then calls its planning algorithm to come up with repair, which is a
+       plan to get from 0 to some point P on the original whole-plan. The new plan now becomes
+       the concatenation of repair and continuation (the resumption of the original whole-plan).
+
+[Page 472]
+Section 12.5.        Execution Monitoring and Replanning                                                                   443
+
+                         Now let's return to the example problem of achieving a chair and table of matching
+                  color, this time via replanning. We'll assume a fully observable environment. In the initial
+                  state the chair is blue, the table is green, and there is a can of blue paint and a can of red paint.
+                  That gives us the following problem definition:
+                           Init(Color(Cha,ir,Blue) A Color( Table, Green)
+                                 A ContainsColor(BC, Blue) A PaintCan(BC))
+                                 A ContainsColor(RC, Red) A PaintCan(RC)
+                            Goal (Color(Chair,x ) A Color(Table,x ) )
+                            Action (Paint(object,color),
+                                 P~E~0~~:HaueP              aint
+                                                          (color)
+                                 E FFE C T : Color(object,color))
+                            Action (Open(can),
+                                 PR~~~~~:PaintCaA                   can)
+                                                                n (Conta~nsC~olor  (can,color)
+                                 E~~E~~:HauePaint(color)
+                  The agent's P L A N N E R should come up with the following plan:
+                            [Start;Open(BC);Paint ( Table, Blue);Finish]
+                   Now the agent is ready to execute the plan. Assume that a11 goes well as the agent opens
+                   the blue paint and applies it to the table. The agents from previous sections would declare
+                   victory at this point, having completed the steps in the plan. But the execution monitoring
+                  agent must first check the precondition of the Finish step, which says that the two pieces
+                   must have the same color. Suppose the agent perceives that they do not have the same color,
+                   because it missed a spot of green on the table. The agent then needs to figure out a position
+                   in whole-plan to aim for and a repair action sequence to get there. The agent notices that the
+                   current state is identical to the precondition before the Paint action, so the agent chooses the
+                   empty sequence for repair and makes its plan be the same [Paint,Finish] sequence that it
+                   just attempted. With this new plan in place, execution monitoring resumes, and the Paznt
+                   action is retried. This behavior will loop until the table is perceived to be completely painted.
+                   But notice that the loop is created by a process of plan-execute-replan, rather than by an
+                   explicit loop in a plan.
+                           Action monitoring is a very simple method of execution monitoring but it can some-
+                   times lead to less than intelligent behavior. For examplle, suppose that the agent constructs a
+                   plan to solve the painting problem by painting the chair and table red. Then it opens the can
+                   of red paint and finds that there is only enough paint for the (chair.Action monitoring would
+                   not detect failure until after the chair has been painted, at which point HavePaint(Red) be-
+                   comes false. What we really need to do is detect failure whenever the state is such that the
+PLAN MONITORING    remaining plan no longer works. Plan monitoring acl~ievesthis by checking the precondi-
+                   tions for success of the entire remaining plan-that is, the preconditions of each step in the
+                    plan, except those preconditions that are achieved by another step in the remaining plan. Plan
+                   monitoring cuts off execution of a doomed plan as soon as possible, rather than continuing
+                    until the failure actually occurs.13 In some cases, it can rescue the agent from disaster when
+                   the doomed plan would have led to a dead end from which the goal would be unachievable.
+                   l 3 Plan monitoring makes our agent smarter than a dung beetle. (See page 37.) Our agent would notice that the
+
+[Page 473]
+444                                               Chapter 12.            Planning and Acting in the Real World
+
+              It is relatively straightforward to modify a planning algorithm so that it annotates the
+        plan at each point with the preconditions for success of the remaining plan. If we extend
+       plan monitoring to check whether the current state satisfies the plan preconditions at any
+       future point, rather than just the current point, then plan monitoring will also be able to take
+       advantage of serendipity-that is, accidental success. If someone comes along and paints
+       the table red at the same time that the agent is painting the chair red, then the final plan
+       preconditions are satisfied (the goal has been achieved), and the agent can go home early.
+              So far, we have described monitoring and replanning in fully observable environments.
+       Things can become much more complicated when the environment is partially observable.
+       First, things can go wrong without the agent's being able to detect it. Second, "checking
+       preconditions" could require the execution of sensing actions, which have to be planned for-
+       either at planning time, which takes us back to conditional planning, or at execution time. In
+       the worst case, the execution of a sensing action could require a complex plan that itself
+       requires monitoring and hence further sensing actions, and so on. If the agent insists on
+       checking every precondition, it might never get around to actually doing anything. The agent
+      should prefer to check those variables that are important, have a good chance of going wrong,
+       and are not too expensive to perceive. This allows the agent to respond appropriately to
+      important threats, but not waste time checking to see whether the sky is falling.
+             Now that we have described a method for monitoring and replanning, we need to ask,
+      "Does it work?" This is a surprisingly tricky question. If we mean, "Can we guarantee
+      that the agent will always achieve the goal, even with unbounded indeterminacy?" then the
+      answer is no, because the agent could inadvertently arrive at a dead end, as described for
+      online search in Section 4.5. For example, the vacuum agent might not know that its batteries
+      can run out. Let's rule out dead ends; that is, let's assume that the agent can construct a plan
+      to reach the goal from any state in the environment. If we assume that the environment is
+      really nondeterministic, in the sense that such a plan always has some chance of success on
+      any given execution attempt, then the agent will eventually reach the goal. The replanning
+      agent therefore has capabilities analogous to those of the conditional planning agent. In fact,
+      we can modify a conditional planner so that it constructs only a partial solution plan that
+      includes steps of the form "if <test> then plan-A else replan." Under the assumptions we
+      have made, such a plan can be a correct solution to the original problem; it might also be
+      much cheaper to construct than a full conditional plan.
+             Trouble occurs when the agent's repeated attempts to reach the goal are futile-when
+      they are blocked by some precondition or effect that it doesn't know about. For example, if
+      the agent has the wrong card key to its hotel room, no amount of inserting and removing it is
+      going to open the door.14 One solution is to choose randomly from among the set of possible
+      repair plans, rather than trying the same one each time. In this case, the repair plan of going
+      to the front desk and getting a card key to the room would be a useful alternative. Given that
+      the agent might not be able to distinguish between the truly nondeterministic case and the
+      futile case, some variation in repairs is a good idea in general.
+
+      dung ball was missing from its grasp and would replan to get another ball and plug its hole.
+      l4 Futile repetition of a plan repair is exactly the behavior exhibited by the sphex wasp. (See page 37.)
+
+[Page 474]
+Section 12.6.       Continuous Planning                                                                       445
+
+                        Another solution to the problem of incorrect actilon descriptions is learning. After a few
+                 tries, a learning agent should be able to modify the action description that says that the key
+                 opens the door. At that point, the replanner will automatically come up with an alternative
+                 plan, such as getting a new key. This kind of learning is described in Chapter 21.
+                        Even with all these potential improvements, the replanning agent still has a few short-
+                 comings. It cannot perform in real-time environments, and there is no bound on the amount
+                 of time it will spend replanning and thus no bound on the tirne it takes to decide on an action.
+                 Also, it cannot formulate new goals of its own or accept new goals in addition to its current
+                 goals, so it cannot be a long-lived agent in a complex environment. These shortcomings will
+                  be addressed in the next section.
+
+
+                 In this section, we design an agent that persists indefinitely in an environment. Thus it is
+                 not a "problem solver" that is given a single goal and then plans and acts until the goal
+                 is achieved; rather, it lives through a series of ever-changing goal formulation, planning,
+                 and acting phases. Rather than thinking of the planner and execution monitor as separate
+                 processes, one of which passes its results to the orher, we can think of them as a single
+CONTINUOUS
+PLANNING AGENT   process in a continuous planning agent.
+                       The agent is thought of as always being part of lhe way through executing a plan-the
+                 grand plan of living its life. Its activities include executing some steps of the plan that are
+                 ready to be executed, refining the plan to satisfy open preconditions or resolve conflicts, and
+                 modifying the plan in the light of additional information obtained during execution. Obvi-
+                 ously, when it first formulates a new goal, the agent wi~llhave no actions ready to execute, so
+                 it will spend a while generating a partial plan. It is quite possible, however, for the agent to
+                 begin execution before the plan is complete, especial1:y when it has independent subgoals to
+                 achieve. The continuous planning agent monitors the 7~0rldcontinuously, updating its world
+                 model from new percepts even if its deliberations are still continuing.
+                        We will first go through an example and then describe the agent program, which we will
+                 call C ONTINUOUS-POP-A GENT because it uses partial-order plans to represent its intended
+                 activities. To simplify the presentation, we will assume a fully observable environment. The
+                 same technnques can be extended to the partially observable case.
+                        The example we will use is a problem from the blocks world domain (Section 11.1 j.
+                 The start state is shown in Figure 12.15(aj. The action we will need is Move(x, y), which
+                  moves block x onto block y, provided that both are clear. Its action schema is
+                        Action(Move(x,y ) ,
+                          P RECOND : Clear(z)A Clear(y) A O n ( x ,x),
+                          EFFECT: O n ( z , y) A Ciear(z) A 1O n ( x ,z ) A 7Clear(y)).
+                       The agent first needs to formulate a goal for itself. We won't discuss goal formulation
+                 here, but instead we will assume that somehow the agent was told (or decided on its own)
+                 to achieve the goal O n ( C ,D ) A O n ( D ,B ) . The agent start:s planning for this goal. Unlike
+
+[Page 475]
+446                                        Chapter 12.        Planning and Acting in the Real World
+
+
+           Figure 12.15 The sequence of states as the continuous planning agent tries to reach the
+           goal state On(C,D) A On(D,B), as shown in (d). The start state is (a). At (b), another
+           agent has interfered, putting D on B. At (c), the agent has executed Move(C,D) but has
+           failed, dropping C on A instead. It retries Move(C,D), reaching the goal state (d).
+
+
+      all our other agents, which would shut off their percepts until the planner returns a complete
+      solution to this problem, the continuous planning agent builds the plan incrementally, with
+      each increment taking a bounded amount of time. After each increment, the agent returns
+      NoOp as its action and checks its percepts again. We assume that the percepts don't change
+      and the agent quickly constructs the plan shown in Figure 12.16. Notice that although the
+      preconditions of both actions are satisfied by Start, there is an ordering constraint putting
+      Move(D, B ) before Move(C, D ) . This is needed to ensure that Clear(D)remains true until
+      Move(D, B) is completed. Throughout the continuous planning process, Start is always
+      used as the label for the current state. The agent updates the state after each action.
+
+
+           Figure 12.16 The initial plan constructed by the continuous planning agent. The plan is
+           indistinguishable, so far, from that produced by a normal partial-order planner.
+
+
+            The plan is now ready to be executed, but before the agent can take action, nature in-
+      tervenes. An external agent (perhaps the agent's teacher getting impatient) moves D onto B
+      and the world is now in the state shown in Figure 12.15(b). The agent perceives this, rec-
+      ognizes that Clear(B) and O n ( D ,G ) are no longer true in the current state, and updates its
+      model of the current state accordingly. The causal links that were supplying the preconditions
+       Clear(B) and O n ( D ,G ) for the Move(D, B) action become invalid and must be removed
+      from the plan. The new plan is shown in Figure 12.17. At all times, Start represents the
+      current state, so this Start is different from the one in the previous figure. Notice that the
+      plan is now incomplete: two of the preconditions for Move(D, B) are open, and its precon-
+      dition O n ( D ,y) is now uninstantiated, because there is no longer any reason to assume the
+      that move will be from G.
+
+[Page 476]
+Section 12.6.     Continuous Planning                                                                             447
+
+
+                                                                                                     I   Finish     I
+                    Figure 12.17 After someone else moves D onto B, the unsupported links supplying
+                    Clear(B)and O n ( D ,G ) are dropped, producing this plan.
+
+
+                      Now the agent can take advantage of the "helpful" interference by noticing that the
+                causal link Move(D, B) on!??!+B) Finish can be replaced by a direct link from Start to
+EXTENSION       Finish. This process is called extending a causal link and is done whenever a condition can
+                be supplied by an earlier step instead of a later one without causing a new conflict.
+                      Once the old causal link from Moue(D, B) to Finish is removed, Move(D, B) no
+REDUNDANTSTEP   longer supplies any causal links at all. It is now a redundant step. All redundant steps, and
+                any links supplying them, are dropped from the plan. 'This gives the plan in Figure 12.18.
+
+
+                     Figure 12.18 The link supplied by Move(D,B) h~asbeen replaced by one from Start,
+                     and the now-redundant step Move(D,B) has been drolpped.
+
+
+                       Now the step Move(C, D) is ready to be executed, because all of its preconditions are
+                satisfied by the Start step, no other steps are necessarily before it, and it does not conflict with
+                any other link in the plan. The step is removed from the plan iind executed. Unfortunately, the
+                agent is clumsy and drops C onto A instead of D, giving the: state shown in Figure 12.15(c).
+                The new plan state is shown in Figure 12.19. Notice that although there are now no actions
+                in the plan, there is still an open condition for the Finish step.
+
+
+                     Figure 12.19 After Move(C, D) is executed and removed from the plan, the effects of
+                     the Start step reflect the fact that C ended up on A instead of the intended D. The goal
+                     precondition O n ( C , D ) is still open.
+
+[Page 477]
+448                                             Chapter 12.        Planning and Acting in the Real World
+
+
+                 Figure 12.20    The open condition is resolved by adding Move(C, D) back in. Notice the
+                 new bindings for the preconditions.
+
+                   The agent decides to plan for the open condition. Once again, Move(C, D ) will satisfy
+            the goal condition. Its preconditions are satisfied by new causal links from the Start step.
+            The new plan appears in Figure 12.20.
+                   Once again, Move((?, D) is ready for execution. This time it works, resulting in the goal
+            state shown in Figure 12.15(d). Once the step is dropped from the plan, the goal condition
+             On(C,D ) becomes open again. Because the Start step is updated to reflect the new world
+            state, however, the goal condition can be satisfied immediately by a link from the Start step.
+            This is the normal course of events when an action is successful. The final plan state is shown
+            in Figure 12.21. Because all the goal conditions are satisfied by the Start step and there are
+            no remaining actions, the agent is now free to remove the goals from Finish and formulate a
+            new goal.
+
+
+                Figure 12.21    After Move(C, D ) is executed and dropped from the plan, the remaining
+                open conditio~lOn(C,D) is resolved by adding a causal link from the new Start step. The
+                plan is now completed.
+
+                  From this example, we can see that continuous planning is quite similar to partial-order
+            planning. On each iteration, the algorithm finds something about the plan that needs fixing-
+PLAN FLAW   a so-called plan flaw-and fixes it. The POP algorithm can be seen as a flaw-removal al-
+            gorithm where the two flaws are open preconditions and causal conflicts. The continuous
+            planning agent, on the other hand, addresses a much broader range of flaws:
+                 Missing goal: The agent can decide to add a new goal or goals to the Finish state.
+                 (Under continuous planning, it might make more sense to change the name of Finish
+                 to Infinity, and of Start to Current, but we will stick with tradition.)
+                 Open precondition: Add a causal link to an open precondition, choosing either a new
+                 or an existing action (as in POP).
+                 Causal Conjict: Given a causal link A -% B and an action C with effect i p , choose
+                 an ordering constraint or variable constraint to resolve the conflict (as in POP).
+
+[Page 478]
+Section 12.7.     MultiAgent Planning                                                                                   449
+
+                     Unszpported link: If there is a causal link Start 5 A where p is no longer true in
+                     Start, then remove the link. (This prevents us from executing an action whose precon-
+                     ditions are false.)
+                     Redundant action: If an action A supplies no causal links, remove it and its links. (This
+                     allows us to take advantage of serendipitous events.)
+                     Unexecuted action: If an action A (other than Finish) has its preconditions satisfied
+                     in Start, has no other actions (besides Start) ordered before it, and conflicts with no
+                     causal links, then remove A and its causal links artd retusn it as the action to be executed.
+                     Unnecessary historical goal: If there are no open preconditions and no actions in the
+                     plan (so that all causal links go directly from Start to Finish), then we have achieved
+                     the current goal set. Remove the goals and the links to them to allow for new goals.
+                The C ONTINUOUS -POP-A GENT is shown in Figure 12.22. It has a cycle of "perceive, re-
+                move flaw, act." It keeps a persistent plan in its knowledge base, and on each turn it removes
+                one flaw from the plan. It then takes an action (although often the action will be NoOp) and
+                repeats the loop. This agent can handle many of the problems listed in the discussion of the
+                replanning agent on page 445. In particular, it can act in real time, it handles serendipity, it
+                can formula.te its own goals, and it can handle unexpected events that affect future plans.
+
+
+                  function ~ ~ N T I N U O U S - P O P - A G E N        T(~~
+                                                                      returns an~ackion
+                                                                                  ~~~~)
+                    static: plan, a plan, initially with just Start, Finish
+                     action t NoOp (the default)
+                                       ~~~~]
+                     E F F E C T S [=~UPDATE(EFFECTS[S~~~~),     percept)
+                                           ( ~ ~ ~ ~ ) updating action
+                     R E M O V E - F L A W//possibly
+                     return action
+
+
+                     Figure 12.22      CONTINUOUS-POP-AGENT, a continuous partial-order planning agent.
+                     After receiving a percept, the agent removes a flaw from its constantly updated plan and
+                     then returns an action. Often it will take many steps of flaw-removal planning, during which
+                     it returns NoOp, before it is ready to take a real action.
+
+
+12.7               P L ANNI NG
+          MULTIAGENT
+
+                So far we have dealt with single-agent environments, in which our agent is alone. When
+                there are other agents in the environment, our agent could simply include them in its model of
+                the environment, without changing its basic algorithms. In many cases, however, that would
+                lead to poor performance because dealing with other agents Is not the same as dealing with
+                nature. In particular, nature is (one assumes) indifferent to the agent's intentions,15 whereas
+                other agents are not. This section introduces multiagent planning to handle these issues.
+                l5 Residents of the United Kingdom, where the mere act of planning a picric guarantees rain, might disagree.
+
+[Page 479]
+450                                              Chapter 12.        Planning and Acting in the Real World
+
+
+                  Agents(A, B )
+                  Init(At(A, [Left, Baseline]) A A t ( B , [Right, Net]) A
+                     Appmaching(Ball, [Ri g ht, Baseline]))A Partner(A, B ) A Partner(B,A)
+                  Goal(Returned(Bal1) A At(agent, [x, Net]))
+                  Action(Hit (agent, Ball),
+                                                             ( B ay])
+                     P ~ ~ ~ ~ ~ ~ : A p p r o a c h z n g [x,     l lA, At(agent, [x, y ] ) A
+                           Partner(agent, partner) A 1 At (partner,[x,y ] )
+                     E F F E C T : Returned (Ball))
+                  Action(Go(agent, [x, y ] ) ,
+                     P ~ E ~ o ~ ~ : A t ( a [a, g e bn]t) ,
+                                                  t , A 1 At(agent, [a, b ] ) )
+                     E ~ ~ E c ~ : A t ( a g [exn,y])
+
+                  Figure 12.23 The doubles tennis problem. Two agents are playing together and can be
+                  in one of four locations: [Left,Baseline], [Right,Baseline], [Left,Net],and [Right,Net].
+                  The ball can be returned if exactly one player is in the right place.
+
+
+                   We saw in Chapter 2 that multiagent environments can be cooperative or competitive.
+             We will begin with a simple cooperative example: team planning in doubles tennis. Plans can
+             be constructed that specify actions for both players on the team; we will describe techniques
+             for constructing such plans efficiently. Efficient plan construction is useful, but does not
+             guarantee success; the agents have to agree to use the same plan! This requires some form of
+             coordination, possibly achieved by communication.
+
+             Cooperation: Joint goals and plans
+             Two agents playing on a doubles tennis team have the joint goal of winning the match, which
+             gives rise to various subgoals. Let's suppose that at one point in the game, they have the joint
+             goal of returning the ball that has been hit to them and ensuring that at least one of them is
+MULTIAGENT
+PLANNING     covering the net. We can represent this notion as a multiagent planning problem, as shown
+             in Figure 12.23.
+                    This notation introduces two new features. First, Agents(A, B ) declares that there are
+             two agents, A and B, who are participating in the plan. (For this problem the opposing
+             players are not considered agents.) Second, each action explicitly mentions the agent as a
+             parameter, because we need to keep track of which agent does what.
+JOINT PLAN          A solution to a multiagent planning problem is a joint plan consisting of actions for
+             each agent. A joint plan is a solution if the goal will be achieved when each agent performs
+             its assigned actions. The following plan is a solution to the tennis problem:
+                   P L A N 1:
+                                A : [ G o ( A ,[Right,Baseline]),Hit(A, Ball)]
+                                B : [ N o O p ( B ) NoOp(B)]
+                                                    ,        .
+             If both agents have the same knowledge base, and if this is the only solution, then everything
+             would be fine; the agents could each determine the solution and then jointly execute it. Un-
+             fortunately for the agents (and we will soon see why it's unfortunate), there is another plan
+
+[Page 480]
+Section 12.7.        MultiAgent Planning                                                                        451
+
+                  that satisfies the goal just as well as the first:
+                         P LAN 2:
+                                    A : [ G o ( A ,[Left,Net]),NoOp(A)]
+                                    B : [ G o ( B ,[Right,baseline]),Hit(23, Bar!l)]
+                  If A chooses plan 2 and B chooses plan 1, then nobody will return the ball. Conversely, if A
+                  chooses 1 and B chooses 2, then they will probably collide with each other; no one returns
+                  the ball and the net may remain uncovered. Hence, the existence of correct joint plans does
+COORDINATION      not mean that the goal will be achieved. The agents need a mechanism for coordination to
+                  reach the same joint plan; moreover, it must be common knowledge (see Chapter 10) among
+                  the agents that some particular joint plan will be executed.
+
+                  Multibody planning
+                  This section concentrates on the construction of correct joint plans, deferring the coordination
+MULTIBODY
+PLANNING          issue for the time being. We call this multibody planning; it is essentially the planning
+                  problem faced by a single centralized agent that can dictate actions to each of several physical
+                  entities. In the truly multiagent case, it enables each agent to figure out what the possible joint
+                  plans are that would succeed if executed jointly.
+                         Our approach to multibody planning will be based on partial-order planning, as de-
+                  scribed in Section 11.3. We will assume full observability, to keep things simple. There is
+                  one additional issue that doesn't arise in the single-agent case: the environment is no longer
+                  truly static, because other agents could act while any particular agent is deliberating. There-
+SYNCHRONIZATION   fore, we need to be concerned about synchronization. For simplicity, we will assume that
+                  each action takes the same amount of time and that actions at each point in the joint plan are
+                  simultaneous.
+                         At any point in time, each agent is executing exactly one action (perhaps including
+JOINT ACTION      NoOp). This set of concurrent actions is called a joint action. Flor example, a joint action in
+                  the tennis domain (page 450) with two agents A and B is ( N o O p ( A ) ,Hit(B, Ball)). A joint
+                  plan consists of a partially ordered graph of joint actions. For example, Plan 2 for the tennis
+                  problem can be represented as this sequence of joint actlons:
+                          ( G o ( A ,[Left,N e t ] ) ,G o ( B ,[Right,baseline]))
+                          (NoOp(A)H     , i t ( B , Ball))
+                  We could do planning using the regular POP algorithm, applied to the set of all possible joint
+                  actions. The only problem is the size of this set: with 10 actions and 5 agents we get l o 5 joint
+                  actions. It would be tedious to specify the preconditions and effects of each action correctly,
+                  and inefficient to do planning with such a large set.
+                        An alternative is to define joint actions implicitly, by describing how each individual
+                  action interacts with other possible actions. This will be simpler, because most actions are
+                  independent of most others; we need list only the few actionls that actually interact. We can
+                  do that by augmenting the usual S TRIPS or ADL action descriptions with one new feature: a
+ACTION LIST       concurrent action list. This is similar to the precondition of an action description except that
+                  rather than describing state variables, it describes actioins that must or must not be executed

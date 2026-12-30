@@ -1,0 +1,1114 @@
+[Page 21]
+26
+
+
+where the last equality implies that the future state depends only on the current state
+and the control exerted at this time.
+   Equation 2.38 is the time update or prediction step for the full Bayes data fusion
+algorithm. A graphical description of this equation is shown in Figure 2.4.
+   The ﬁnal step is simply to substitute Equation 2.38 into Equation 2.37 to yield
+                                            
+ P (xk | Z , U , x0 ) = K.P (zk | xk )
+          k   k
+                                                P (xk | xk−1 , uk )P (xk−1 | Zk−1 , Uk−1 , x0 )dxk−1 .
+                                                                                     (2.39)
+Equation 2.39 provides a recursive expression for the calculation of the joint posterior
+P (xj | Zj , Uj , x0 ) for the state xj at a time j based on all observations Zj and all
+control inputs Uj up to and including time j. The recursion is a function of a state
+transition model P (xk | xk−1 , uk ) and an observation model P (zk | xk ). A related prob-
+lem is to include the complete history of states (a smoothed trajectory estimates) as
+P (Xk | Zk , Uk ). However this is not usually required.
+
+Example 6
+                                            Prediction Step for the Bayes Filter
+                   0.35
+                                                                                           Prior
+                                                                                           Motion Model
+                                                                                           Prediction
+                    0.3
+
+
+                   0.25
+
+
+                    0.2
+
+
+                   0.15
+
+
+                    0.1
+
+
+                   0.05
+
+
+                     0
+                     −10   −8   −6     −4        −2          0         2           4   6       8          10
+
+
+                  Figure 2.5: Prediction step of the general Bayes Filter.
+
+   The general Bayesian ﬁlter consists of two stages; time prediction and observation
+update. For low-dimensional problems, it is possible, and instructive, to implement the
+general Bayesian ﬁlter in a direct form.
+   Consider a scalar-valued state xk indexed by time k. Assume that the state-transition
+is Markovian with deﬁned state-transition probability P (xk | xk−1 , uk ), where uk is a
+known control applied to drive xk−1 to xk . Assume also a prior probability P (xk−1 ).
+The prior information can be predicted forward to time k as
+                                       
+                      P (xk | uk ) =        P (xk | xk−1 , uk )P (xk−1 )dxk−1 .                                (2.40)
+
+[Page 22]
+27
+
+
+                                           Update Step for the Bayes Filter
+                    0.35
+                                                                                  Prediction
+                                                                                  Observation Model
+                                                                                  Update
+                     0.3
+
+
+                    0.25
+
+
+                     0.2
+
+
+                    0.15
+
+
+                     0.1
+
+
+                    0.05
+
+
+                      0
+                      −10   −8   −6   −4      −2          0         2         4   6        8          10
+
+
+              Figure 2.6: Observation update step of the general Bayes Filter.
+
+
+This time-prediction step is essentially a convolution of two probability densities; P (xk−1 )
+and P (xk | xk−1 , uk ). The process of convolution acts to “blur” or spread the prior den-
+sity with the uncertainty arising from state transition. Figure 2.5 is an example of this
+process. Note that the peaks of the prior and the motion model add to yield the peaks
+of the prediction. Note that the “spread” of the prior and the motion model also add
+to yield the spread of the prediction. The time-prediction step clearly represents a loss
+of information as the prediction is more widely spread than the prior. More generally,
+convolution results in information loss.
+    For low dimensional problems, the convolution for the time-prediction can be im-
+plemented directly. The direct approach scales exponentially with state dimension. An
+eﬃcient implementation of convolution is to use multiplication in the frequency domain:
+
+     % input is two N-length vectors of the two densities
+     INPUT: fx[N], fy[N];
+     % time-reverse one to get fxy(tau-t)
+     fy=fliplr(fy);
+     % convolution in time is multiplication in frequency:
+     X=fft(fx); Y=fft(fy);
+     Fxy=X.*conj(Y)/N;
+     % take inverse. Only use real part and centre
+     fxy=ifftshift(real(ifft(Fxy)));
+     % normalise
+     fxy=gnorm(fxy,x);
+
+   For the observation update step an observation model P (zk | xk ) is required. This is
+generally a two-dimensional function of both zk and xk as shown in Figure 2.3. When
+
+[Page 23]
+28
+
+
+an observation zk = z is made, a likelihood function P (zk = z | xk ) deﬁned on the state
+only is generated. The observation update is then simply the normalised product of the
+prediction with this likelihood
+                     P (xk | uk , zk = z) = C.P (zk = z | xk )P (xk | uk ).                                      (2.41)
+This computation can be implemented as a point-wise product of the arrays, P (xk | uk )
+and P (zk = z | xk ), both deﬁned only on xk . An example of this calculation is shown
+in Figure 2.5. Note that the peaks of the posterior distribution is a weighted sum of the
+peaks of the prediction and likelihood, and that the “spread” of the posterior distribution
+is less than the spread of either the prediction or likelihood. The observation-update
+step clearly represents a gain of information as the updated density is more compact
+than the prediction. More generally, multiplication of probability densities results in
+information gain.
+
+
+2.3      Distributed Data Fusion with Bayes Theorem
+
+                                          Fusion Centre                            P(x)
+
+                                                                        n
+                                                     P(x|Z n )=C P( x) Π Λ i(x)
+                                                                        i=1
+
+
+                                Λ 1 (x)                    Λ i(x)                           Λ n (x)
+
+
+                              Sensor 1                                  Sensor i                      Sensor n
+
+
+                        P(z 1 |x)           ......              P(z i|x)           ......       P(z n|x)
+
+
+                                              z1               zi                    zn
+
+
+                                                                    X
+
+
+Figure 2.7: The distributed implementation of the independent likelihood pool. Each sensor
+maintains it’s own model in the form of a conditional probability distribution Pi (zi | x). On
+arrival of a measurement, zi , the sensor model is instantiated with the associated observation
+to form a likelihood Λi (x). This is transmitted to a central fusion centre were the normalised
+product of likelihoods and prior yields the posterior distribution P (x | Zn ).
+
+[Page 24]
+29
+
+
+2.3.1     The Distributed Likelihood Pool
+Providing the essential rules of conditional probabilities and Bayes Theorem are fol-
+lowed, it is not diﬃcult to develop methods for distributing the data fusion problem.
+Figure 2.7 shows one such distributed architecture. In this case, the sensor models, in
+the form of likelihood functions, are maintained locally at each sensor site. When an
+observation is made, these likelihoods are instantiated to provide a likelihood function
+Λi (x) describing a probability distribution over the true state of the world. Impor-
+tantly, it is this likelihood that is transmitted to the fusion centre. Thus, the sensor
+talks to the centre in terms of the underlying state of the world, and not in terms of the
+raw observation (as is the case in Figure 2.1). This has the advantage that each sensor
+is ‘modular’ and talks in a common ‘state’ language. However, it has the disadvantage
+that a complete likelihood, rather than a single observation, must be communicated.
+Representing this likelihood in a compact form becomes a key issue in distributed data
+fusion problems.
+    The central fusion center simply computes the normalised product of communicated
+likelihoods and prior to yield a posterior distribution as
+                                                     
+                               P (x | Zn ) = P (x)       Λi (x)
+                                                     i
+
+Example 7
+   Continuing with example 3, the two sensors are now distributed in the form of
+Figure 2.7. The two sensor likelihood matrices P1 (z1 | x);
+
+                                        z1     z2        z3
+
+                                   x1 0.45 0.45 0.1
+                                   x2 0.45 0.45 0.1
+                                   x3 0.15 0.15 0.7
+
+and P2 (z2 | x);
+                                        z1    z2         z3
+
+                                  x1 0.45 0.1 0.45
+                                  x2 0.1 0.45 0.45
+                                  x3 0.45 0.45 0.1
+respectively, are stored locally with each sensor. As observations occur, these likelihood
+functions are instantiated with observations to produce likelihood functions Λi (x) on
+the state x. For example, if z1 = z1 is observed with sensor 1, z2 = z1 is observed
+with sensor 2, the instantiated likelihood functions returned to the central processor are
+Λ1 (x) = (0.45, 0.45, 0.15) and Λ2 (x) = (0.45, 0.1, 0.45) respectively. These likelihoods,
+deﬁned on the common state, are communicated back to the central fusion processor.
+
+[Page 25]
+30
+
+
+At the fusion processor, the information is combined by multiplication as:
+
+   P (x | z1 = z1 , z2 = z1 ) = C.Λ1 (x)Λ2 (x)P (x)
+                              = (0.45, 0.45, 0.15) ⊗ (0.45, 0.1, 0.45) ⊗ (1/3, 1/3, 1/3)
+                              = (0.6429, 0.1429, 0.2143),                             (2.42)
+
+which is the same result obtained in Example 3. On successive observations, likelihoods
+continue to be communicated by the local sensors to the central processor and fused by
+direct multiplication.
+    It is important to note here that the sensors have become anonymous, they are
+simply devices that communicate probability distributions on the common state. They
+could be replaced by other sensors or indeed some other information source without
+change to the role of the fusion processor.
+    It is also important to note that the information communicated to the fusion centre
+is now a complete likelihood function on the state and not a single observation.
+
+
+                                                 k      k-1                        Fusion Centre
+
+
+                                                                              n
+                                                                                     P i(x k |z)
+                                                     P(x k|Z n )=C P( x k-1 ) Π
+                                                                             i=1     P(x k-1 |Z n )
+
+
+                                 P 1 (x k |z)                         P(x k |Z n )                    P n (x k |z)
+
+
+                         P(x k |z 1 )                                                                         P(x k |z n )
+
+                   Sensor 1                                                                                            Sensor n
+
+
+                          P(z 1 |x)                               ......                                      P(z n |x)
+
+
+                                            z1                                                        zn
+
+
+                                                                   X
+
+
+Figure 2.8: A distributed implementation of the independent opinion pool in which each
+sensor maintains both it’s own model and also computes a local posterior. The complete
+posterior is made available to all sensors and so they become, in some sense, autonomous.
+The ﬁgure shows Bayes Theorem in a recursive form.
+
+[Page 26]
+31
+
+
+2.3.2     The Distributed Independent Opinion Pool
+A second approach to distributed data fusion using Bayes Theorem is shown in Figure
+2.8. In this case, each sensor computes a likelihood but then combines this, locally,
+with the prior from the previous time-step, so producing a local posterior distribution
+on the state. This is then communicated to the central fusion centre. The fusion
+centre then recovers the new observation information by dividing each posterior by the
+communicated (global) prior and then taking a normalised product to produce a new
+global posterior. This posterior is then communicated back to the sensors and the cycle
+repeats in recursive form. The advantage of this structure is that global information, in
+state form, is made available at each local sensor site. This makes each sensor, in some
+sense, autonomous. The increase in information made available locally may allow the
+sensor to act in a much more intelligent manner. The disadvantage of this architecture
+is the need to communicate state distributions both to and from the central fusion
+center.
+
+Example 8
+    Consider the same two sensors as Example 7 now distributed as Figure 2.8. As-
+suming an existing prior, P (x) = (1/3, 1/3, 1/3) , communicated to the two sen-
+sors. After observation of, say, z1 = z1 by sensor 1 and z2 = z1 by sensor 2, lo-
+cal likelihoods are instantiated but then multiplied by the prior to yield local posteri-
+ors P1 (x | z1 ) = (0.4286, 0.4286, 0.1429) and P2 (x | z2 ) = (0.45, 0.1, 0.45) respectively.
+These posteriors are communicated to the central fusion site. At the fusion center, care
+must be taken to avoid ”double counting” the common prior information communicated
+in the posteriors from each sensor site. This is achieved by dividing the posterior by
+the prior before fusion as
+                                                             
+                                  P1 (x | z1 )        P2 (x | z2 )
+       P12 (x | z1 , z2 ) = P (x)                                  = (0.6429, 0.1429, 0.2143)
+                                    P (x)               P (x)
+where the division is taken element wise. In this form of distributed architecture, the
+combined posterior is now communicated back to the local sensor sites. This informa-
+tion can be used locally at the sensor site. If a second observation is made locally at
+the site, the local likelihood is combined with this global posterior to yield a new local
+posterior. For example, if sensor 2 now detects a target type 1,then the local posterior
+is computed from
+
+  P12 (x | z1 = z1 , z2 = z1 , z2 = z1 ) = C.P2 (z2 = z1 | x)P12 (x | z1 = z1 , z2 = z1 )
+                                         = C.(0.45, 0.1, 0.45) ⊗ (0.6429, 0.1429, 0.2143)
+                                         = (0.7232, 0.0357, 0.2411).
+
+This new posterior is then communicated to the central fusion site and the process
+repeats.
+    Again, communication is in the form of likelihoods on the common state and so the
+sensors are seen as anonymous by the central fusion centre. Moreover, now each sensor
+
+[Page 27]
+32
+
+
+has access to the global information which it may be able to use to advantage. However,
+this comes at the cost of twice the transmission rate of the independent likelihood pool.
+
+
+2.3.3     Other Bayes Architectures
+A wide number of diﬀerent data fusion structures, architectures and communication
+strategies can be developed providing the essential rules of conditional probability and
+Bayes theorem are followed. For example, an immediate improvement on the two
+architectures shown in Figures 2.7 and 2.8 is to limit communication by transmitting a
+combined likelihood or local posterior only intermittently, accumulating, through local
+multiplication, information gathered locally.
+
+Example 9
+
+                                  P(x - k+1 |Z k )
+                    P( x -|x +)                        k        k-1             P( x - k |Z k-1 )
+
+
+                                                     P(x + k |Z k )
+
+
+                                                            z         P( z|x)
+
+
+Figure 2.9: A Bayesian formulation of the classical feedback aided navigation system, fusing
+rate data with external observation information (see text for details).
+
+    Figure 2.9 shows a second example Bayes ﬁlter in feedback form. The ﬁlter outputs
+state predictions in the form of a pdf P (x− k | Z
+                                                  k−1
+                                                      ) of the state x−
+                                                                      k at time k given all
+observations Z  k−1
+                    up to time k − 1 (typically using Equation 2.38). This is a predicted
+distribution on the state at time k prior to an observation being made at this time
+(and thus is marked with a ‘−’ superscript to denote ‘before update’). The prior is
+fed-back and multiplied by the likelihood Λ(x) associated with an incoming observation.
+This multiplication essentially implements Bayes Theorem (as Equation 2.37) to pro-
+duce the posterior P (x+  k | Z ), where the superscript ‘+’ denotes ‘after observation’.
+                               k
+
+The likelihood itself is generated from the sensor model P (z | x) in the normal manner.
+The posterior is fed-back and convolved with the motion model P (x+ | x− ) (Equation
+2.38) to produce a prediction of the future state on the basis of current state. The cycle,
+after delay, then repeats. This structure is a Bayesian implementation of the classical
+feed-back aided navigation system. The state prediction distribution P (x+ | x− ) has the
+same role as an inertial system, using integrated rate information to generate predic-
+tions of state. The feedback loop is corrected by reference to some external observation
+(the aiding sensor) modeled by the likelihood function P (z | x). Thus rate and external
+information are fused in a predictor-corrector arrangement.
+
+[Page 28]
+33
+
+
+2.3.4     Data Fusion with Log-Likelihoods
+In data fusion problems and in Bayes networks, it is often easier to work with the log of
+a probability, rather than the probability itself. These ‘log-likelihoods’ are more con-
+venient computationally than probabilities as additions and subtractions rather than
+multiplications and divisions are employed in fusing probability information. Further,
+log-likelihoods are also more closely related to formal deﬁnitions of information.
+    The log-likelihood or conditional log-likelihood are deﬁned as;
+                                                        
+                        l(x) = log P (x),       l(x | y) = log P (x | y).            (2.43)
+
+It is clear that the log-likelihood is always less than zero and is only equal to zero when
+all probability mass is assigned to a single value of x; l(x) ≤ 0. The log-likelihood itself
+can sometimes be a useful and eﬃcient means of implementing probability calculations.
+For example, taking logs of both sides of Equation 2.12 we can rewrite Bayes theorem
+in terms of log-likelihood as
+
+                                l(x | z) = l(z | x) + l(x) − l(z).                   (2.44)
+
+Example 10
+   Consider again the two-sensor discrete target identiﬁcation example (Example 3).
+The log-likelihood matrix for the ﬁrst sensor (using natural logs) is
+
+                                        z1        z2         z3
+
+                                 x1 −0.799 −0.799 −2.303
+                                 x2 −0.799 −0.799 −2.303
+                                 x3 −1.897 −1.897 −0.357
+and for the second
+                                        z1        z2         z3
+
+                                 x1 −0.799 −2.303 −0.799
+                                 x2 −2.303 −0.799 −0.799
+                                 x3 −0.799 −0.799 −2.303
+The posterior likelihood (given a uniform prior) following observation of target 1 by
+sensor 1 and target 1 by sensor 2 is the sum of the ﬁrst columns of each of the likelihood
+matrices
+    l(x | z1 , z1 ) =   l1 (z1 | x) + l2 (z1 | x) + C
+                    =   (−0.799, −0.799, −2.303) + (−0.7985, −2.3026, −0.7985) + C
+                    =   (−1.597, −3.101, −2.696) + C
+                    =   (−0.442, −1.946, −1.540)
+
+where the constant C = 1.1552 is found through normalisation (which in this case
+requires that the anti-logs sum to one). The ﬁrst thing to note is that the computation
+
+[Page 29]
+34
+
+
+is obviously simpler than in the case of obtaining products of probability distributions,
+particularly as the dimension of the state vectors increase. The second thing is that the
+normalising constant is additive. Thus, normalisation need only occur if probabilities
+are required, otherwise, the relative magnitude of the log-likelihoods are suﬃcient to
+indicate relative likelihoods (the smaller the log-likelihood, the nearer the probability is
+to one).
+
+
+Example 11
+    A second interesting example of log-likelihoods is in the case where prior and sensor
+likelihoods are Gaussian as in Example 4. Taking logs of Equation 2.28, gives
+
+                                          1 (xk − x)2
+                   l(x | Zk ) = −
+                                          2     σk2
+                                          1 (zk − x)2 1 (xk−1 − x)2
+                                      = −             −      2
+                                                                    + C.                                        (2.45)
+                                          2     σ2      2  σk−1
+
+as before, completing squares gives
+                                   2
+                                  σk−1           σ2
+                           xk = 2         zk + 2         xk−1 ,
+                               σk−1 + σ 2     σk−1 + σ 2
+
+and
+                                                                     2
+                                                                σ 2 σk−1
+                                                  σk2 =                2
+                                                                         ,
+                                                              σ 2 + σk−1
+thus the log-likelihood is quadratic in x; for each value of x, a log-likelihood is speciﬁed
+                2
+as − 12 (xkσ−2x) , modulo addition of a constant C.
+          k
+
+
+                                                                                            z1 (k)
+
+
+                                         log P( x|{Z k-1 })         log P(z 1 (k)| x)
+                            k   k-1                                                     1
+                                                                                             z 2 (k)
+
+                                                                   log P(z 2 (k)| x)
+                                                                                        2
+                           log P( x|{Z k })
+                                                          Σ
+
+                                                                   log P(z N (k)| x)
+                                                                                        N
+                                                                                             zN (k)
+
+                          Central Processor                             Sensor Models
+
+
+                                                                                                       Sensor
+
+
+Figure 2.10: A log-likelihood implementation of a fully centralised data fusion architecture.
+
+[Page 30]
+35
+
+
+                                                                                                                  z1 (k)
+                                                                             log P(z 1(k)| x)          1
+
+                                                 log P( x|{Z k-1 })
+                                   k       k-1                                                                    z2 (k)
+                                                                               log P(z 2 (k)| x)
+                                                                                                       2
+
+
+                                  log P( x|{Z k })
+                                                                  Σ
+                                                                                     Sensor Models
+
+
+                              Central Processor
+
+                                                                                                                 zN (k)
+                                                                               log P(z N (k)| x)     N
+
+
+                                                                                                                           Sensor
+
+
+Figure 2.11: A log-likelihood implementation of the independent likelihood pool architecture.
+
+
+                                                                                                                     Sensor 1
+                                                                         k     k-1
+
+                                                                                                           log P(z 1 (k)| x)
+
+                                                                      log P( x|{Z k} 1 )           Σ
+                                                                                                                           z1 (k)
+
+
+                                                                                                                     Sensor 2
+                                                                         k     k-1
+
+                                                                                                           log P(z 2 (k)| x)
+
+                                                                      log P( x|{Z k} 2 )           Σ
+                                                                                                                           z2 (k)
+                         log P( x|{Z k})          Σ
+
+                     Central Processor
+
+
+                                                                                                                     Sensor N
+                                                                         k     k-1
+
+                                                                                                           log P(z N (k)| x)
+
+                                                                      log P( x|{Z k} N )           Σ
+                                                                                                                           z N (k)
+
+
+Figure 2.12: A log-likelihood implementation of the independent opinion pool architecture.
+
+[Page 31]
+36
+
+
+    Log-likelihoods are a convenient way of implementing distributed data fusion ar-
+chitectures. Figure 2.10 shows a log-likelihood implementation of a fully centralised
+data fusion architecture (equivalent to Figure 2.1) in which observations are transmit-
+ted directly to a central fusion centre which maintains the sensor likelihood functions.
+Fusion of information is simply a matter of summing log-likelihoods. Figure 2.11 shows
+a log-likelihood implementation of the independent likelihood architecture (equivalent
+to Figure 2.7). In this case, each sensor maintains its own model and communicates
+log-likelihoods to a central processor. The fusion of log-likelihoods is again simply
+a summation. Figure 2.12 shows a log-likelihood implementation of the independent
+opinion pool (equivalent to Figure 2.8) in which each local sensor maintains a posterior
+likelihood which is communicate to the central fusion center. In all cases, the log-
+likelihood implementation involves only simple addition and subtraction in the form
+of classical feed-back loops. As with approaches using Bayes Theorem, these can be
+easily manipulated to yield a wide variety of diﬀerent architectures.
+
+
+2.4       Information
+Probabilities and log-likelihoods are deﬁned on states or observations. However, it is
+often valuable to also measure the amount of information contained in a given proba-
+bility distribution. Formal mathematical descriptions of information provide a measure
+of the compactness of a probability distribution on a state space; if a probability distri-
+bution is spread evenly across many states, or conversely if a probability distribution
+is highly peaked on a few states. Information is thus a function of the probability
+distribution, rather than the underlying state.
+    Information measures play an important role in designing and managing data fusion
+systems. Two probabilistic measures of information are of particular value in data
+fusion problems; the Shannon information (or entropy) and the Fisher information.
+
+2.4.1      Entropic Information
+Consider a discrete random variable x which has N possible outcomes {x1 , · · · , xN } .
+Deﬁne pi = P (x = xi ) as the probability that a realisation of x is xi , i = 1 :, · · · , N .
+The Shannon information content of an outcome xi is deﬁned as4
+                                                     1
+                                       h(xi ) = log
+                                                     pi
+                                               = − log pi .                                  (2.46)
+As the pi are always less than one, the h(xi ) are always positive. As the probability pi
+becomes smaller, so h(xi ), the information content, becomes larger. Essentially, h(xi )
+   4
+    In this text, we will use logarithms to the base e to measure information (nats) as this is more
+natural in the estimation-like problems encountered in data fusion. Most texts use logarithms to the
+base 2 with information then measured in bits. This is more natural in communication. The two are
+the same modulo a scale factor.
+
+[Page 32]
+37
+
+
+measures “surprise”. The more unlikely an event, the more surprising and informative
+it is when it occurs.
+     The entropy or Shannon information HP (x) associated with a probability distribu-
+tion P (x), deﬁned on a random variable x, is the ensemble average of the Shannon
+information content of the outcomes, or equivalently, the expected value of minus the
+log-likelihood:
+                                           
+                                      1
+               HP (x)    =   E log          = −E [log P (x)]
+                                     P (x)
+                                             1          
+                         =        P (x) log       =−        P (x) log P (x)
+                                            P (x)
+                             x∈X                        x∈X
+                                       1      
+                         =      pi log = −        pi log pi                        (2.47)
+                              i         pi      i
+
+for discrete valued random variables. Note that following convention, we have used x
+as an argument for HP (·) even though the integral or sum is taken over values of x so
+HP (·) is not strictly a function of x but is rather a function of the distribution P (·).
+    For continuous-valued random variables x an entropy may also be deﬁned in an
+analogous manner (see [45] Chapter 15)
+                                                      ∞
+                         
+                 HP (x) = − E [log P (x)] = −              P (x) log P (x)dx.      (2.48)
+                                                      −∞
+
+There is one caveat with continuous, rather than discrete entropy: While in the discrete
+case the variables are unequivocal, the variables in the continuous case may be chosen
+with some freedom. In particular, a transformation of continuous variables x to y such
+as y = g(x) may be eﬀected. In this case, the entropy on y may be found in terms of
+the entropy on x as:
+                                        
+                        H(y) = H(x) −           P (x) log |∇gx (x)| dx             (2.49)
+                                          x
+where | · | is the determinant operation and
+
+                                                 ∂g
+                                   ∇gx (x) =
+                                                  ∂x x=x
+                                                           i
+
+is the Jacobian of g with respect to x evaluated at the roots xi = g−1 (y) (in the same
+manner is the conventional technique for exchanging variables under integration). Of
+particular interest are changes in coordinate systems. In this case, with y = Ax, the
+entropy relation is
+                                H(y) = H(x) + log |A|
+for rotations and other measure preserving (orthonormal) transformations,|A| = 1 and
+so H(y) = H(x).
+
+[Page 33]
+38
+
+
+2.4.2      The Meaning of Entropic Information
+The entropic or Shannon information is both subtle and powerful in its meaning and
+application. Fundamentally, the entropy HP (·) measures the compactness of a density
+P (·) on a state space. It achieves a minimum of zero when all probability mass is
+assigned to a single value of x. It achieves a maximum when probability mass is
+uniformly distributed over all states.
+    In an estimation-theoretic context, it is most natural to think of the “most infor-
+mative” probability distribution as that which assigns all probability to a single state;
+logically the most compact of probabilities. Conversely the “least informative” distri-
+bution is one in which probability is spread uniformly over all states and so entropy
+is a maximum. Maximum entropy distributions are often used as prior distributions
+when no useful prior information is available5 .
+    However, this reasoning is reversed in the context of communication and exper-
+imental design. Imagine a simple experiment in which a ﬁnite number of outcomes
+are possible, or equally imagine the receiving channel of a communications link with a
+ﬁnite alphabet of transmission symbols. If the result of the experiment is known with
+high probability a priori, then the actual occurrence of the event is not very informa-
+tive. Conversely, if the possibility of each outcome is uniformly distributed, then the
+outcome itself is most informative. Succinctly; “The outcome of a random experiment
+is guaranteed to be most informative if the probability distribution over outcomes is
+uniform” [36].
+    Mathematically, maximising the Shannon information corresponds to the second
+interpretation of information. However, in this book we will tend to think about
+information maximisation as the process of compacting a density and is thus strictly
+equivalent to maximising the negative of the Shannon information.
+    Up to a constant factor this deﬁnition of entropy turns out to be the only reason-
+able deﬁnition of ‘informativenss’ [52]. Informally, three conditions on an information
+measure lead to this conclusion:
+   1. Continuity: The measure should be continuous in the pi . Thus the measure
+      must be a continuous function.
+   2. Choice: The measure should be a monotonically increasing function of the num-
+      ber of possible outcomes of a random event. In particular, imagine a storage de-
+      vice consisting of N binary switches. The number of possible states is clearly 2N
+      and the logarithm of the number of states is proportional to N . As the number of
+      switches increases we wish the information measure to also increase in monotonic
+      relation a function proportional to the logarithm of the number of states clearly
+      achieves this.
+   5
+    For example, if the random variable x can take on at most n discrete values in the set X , then the
+least informative (maximum entropy) distribution on x is one which assigns a uniform probability 1/n
+to each value. This distribution will clearly have an entropy of log n. When x is continuous-valued,
+the least informative distribution is also uniform, although strictly improper as P (x) = 1 does not
+integrate to 1.
+
+[Page 34]
+39
+
+
+   3. Composition: If a choice of outcome is broken down into two successive stages,
+      the resulting information measure should be a weighted sum of the measures from
+      each stage separately. As we have seen, this is true for log-likelihoods and will
+      be true for linear operators, such as expectation, on log-likelihoods.
+
+Proofs of this quite remarkable result can be found in Shannon’s own work [52], in
+more recent texts on information theory [17, 36], and in an estimation context in [16].
+The implications of this in data fusion problems are many-fold. The fact the informa-
+tion, by deﬁnition, is linearly additive makes computation particularly simple and is
+fundamental in developing eﬃcient decentralised data fusion algorithms. This may be
+appreciated by noting the ease with which distributed architectures can be developed
+from the log-likelihood (Figures 2.10–2.10). Shannon information is also an appropri-
+ate measure for evaluating and modeling information sources described by probabilistic
+models. Such ideas will be examined in later sections on system performance measures,
+organization and management.
+
+Example 12
+                                                                                                                       Information Content of Letter
+                                 Probability of Occurrence of Letter                                  8
+                   0.2
+
+
+                  0.18                                                                                7
+
+
+                  0.16
+                                                                                                      6
+
+                  0.14
+                                                                                                      5
+                                                                                 Information (nats)
+
+
+                  0.12
+    Probability
+
+
+                                                                                                      4
+                   0.1
+
+
+                  0.08                                                                                3
+
+
+                  0.06
+                                                                                                      2
+
+                  0.04
+
+                                                                                                      1
+                  0.02
+
+
+                    0                                                                                 0
+                         0   5   10           15                  20   25   30                            0   5   10             15                    20   25   30
+                                         Number of Letter                                                                   Number of Letter
+
+
+                                          (a)                                                                                  (b)
+Figure 2.13: The probability and information content of letters in an English text. (a)
+The probability of occurrence of each letter. Highly probable letters are space, ‘e’, ’t’ and
+’a’ (letters 5, 20 and 1 respectively) . (b) The information content of each letter. Highly
+informative letters are ’z’, ’j’ and ’q’ (letters 26, 10 and 17 respectively).
+
+    We develop the classic and intuitive example of measuring the information content
+of the English language (originally developed in [52] and used in various expositions of
+information theory including [36]).
+    Written language is not random. Diﬀerent letters have diﬀerent probabilities of
+occurrence; we are not so surprised to see an ‘a’ or ‘b’, but are relatively more surprised
+when we see a ‘q’ or ‘z’. This is readily captured by the Shannon information measure.
+In this example, the text of “Flatland” by A. Square (Edwin Abbott) [1] is employed
+
+[Page 35]
+40
+
+
+as a sample of the English Language. The sample comprises approximately 200,000
+letters and spaces. To make plotting easier, numerical assignments are made for letters
+with a = 1, b = 2, · · · , z = 26 and space= 27. All other characters are ignored. The
+probability of occurrence of each character is plotted in Figure 2.13(a). The information
+content of each letter is plotted in Figure 2.13(b). It is clear that that letters such as
+j, q and z are least likely and therefore provide most information.
+    The entropy for the ensemble as a whole is
+                                                        1
+                            HP (x) =            pi log      = 2.83 nats.
+                                        i                pi
+
+Interestingly, most English texts have numerically similar information content.
+   It is interesting to compare this to the information content of letters (and space)
+chosen randomly: log N = log 27 = 3.30. The redundancy of a sample is deﬁned as:
+                                                          HP (x)
+                                   R(x) = 1 −
+                                                          log N
+The redundancy of the example text is 0.14; these means that approximately 14% of
+letters are redundant. Taking letters in pairs and then triples and so on has lead some
+people to believe that approximately 50% of written English is redundant.
+
+
+2.4.3     Joint Entropy
+The joint entropy of one or more outcomes is deﬁned through the joint probability
+density of these events. If x and y are two random variables with joint probability
+density P (x | y), the the joint entropy is deﬁned as
+                                            
+                         H(x, y) = −                  P (x, y) log P (x, y)        (2.50)
+                                            X     Y
+
+in the discrete case, and
+                                           
+                      H(x, y) = −                P (x, y) log P (x, y)dxdy         (2.51)
+                                        X   Y
+
+in the continuous case. The deﬁnition of entropy can be extended to any number of
+random variables and outcomes in the obvious manner.
+
+Example 13
+    Continuing example 12, pairs of successive letters are sampled so that event x is the
+selection of the ﬁrst letter and y the selection of the second letter in a sequence. These
+pairs of letters are termed bigrams. Figure 2.14 shows the joint probability of bigrams
+in the example text.
+    Employing Equation 2.50, the joint entropy is found to be H(x, y) = 5.1471.
+
+[Page 36]
+41
+
+
+                                                            Joint Probability Density
+
+
+                     0.04
+
+                     0.03
+       Probability
+
+
+                     0.02
+
+                     0.01
+
+                       0
+                      30
+
+                              25
+                                                                                                                      30
+                                     20                                                                          25
+
+                                            15                                                              20
+                                                                                                 15
+                                                   10
+                                                                                        10
+                                                        5
+                                                                              5
+                                   Second Letter
+                                                               0    0                        First Letter
+
+
+Figure 2.14: The joint probability of a sequence of two letters in the example text. Two
+letter sequences are known as bigrams. Note sequences of high probability include the pair
+‘th’ (point [20, 8])and ‘n’ (letter 14) followed by a vowel (a, e, i, etc).
+
+
+Example 14
+   It is of considerable future interest to provide a measure for the entropy of a Gaus-
+sian (normal) distribution. The pdf for an n-dimensional Gaussian is given by:
+                                                               1
+                            P (x) = N(x, P) = | 2πP |−1/2 exp − (x − x)T P−1 (x − x) ,                                     (2.52)
+                                                               2
+where x is the mean of the distribution and P the covariance, and where | · | denotes
+matrix determinant. The entropy for this distribution is obtained as follows
+
+                           HP (x) = −E [log P (x)]
+                                    1
+                                  =   E (x − x)T P−1 (x − x) + log[(2π)n | P |]
+                                    2
+                                    1                                  1
+                                  =   E ij (xi − xi )P−1
+                                                       ij (xj − xj ) +     log[(2π)n | P |]
+                                    2                                   2
+                                    1                                  1
+                                  =      E [(xj − xj )(xi − xi )] P−1
+                                                                   ij +   log[(2π)n | P |]
+                                    2 ij                                2
+                                            1             1
+                                      =           Pji P−1
+                                                       ij +   log[(2π)n | P |]
+                                            2 j i           2
+[Visual content - page 36: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 37]
+42
+
+
+                             1             1
+                     =           (PP−1 )jj + log[(2π)n | P |]
+                             2 j            2
+                             1       1
+                     =           1jj + log[(2π)n | P |]
+                             2 j      2
+                       n 1
+                     =    + log[(2π)n | P |]
+                       2 2
+                       1
+                     =   log[(2πe)n | P |].                                                  (2.53)
+                       2
+Thus the entropy of a Gaussian distribution is deﬁned only by the state vector length
+n and the covariance P. The entropy is proportional to the log of the determinant
+of the covariance. The determinant of a matrix is a volume measure (recall that the
+determinant is the product of the eigenvalues of a matrix and the eigenvalues deﬁne axis
+lengths in n space). Consequently, the entropy is a measure of the volume enclosed by
+the covariance matrix and consequently the compactness of the probability distribution.
+If probability is spread over a large state-space region, then the determinant of the
+covariance matrix will be large and consequently the entropy (Shannon information)
+will also be high.
+If the Gaussian is scalar with variance σ 2 , then the entropy is simply given by
+                                                 √
+                                   H(x) = log σ 2πe.
+
+Entropy increases with increasing variance.
+
+
+2.4.4    Conditional Entropy
+The deﬁnition of entropy can be extended to include conditional entropy. Consider the
+information (entropy) about a state x contained in the distribution P (x | y) given that
+the outcome y = yj has already been observed. For discrete random variables this is
+                                                        
+        HP (x | yj ) = − E [log P (x | yj )] = −              P (x | yj ) log P (x | yj )    (2.54)
+                                                          x
+and for continuous-valued random variables
+                                                       ∞
+                 
+      HP (x | yj ) = − E [log P (x | yj )] = −              P (x | yj ) log P (x | yj )dx.   (2.55)
+                                                       −∞
+
+The conditional entropy is deﬁned as the average or expected value of this entropy over
+all possible realisations of y:
+                              
+          H(x | y)       =          P (y = yj )H(x | y = yj )
+                                j
+                                    
+                         =     −            P (y = yj )P (x | y = yj ) log P (x | y = yj )
+                                    j   x
+
+[Page 38]
+43
+
+                                   
+                         =     −            P (x, y = yj ) log P (x | y = yj )
+                                    j   x
+                                   
+                         =     −            P (x, y) log P (x | y).                              (2.56)
+                                    y x
+
+for discrete random variables and (similarly)
+                                
+                  H(x | y)      =       E [H(x | y)]
+                                             +∞  +∞
+                                =       −               P (x, y) log P (x | y)dxdy,              (2.57)
+                                            −∞     −∞
+
+for continuous random variables. Note that H(x | z) is not a function of either x or
+z, rather it is a measure of the information that will be obtained about about x given
+knowledge of y; on the average before a speciﬁc value of y has been determined.
+    The chain-rule for conditional probabilities can be employed to obtain a chain-rule
+for conditional entropy. Taking logs of Equation 2.3 gives
+
+                           log P (x, y) = log P (x | y) + log P (y)
+                                        = log P (y | x) + log P (x).                             (2.58)
+
+Taking expected values of both sides of this equation over P (x, y) (Equation 2.56 or
+2.57) yields
+
+                                 H(x, y) = H(x | y) + H(y)
+                                         = H(y | x) + H(x).                                      (2.59)
+
+This quite naturally states that the entropy about the combined outcome is the sum
+of the entropy of the ﬁrst outcome plus the entropy of the second outcome given the
+ﬁrst. The chain-rule for conditional entropy can be extended to any number of random
+variables following Equation 2.4
+
+ H(x1 , x2 , · · · , xN ) = H(x1 | x2 , · · · , xN ) + H(x2 |, x3 , · · · , xN ) + · · · + H(xN ). (2.60)
+
+Example 15
+Recall example 3 of two sensors observing a discrete random variable with three states;
+type 1 target, type 2 target, and no target. Consider ﬁrst sensor 1. With a uniform
+prior and an observation z = z1 , the posterior distribution becomes
+
+                              P (x | z1 ) = (0.4286, 0.4286, 0.1429)
+
+The Shannon information (entropy) associated with this probability is simply given by
+                                        3
+                                        
+                   HP1 (x | z1 ) = −          P1 (xi | z1 ) log P1 (xi | z1 ) = 1.0042.          (2.61)
+                                        i=1
+
+[Page 39]
+44
+
+
+Continuing this calculation for the ﬁrst sensor, the conditional entropy for each possible
+observation is
+    HP1 (x | z1 ) = 1.0042,     HP1 (x | z1 ) = 1.0042,             , HP1 (x | z1 ) = 0.6837   (2.62)
+Thus, observing either z1 or z2 is equally as informative (indeed it provides exactly
+the same information as sensor 1 can not distinguish between targets), but observing
+z3 (no target) is most informative because probability mass is relatively concentrated
+on the no target state. Successive observation of the z1 or z2 with sensor 1, yields a
+posterior density on x of (0.5, 0.5, 0.0) which has an information value (entropy) of
+log(2) = 0.6931. Successive observation of z3 yields a posterior of (0.0, 0.0, 1.0) which
+has an entropy of zero (log(1), the minimum entropy).
+     Similar calculations for the likelihood matrix of sensor 2 give the conditional entropy
+for each observation as HP2 (x | z1 , z2 , z3 ) = (0.948, 0.948, 0.948); that is any observa-
+tion is equally as informative. This is because, in the likelihood function for sensor
+2, the relative distribution of probability mass is the same for any observation, even
+though the mass itself is placed on diﬀerent states. Successive observation of any of z1 ,
+z2 , or z3 results in probability being assigned to only two of three states and thus for the
+posterior entropy to achieve a minimum of log(2) = 0.6931. Note that, as with sensor
+1 observing z1 or z2 , entropy achieves a lower bound not equal to zero.
+     To ﬁnd the conditional entropy of the ensemble, the joint distribution P (x, z) is
+required. This is computed from
+                       P (x, z) = P (z | x)P (x)
+                                                                                
+                                      0.45            0.45     0.15       1/3
+                                  = 
+                                     0.45            0.45     0.15         
+                                                                     ⊗  1/3 
+                                       0.1             0.1      0.8       1/3
+                                                                           
+                                      0.150            0.150     0.033
+                                  = 
+                                     0.150            0.150     0.033 
+                                                                       ,
+                                      0.050            0.050     0.233
+and substituting this in to Equation 2.56 gives
+                                   
+                   H(x | z) = −                  P (xi , zj ) log P (xi | zj ) = 0.908
+                                     j       i
+
+as the conditional entropy.
+
+Example 16
+Consider again Example 13 of letter bigrams in an example text of English. The joint
+probability distribution ¶x,y of pairs of letters has already been established in Fig-
+ure 2.14. The marginal probabilities can be found simply be summing over the remain-
+ing variable:
+                                                                   
+                 P (x) =       P (x, y = yj ),            P (y) =           P (x = xi , y).
+                           j                                            i
+
+[Page 40]
+45
+
+                                        Conditional Probability of Second Letter Given First Letter                                                       Conditional Probability of First Letter Given Second Letter
+
+
+                   1                                                                                                                   1
+
+
+                                                                                                                        Probability
+    Probability
+
+
+                  0.5                                                                                                                 0.5
+
+
+                   0                                                                                                                   0
+                  30                                                                                               30                 30                                                                                                30
+
+                        25                                                                                    25                            25                                                                                     25
+
+                             20                                                                         20                                       20                                                                           20
+
+                                       15                                                        15                                                      15                                                       15
+
+                                                 10                                     10                                                                       10                                      10
+
+                                                         5                      5                                                                                          5                     5
+                                  First Letter                                                Second Letter                                      Second Letter                                                 First Letter
+                                                                  0       0                                                                                                        0    0
+
+
+                                                               (a)                                                                                                               (b)
+Figure 2.15: The conditional probability of bigrams in English text: (a) The conditional
+probability of the second letter given the ﬁrst letter. When the ﬁrst letter is ﬁxed, the
+conditional distribution on the second letter is a valid probability density (integrating to 1).
+Note the large peak for ﬁrst letter being ‘q’ (letter 17) and the second letter being ‘u’ (letter
+21), and for the second letter being ‘e’ (letter 5) in many cases where the ﬁrst letter is a
+consonant.(b) The conditional probability of the ﬁrst letter given the second letter. When
+the second letter is ﬁxed, the conditional distribution on the ﬁrst letter is a valid probability
+density (integrating to 1).
+
+
+The marginal distributions can then be computed as
+                                                                                                P (x, y)                                                              P (x, y)
+                                                             P (x | y) =                                 ,                              P (y | x) =
+                                                                                                 P (y)                                                                 P (x)
+The computed marginal probability distributions for this example are shown in Fig-
+ure 2.15.
+    With the joint and conditional densities, the conditional entropy can be computed
+in a straight-forward manner:
+                                                                 
+                        H(x | y) =                                                   P (x = xi , y = yj ) log P (x = xi | y = yj ) = 2.3206
+                                                                      i       j
+                                                                 
+                        H(y | x) =                                                   P (x = xi , y = yj ) log P (y = yj | x = xi ) = 2.3277 (2.63)
+                                                                      i       j
+
+
+2.4.5                        Mutual Information
+Given the Shannon information measure on one or more random variables, it is natural
+to ask the following question: “How much more information would I have about an
+outcome x if the outcome of a second experiment y were known ?”. This dependence
+between information sources is captured by the idea of mutual information I(x; y).

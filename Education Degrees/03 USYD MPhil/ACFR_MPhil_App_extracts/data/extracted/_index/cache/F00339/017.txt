@@ -1,0 +1,1028 @@
+[Page 321]
+304   6. KERNEL METHODS
+
+
+           tic discriminative models, leading to the framework of Gaussian processes. We shall
+           thereby see how kernels arise naturally in a Bayesian setting.
+                In Chapter 3, we considered linear regression models of the form y(x, w) =
+           wT φ(x) in which w is a vector of parameters and φ(x) is a vector of ﬁxed nonlinear
+           basis functions that depend on the input vector x. We showed that a prior distribution
+           over w induced a corresponding prior distribution over functions y(x, w). Given a
+           training data set, we then evaluated the posterior distribution over w and thereby
+           obtained the corresponding posterior distribution over regression functions, which
+           in turn (with the addition of noise) implies a predictive distribution p(t|x) for new
+           input vectors x.
+                In the Gaussian process viewpoint, we dispense with the parametric model and
+           instead deﬁne a prior probability distribution over functions directly. At ﬁrst sight, it
+           might seem difﬁcult to work with a distribution over the uncountably inﬁnite space of
+           functions. However, as we shall see, for a ﬁnite training set we only need to consider
+           the values of the function at the discrete set of input values xn corresponding to the
+           training set and test set data points, and so in practice we can work in a ﬁnite space.
+                Models equivalent to Gaussian processes have been widely studied in many dif-
+           ferent ﬁelds. For instance, in the geostatistics literature Gaussian process regression
+           is known as kriging (Cressie, 1993). Similarly, ARMA (autoregressive moving aver-
+           age) models, Kalman ﬁlters, and radial basis function networks can all be viewed as
+           forms of Gaussian process models. Reviews of Gaussian processes from a machine
+           learning perspective can be found in MacKay (1998), Williams (1999), and MacKay
+           (2003), and a comparison of Gaussian process models with alternative approaches is
+           given in Rasmussen (1996). See also Rasmussen and Williams (2006) for a recent
+           textbook on Gaussian processes.
+
+               6.4.1 Linear regression revisited
+               In order to motivate the Gaussian process viewpoint, let us return to the linear
+           regression example and re-derive the predictive distribution by working in terms
+           of distributions over functions y(x, w). This will provide a speciﬁc example of a
+           Gaussian process.
+               Consider a model deﬁned in terms of a linear combination of M ﬁxed basis
+           functions given by the elements of the vector φ(x) so that
+
+                                              y(x) = wT φ(x)                                 (6.49)
+
+           where x is the input vector and w is the M -dimensional weight vector. Now consider
+           a prior distribution over w given by an isotropic Gaussian of the form
+
+                                          p(w) = N (w|0, α−1 I)                              (6.50)
+
+           governed by the hyperparameter α, which represents the precision (inverse variance)
+           of the distribution. For any given value of w, the deﬁnition (6.49) deﬁnes a partic-
+           ular function of x. The probability distribution over w deﬁned by (6.50) therefore
+           induces a probability distribution over functions y(x). In practice, we wish to eval-
+           uate this function at speciﬁc values of x, for example at the training data points
+
+[Page 322]
+6.4. Gaussian Processes             305
+
+
+                x1 , . . . , xN . We are therefore interested in the joint distribution of the function val-
+                ues y(x1 ), . . . , y(xN ), which we denote by the vector y with elements yn = y(xn )
+                for n = 1, . . . , N . From (6.49), this vector is given by
+                                                         y = Φw                                      (6.51)
+                where Φ is the design matrix with elements Φnk = φk (xn ). We can ﬁnd the proba-
+                bility distribution of y as follows. First of all we note that y is a linear combination of
+                Gaussian distributed variables given by the elements of w and hence is itself Gaus-
+Exercise 2.31   sian. We therefore need only to ﬁnd its mean and covariance, which are given from
+                (6.50) by
+                                 E[y] = ΦE[w] = 0                                                   (6.52)
+                                                 T                            1
+                              cov[y] = E yy = ΦE wwT ΦT = ΦΦT = K                                   (6.53)
+                                                                                α
+                where K is the Gram matrix with elements
+                                                                   1
+                                        Knm = k(xn , xm ) = φ(xn )T φ(xm )                          (6.54)
+                                                                   α
+                and k(x, x ) is the kernel function.
+                     This model provides us with a particular example of a Gaussian process. In gen-
+                eral, a Gaussian process is deﬁned as a probability distribution over functions y(x)
+                such that the set of values of y(x) evaluated at an arbitrary set of points x1 , . . . , xN
+                jointly have a Gaussian distribution. In cases where the input vector x is two di-
+                mensional, this may also be known as a Gaussian random ﬁeld. More generally, a
+                stochastic process y(x) is speciﬁed by giving the joint probability distribution for
+                any ﬁnite set of values y(x1 ), . . . , y(xN ) in a consistent manner.
+                     A key point about Gaussian stochastic processes is that the joint distribution
+                over N variables y1 , . . . , yN is speciﬁed completely by the second-order statistics,
+                namely the mean and the covariance. In most applications, we will not have any
+                prior knowledge about the mean of y(x) and so by symmetry we take it to be zero.
+                This is equivalent to choosing the mean of the prior over weight values p(w|α) to
+                be zero in the basis function viewpoint. The speciﬁcation of the Gaussian process is
+                then completed by giving the covariance of y(x) evaluated at any two values of x,
+                which is given by the kernel function
+                                            E [y(xn )y(xm )] = k(xn , xm ).                          (6.55)
+                For the speciﬁc case of a Gaussian process deﬁned by the linear regression model
+                (6.49) with a weight prior (6.50), the kernel function is given by (6.54).
+                    We can also deﬁne the kernel function directly, rather than indirectly through a
+                choice of basis function. Figure 6.4 shows samples of functions drawn from Gaus-
+                sian processes for two different choices of kernel function. The ﬁrst of these is a
+                ‘Gaussian’ kernel of the form (6.23), and the second is the exponential kernel given
+                by
+                                            k(x, x ) = exp (−θ |x − x |)                     (6.56)
+                which corresponds to the Ornstein-Uhlenbeck process originally introduced by Uh-
+                lenbeck and Ornstein (1930) to describe Brownian motion.
+[Visual content - page 322: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 323]
+306         6. KERNEL METHODS
+
+Figure 6.4 Samples from Gaus-
+                                          3                                      3
+sian processes for a ‘Gaussian’ ker-
+nel (left) and an exponential kernel
+(right).                                 1.5                                    1.5
+
+                                          0                                      0
+
+                                       −1.5                                    −1.5
+
+                                         −3                                     −3
+                                          −1    −0.5      0      0.5    1        −1   −0.5     0     0.5     1
+
+
+                           6.4.2 Gaussian processes for regression
+                           In order to apply Gaussian process models to the problem of regression, we need
+                      to take account of the noise on the observed target values, which are given by
+                                                              t n = y n + n                               (6.57)
+                      where yn = y(xn ), and n is a random noise variable whose value is chosen inde-
+                      pendently for each observation n. Here we shall consider noise processes that have
+                      a Gaussian distribution, so that
+                                                    p(tn |yn ) = N (tn |yn , β −1 )                        (6.58)
+                      where β is a hyperparameter representing the precision of the noise. Because the
+                      noise is independent for each data point, the joint distribution of the target values
+                      t = (t1 , . . . , tN )T conditioned on the values of y = (y1 , . . . , yN )T is given by an
+                      isotropic Gaussian of the form
+                                                       p(t|y) = N (t|y, β −1 IN )                          (6.59)
+                      where IN denotes the N × N unit matrix. From the deﬁnition of a Gaussian process,
+                      the marginal distribution p(y) is given by a Gaussian whose mean is zero and whose
+                      covariance is deﬁned by a Gram matrix K so that
+                                                         p(y) = N (y|0, K).                                (6.60)
+                      The kernel function that determines K is typically chosen to express the property
+                      that, for points xn and xm that are similar, the corresponding values y(xn ) and
+                      y(xm ) will be more strongly correlated than for dissimilar points. Here the notion
+                      of similarity will depend on the application.
+                            In order to ﬁnd the marginal distribution p(t), conditioned on the input values
+                      x1 , . . . , xN , we need to integrate over y. This can be done by making use of the
+                      results from Section 2.3.3 for the linear-Gaussian model. Using (2.115), we see that
+                      the marginal distribution of t is given by
+                                                        
+                                                 p(t) = p(t|y)p(y) dy = N (t|0, C)                   (6.61)
+
+[Page 324]
+6.4. Gaussian Processes              307
+
+
+where the covariance matrix C has elements
+
+                         C(xn , xm ) = k(xn , xm ) + β −1 δnm .                        (6.62)
+
+This result reﬂects the fact that the two Gaussian sources of randomness, namely
+that associated with y(x) and that associated with , are independent and so their
+covariances simply add.
+     One widely used kernel function for Gaussian process regression is given by the
+exponential of a quadratic form, with the addition of constant and linear terms to
+give
+
+                                      θ1
+         k(xn , xm ) = θ0 exp −          xn − xm 2                 n xm .
+                                                          + θ2 + θ3 xT                 (6.63)
+                                      2
+
+Note that the term involving θ3 corresponds to a parametric model that is a linear
+function of the input variables. Samples from this prior are plotted for various values
+of the parameters θ0 , . . . , θ3 in Figure 6.5, and Figure 6.6 shows a set of points sam-
+pled from the joint distribution (6.60) along with the corresponding values deﬁned
+by (6.61).
+      So far, we have used the Gaussian process viewpoint to build a model of the
+joint distribution over sets of data points. Our goal in regression, however, is to
+make predictions of the target variables for new inputs, given a set of training data.
+Let us suppose that tN = (t1 , . . . , tN )T , corresponding to input values x1 , . . . , xN ,
+comprise the observed training set, and our goal is to predict the target variable tN +1
+for a new input vector xN +1 . This requires that we evaluate the predictive distri-
+bution p(tN +1 |tN ). Note that this distribution is conditioned also on the variables
+x1 , . . . , xN and xN +1 . However, to keep the notation simple we will not show these
+conditioning variables explicitly.
+      To ﬁnd the conditional distribution p(tN +1 |t), we begin by writing down the
+joint distribution p(tN +1 ), where tN +1 denotes the vector (t1 , . . . , tN , tN +1 )T . We
+then apply the results from Section 2.3.1 to obtain the required conditional distribu-
+tion, as illustrated in Figure 6.7.
+      From (6.61), the joint distribution over t1 , . . . , tN +1 will be given by
+
+                             p(tN +1 ) = N (tN +1 |0, CN +1 )                          (6.64)
+
+where CN +1 is an (N + 1) × (N + 1) covariance matrix with elements given by
+(6.62). Because this joint distribution is Gaussian, we can apply the results from
+Section 2.3.1 to ﬁnd the conditional Gaussian distribution. To do this, we partition
+the covariance matrix as follows
+                                                   
+                                           CN k
+                              CN +1 =                                        (6.65)
+                                            kT c
+
+where CN is the N × N covariance matrix with elements given by (6.62) for n, m =
+1, . . . , N , the vector k has elements k(xn , xN +1 ) for n = 1, . . . , N , and the scalar
+
+[Page 325]
+308         6. KERNEL METHODS
+
+
+          (1.00, 4.00, 0.00, 0.00)                (9.00, 4.00, 0.00, 0.00)                    (1.00, 64.00, 0.00, 0.00)
+      3                                     9                                          3
+
+
+  1.5                                     4.5                                         1.5
+
+
+      0                                     0                                          0
+
+
+ −1.5                                    −4.5                                     −1.5
+
+
+   −3                                     −9                                          −3
+    −1    −0.5       0       0.5     1     −1     −0.5        0       0.5     1        −1     −0.5        0       0.5       1
+          (1.00, 0.25, 0.00, 0.00)                (1.00, 4.00, 10.00, 0.00)                   (1.00, 4.00, 0.00, 5.00)
+      3                                     9                                          4
+
+
+  1.5                                     4.5                                          2
+
+
+      0                                     0                                          0
+
+
+ −1.5                                    −4.5                                         −2
+
+
+   −3                                     −9                                          −4
+    −1    −0.5       0       0.5     1     −1     −0.5        0       0.5     1        −1     −0.5        0       0.5       1
+
+Figure 6.5 Samples from a Gaussian process prior deﬁned by the covariance function (6.63). The title above
+each plot denotes (θ0 , θ1 , θ2 , θ3 ).
+
+
+                         c = k(xN +1 , xN +1 ) + β −1 . Using the results (2.81) and (2.82), we see that the con-
+                         ditional distribution p(tN +1 |t) is a Gaussian distribution with mean and covariance
+                         given by
+
+                                                      m(xN +1 ) = kT C−1
+                                                                      N t                                                 (6.66)
+                                                      σ (xN +1 ) = c − k
+                                                         2                        T
+                                                                                      C−
+                                                                                       N k.
+                                                                                        1
+                                                                                                                          (6.67)
+
+                         These are the key results that deﬁne Gaussian process regression. Because the vector
+                         k is a function of the test point input value xN +1 , we see that the predictive distribu-
+                         tion is a Gaussian whose mean and variance both depend on xN +1 . An example of
+                         Gaussian process regression is shown in Figure 6.8.
+                              The only restriction on the kernel function is that the covariance matrix given by
+                         (6.62) must be positive deﬁnite. If λi is an eigenvalue of K, then the corresponding
+                         eigenvalue of C will be λi + β −1 . It is therefore sufﬁcient that the kernel matrix
+                         k(xn , xm ) be positive semideﬁnite for any pair of points xn and xm , so that λi ⩾ 0,
+                         because any eigenvalue λi that is zero will still give rise to a positive eigenvalue
+                         for C because β > 0. This is the same restriction on the kernel function discussed
+                         earlier, and so we can again exploit all of the techniques in Section 6.2 to construct
+[Visual content - page 325: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 326]
+6.4. Gaussian Processes        309
+
+        Figure 6.6   Illustration of the sampling of data
+                                                                   3
+                     points {tn } from a Gaussian process.
+                     The blue curve shows a sample func-
+                     tion from the Gaussian process prior
+                     over functions, and the red points
+                     show the values of yn obtained by         t
+                     evaluating the function at a set of in-
+                     put values {xn }. The correspond-
+                     ing values of {tn }, shown in green,
+                     are obtained by adding independent            0
+                     Gaussian noise to each of the {yn }.
+
+
+                                                               −3
+                                                                −1                           0         x      1
+
+
+                     suitable kernels.
+                          Note that the mean (6.66) of the predictive distribution can be written, as a func-
+                     tion of xN +1 , in the form
+
+                                                                   
+                                                                   N
+                                                 m(xN +1 ) =             an k(xn , xN +1 )                 (6.68)
+                                                                   n=1
+
+                     where an is the nth component of C−      N t. Thus, if the kernel function k(xn , xm )
+                                                               1
+
+                     depends only on the distance xn − xm , then we obtain an expansion in radial
+                     basis functions.
+                          The results (6.66) and (6.67) deﬁne the predictive distribution for Gaussian pro-
+                     cess regression with an arbitrary kernel function k(xn , xm ). In the particular case in
+                     which the kernel function k(x, x ) is deﬁned in terms of a ﬁnite set of basis functions,
+                     we can derive the results obtained previously in Section 3.3.2 for linear regression
+Exercise 6.21        starting from the Gaussian process viewpoint.
+                          For such models, we can therefore obtain the predictive distribution either by
+                     taking a parameter space viewpoint and using the linear regression result or by taking
+                     a function space viewpoint and using the Gaussian process result.
+                          The central computational operation in using Gaussian processes will involve
+                     the inversion of a matrix of size N × N , for which standard methods require O(N 3 )
+                     computations. By contrast, in the basis function model we have to invert a matrix
+                     SN of size M × M , which has O(M 3 ) computational complexity. Note that for
+                     both viewpoints, the matrix inversion must be performed once for the given training
+                     set. For each new test point, both methods require a vector-matrix multiply, which
+                     has cost O(N 2 ) in the Gaussian process case and O(M 2 ) for the linear basis func-
+                     tion model. If the number M of basis functions is smaller than the number N of
+                     data points, it will be computationally more efﬁcient to work in the basis function
+
+[Page 327]
+310        6. KERNEL METHODS
+
+        Figure 6.7   Illustration of the mechanism of
+                     Gaussian process regression for                               t2
+                     the case of one training point and
+                     one test point, in which the red el-
+                     lipses show contours of the joint dis-
+                     tribution p(t1 , t2 ). Here t1 is the     1
+                     training data point, and condition-
+                     ing on the value of t1 , correspond-                  m(x2 )
+                     ing to the vertical blue line, we ob-
+                     tain p(t2 |t1 ) shown as a function of    0
+                     t2 by the green curve.                                                           t1
+
+
+                                                              −1
+
+
+                                                                     −1             0         1
+
+
+                     framework. However, an advantage of a Gaussian processes viewpoint is that we
+                     can consider covariance functions that can only be expressed in terms of an inﬁnite
+                     number of basis functions.
+                         For large training data sets, however, the direct application of Gaussian process
+                     methods can become infeasible, and so a range of approximation schemes have been
+                     developed that have better scaling with training set size than the exact approach
+                     (Gibbs, 1997; Tresp, 2001; Smola and Bartlett, 2001; Williams and Seeger, 2001;
+                     Csató and Opper, 2002; Seeger et al., 2003). Practical issues in the application of
+                     Gaussian processes are discussed in Bishop and Nabney (2008).
+                         We have introduced Gaussian process regression for the case of a single tar-
+                     get variable. The extension of this formalism to multiple target variables, known
+Exercise 6.23        as co-kriging (Cressie, 1993), is straightforward. Various other extensions of Gaus-
+
+        Figure 6.8   Illustration of Gaussian process re-
+                     gression applied to the sinusoidal
+                     data set in Figure A.6 in which the    1
+                     three right-most data points have
+                     been omitted. The green curve 0.5
+                     shows the sinusoidal function from
+                     which the data points, shown in
+                     blue, are obtained by sampling and     0
+                     addition of Gaussian noise. The
+                     red line shows the mean of the −0.5
+                     Gaussian process predictive distri-
+                     bution, and the shaded region cor-
+                                                           −1
+                     responds to plus and minus two
+                     standard deviations. Notice how
+                     the uncertainty increases in the re-     0      0.2     0.4        0.6   0.8     1
+                     gion to the right of the data points.
+
+[Page 328]
+6.4. Gaussian Processes           311
+
+
+              sian process regression have also been considered, for purposes such as modelling
+              the distribution over low-dimensional manifolds for unsupervised learning (Bishop
+              et al., 1998a) and the solution of stochastic differential equations (Graepel, 2003).
+
+                  6.4.3 Learning the hyperparameters
+                   The predictions of a Gaussian process model will depend, in part, on the choice
+              of covariance function. In practice, rather than ﬁxing the covariance function, we
+              may prefer to use a parametric family of functions and then infer the parameter
+              values from the data. These parameters govern such things as the length scale of the
+              correlations and the precision of the noise and correspond to the hyperparameters in
+              a standard parametric model.
+                   Techniques for learning the hyperparameters are based on the evaluation of the
+              likelihood function p(t|θ) where θ denotes the hyperparameters of the Gaussian pro-
+              cess model. The simplest approach is to make a point estimate of θ by maximizing
+              the log likelihood function. Because θ represents a set of hyperparameters for the
+              regression problem, this can be viewed as analogous to the type 2 maximum like-
+Section 3.5   lihood procedure for linear regression models. Maximization of the log likelihood
+              can be done using efﬁcient gradient-based optimization algorithms such as conjugate
+              gradients (Fletcher, 1987; Nocedal and Wright, 1999; Bishop and Nabney, 2008).
+                   The log likelihood function for a Gaussian process regression model is easily
+              evaluated using the standard form for a multivariate Gaussian distribution, giving
+                                            1          1         N
+                               ln p(t|θ) = − ln |CN | − tT C−
+                                                            N t−
+                                                             1
+                                                                   ln(2π).                    (6.69)
+                                            2          2         2
+              For nonlinear optimization, we also need the gradient of the log likelihood func-
+              tion with respect to the parameter vector θ. We shall assume that evaluation of the
+              derivatives of CN is straightforward, as would be the case for the covariance func-
+              tions considered in this chapter. Making use of the result (C.21) for the derivative of
+              C− N , together with the result (C.22) for the derivative of ln |CN |, we obtain
+                  1
+
+                                                           
+                        ∂                 1        −1 ∂CN         1       1 ∂CN
+                           ln p(t|θ) = − Tr CN                 + tT C−  N        C−1 t.        (6.70)
+                       ∂θi                2            ∂θi        2          ∂θi N
+
+              Because ln p(t|θ) will in general be a nonconvex function, it can have multiple max-
+              ima.
+                    It is straightforward to introduce a prior over θ and to maximize the log poste-
+              rior using gradient-based methods. In a fully Bayesian treatment, we need to evaluate
+              marginals over θ weighted by the product of the prior p(θ) and the likelihood func-
+              tion p(t|θ). In general, however, exact marginalization will be intractable, and we
+              must resort to approximations.
+                    The Gaussian process regression model gives a predictive distribution whose
+              mean and variance are functions of the input vector x. However, we have assumed
+              that the contribution to the predictive variance arising from the additive noise, gov-
+              erned by the parameter β, is a constant. For some problems, known as heteroscedas-
+              tic, the noise variance itself will also depend on x. To model this, we can extend the
+
+[Page 329]
+312          6. KERNEL METHODS
+
+Figure 6.9 Samples from the ARD
+prior for Gaussian processes, in
+which the kernel function is given by
+(6.71). The left plot corresponds to
+η1 = η2 = 1, and the right plot cor-
+responds to η1 = 1, η2 = 0.01.
+
+
+                       Gaussian process framework by introducing a second Gaussian process to represent
+                       the dependence of β on the input x (Goldberg et al., 1998). Because β is a variance,
+                       and hence nonnegative, we use the Gaussian process to model ln β(x).
+
+                           6.4.4 Automatic relevance determination
+                            In the previous section, we saw how maximum likelihood could be used to de-
+                       termine a value for the correlation length-scale parameter in a Gaussian process.
+                       This technique can usefully be extended by incorporating a separate parameter for
+                       each input variable (Rasmussen and Williams, 2006). The result, as we shall see, is
+                       that the optimization of these parameters by maximum likelihood allows the relative
+                       importance of different inputs to be inferred from the data. This represents an exam-
+                       ple in the Gaussian process context of automatic relevance determination, or ARD,
+                       which was originally formulated in the framework of neural networks (MacKay,
+                       1994; Neal, 1996). The mechanism by which appropriate inputs are preferred is
+                       discussed in Section 7.2.2.
+                            Consider a Gaussian process with a two-dimensional input space x = (x1 , x2 ),
+                       having a kernel function of the form
+                                                                                       
+                                                                   1  2
+                                           k(x, x ) = θ0 exp −          ηi (xi − xi )2 .             (6.71)
+                                                                   2
+                                                                     i=1
+
+                       Samples from the resulting prior over functions y(x) are shown for two different
+                       settings of the precision parameters ηi in Figure 6.9. We see that, as a particu-
+                       lar parameter ηi becomes small, the function becomes relatively insensitive to the
+                       corresponding input variable xi . By adapting these parameters to a data set using
+                       maximum likelihood, it becomes possible to detect input variables that have little
+                       effect on the predictive distribution, because the corresponding values of ηi will be
+                       small. This can be useful in practice because it allows such inputs to be discarded.
+                       ARD is illustrated using a simple synthetic data set having three inputs x1 , x2 and x3
+                       (Nabney, 2002) in Figure 6.10. The target variable t, is generated by sampling 100
+                       values of x1 from a Gaussian, evaluating the function sin(2πx1 ), and then adding
+[Visual content - page 329: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 330]
+6.4. Gaussian Processes        313
+
+Figure 6.10   Illustration of automatic rele-          2
+              vance determination in a Gaus-         10
+              sian process for a synthetic prob-
+              lem having three inputs x1 , x2 ,
+              and x3 , for which the curves
+                                                       0
+              show the corresponding values of       10
+              the hyperparameters η1 (red), η2
+              (green), and η3 (blue) as a func-
+              tion of the number of iterations
+              when optimizing the marginal             −2
+                                                     10
+              likelihood. Details are given in
+              the text. Note the logarithmic
+              scale on the vertical axis.
+                                                       −4
+                                                     10
+                                                            0   20     40     60     80      100
+
+
+              Gaussian noise. Values of x2 are given by copying the corresponding values of x1
+              and adding noise, and values of x3 are sampled from an independent Gaussian dis-
+              tribution. Thus x1 is a good predictor of t, x2 is a more noisy predictor of t, and x3
+              has only chance correlations with t. The marginal likelihood for a Gaussian process
+              with ARD parameters η1 , η2 , η3 is optimized using the scaled conjugate gradients
+              algorithm. We see from Figure 6.10 that η1 converges to a relatively large value, η2
+              converges to a much smaller value, and η3 becomes very small indicating that x3 is
+              irrelevant for predicting t.
+                   The ARD framework is easily incorporated into the exponential-quadratic kernel
+              (6.63) to give the following form of kernel function, which has been found useful for
+              applications of Gaussian processes to a range of regression problems
+                                                                  
+                                            1                                 
+                                              D                                 D
+                  k(xn , xm ) = θ0 exp −         ηi (xni − xmi ) + θ2 + θ3
+                                                                 2
+                                                                                   xni xmi (6.72)
+                                            2
+                                               i=1                             i=1
+
+              where D is the dimensionality of the input space.
+
+                  6.4.5 Gaussian processes for classiﬁcation
+                  In a probabilistic approach to classiﬁcation, our goal is to model the posterior
+              probabilities of the target variable for a new input vector, given a set of training
+              data. These probabilities must lie in the interval (0, 1), whereas a Gaussian process
+              model makes predictions that lie on the entire real axis. However, we can easily
+              adapt Gaussian processes to classiﬁcation problems by transforming the output of
+              the Gaussian process using an appropriate nonlinear activation function.
+                  Consider ﬁrst the two-class problem with a target variable t ∈ {0, 1}. If we de-
+              ﬁne a Gaussian process over a function a(x) and then transform the function using
+              a logistic sigmoid y = σ(a), given by (4.59), then we will obtain a non-Gaussian
+              stochastic process over functions y(x) where y ∈ (0, 1). This is illustrated for the
+              case of a one-dimensional input space in Figure 6.11 in which the probability distri-
+
+[Page 331]
+314         6. KERNEL METHODS
+
+
+      10                                                     1
+
+
+       5                                                  0.75
+
+
+       0                                                   0.5
+
+
+      −5                                                  0.25
+
+
+   −10                                                       0
+     −1        −0.5         0         0.5        1           −1       −0.5           0       0.5        1
+Figure 6.11 The left plot shows a sample from a Gaussian process prior over functions a(x), and the right plot
+shows the result of transforming this sample using a logistic sigmoid function.
+
+
+                      bution over the target variable t is then given by the Bernoulli distribution
+
+                                                  p(t|a) = σ(a)t (1 − σ(a))1−t .                       (6.73)
+
+
+                           As usual, we denote the training set inputs by x1 , . . . , xN with corresponding
+                      observed target variables t = (t1 , . . . , tN )T . We also consider a single test point
+                      xN +1 with target value tN +1 . Our goal is to determine the predictive distribution
+                      p(tN +1 |t), where we have left the conditioning on the input variables implicit. To do
+                      this we introduce a Gaussian process prior over the vector aN +1 , which has compo-
+                      nents a(x1 ), . . . , a(xN +1 ). This in turn deﬁnes a non-Gaussian process over tN +1 ,
+                      and by conditioning on the training data tN we obtain the required predictive distri-
+                      bution. The Gaussian process prior for aN +1 takes the form
+
+                                                 p(aN +1 ) = N (aN +1 |0, CN +1 ).                     (6.74)
+
+                      Unlike the regression case, the covariance matrix no longer includes a noise term
+                      because we assume that all of the training data points are correctly labelled. How-
+                      ever, for numerical reasons it is convenient to introduce a noise-like term governed
+                      by a parameter ν that ensures that the covariance matrix is positive deﬁnite. Thus
+                      the covariance matrix CN +1 has elements given by
+
+                                                C(xn , xm ) = k(xn , xm ) + νδnm                       (6.75)
+
+                      where k(xn , xm ) is any positive semideﬁnite kernel function of the kind considered
+                      in Section 6.2, and the value of ν is typically ﬁxed in advance. We shall assume that
+                      the kernel function k(x, x ) is governed by a vector θ of parameters, and we shall
+                      later discuss how θ may be learned from the training data.
+                           For two-class problems, it is sufﬁcient to predict p(tN +1 = 1|tN ) because the
+                      value of p(tN +1 = 0|tN ) is then given by 1 − p(tN +1 = 1|tN ). The required
+
+[Page 332]
+6.4. Gaussian Processes           315
+
+
+               predictive distribution is given by
+                                             
+                       p(tN +1 = 1|tN ) = p(tN +1 = 1|aN +1 )p(aN +1 |tN ) daN +1              (6.76)
+
+               where p(tN +1 = 1|aN +1 ) = σ(aN +1 ).
+                    This integral is analytically intractable, and so may be approximated using sam-
+               pling methods (Neal, 1997). Alternatively, we can consider techniques based on
+               an analytical approximation. In Section 4.5.2, we derived the approximate formula
+               (4.153) for the convolution of a logistic sigmoid with a Gaussian distribution. We
+               can use this result to evaluate the integral in (6.76) provided we have a Gaussian
+               approximation to the posterior distribution p(aN +1 |tN ). The usual justiﬁcation for a
+               Gaussian approximation to a posterior distribution is that the true posterior will tend
+               to a Gaussian as the number of data points increases as a consequence of the central
+Section 2.3    limit theorem. In the case of Gaussian processes, the number of variables grows with
+               the number of data points, and so this argument does not apply directly. However, if
+               we consider increasing the number of data points falling in a ﬁxed region of x space,
+               then the corresponding uncertainty in the function a(x) will decrease, again leading
+               asymptotically to a Gaussian (Williams and Barber, 1998).
+                    Three different approaches to obtaining a Gaussian approximation have been
+Section 10.1   considered. One technique is based on variational inference (Gibbs and MacKay,
+               2000) and makes use of the local variational bound (10.144) on the logistic sigmoid.
+               This allows the product of sigmoid functions to be approximated by a product of
+               Gaussians thereby allowing the marginalization over aN to be performed analyti-
+               cally. The approach also yields a lower bound on the likelihood function p(tN |θ).
+               The variational framework for Gaussian process classiﬁcation can also be extended
+               to multiclass (K > 2) problems by using a Gaussian approximation to the softmax
+               function (Gibbs, 1997).
+Section 10.7        A second approach uses expectation propagation (Opper and Winther, 2000b;
+               Minka, 2001b; Seeger, 2003). Because the true posterior distribution is unimodal, as
+               we shall see shortly, the expectation propagation approach can give good results.
+                   6.4.6 Laplace approximation
+                    The third approach to Gaussian process classiﬁcation is based on the Laplace
+Section 4.4    approximation, which we now consider in detail. In order to evaluate the predictive
+               distribution (6.76), we seek a Gaussian approximation to the posterior distribution
+               over aN +1 , which, using Bayes’ theorem, is given by
+                                            
+                          p(aN +1 |tN ) =      p(aN +1 , aN |tN ) daN
+                                                   
+                                              1
+                                        =             p(aN +1 , aN )p(tN |aN +1 , aN ) daN
+                                            p(tN )
+                                                   
+                                              1
+                                        =             p(aN +1 |aN )p(aN )p(tN |aN ) daN
+                                            p(tN )
+                                            
+                                        =      p(aN +1 |aN )p(aN |tN ) daN                  (6.77)
+
+[Page 333]
+316         6. KERNEL METHODS
+
+
+                 where we have used p(tN |aN +1 , aN ) = p(tN |aN ). The conditional distribution
+                 p(aN +1 |aN ) is obtained by invoking the results (6.66) and (6.67) for Gaussian pro-
+                 cess regression, to give
+
+                                 p(aN +1 |aN ) = N (aN +1 |kT C−           T −1
+                                                               N aN , c − k CN k).
+                                                                1
+                                                                                                  (6.78)
+
+                 We can therefore evaluate the integral in (6.77) by ﬁnding a Laplace approximation
+                 for the posterior distribution p(aN |tN ), and then using the standard result for the
+                 convolution of two Gaussian distributions.
+                      The prior p(aN ) is given by a zero-mean Gaussian process with covariance ma-
+                 trix CN , and the data term (assuming independence of the data points) is given by
+
+                                       
+                                       N                                  
+                                                                          N
+                                                    tn         1−tn
+                        p(tN |aN ) =         σ(an ) (1 − σ(an ))      =         ean tn σ(−an ).   (6.79)
+                                       n=1                                n=1
+
+                 We then obtain the Laplace approximation by Taylor expanding the logarithm of
+                 p(aN |tN ), which up to an additive normalization constant is given by the quantity
+
+                           Ψ(aN ) = ln p(aN ) + ln p(tN |aN )
+                                      1               N           1
+                                  = − aT   C−1 aN −       ln(2π) − ln |CN | + tT
+                                                                               N aN
+                                      2 N N            2          2
+                                       N
+                                    −     ln(1 + ean ) + const.                                   (6.80)
+                                              n=1
+
+                 First we need to ﬁnd the mode of the posterior distribution, and this requires that we
+                 evaluate the gradient of Ψ(aN ), which is given by
+
+                                              ∇Ψ(aN ) = tN − σ N − C−
+                                                                    N aN
+                                                                     1
+                                                                                                  (6.81)
+
+                 where σ N is a vector with elements σ(an ). We cannot simply ﬁnd the mode by
+                 setting this gradient to zero, because σ N depends nonlinearly on aN , and so we
+                 resort to an iterative scheme based on the Newton-Raphson method, which gives rise
+Section 4.3.3    to an iterative reweighted least squares (IRLS) algorithm. This requires the second
+                 derivatives of Ψ(aN ), which we also require for the Laplace approximation anyway,
+                 and which are given by
+
+                                               ∇∇Ψ(aN ) = −WN − C−
+                                                                 N
+                                                                  1
+                                                                                                  (6.82)
+
+                 where WN is a diagonal matrix with elements σ(an )(1 − σ(an )), and we have used
+                 the result (4.88) for the derivative of the logistic sigmoid function. Note that these
+                 diagonal elements lie in the range (0, 1/4), and hence WN is a positive deﬁnite
+                 matrix. Because CN (and hence its inverse) is positive deﬁnite by construction, and
+Exercise 6.24    because the sum of two positive deﬁnite matrices is also positive deﬁnite, we see
+                 that the Hessian matrix A = −∇∇Ψ(aN ) is positive deﬁnite and so the posterior
+                 distribution p(aN |tN ) is log convex and therefore has a single mode that is the global
+
+[Page 334]
+6.4. Gaussian Processes            317
+
+
+                maximum. The posterior distribution is not Gaussian, however, because the Hessian
+                is a function of aN .
+                     Using the Newton-Raphson formula (4.92), the iterative update equation for aN
+Exercise 6.25   is given by
+                                                   −1
+                                N = CN (I + WN CN )
+                               anew                   {tN − σ N + WN aN } .                      (6.83)
+
+                These equations are iterated until they converge to the mode which we denote by
+                aN . At the mode, the gradient ∇Ψ(aN ) will vanish, and hence aN will satisfy
+
+                                                aN = CN (tN − σ N ).                            (6.84)
+
+                    Once we have found the mode aN of the posterior, we can evaluate the Hessian
+                matrix given by
+                                      H = −∇∇Ψ(aN ) = WN + C−          N
+                                                                        1
+                                                                                           (6.85)
+                where the elements of WN are evaluated using aN . This deﬁnes our Gaussian ap-
+                proximation to the posterior distribution p(aN |tN ) given by
+
+                                             q(aN ) = N (aN |aN , H−1 ).                        (6.86)
+
+                We can now combine this with (6.78) and hence evaluate the integral (6.77). Because
+                this corresponds to a linear-Gaussian model, we can use the general result (2.115) to
+Exercise 6.26   give
+
+                                    E[aN +1 |tN ] = kT (tN − σ N )                               (6.87)
+                                                              −1
+                                   var[aN +1 |tN ] = c − kT (WN   + CN )−1 k.                    (6.88)
+
+                     Now that we have a Gaussian distribution for p(aN +1 |tN ), we can approximate
+                the integral (6.76) using the result (4.153). As with the Bayesian logistic regression
+                model of Section 4.5, if we are only interested in the decision boundary correspond-
+                ing to p(tN +1 |tN ) = 0.5, then we need only consider the mean and we can ignore
+                the effect of the variance.
+                     We also need to determine the parameters θ of the covariance function. One
+                approach is to maximize the likelihood function given by p(tN |θ) for which we need
+                expressions for the log likelihood and its gradient. If desired, suitable regularization
+                terms can also be added, leading to a penalized maximum likelihood solution. The
+                likelihood function is deﬁned by
+                                                    
+                                        p(tN |θ) = p(tN |aN )p(aN |θ) daN .                       (6.89)
+
+                This integral is analytically intractable, so again we make use of the Laplace approx-
+                imation. Using the result (4.135), we obtain the following approximation for the log
+                of the likelihood function
+                                                        1                N
+                              ln p(tN |θ) = Ψ(aN ) −     ln |WN + C−
+                                                                    N |+
+                                                                     1
+                                                                           ln(2π)                (6.90)
+                                                        2                2
+
+[Page 335]
+318          6. KERNEL METHODS
+
+
+                  where Ψ(aN ) = ln p(aN |θ) + ln p(tN |aN ). We also need to evaluate the gradient
+                  of ln p(tN |θ) with respect to the parameter vector θ. Note that changes in θ will
+                  cause changes in aN , leading to additional terms in the gradient. Thus, when we
+                  differentiate (6.90) with respect to θ, we obtain two sets of terms, the ﬁrst arising
+                  from the dependence of the covariance matrix CN on θ, and the rest arising from
+                  dependence of aN on θ.
+                       The terms arising from the explicit dependence on θ can be found by using
+                  (6.80) together with the results (C.21) and (C.22), and are given by
+
+                                ∂ ln p(tN |θ)       1 T −1 ∂CN −1 
+                                                =    a C        C a
+                                     ∂θj            2 N N ∂θj N N
+                                                                             
+                                                     1               −1  ∂CN
+                                                    − Tr (I + CN WN ) WN        .               (6.91)
+                                                     2                    ∂θj
+
+                      To compute the terms arising from the dependence of aN on θ, we note that
+                  the Laplace approximation has been constructed such that Ψ(aN ) has zero gradient
+                  at aN = aN , and so Ψ(aN ) gives no contribution to the gradient as a result of its
+                  dependence on aN . This leaves the following contribution to the derivative with
+                  respect to a component θj of θ
+
+                         1  ∂ ln |WN + C−
+                            N                  
+                                         N | ∂an
+                                          1
+                       −
+                         2          ∂an     ∂θj
+                           n=1
+
+                                  1 
+                                     N
+                                                                                    ∂a
+                            =−        (I + CN WN )−1 CN nn σn (1 − σn )(1 − 2σn ) n          (6.92)
+                                  2                                                 ∂θj
+                                    n=1
+
+                  where σn = σ(an ), and again we have used the result (C.22) together with the
+                  deﬁnition of WN . We can evaluate the derivative of aN with respect to θj by differ-
+                  entiating the relation (6.84) with respect to θj to give
+
+                                         ∂an   ∂CN                     ∂a
+                                              =      (tN − σ N ) − CN WN n .                    (6.93)
+                                         ∂θj     ∂θj                    ∂θj
+
+                  Rearranging then gives
+                                         ∂an                  ∂CN
+                                              = (I + WN CN )−1      (tN − σ N ).                (6.94)
+                                         ∂θj                    ∂θj
+
+                       Combining (6.91), (6.92), and (6.94), we can evaluate the gradient of the log
+                  likelihood function, which can be used with standard nonlinear optimization algo-
+                  rithms in order to determine a value for θ.
+                       We can illustrate the application of the Laplace approximation for Gaussian pro-
+Appendix A        cesses using the synthetic two-class data set shown in Figure 6.12. Extension of the
+                  Laplace approximation to Gaussian processes involving K > 2 classes, using the
+                  softmax activation function, is straightforward (Williams and Barber, 1998).
+
+[Page 336]
+6.4. Gaussian Processes             319
+
+
+  2
+
+
+  0
+
+
+ −2
+
+      −2                    0                   2
+
+Figure 6.12 Illustration of the use of a Gaussian process for classiﬁcation, showing the data on the left together
+with the optimal decision boundary from the true distribution in green, and the decision boundary from the
+Gaussian process classiﬁer in black. On the right is the predicted posterior probability for the blue and red
+classes together with the Gaussian process decision boundary.
+
+
+                           6.4.7 Connection to neural networks
+                            We have seen that the range of functions which can be represented by a neural
+                       network is governed by the number M of hidden units, and that, for sufﬁciently
+                       large M , a two-layer network can approximate any given function with arbitrary
+                       accuracy. In the framework of maximum likelihood, the number of hidden units
+                       needs to be limited (to a level dependent on the size of the training set) in order
+                       to avoid over-ﬁtting. However, from a Bayesian perspective it makes little sense to
+                       limit the number of parameters in the network according to the size of the training
+                       set.
+                            In a Bayesian neural network, the prior distribution over the parameter vector
+                       w, in conjunction with the network function f (x, w), produces a prior distribution
+                       over functions from y(x) where y is the vector of network outputs. Neal (1996)
+                       has shown that, for a broad class of prior distributions over w, the distribution of
+                       functions generated by a neural network will tend to a Gaussian process in the limit
+                       M → ∞. It should be noted, however, that in this limit the output variables of the
+                       neural network become independent. One of the great merits of neural networks is
+                       that the outputs share the hidden units and so they can ‘borrow statistical strength’
+                       from each other, that is, the weights associated with each hidden unit are inﬂuenced
+                       by all of the output variables not just by one of them. This property is therefore lost
+                       in the Gaussian process limit.
+                            We have seen that a Gaussian process is determined by its covariance (kernel)
+                       function. Williams (1998) has given explicit forms for the covariance in the case of
+                       two speciﬁc choices for the hidden unit activation function (probit and Gaussian).
+                       These kernel functions k(x, x ) are nonstationary, i.e. they cannot be expressed as
+                       a function of the difference x − x , as a consequence of the Gaussian weight prior
+                       being centred on zero which breaks translation invariance in weight space.
+[Visual content - page 336: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 337]
+320    6. KERNEL METHODS
+
+
+                       By working directly with the covariance function we have implicitly marginal-
+                  ized over the distribution of weights. If the weight prior is governed by hyperpa-
+                  rameters, then their values will determine the length scales of the distribution over
+                  functions, as can be understood by studying the examples in Figure 5.11 for the case
+                  of a ﬁnite number of hidden units. Note that we cannot marginalize out the hyperpa-
+                  rameters analytically, and must instead resort to techniques of the kind discussed in
+                  Section 6.4.
+
+
+Exercises
+             6.1 ( ) www Consider the dual formulation of the least squares linear regression
+                 problem given in Section 6.1. Show that the solution for the components an of
+                 the vector a can be expressed as a linear combination of the elements of the vector
+                 φ(xn ). Denoting these coefﬁcients by the vector w, show that the dual of the dual
+                 formulation is given by the original representation in terms of the parameter vector
+                 w.
+             6.2 ( ) In this exercise, we develop a dual formulation of the perceptron learning
+                 algorithm. Using the perceptron learning rule (4.55), show that the learned weight
+                 vector w can be written as a linear combination of the vectors tn φ(xn ) where tn ∈
+                 {−1, +1}. Denote the coefﬁcients of this linear combination by αn and derive a
+                 formulation of the perceptron learning algorithm, and the predictive function for the
+                 perceptron, in terms of the αn . Show that the feature vector φ(x) enters only in the
+                 form of the kernel function k(x, x ) = φ(x)T φ(x ).
+             6.3 ( ) The nearest-neighbour classiﬁer (Section 2.5.2) assigns a new input vector x
+                 to the same class as that of the nearest input vector xn from the training set, where
+                 in the simplest case, the distance is deﬁned by the Euclidean metric x − xn 2 . By
+                 expressing this rule in terms of scalar products and then making use of kernel sub-
+                 stitution, formulate the nearest-neighbour classiﬁer for a general nonlinear kernel.
+             6.4 ( ) In Appendix C, we give an example of a matrix that has positive elements but
+                 that has a negative eigenvalue and hence that is not positive deﬁnite. Find an example
+                 of the converse property, namely a 2 × 2 matrix with positive eigenvalues yet that
+                 has at least one negative element.
+             6.5 ( ) www       Verify the results (6.13) and (6.14) for constructing valid kernels.
+             6.6 ( ) Verify the results (6.15) and (6.16) for constructing valid kernels.
+             6.7 ( ) www       Verify the results (6.17) and (6.18) for constructing valid kernels.
+             6.8 ( ) Verify the results (6.19) and (6.20) for constructing valid kernels.
+             6.9 ( ) Verify the results (6.21) and (6.22) for constructing valid kernels.
+            6.10 ( ) Show that an excellent choice of kernel for learning a function f (x) is given
+                 by k(x, x ) = f (x)f (x ) by showing that a linear learning machine based on this
+                 kernel will always ﬁnd a solution proportional to f (x).
+
+[Page 338]
+Exercises    321
+
+
+6.11 ( ) By making use of the expansion (6.25), and then expanding the middle factor
+     as a power series, show that the Gaussian kernel (6.23) can be expressed as the inner
+     product of an inﬁnite-dimensional feature vector.
+6.12 ( ) www Consider the space of all possible subsets A of a given ﬁxed set D.
+     Show that the kernel function (6.27) corresponds to an inner product in a feature
+     space of dimensionality 2|D| deﬁned by the mapping φ(A) where A is a subset of D
+     and the element φU (A), indexed by the subset U , is given by
+
+                                                1, if U ⊆ A;
+                                 φU (A) =                                           (6.95)
+                                                0, otherwise.
+
+      Here U ⊆ A denotes that U is either a subset of A or is equal to A.
+6.13 ( ) Show that the Fisher kernel, deﬁned by (6.33), remains invariant if we make
+     a nonlinear transformation of the parameter vector θ → ψ(θ), where the function
+     ψ(·) is invertible and differentiable.
+6.14 ( ) www Write down the form of the Fisher kernel, deﬁned by (6.33), for the
+     case of a distribution p(x|µ) = N (x|µ, S) that is Gaussian with mean µ and ﬁxed
+     covariance S.
+6.15 ( ) By considering the determinant of a 2 × 2 Gram matrix, show that a positive-
+     deﬁnite kernel function k(x, x ) satisﬁes the Cauchy-Schwartz inequality
+
+                               k(x1 , x2 )2 ⩽ k(x1 , x1 )k(x2 , x2 ).               (6.96)
+
+6.16 ( ) Consider a parametric model governed by the parameter vector w together
+     with a data set of input values x1 , . . . , xN and a nonlinear feature mapping φ(x).
+     Suppose that the dependence of the error function on w takes the form
+
+                       J(w) = f (wT φ(x1 ), . . . , wT φ(xN )) + g(wT w)            (6.97)
+
+      where g(·) is a monotonically increasing function. By writing w in the form
+
+                                         
+                                         N
+                                   w=          αn φ(xn ) + w⊥                       (6.98)
+                                         n=1
+
+      show that the value of w that minimizes J(w) takes the form of a linear combination
+      of the basis functions φ(xn ) for n = 1, . . . , N .
+6.17 ( ) www Consider the sum-of-squares error function (6.39) for data having
+     noisy inputs, where ν(ξ) is the distribution of the noise. Use the calculus of vari-
+     ations to minimize this error function with respect to the function y(x), and hence
+     show that the optimal solution is given by an expansion of the form (6.40) in which
+     the basis functions are given by (6.41).
+
+[Page 339]
+322   6. KERNEL METHODS
+
+
+       6.18 ( ) Consider a Nadaraya-Watson model with one input variable x and one target
+            variable t having Gaussian components with isotropic covariances, so that the co-
+            variance matrix is given by σ 2 I where I is the unit matrix. Write down expressions
+            for the conditional density p(t|x) and for the conditional mean E[t|x] and variance
+            var[t|x], in terms of the kernel function k(x, xn ).
+       6.19 ( ) Another viewpoint on kernel regression comes from a consideration of re-
+            gression problems in which the input variables as well as the target variables are
+            corrupted with additive noise. Suppose each target value tn is generated as usual
+            by taking a function y(zn ) evaluated at a point zn , and adding Gaussian noise. The
+            value of zn is not directly observed, however, but only a noise corrupted version
+            xn = zn + ξ n where the random variable ξ is governed by some distribution g(ξ).
+            Consider a set of observations {xn , tn }, where n = 1, . . . , N , together with a cor-
+            responding sum-of-squares error function deﬁned by averaging over the distribution
+            of input noise to give
+                                                 
+                                      1
+                                            N
+                                                                         2
+                                   E=                {y(xn − ξ n ) − tn } g(ξ n ) dξn .              (6.99)
+                                      2
+                                           n=1
+
+              By minimizing E with respect to the function y(z) using the calculus of variations
+              (Appendix D), show that optimal solution for y(x) is given by a Nadaraya-Watson
+              kernel regression solution of the form (6.45) with a kernel of the form (6.46).
+       6.20 (     ) www       Verify the results (6.66) and (6.67).
+       6.21 ( ) www Consider a Gaussian process regression model in which the kernel
+            function is deﬁned in terms of a ﬁxed set of nonlinear basis functions. Show that the
+            predictive distribution is identical to the result (3.58) obtained in Section 3.3.2 for the
+            Bayesian linear regression model. To do this, note that both models have Gaussian
+            predictive distributions, and so it is only necessary to show that the conditional mean
+            and variance are the same. For the mean, make use of the matrix identity (C.6), and
+            for the variance, make use of the matrix identity (C.7).
+       6.22 ( ) Consider a regression problem with N training set input vectors x1 , . . . , xN
+            and L test set input vectors xN +1 , . . . , xN +L , and suppose we deﬁne a Gaussian
+            process prior over functions t(x). Derive an expression for the joint predictive dis-
+            tribution for t(xN +1 ), . . . , t(xN +L ), given the values of t(x1 ), . . . , t(xN ). Show the
+            marginal of this distribution for one of the test observations tj where N + 1 ⩽ j ⩽
+            N + L is given by the usual Gaussian process regression result (6.66) and (6.67).
+       6.23 ( ) www Consider a Gaussian process regression model in which the target
+            variable t has dimensionality D. Write down the conditional distribution of tN +1
+            for a test input vector xN +1 , given a training set of input vectors x1 , . . . , xN +1 and
+            corresponding target observations t1 , . . . , tN .
+       6.24 ( ) Show that a diagonal matrix W whose elements satisfy 0 < Wii < 1 is positive
+            deﬁnite. Show that the sum of two positive deﬁnite matrices is itself positive deﬁnite.
+
+[Page 340]
+Exercises         323
+
+
+6.25 ( ) www Using the Newton-Raphson formula (4.92), derive the iterative update
+     formula (6.83) for ﬁnding the mode aN of the posterior distribution in the Gaussian
+     process classiﬁcation model.
+6.26 ( ) Using the result (2.115), derive the expressions (6.87) and (6.88) for the mean
+     and variance of the posterior distribution p(aN +1 |tN ) in the Gaussian process clas-
+     siﬁcation model.
+6.27 (    ) Derive the result (6.90) for the log likelihood function in the Laplace approx-
+     imation framework for Gaussian process classiﬁcation. Similarly, derive the results
+     (6.91), (6.92), and (6.94) for the terms in the gradient of the log likelihood.

@@ -1,0 +1,442 @@
+[Document properties] Title: Gaussian Process Modeling of Large Scale Terrain | Author: Shrihari Vasudevan, Fabio Ramos, Eric Nettleton, Hugh Durrant-Whyte, Allan Blair | Subject: 2009 IEEE International Conference on Robotics and Automation, May 12 - 17, 2009, Kobe, Japan | Keywords: Mining Robotics; Field Robots; Learning and Adaptive Systems
+
+[Page 1]
+2009 IEEE International Conference on Robotics and Automation
+Kobe International Conference Center
+Kobe, Japan, May 12-17, 2009
+
+
+                      Gaussian Process Modeling of Large Scale Terrain
+    Shrihari Vasudevan, Fabio Ramos, Eric Nettleton and Hugh Durrant-Whyte                                 Allan Blair
+                  Australian Centre for Field Robotics (ACFR)                                       Technology and Innovation
+                 The University of Sydney, NSW 2006, Australia                                              Rio Tinto
+          {s.vasudevan,f.ramos,e.nettleton,hugh}@acfr.usyd.edu.au                                  allan.blair@riotinto.com
+
+
+   Abstract— This paper addresses the problem of large scale        forward a Gaussian Process based representation of large
+terrain modeling for a mobile robot. Building a model of            scale terrain. The method incorporates sensor uncertainty and
+large scale terrain data that can adequately handle uncertainty     uses it for learning the terrain model. Estimation of data at
+and incompleteness in a statistically sound way is a very
+challenging problem. This work proposes the use of Gaussian         unknown locations is treated as a regression problem in 3D
+Processes as models of large scale terrain. The proposed            space and takes into account the correlated nature of the
+model naturally provides a multi-resolution representation of       spatial data. This technique is also used to overcome sensor
+space, incorporates and handles uncertainties aptly and copes       limitations and occlusions by filling the gaps in sensor data
+with incompleteness of sensory information. Gaussian Process        with the best linear unbiased estimates. The representation
+Regression techniques are applied to estimate and interpolate
+(to fill gaps in unknown areas) elevation information across        is a continuous domain, compact and non-parametric model
+the field. The estimates obtained are the best linear unbiased      of the terrain and hence can readily be used to create terrain
+estimates for the data under consideration. A single Non-           maps at any required resolution.
+Stationary (Neural Network) Gaussian Process is shown to               The contribution of this paper is a novel approach towards
+be powerful enough to model large and complex terrain,              representing large scale terrain using Gaussian Processes.
+handling issues relating to discontinuous data effectively. A
+local approximation methodology based on KD-Trees is also           Specifically, this paper shows that a single non-stationary
+proposed in order to ensure local smoothness and yet preserve       kernel (neural-network) Gaussian Process is successfully
+the characteristic features of rich and complex terrain data. The   able to model large scale terrain data taking into account the
+use of the local approximation technique based on KD-Trees          local smoothness as well as preserving much of the spatial
+further addresses concerns relating to the scalability of the       features in the terrain. A further contribution to this effect is a
+proposed approach for large data sets. Experiments performed
+on sparse GPS based survey data as well as dense laser scanner      local approximation methodology based on KD-Trees that in-
+data taken at different mine-sites are reported in support of       corporates the benefits of both stationary and non-stationary
+these claims.                                                       kernels in the elevation estimation process. The use of the
+                                                                    KD-Tree based local approximation technique also enables
+                      I. I NTRODUCTION                              this work to take into account scalability considerations
+   Large scale terrain mapping is a difficult problem with          for handling large scale, complex terrain. The paper also
+wide-ranging applications, from space exploration to mining         compares the performance of stationary and non-stationary
+and more. For autonomous robots to function in such high-           kernels. The end-result is a multi-resolution representation
+value applications, an efficient, flexible and high-fidelity        of space that incorporates and manages uncertainty in a
+representation of space is critical. The key challenges posed       statistically sound way, handling spatially correlated data in
+by this problem are that of dealing with the problems               an appropriate manner. Experiments conducted on real sensor
+of uncertainty, incompleteness and handling unstructured            data obtained from GPS and Laser scanner based surveys
+(potentially highly) terrain. Uncertainty and incompleteness        in real application scenarios (mining) clearly suggest the
+are virtually ubiquitous in robotics as sensor capabilities are     viability of the proposed technique.
+limited. The problem is magnified in a field robotics scenario
+due to sheer scale of the application (for instance, a mining                            II. R ELATED W ORK
+or space exploration scenario).                                        State-of-the-art representations used in applications such
+   State-of-the-art representations generally map surfaces by       as mining, space exploration and other field robotics sce-
+computing triangulations. This process, however, does not           narios as well as in geospatial engineering are typically
+have a statistically sound way of incorporating and managing        limited to elevation maps, triangulated irregular networks
+uncertainty. The assumption of statistically independent data       (TIN’s), contour models and their variants or combinations
+is a further limitation of many works that have used these          ([1] and [2]). Each of them have their own strengths and
+approaches. While there are several interpolation techniques        preferred application domains. The former two are more
+known, the independence assumption can lead to simplistic           popular in robotics. The latter one represents the terrain as a
+(simple averaging like) techniques that result in an inaccu-        succession of “isolines” of specific elevation (from minimum
+rate modeling of the terrain. Further, the limited perceptual       to maximum). They are particularly suited for modeling
+capabilities of sensors renders most sensory data incomplete.       hydrological phenomena and otherwise offer no particular
+These problems are addressed in this paper by putting               computational advantages for the context of this paper.
+
+978-1-4244-2789-5/09/$25.00 ©2009 IEEE                         1047
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+Grid based methods represent space in terms of elevation          to fill in the missing data in an elevation map. The Locus
+data corresponding to each cell of a regularly spaced grid           algorithm [10] was used in [3]. The interpolation method
+structure. The outcome is a 2.5D representation of space. The        attempted to find an elevation estimate by computing the
+main advantage of this representation is simplicity. The main        intersection of the terrain with the vertical line at the point in
+limitations include the inability to handle abrupt changes,          the grid - this was done in image space rather than Cartesian
+the dependence on grid size and the issue of scalability in          space.
+large environments. In robotics, grid based methods have                Gaussian Processes [11] (GP’s) are powerful non-
+been exemplified by numerous works such as [3], [4], [5]             parametric learning techniques that can handle all problems
+and more recently [6]. Both [3] and [4] use laser range              mentioned above. They produce a scalable multi-resolution
+finders to construct elevation maps. The latter also proposes        model of the large scale terrain under consideration. This
+a “certainty assisted spatial filter” that uses “certainty” infor-   is due to the fact that they yield a continuous domain
+mation as well as spatial information (elevation map), to filter     representation of the terrain data and hence can be sampled
+out erroneous terrain pixels. The authors of [5] developed           to meet any desired resolution easily. They incorporate and
+stereo-vision based elevation maps. They recognize that the          handle uncertainty in a statistically sound way and represent
+main problem is uncertainty incorporation and management.            spatially correlated data in an appropriate manner. They
+They proposed a heuristic data fusion algorithm that was             model and use the spatial correlation of the given data points
+based on the Dempster Shafer theory. Triebel et al in [6]            to estimate the elevation values for other unknown points of
+propose an extension to standard elevation maps in order             interest. In an estimation sense, GP’s provide the best linear
+to handle multiple surfaces and overhanging objects. The             unbiased estimate [12] based on the underlying stochastic
+main weakness observed in most prior work in grid based              model of the spatial correlation between the data points.
+representations is the lack of a statistically direct way of         They basically perform an interpolation methodology called
+incorporating and managing uncertainty.                              Kriging [13] which is a standard interpolation technique used
+   Triangulated Irregular Networks (TIN) usually sample a            in the mining industry. Hence, GP’s handle both uncertainty
+set of surface specific points that capture all important            and incompleteness effectively.
+aspects of the surface to be modeled - bumps/peaks, troughs,            In the recent past, Gaussian Processes have been applied
+breaks etc. The representation typically takes the form of an        in the context of terrain modeling - [14], [15] and [16]. All
+irregular network of such points with each point linked to           three works are based on using a non-stationary equivalent
+its immediate neighbors. This set of points is represented           of a stationary squared exponential covariance function [17]
+as a triangulated surface. TIN’s are able to more easily             and incorporate kernel adaptation techniques in order to
+capture sudden elevation changes and are also more flexible          adequately handle both smooth surfaces as well as inherent
+and efficient than grid maps in relatively flat areas. In            (and characteristic) surface discontinuities. Whereas [14]
+robotics, TIN’s have been used in works such as [7] and              initializes the kernel matrices evaluated at each point with
+[8]. [7] presents an approach to performing online 3D multi-         parameters learnt for the corresponding stationary kernel and
+resolution reconstruction of unknown and unstructured envi-          then iteratively adapts them to account for local structure and
+ronments to yield a stochastic representation of space. [8] is       smoothness, [15] and [16] introduce the idea of a “hyper-
+a recent work in the space exploration domain, that presents         GP” (using a stationary kernel) to predict the most probable
+a LIDAR based approach to terrain modeling using TIN’s.              length scale parameters to suit the local structure. These are
+The work further decimates co-planar triangles into a single         used to make predictions on a non-stationary GP model of
+triangle to provide a more compact representation. TIN’s may         the terrain. [16] proposes to model space as an ensemble of
+be efficient from a survey perspective as few points are hand-       GP’s in order to reduce computational complexity.
+picked. However [6] points out that for dense sensor data,              While the context of this work is similar, the approaches
+while they are accurate and can easily be textured, they have        differ. This work proposes the use of non-stationary kernels
+a huge memory requirement which grows linearly with the              (neural network) to model large scale dis-continuous spatial
+number of scans. The assumption of statistical independence          data. It compares performances of stationary (squared ex-
+may render the method ineffective at handling incomplete             ponential) and non-stationary (neural network) kernels for
+data as the elemental facet of the TIN (planar triangle) may         large scale data. It shows that using suitable non-stationary
+approximate a complicated surface beyond acceptable limits.          kernel can directly result in modeling local structure and
+This however depends on the choice of the sensor and the             smoothness, and hence suggests further research in this direc-
+data density obtained.                                               tion. It also proposes a local approximation methodology to
+   There are several different kinds of interpolation strategies     emulate the locally adaptive effect of the techniques proposed
+for grid data structures. The choice of the interpolation            in [14], [15] and [15]. This approximation technique is based
+method can have severe consequences on the accuracy of               on an efficient hierarchical representation (KD-Trees) of the
+the model obtained. Kidner ([9]) reviewed and compared               data. Thus, the scalability issues relating to the application
+numerous interpolation methods for grid based methods. He            of this approach to large scale data sets are simultaneously
+recommended the use of higher order polynomial interpola-            addressed. The contribution of this work is thus the propo-
+tion (at least Bicubic) methods as a requirement for grid data       sition of a novel way of representing large scale terrain
+interpolation. Ye and Borenstein in [4] used median filtering        using Gaussian Processes. Large scale field experiments are
+
+                                                                1048
+
+[Page 3]
+used to support this claim. Such a representation naturally
+provides a multi-resolution model of the terrain, incorporates
+and handles uncertainty effectively and appropriately handles
+spatially dependent data.
+
+                            III. A PPROACH
+A. Problem Definition
+                                                                                 Fig. 2. The testing / application process: Given a desired region of interest
+   The terrain modeling problem can be understood as fol-                        where elevation needs to be estimated, applying the GP model learnt in the
+                                                                                 modeling stage amounts to sampling the continuous representation at the
+lows - given a sensor that provides terrain data as a set of                     desired resolution, in the area of interest. A local approximation technique
+points (x, y, z) in 3D space, the objectives of this work are                    based on the KD-Tree representation obtained from the modeling stage
+to:                                                                              ensures a good tradeoff between smoothness and feature preservation in
+                                                                                 the terrain. It also addresses scalability issues related to the method being
+   1) develop a multi-resolution representation that incorpo-                    applied for large scale data. The outcome of this process is an elevation /
+      rates the sensor uncertainty in an appropriate manner.                     surface map.
+   2) be able to best handle the limitations of the sensor (eg.
+      incomplete sensor information due to occlusions).                          B. Model Description
+Terrain data can be obtained using numerous sensors in-                             This work proposes the use of Gaussian Processes for
+cluding 3D laser scanners and GPS. 3D laser scanners                             modeling and representing terrain data. The steps below
+provide dense and accurate data whereas a GPS based survey                       are directly based on [11]. Gaussian processes provide a
+typically comprises of a relatively sparse set of well chosen                    powerful learning framework for learning models of spatially
+points of interest. The experiments reported in this work                        correlated and uncertain data. Gaussian Process Regression
+use data sets obtained from both these sensors. The steps                        provides a robust means of estimation and interpolation of
+involved in creating the representation sought are depicted                      elevation information and can handle incomplete sensor data
+in Figure 1. The process of applying the GP representation                       effectively. GP’s are non-parametric approaches in that they
+to create elevation/surface maps at any arbitrary resolution                     do not specify an explicit functional model between the input
+is outlined in Figure 2.                                                         and output. They may be thought of as a Gaussian Probability
+                                                                                 Distribution in function space and are characterized by a
+                                                                                 mean function m(x) and the covariance function k(x, x0 )
+                                                                                 where
+
+                                                                                                           m(x) = E[f (x)],                               (1)
+
+
+                                                                                        k(x, x0 ) = E[(f (x) − m(x))(f (x0 ) − m(x0 ))]                   (2)
+                                                                                 such that the GP is written as
+
+                                                                                                    f (x) ∼ GP(m(x), k(x, x0 )).                          (3)
+Fig. 1. The training / modeling process: A sensor such as a laser scanner is
+used to provide 3D terrain data. A sample of the given terrain data is used         The mean and covariance functions together specify a
+to learn a GP representation of the terrain. Different sampling methods can
+be used. Training data is stored in a KD-Tree for later use in the application
+                                                                                 distribution over functions. In the context of the problem
+stage. Learning the GP model of the terrain amounts to performing a              at hand, each x ≡ (x, y) and f (x) ≡ z of the given data.
+maximum marginal likelihood estimation of the hyperparameters of the                The covariance function models the relationship between
+model. The outcomes of this process are the KD-Tree representation of
+the training data and the GP model of the terrain.
+                                                                                 the random variables which, here, correspond to the given
+                                                                                 data. Although not necessary, the mean function m(x) may
+   Typically, for dense and large data sets, not all of the                      be assumed to be zero by scaling the data appropriately such
+data is required for learning the GP model. Such an ap-                          that it has an empirical mean of zero. There are numerous
+proach would not scale due to computational complexity of                        covariance functions (kernel) that can be used to model the
+the process. Thus, a sampling step may be included. This                         spatial variation between the data points. The most popular
+sampling may be of uniform nature, random and could also                         kernel is the squared-exponential kernel given as
+use heuristic approaches such as preferential sampling from
+areas of high gradient. The subset of the data that is to be                                               
+                                                                                                             1
+                                                                                                                                   
+used for training is stored in a KD-Tree [18] for later use                             k(x, x0 ) = σf2 exp − (x − x0 )T Σ(x − x0 ) ,                     (4)
+                                                                                                             2
+in the inference process. The KD-Tree provides for rapid
+data access in the inference process and addresses scalability                   where
+                                                                                      k(x,
+                                                                                         −2x0 ) is the covariance function or kernel; Σ =
+issues related to applying the proposed method in the context                      lx 0
+                                                                                                is the length-scale matrix, a measure of how
+of large data sets.                                                                 0 ly
+
+                                                                            1049
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+quickly the modeled function changes in the directions x and                can be performed using standard off-the-shelf optimization
+y; σf2 is the signal variance. The set of parameters lx , ly , σf           approaches. In this work, a combination of stochastic search
+are referred to as the hyperparameters and specify what sort                (simulated annealing) and gradient descent (Quasi-Newton
+of values the parameters of the model might take.                           optimization with BFGS Hessian update [20]) was found to
+   Another kernel used in this work is the neural network                   produce the best results. Using a gradient based optimization
+kernel. It is specified by                                                  approach leads to advantages in that convergence is achieved
+                                                                            much faster.
+     k(x, x0 ) =                                                          D. Applying the GP model
+                    √             β + 2xT Σx0                         (5)
+     σf2 arcsin                                                   ,            Applying the GP model amounts to using the learned GP
+                        (1 + β + 2xT Σx)(1 + β + 2x0T Σx0 )
+                                                                            model to estimate the elevation information across a region
+where β is a bias factor and lx , ly , σf , β are the hyperpa-              of interest, characterized by a grid of points at a desired
+rameters used.                                                              resolution. The 2.5D elevation map can then be used as is or
+   The main difference between these two kernels is that the                as a surface map for various applications. This is achieved by
+squared-exponential kernel, being a function of |x − x0 | is                performing Gaussian Process Regression at the set of query
+stationary (invariant to translation) whereas the neural net-               points, given the training data set and the GP kernel with the
+work function is not so. In practice, the squared exponential               learnt hyperparameters.
+function has a smoothing or averaging effect on the data. The                  For additive independent identically distributed Gaussian
+neural network covariance function proves to be much more                   noise with variance σn2 , the prior on the noisy observations
+effective than the squared exponential covariance function                  becomes
+in handling dis-continuous (rapidly changing) data, as the                                  cov(z) = K(X, X) + σn2 I.                  (7)
+experiments in this paper will show. This is the main reason
+why it proves to be very effective in modeling complex                         The joint distribution of any finite number of random
+terrain data.                                                               variables of a GP is Gaussian. Thus, the joint distribution
+                                                                            of the training outputs f and test outputs f∗ given this prior
+C. Learning the hyperparameters                                             can be specified by
+   Training the GP for a given data set is tantamount to                      »        –         „        »                                   –«
+                                                                                  z                           K(X, X) + σn2 I   K(X, X∗ )
+optimizing the hyperparameters of the underlying kernel.                                   ∼ N       0,                                            . (8)
+                                                                                  f∗                            K(X∗ , X)       K(X∗ , X∗ )
+For the squared-exponential kernel, this amounts to finding
+the optimal set of values for θ = {lx , ly , σf , σn }                         For n training points and n∗ test points, K(X, X∗ ) denotes
+and for the neural network kernel, the optimal values for                   the n×n∗ matrix of covariances evaluated at all pairs of train-
+θ = {lx , ly , σf , β , σn }, where σn2 is the noise variance               ing and test points and similarly for K(X, X), K(X∗ , X∗ )
+in the data being modeled. This is performed by formulating                 and K(X∗ , X). The function values (f∗ ) corresponding to
+the problem in a Maximum Marginal Likelihood Estimation                     the test locations (X∗ ) given the training inputs X, training
+framework and subsequently solving a non-convex optimiza-                   outputs z and covariance function (kernel) is given by
+tion problem.
+   Defining X = {xi }ni=1 = (xi , yi )ni=1 and z =                                         f¯∗ = K(X∗ , X)[K(X, X) + σn2 I]−1 z                     (9)
+{f (xi )}ni=1 = {zi }ni=1 as the sets of training inputs and
+                                                                            and their uncertainty is given by
+outputs respectively with n instances, the log marginal like-
+lihood of the training outputs (z) given the set of locations
+(X) and the set of hyperparameters θ is given by                            cov(f∗ ) = K(X∗ , X∗ )−K(X∗ , X)[K(X, X)+σn2 I]−1 K(X, X∗ )
+                                                                                                                                   (10)
+                    1             1            n
+  log(z|X, θ) = − zT Kz−1 z − log |Kz |− log(2π), (6)                          Denoting K(X, X) by K and K(X, X∗ ) by K∗ ; for a
+                    2             2            2                            single test point x∗ , k(x∗ ) = k∗ the above equations can
+                               2
+where Kz = K(X, X) + σn I is the covariance matrix for                      then be rewritten as:
+all noisy targets z and K(X, X) is covariance matrix for the
+noise-free targets (using equation 4 or 5). The log marginal                                         f¯∗ = k∗T (K + σn2 I)−1 z                     (11)
+likelihood has three terms - the first describes the data fit,
+the second term penalizes model complexity and the last                     and variance
+term is simply a normalization coefficient. Thus, training the
+model will involve searching for the set of hyperparameters                        V [f∗ ] = k(x∗ , x∗ ) − k∗T (K + σn2 I)−1 k∗ .                  (12)
+that enables the best data fit while avoiding overly complex
+models. Occam’s razor [19] is thus in-built in the system                      Equations 11 and 12 provide the basis for the elevation
+and prevention of over-fitting is guaranteed by the very                    estimation process. The GP estimates obtained are a best
+formulation of the learning mechanism. Using this maximum                   linear unbiased estimate for the respective query points.
+marginal likelihood formulation, training the GP model on a                 Uncertainty is handled by incorporating the sensor noise
+given set of data amounts to finding the optimal set of hyper-              model in the training data. The representation produced is
+parameters that maximize the log marginal likelihood. This                  multi-resolution in that a terrain model can be generated at
+
+                                                                       1050
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+any desired resolution using the GP regression equations pre-
+sented above. Thus, the terrain modeling approach proposed
+is a probabilistic, multi-resolution one that aptly handles
+spatially correlated information.
+E. Fast Local Approximation using KD-Trees
+   As mentioned earlier, the squared exponential kernel has             Fig. 4. GPS based survey data set from the Kimberlite (diamond) mine.
+a smoothing effect on the data whereas the neural-network               The data set comprised of over 4600 points spanning about 2.2 x 2.3 sqkm.
+                                                                        The data set is very sparse with the average spread being about 31m in x
+kernel is much more effective in modeling dis-continuous                and y directions.
+terrain data. In order to achieve a good trade-off between
+obtaining smooth terrain models and yet preserve the char-
+acteristic features in the terrain, a KD-Tree based local                  The focus of the experiments performed on these data sets
+approximation methodology is proposed in this work. During              was to understand the terrain modeling capabilities of Gaus-
+the inference process, the KD-Tree that initially stored the            sian Processes. Specifically, the performance of stationary
+training data is queried to provide a predefined number of              (squared-exponential) and non-stationary (neural network)
+spatially closest training data, to the point for which the             kernel were compared. The Mean Squared Error (MSE)
+elevation must be estimated. The GP regression process then             criterion was used in conjunction with visual inspection of
+uses only these training exemplars to estimate the elevation            the final output elevation/surface map to arrive at conclusions
+at the point of interest. The number of nearest neighbor                regarding the results obtained.
+exemplars used controls the tradeoff between smoothness and                The results of testing various kernels on the two data sets
+feature preservation and also the time taken for the inference          are summarized in Tables I and II. Three different kernels
+process. Note that the GP model itself is learnt from the set           were tested - stationary (squared exponential kernel denoted
+of all training data but is applied locally using the KD-Tree           as SQEXP), non-stationary (neural network kernel denoted
+approximation. Particularly, in the case of the neural network          as NN2) and clamped neural network (denoted as NN2C),
+kernel, this amounts to adding the benefits of a stationary             a variation wherein the noise parameter was bound to the
+kernel to the highly adaptive power of a non-stationary                 known sensor uncertainty for the data set. The difference
+kernel. This process provides two advantages - it tends to              between the latter method and the first two is that whereas
+achieve the locally adaptive GP effect as exemplified by the            the first two methods incorporate the sensor uncertainty, the
+works [14], [15] and [16] and it simultaneously addresses               optimizer is allowed to use this parameter as an additional
+the scalability issue that arises when applying this approach           degree of freedom. In the latter most case however, the
+to large scale data sets.                                               known uncertainty is incorporated and this parameter is
+                                                                        fixed. The optimizer has 1 degree of freedom less than in
+                       IV. E XPERIMENTS                                 previous cases. The table shows that Non-Stationary Kernel
+   Experiments were performed on two data sets obtained                 (Neural Network) outperforms Stationary Kernel (Squared
+using different sensory modalities. The first data set com-             Exponential) for both data sets. The clamped model performs
+prised of a scan from a RIEGL LMSZ420 laser scanner at                  comparably to the non-clamped one in the Tom Price data
+the Mt. Tom Price mine in Western Australia. The data set               set and better, in the Kimberlite Mine data set. This is due
+comprised of about 1.85 million points in 3D space. The                 to the fact that clamping the noise to the true sensor noise
+data set is depicted in Figure 3 and is referred to as the              does not allow the optimizer to assign a more pessimistic
+“Tom Price” data set in the rest of this paper. The second              value and thereby affect the output. The Neural Network GP
+data set comprises of GPS based survey data (4612 points)               is able to produce good terrain models even with one degree
+from a large Kimberlite (diamond) mine. The second data                 of freedom less (no noise hyperparameter as its fixed). The
+set is a very hard data set in that it contains very sparse             final output for the Tom Price data set is depicted in Figures
+information (the average spread of the data is about 31m in             5 and 6; the corresponding confidence estimate is depicted in
+x and y directions) spread over a very large geographical               Figure 7. The output surface and confidence estimates for the
+area (≈ 2.2 x 2.3 sq km). The data set, depicted in figure 4,           Kimberlite Mine data set are respectively depicted in Figures
+is referred to as the “Kimberlite Mine” data set in the rest            8 and 9 respectively.
+of this paper.
+                                                                                                    TABLE I
+                                                                        K ERNEL PERFORMANCE : T OM P RICE DATASET (1806944 POINTS OVER
+                                                                        135 X 72 SQ M , 3000 TRAINING DATA , 90198 TEST POINTS FOR MSE)
+
+                                                                                        Kernel                    Mean Squared Error (MSE)
+                                                                            Squared Exponential (SQEXP)                 0.085 sq m
+                                                                                 Neural Network (NN2)                   0.051 sq m
+                                                                          Constrained Neural Network (NN2C)             0.065 sq m
+Fig. 3. Laser Scanner data set taken at Mt. Tom Price mine in Western
+Australia using a RIEGL LMSZ420. The data set consists of over 1.85       Numerous experiments were also performed to better
+million data points. The data set spanned about 135 x 72 sqm.
+                                                                        understand the modeling process and the factors influencing
+
+                                                                   1051
+
+[Page 6]
+Fig. 5. Outcome of applying a single neural network based GP to the Tom Price data set. The gray (darker) points constitute the given data set. The
+red points are the output points - the elevation data as estimated by the GP over the test grid. The figure clearly demonstrates the ability of the GP to (1)
+reliably estimate the elevation data in known areas and (2) provide a good interpolated estimate in areas which have gaps
+
+
+Fig. 6. The surface generated using the output elevation map obtained by applying a single neural network GP to the Tom Price data set. Refer Figure 5.
+
+
+Fig. 8. Final Output Surface of the Kimberlite Mine data set obtained using a single Neural Network kernel based GP. The figure clearly demonstrates
+the ability of the GP to (1) reliably estimate the elevation data in known areas and (2) produce models that take into account the local structure so as to
+preserve the characteristics of the terrain being modeled.
+
+
+it. These included issues like optimization strategy, sampling                  here due to paucity of space - they are, however, available
+strategy, size of training data set and number of nearest                       in an extended version of this paper which will be available
+neighbors for the fast local approximation step in the infer-                   online.
+ence process. Details of these experiments are not provided
+
+                                                                           1052
+[Visual content - page 6: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 7]
+TABLE II
+ K ERNEL PERFORMANCE : K IMBERLITE M INE DATASET (4612 POINTS
+               SPREAD OVER 2.17 X 2.28 SQ KM )
+
+              Kernel            Number of       Mean Squared
+                               training data     Error (MSE)
+       Squared Exponential         1000        13.014 sq m over
+            (SQEXP)                               3612 points
+         Neural Network           1000         8.870 sq m over
+              (NN2)                               3612 points
+       Squared Exponential        4612         1.616 sq m over
+            (SQEXP)                             all 4612 points            Fig. 9. Final Uncertainty Estimates of output data. Refer Figure 8. The
+         Neural Network           4612         1.191 sq m over             areas in black are low uncertainty areas while the white areas have the
+              (NN2)                             all 4612 points            highest uncertainty. The uncertainty is clearly more only in those areas
+        Constrained Neural        4612         0.880 sq m over             where there was no observed / training data available - typically in the
+         Network (NN2C)                         all 4612 points            outer fringe areas and in gaps.
+
+                                                                                                       R EFERENCES
+                                                                            [1] H. Durrant-Whyte, “A Critical Review of the State-of-the-Art in
+                                                                                Autonomous Land Vehicle Systems and Technology,” Sandia National
+                                                                                Laboratories, USA, Tech. Rep. SAND2001-3685, November 2001.
+                                                                            [2] I. D. Moore, R. B. Grayson, and A. R. Ladson, “Digital terrain mod-
+                                                                                elling: A review of hydrological, geomorphological, and biological
+                                                                                applications,” Hydrological Processes, vol. 5-1, pp. 3–30, 1991.
+                                                                            [3] E. Krotkov and R. Hoffman, “Terrain mapping for a walking planatary
+                                                                                rover,” IEEE Transactions on Robotics and Automation, vol. 10(6), pp.
+                                                                                728–739, 1994.
+                                                                            [4] C. Ye and J. Borenstein, “A new terrain mapping method for mobile
+                                                                                robots obstacle negotiation,” in UGV Technology Conference at the
+                                                                                SPIE AeroSEnse Symposium, vol. 4, Orlando, FL, USA, April 2003.
+                                                                            [5] S. Lacroix, A. Mallet, D. Bonnafous, G. Bauzil, S. Fleury, M. Herrb,
+Fig. 7. Final Uncertainty Estimates of output data. Refer Figure 5. The
+                                                                                and R. Chatila, “Autonomous rover navigation on unknown terrains:
+areas in black are low uncertainty areas while the white areas have the
+                                                                                Functions and Integration,” International Journal of Robotics Research
+highest uncertainty. The uncertainty is clearly more only in those areas
+                                                                                (IJRR), vol. 21(10-11), pp. 917–942, 2002.
+where there was no observed / training data available - typically in the
+                                                                            [6] R. Triebel, P. Pfaff, and W. Burgard, “Multi-Level Surface Maps
+outer fringe areas and in gaps.
+                                                                                for Outdoor Terrain Mapping and Loop Closing,” in International
+                         V. C ONCLUSION                                         Conference on Intelligent Robots and Systems (IROS), Beijing, China,
+                                                                                October 2006.
+   This work proposed the use of Gaussian Processes for                     [7] J. Leal, S. Scheding, and G. Dissanayake, “3D Mapping: A Stochastic
+                                                                                Approach,” in Australian Conference on Robotics and Automation,
+modeling large scale and complex terrain. Specifically, it                      November 2001.
+showed that a single neural network based Gaussian Process                  [8] I. Rekleitis, J. Bedwani, D. Gingras, and E. Dupuis, “Experimental Re-
+was powerful enough to be able to successfully model                            sults for Over-the-Horizon Planetary exploration using a LIDAR sen-
+                                                                                sor,” in Eleventh International Symposium on Experimental Robotics,
+complex terrain data, taking into account the local structure                   July 2008.
+and preserving much of the spatial features in the terrain.                 [9] D. Kidner, M. Dorey, and D. Smith, “What’s the point? Interpolation
+This work also proposed a fast local approximation technique                    and extrapolation with a regular grid DEM,” in Fourth International
+                                                                                Conference on GeoComputation, Fredericksburg, VA, USA, 1999.
+based on KD-Trees that was able to simultaneously address                  [10] I. S. Kweon and T. Kanade, “High-Resolution Terrain Map from
+the issues of balancing the tradeoff between smoothness                         Multiple Sensor Data,” IEEE Transactions on Pattern Analysis and
+and feature preservation as well as the issue of scalability                    Machine Intelligence, vol. 14(2), February 1992.
+                                                                           [11] C. E. Rasmussen and C. K. I. Williams, Gaussian Processes for
+when this approach is applied to large scale data sets. This                    Machine Learning. MIT Press, 2006.
+work also compared stationary and non-stationary kernel and                [12] P. K. Kitanidis, Introdcution to Geostatistics: Applications in Hydro-
+studied various detailed aspects of the modeling process.                       geology. Cambridge University Press, 1997.
+                                                                           [13] G. Matheron, “Principles of Geostatistics,” Economic Geology, vol. 58,
+Experiments conducted on multiple real sensor data sets                         pp. 1246–1266, 1963.
+taken in a mining scenario clearly validated the claims                    [14] T. Lang, C. Plagemann, and W. Burgard, “Adaptive Non-Stationary
+made. The data sets included dense laser scanner data and                       Kernel Regression for Terrain Modeling,” in Robotics, Science and
+                                                                                Systems, 2007.
+sparse, feature rich GPS based survey data. The model                      [15] C. Plagemann, K. Kersting, and W. Burgard, “Nonstationary Gaussian
+obtained naturally provided a multi-resolution representation                   Process Regression using Point Estimates of Local Smoothness,” in
+of large scale terrain, effectively handled both uncertainty                    European Conference on Machine Learning (ECML), 2008.
+                                                                           [16] C. Plagemann, S. Mischke, S. Prentice, K. Kersting, N. Roy, and
+and incompleteness in a statistically sound way and finally                     W. Burgard, “Learning Predictive Terrain Models for Legged Robot
+provided a powerful basis to handle correlated spatial data                     Locomotion,” in International Conference on Intelligent Robots and
+in an appropriate manner.                                                       Systems (IROS), 2008, to appear.
+                                                                           [17] C. J. Paciorek and M. J. Schervish, “Nonstationary Covariance
+                       ACKNOWLEDGMENTS                                          Functions for Gaussian Process Regression,” in Neural Information
+                                                                                Processing Systems (NIPS), 2004.
+   This work has been supported by the Rio Tinto Centre                    [18] F. P. Preparata and M. I. Shamos, Computational Geometry: An
+for Mine Automation and the ARC Centre of Excellence                            Introduction. Springer, 1993.
+                                                                           [19] D. J. C. Mackay, Information Theory, Inference & Learning Algo-
+programme, funded by the Australian Research Council                            rithms. Cambridge University Press, 2002.
+(ARC) and the New South Wales State Government.                            [20] J. Nocedal and S. Wright, Numerical Optimization. Springer, 2006.
+
+                                                                      1053
+[Visual content - page 7: dense graphics or full-page image. See the original file for the visual itself.]

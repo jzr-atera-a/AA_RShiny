@@ -1,0 +1,440 @@
+[Page 61]
+The Independent Likelihood Pool I
+• Likelihood Pool:
+                                                           
+                                    P (x | Zn) = P (x)           Λi(x)
+                                                            i
+
+• for example local models:
+• P1(z1 | x);
+                                               z1    z2    z3
+
+
+                                          x1 0.45 0.45 0.1
+                                          x2 0.45 0.45 0.1
+                                          x3 0.15 0.15 0.7
+
+• and P2(z2 | x);
+                                              z1    z2     z3
+
+
+                                         x1 0.45    0.1   0.45
+                                         x2   0.1   0.45 0.45
+                                         x3 0.45 0.45     0.1
+
+
+    Introduction to Estimation and Data Fusion                           Slide 61
+
+[Page 62]
+The Independent Likelihood Pool II
+• if z1 = z1 communicate Λ1(x) = (0.45, 0.45, 0.15)
+• if z2 = z1 communicate Λ2(x) = (0.45, 0.1, 0.45)
+• At the fusion processor, the information is combined by multiplication as:
+           P (x | z1 = z1, z2 = z1) = C.Λ1(x)Λ2(x)P (x)
+                                    = (0.45, 0.45, 0.15) ⊗ (0.45, 0.1, 0.45) ⊗ (1/3, 1/3, 1/3)
+                                    = (0.6429, 0.1429, 0.2143),
+
+• The sensors have become anonymous, they are simply devices that communicate probability
+ distributions on the common state.
+
+
+    Introduction to Estimation and Data Fusion                                     Slide 62
+
+[Page 63]
+Distributed Data Fusion with Bayes Theorem
+                                                                                 k      k-1                        Fusion Centre
+
+
+                                                                                                              n
+                                                                                                                     P i(x k |z)
+                                                                                     P(x k|Z n )=C P( x k-1 ) Π
+                                                                                                             i=1     P(x k-1 |Z n )
+
+
+                                                                 P 1 (x k |z)                         P(x k |Z n )                    P n (x k |z)
+
+
+                                                         P(x k |z 1 )                                                                         P(x k |z n )
+
+                                                   Sensor 1                                                                                            Sensor n
+
+
+                                                          P(z 1 |x)                               ......                                      P(z n |x)
+
+
+                                                                            z1                                                        zn
+
+
+                                                                                                   X
+
+
+Figure 5: A distributed implementation of the independent opinion pool in which each sensor maintains both it’s own model and also computes a local posterior.
+The complete posterior is made available to all sensors and so they become, in some sense, autonomous. The ﬁgure shows Bayes Theorem in a recursive form.
+
+
+       Introduction to Estimation and Data Fusion                                                                                                                 Slide 63
+
+[Page 64]
+Pool with Local Posteriors
+• Assume prior, P (x) = (1/3, 1/3, 1/3) communicated to the two sensors.
+• Observe, say, z1 = z1 so local posterior P1(x | z1) = (0.4286, 0.4286, 0.1429)
+• Observe, say, z2 = z1 so local posterior P2(x | z2) = (0.45, 0.1, 0.45)
+• Posterior fusion:
+                                                                
+                                           P1(x | z1)   P2(x | z2) 
+              P12(x | z1, z2) = P (x)                             = (0.6429, 0.1429, 0.2143)
+                                             P (x)          P (x)
+• A further local observation:
+           P12(x | z1 = z1, z2 = z1, z2 = z1) = C.P2(z2 = z1 | x)P12(x | z1 = z1, z2 = z1)
+                                                  = C.(0.45, 0.1, 0.45) ⊗ (0.6429, 0.1429, 0.2143)
+                                                  = (0.7232, 0.0357, 0.2411).
+
+
+    Introduction to Estimation and Data Fusion                                           Slide 64
+
+[Page 65]
+A Note on The Expectation Operator
+• Expected value of a function of a random variable:
+                                                   ∞
+                                      E{G(x)} = −∞ G(x)f (x)dx
+                                       E{G(x)} =         G(x)f (x)
+                                                   x∈X
+• Of note: E{xn} , the nth moment, and E{(x − E{x} )n} , the nth central moment.
+• EG: the second central moment σ 2 = E{(x − x)2} is the variance.
+• When x is a vector, the variance is deﬁned as
+                                       Σ = E{(x − x)(x − x)T } .
+
+• Expectation is a linear operator.
+                         E{AG(x) + BH(x)} = AE{G(x)} + BE{H(x)} .
+
+
+    Introduction to Estimation and Data Fusion                              Slide 65
+
+[Page 66]
+Log-Likelihoods and Information Methods
+
+
+Introduction to Estimation and Data Fusion             Slide 66
+[Visual content - page 66: chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 67]
+Data Fusion with Log-Likelihoods
+• ‘Log-likelihoods’ have both the advantage of computational eﬃciency and are also more closely
+  related to formal deﬁnitions of information.
+• The log-likelihood or conditional log-likelihood are deﬁned as;
+                                                             
+                             l(x) = log P (x),       l(x | y) = log P (x | y).
+
+• Log-likelihood: is always less than or equal to zero: l(x) ≤ 0.
+• The log-likelihood is a useful and eﬃcient means of implementing probability calculations.
+• For example Bayes theorem:
+                                      l(x | z) = l(z | x) + l(x) − l(z).
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 67
+
+[Page 68]
+Log-Likelihood Example I
+• Two-sensor discrete target identiﬁcation example. The log-likelihood matrix for the ﬁrst sensor
+ (using natural logs) is
+                                           z1       z2      z3
+
+
+                                     x1 −0.799 −0.799 −2.303
+                                     x2 −0.799 −0.799 −2.303
+                                     x3 −1.897 −1.897 −0.357
+• and for the second
+                                           z1       z2      z3
+
+
+                                     x1 −0.799 −2.303 −0.799
+                                     x2 −2.303 −0.799 −0.799
+                                     x3 −0.799 −0.799 −2.303
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 68
+
+[Page 69]
+• The posterior likelihood (given a uniform prior) following observation of target 1 by sensor 1 and
+  target 1 by sensor 2 is the sum of the ﬁrst columns of each of the likelihood matrices
+
+            l(x | z1, z1) = l1(z1 | x) + l2(z1 | x) + C
+                         = (−0.799, −0.799, −2.303) + (−0.7985, −2.3026, −0.7985) + C
+                         = (−1.597, −3.101, −2.696) + C
+                         = (−0.442, −1.946, −1.540)
+  where the constant C = 1.1552 is found through normalisation (which in this case requires that
+  the anti-logs sum to one).
+• Note ease of computation is obviously simpler than in probability.
+• Also suﬃcient to indicate relative likelihoods.
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 69
+
+[Page 70]
+Log-Likelihood Example II
+• Case of Gaussian:
+                                           1 (xk − x)2
+                             l(x | Z ) = −
+                                   k
+                                           2     σk2
+                                           1 (zk − x)2 1 (xk−1 − x)2
+                                       = −             −      2      + C.                           (2)
+                                           2     σ2      2  σk−1
+• completing squares gives
+                                          2
+                                         σk−1           σ2
+                                  xk = 2         zk + 2         xk−1,
+                                      σk−1 + σ 2     σk−1 + σ 2
+                                                           2
+                                                       σ 2σk−1
+                                             σk2 =           2 ,
+                                                     σ 2 + σk−1
+• thus the log-likelihood is quadratic in x; for each value of x, a log-likelihood is speciﬁed as
+  − 1 (xk −x) , modulo addition of a constant C.
+             2
+    2   σk2
+
+
+    Introduction to Estimation and Data Fusion                                       Slide 70
+
+[Page 71]
+Data Fusion with Log-Likelihoods
+• Log-likelihoods are a convenient way of implementing distributed data fusion architectures.
+• Fusion of information is simply a matter of summing log-likelihoods.
+• Examples:
+ – Fully centralised fusion
+ – Independent opinion pool
+ – Independent opinion pool with local posterior log-likelihoods.
+
+
+    Introduction to Estimation and Data Fusion                                   Slide 71
+
+[Page 72]
+Data Fusion with Log-Likelihoods
+
+                                                                                           z1 (k)
+
+
+                                            log P( x|{Z k-1 })     log P(z 1 (k)| x)
+                             k   k-1                                                   1
+                                                                                            z 2 (k)
+
+                                                                  log P(z 2 (k)| x)
+                                                                                       2
+                                        k
+                            log P( x|{Z })
+                                                             Σ
+
+                                                                  log P(z N (k)| x)
+                                                                                       N
+                                                                                            zN (k)
+
+                           Central Processor                           Sensor Models
+
+
+                                                                                                      Sensor
+
+
+                 Figure 6: A log-likelihood implementation of a fully centralised data fusion architecture.
+
+
+Introduction to Estimation and Data Fusion                                                                     Slide 72
+
+[Page 73]
+Data Fusion with Log-Likelihoods
+
+                                                                                               z1 (k)
+                                                                    log P(z 1(k)| x)      1
+
+                                          log P( x|{Z k-1 })
+                             k   k-1                                                           z2 (k)
+                                                                      log P(z 2 (k)| x)
+                                                                                          2
+
+
+                            log P( x|{Z k })
+                                                           Σ
+                                                                          Sensor Models
+
+
+                          Central Processor
+
+                                                                                              zN (k)
+                                                                      log P(z N (k)| x)   N
+
+
+                                                                                                        Sensor
+
+
+                Figure 7: A log-likelihood implementation of the independent likelihood pool architecture.
+
+
+Introduction to Estimation and Data Fusion                                                                       Slide 73
+
+[Page 74]
+Data Fusion with Log-Likelihoods
+                                                                                                   Sensor 1
+                                                                   k    k-1
+
+                                                                                         log P(z 1 (k)| x)
+                                                                              k
+                                                                log P( x|{Z } 1 )    Σ
+                                                                                                         z1 (k)
+
+
+                                                                                                   Sensor 2
+                                                                   k    k-1
+
+                                                                                         log P(z 2 (k)| x)
+
+                                                                log P( x|{Z k} 2 )   Σ
+                                                                                                         z2 (k)
+                      log P( x|{Z k})   Σ
+
+                  Central Processor
+
+
+                                                                                                   Sensor N
+                                                                   k    k-1
+
+                                                                                         log P(z N (k)| x)
+                                                                              k
+                                                                log P( x|{Z } N )    Σ
+                                                                                                        z N (k)
+
+
+                 Figure 8: A log-likelihood implementation of the independent opinion pool architecture.
+
+
+Introduction to Estimation and Data Fusion                                                                        Slide 74
+
+[Page 75]
+Information Measures
+• Probabilities and log-likelihoods are deﬁned on states or observations.
+• It is often valuable to also measure the amount of information contained in a given probability
+  distribution.
+• Formally, information is a measure of the compactness of a distribution;
+• logically if a probability distribution is spread evenly across many states, then it’s information
+  content is low,
+• Conversely, if a probability distribution is highly peaked on a few states, then it’s information
+  content is high.
+• Information is thus a function of the distribution, rather than the underlying state.
+• Information measures play an important role in designing and managing data fusion systems.
+• Two probabilistic measures of information are of particular value in data fusion problems; the
+  Shannon information (or entropy) and the Fisher information.
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 75
+
+[Page 76]
+Entropy
+• Consider a discrete random variable x which has N possible outcomes {x1, · · · , xN } .
+• Deﬁne pi = P (x = xi) as the probability that a realisation of x is xi, i = 1 :, · · · , N .
+• The Shannon information content of an outcome xi is deﬁned as
+                                                     1
+                                        h(xi) = log
+                                                     pi
+                                              = − log pi.
+
+• (usually measured in “bits”, but we use “nats”)
+• As the pi are always less than one, the h(xi) are always positive.
+• As the probability pi becomes smaller, so h(xi), the information content, becomes larger.
+• Essentially, h(xi) measures “surprise”. The more unlikely an event, the more surprising and
+  informative it is when it occurs.
+
+
+    Introduction to Estimation and Data Fusion                                          Slide 76
+
+[Page 77]
+Entropy of a Discrete Distribution
+• The entropy or Shannon information HP (x) associated with a probability distribution P (x),
+ deﬁned on a random variable x, is the ensemble average of the Shannon information content of the
+ outcomes, or equivalently, the expected value of minus the log-likelihood:
+                                               
+                                           1 
+                       HP (x) = E log          = −E [log P (x)]
+                                          P (x)
+                                                     1
+                              =          P (x) log       =−        P (x) log P (x)
+                                  x∈X              P (x)     x∈X
+                                            1
+                              =      pi log = − pi log pi
+                                   i        pi        i
+
+ for discrete valued random variables.
+• Note that following convention, we have used x as an argument for HP (·) even though the integral
+ or sum is taken over values of x so HP (·) is not strictly a function of x but is rather a function of
+ the distribution P (·).
+
+
+   Introduction to Estimation and Data Fusion                                        Slide 77
+
+[Page 78]
+Entropy of a Continuous Distribution I
+• For continuous-valued random variables x an entropy (Boltzman-Shannon Entropy) may also be
+  deﬁned
+                                                       ∞
+                               
+                        HP (x) = − E{log P (x)} = − −∞ P (x) log P (x)dx.
+• The relationship between continuous and discrete entropy is not immediate.
+• Consider a scalar random variable x and let
+                                                x
+                                             − x i P (x)dx = pi,
+                                                 i−1
+
+  so
+                                         pi
+                                   P (x) ≈     , xi−1 ≤ x < xi.
+                                     xi − xi−1
+• Then the Boltzman-Shannon Entropy may be written
+                                            ∞
+                          HP (x) = − −∞ P (x) log P (x)dx
+                                         n    x        pi               pi
+                                  ≈ − − xi                      log             dx
+                                        i=1    i−1 x i −  x i−1     x i − x i−1
+                                         n             pi
+                                  = − pi log                  .
+                                        i=1      xi − xi−1
+• The discrete analogue of the continuous entropy
+
+
+       Introduction to Estimation and Data Fusion                                    Slide 78
+
+[Page 79]
+Entropy of a Continuous Distribution II
+• A distinction between continuous and discrete entropy is that the discrete case the variables are
+  unequivocal but in the continuous case may be chosen with some freedom.
+• In particular, a transformation of continuous variables x to y such as y = g(x) may be eﬀected.
+• In this case, the entropy on y may be found in terms of the entropy on x as:
+                                                 
+                              H(y) = H(x) − x P (x) log |∇gx(x)| dx
+• where | · | is the determinant operation and
+                                                        
+                                                      
+                                                 ∂g 
+                                         ∇gx(x) =     
+                                                  ∂x x=xi
+ is the Jacobian of g with respect to x evaluated at the roots xi = g−1(y)
+• Of particular interest are changes in coordinate systems.
+• In this case, with y = Ax, the entropy relation is
+                                       H(y) = H(x) + log |A|
+• for rotations and other measure preserving (orthonormal) transformations,|A| = 1 and so
+  H(y) = H(x).
+
+
+    Introduction to Estimation and Data Fusion                                    Slide 79
+
+[Page 80]
+The Meaning of Entropic Information I
+• The entropic or Shannon information is both subtle and powerful in its meaning and application.
+• Fundamentally, the entropy HP (·) measures the compactness of a density P (·) on a state space.
+• It achieves a minimum of zero when all probability mass is assigned to a single value of x.
+• It achieves a maximum when probability mass is uniformly distributed over all states.
+• In an estimation-theoretic context, it is most natural to think of the “most informative”
+ probability distribution as that which assigns all probability to a single state; logically the most
+ compact of probabilities.
+• Conversely the “least informative” distribution is one in which probability is spread uniformly over
+ all states and so entropy is a maximum.
+
+
+    Introduction to Estimation and Data Fusion                                      Slide 80

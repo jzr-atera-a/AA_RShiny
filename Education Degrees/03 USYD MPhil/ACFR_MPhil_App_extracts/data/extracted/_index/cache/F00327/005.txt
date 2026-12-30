@@ -1,0 +1,767 @@
+[Page 81]
+CHAPTER 3. HOW DOES IT WORK?                                                                81
+
+can eavesdrop on the hidden layer learned for T (e.g., F ) and thus learn better. Moreover,
+once the connection is made between T 0 and the evolving representation for F , the extra
+information from T 0 about F will help the net learn F better from the other relationships.
+The simplest case of eavesdropping is when T = F . Abu-Mostafa calls these catalytic hints
+[Abu-Mostafa 1990]. In this case the net is being told explicitly to learn a feature F that
+is useful to the main task. Eavesdropping sometimes causes non-monotonic generalization
+curves for the tasks that eavesdrop on other tasks. This happens when the eavesdropper
+begins to over t, but then nds something useful learned by another task, and begins to
+perform better as it starts using this new information.
+
+3.3.3 Attribute Selection
+Consider two tasks, T and T 0 , that use a common subfeature F . Suppose there are many
+inputs to the net, but F is a function of only a few of the inputs. A net learning T will, if
+there is limited training data and/or signi cant noise, have diculty distinguishing inputs
+relevant to F from those irrelevant to it. A net learning both T and T 0 , however, will better
+select the attributes relevant to F because data ampli cation provides better training signals
+for F and that allows it to better determine which inputs to use to compute F . (Attribute
+selection depends on data ampli cation. Data ampli cation, however, does not depend on
+there being an attribute selection problem.)
+    We've run experiments with synthetic problems where we arti cially create an attribute
+selection problem. MTL's attribute selection mechanism is observed by comparing the
+magnitude of the weights in the input-to-hidden layer for the relevant input features with
+those for the irrelevant features. The weights to the relevant features grow more quickly
+when the net is trained with MTL. See Section 3.4.5.
+
+3.3.4 Representation Bias
+Because nets are initialized with random weights, backprop is a stochastic search procedure;
+multiple runs rarely yield identical nets. Consider the set of all nets (for xed architecture)
+learnable by backprop for task T . Some of these generalize better than others because
+they better \represent" the domain's regularities. Consider one such regularity, F , learned
+
+[Page 82]
+CHAPTER 3. HOW DOES IT WORK?                                                               82
+
+di erently by the di erent nets. Now consider the set of all nets learnable by backprop
+for another task T 0 that also learns regularity F . If T and T 0 are both trained on one net
+and the net recognizes the tasks share F , search will be biased towards representations of
+F near the intersection of what would be learned for T or T 0 alone. We conjecture that
+representations of F near this intersection often better capture the true regularity of F
+because they satisfy more than one task from the domain.
+                              Representations Findable by Backprop
+
+
+                                       T              T’
+
+
+                                                  Best Reps
+
+
+     A form of representation bias that is easier to experiment with occurs when the repre-
+sentations for F sampled by the two tasks represent di erent local minima in representation
+space. Suppose there are two minima, A and B , a net can nd for task T . This means
+that a net learning T can nd two distinct hidden layer representations for T , and that
+all paths in weight space joining these two distinct representations yield higher training-set
+error than either of the local minima. The local minima located at A and B are surrounded
+by basins of attraction where the error gradient leads to only one of the minima. For sim-
+plicity, assume that A and B are the only two minima for task T , and that the basins of
+attraction for A and B are similar in size.
+     Suppose a net learning task T 0 also has only two local minima, A and C , both of which
+also have attractor basins of similar size. Note that both T and T 0 share the local minimum
+at A, but B and C are dissimilar, i.e., are located in di erent regions of weight space.
+Suppose A, B , and C are roughly equidistant from each other and from the origin. (This
+is likely in a high dimensional weight space.) Backprop nets are initialized near the origin
+in weight space. The backpropagated error signals for a net trained on both T and T 0 in
+parallel tend to constructively interfere in the direction towards A, but not in directions
+towards B or C . In fact, because of our assumption that B and C are equidistant from the
+origin and each other, gradients towards B partially cancel gradients towards C on average,
+and vice-versa. (This destructive interference is only partial.) Because of this, the combined
+gradient for the hidden layer towards A will likely be stronger than the combined gradient
+
+[Page 83]
+CHAPTER 3. HOW DOES IT WORK?                                                                            83
+
+for B or C , so the net is more likely to fall into the representation for A.
+    Because A is a local minimum for both T and T 0 , there is little pressure for either the
+output for T or T 0 to pull away from the A representation once one of the two tasks falls into
+A's attractor basin. If T moves towards B , however, this does not reduce error on T 0 . (By
+supposition T 0 has local minima only at A and C , and B is not near A, and thus not in the
+direction of A.) Task T 0 must either learn zero-valued weights to the representation forming
+in the hidden layer for A, or counter the \tide" towards B . If T is already too deep in the
+attractor basin for B to be signi cantly a ected by T 0 , the hidden layer representations for
+F learned by T and T 0 will become disjoint. But this situation is unlikely to arise given the
+bias early in search towards A, the representation they share.
+    We ran two experiments to test this. In the rst, we selected the minima so that nets
+trained on T alone are equally likely to nd A or B , and nets trained on T 0 alone are equally
+likely to nd A or C . Nets trained on both T and T 0 usually fall into A for both tasks.2
+Backprop nets with two or more outputs tend to use hidden layer representations that can
+be used by two or more tasks.
+    In the second experiment we selected the minima so that T has a strong preference for
+B over A: a net trained on T always falls into B . T 0 , however, still has no preference
+between A or C . When both T and T 0 are trained on one net, T falls into B as expected:
+the bias from T 0 is unable to pull it to A. Surprisingly, T 0 usually falls into C , the minimum
+it does not share with T ! T creates a \tide" in the hidden layer representation towards B
+that ows away from A. T 0 has no preference for A or C , but is subject to the tide created
+by T . Thus T 0 usually falls into C ; it would have to ght the tide from T to fall into A.
+Backprop nets with two or more outputs tend to not use hidden layer representations for
+any one output that other outputs tend to avoid.
+   2
+    In these experiments the nets have sucient capacity to nd independent minima for the tasks. They
+are not forced to share the hidden layer representations. But because the initial weights are random, they
+do initially share the hidden layer and will separate the tasks (i.e., use independent chunks of the hidden
+layer for each task) only if learning causes them to.
+
+[Page 84]
+CHAPTER 3. HOW DOES IT WORK?                                                               84
+
+3.3.5 Over tting Prevention
+Suppose tasks T and T 0 both use feature F . Suppose T has trained to the point where it
+would begin to over t F if T were trained in isolation. Two situations can help prevent T
+from over t F , and this in turn will tend to prevent T from over tting.
+    Suppose T 0 has not yet reached the point where it will over t F . Then T 0 provides
+a gradient that continues to drive F towards better models instead of towards over tted
+models. If the net recognizes that both T and T 0 overlap on F , and this leads to sharing
+the hidden layer representation for F , T 0 will provide a pressure that tends to keep F from
+over tting.
+    The second situation is similar. Suppose T and T 0 both depend on F in di erent ways.
+Perhaps both T and T 0 are ready to begin over tting F . However, because they use F
+di erently, changes in F will a ect T and T 0 in di erent ways. Since they share F , any
+direction that reduces error on T by changing F , but which raises error on T 0 as a result of
+that change, will be disfavored. The only changes in F that will be allowed are those that
+lower error on both T and T 0 . We conjecture that there are fewer changes available that
+lower error on both T and T 0 and which are over tting F , so over tting of F should be less
+likely. Tasks should be less likely to over t if they share more features with other tasks.
+
+3.3.6 How Backprop Bene ts from these Relationships
+The \tide" mentioned while discussing representation bias results from the aggregation of
+error gradients from multiple tasks at the hidden layer. Because nets are randomly initial-
+ized, most movement in the hidden layer caused by one output is \felt" by all tasks. This
+random initialization is critical to MTL-backprop. It allows error gradients to constructively
+and destructively interfere in the shared hidden layer, and this biases the search trajectory
+towards better performing regions of weight space. Because the di erent relationships be-
+tween tasks are all exploited by this same mechanism, it easy for the relationships to act in
+concert. Their combined e ect can be substantial.
+    Each relationship between tasks has di erent e ects on what is learned. Changes in
+architecture, representation, and the learning procedure a ect may alter the way backprop
+bene ts from tasks with di erent relationships in di erent ways. One particularly notewor-
+
+[Page 85]
+CHAPTER 3. HOW DOES IT WORK?                                                             85
+
+thy di erence between the relationships is that if there are local minima, representation
+bias a ects learning even with in nite sample size. The other relationships are e ective
+only with nite sample size: data ampli cation (and thus attribute selection), eavesdrop-
+ping, and over tting prevention are bene cial only when the sample size is too small for the
+training signal for one task to provide enough information to the net for it to learn good
+models.
+
+3.4 The Peaks Functions
+Section 3.3 presented seven task relationships that MTL-backprop can bene t from. It
+would help if we had a set of tasks where there are many di erent relationships between
+the tasks and where the relationships between the tasks is known apriori. We created the
+Peaks Functions to serve this purpose.
+
+3.4.1 The Peaks Functions
+We devised a set of test problems called the Peaks Functions. Each peak function is of the
+form:
+
+IF (?1 > 1/2), THEN ?2, ELSE ?3
+
+where ?1, ?2, and ?3 are instantiated from the alphabet fA,B,C,D,E,Fg without duplication.
+There are 120 such functions:
+
+P001 = IF (A > 1/2) THEN B, ELSE C
+P002 = IF (A > 1/2) THEN B, ELSE D
+...
+P014 = IF (A > 1/2) THEN E, ELSE C
+...
+P024 = IF (B > 1/2) THEN A, ELSE F
+...
+P120 = IF (F > 1/2) THEN E, ELSE D
+
+[Page 86]
+CHAPTER 3. HOW DOES IT WORK?                                                                     86
+
+    The variables A{F are de ned on the real interval [0,1]. A{F are provided as inputs to
+a backprop net learning peaks functions. The values for A{F are given to the net via an
+encoding, rather than as simple continuous inputs. A net learning peaks functions must
+not only learn the functions, but must learn to properly decode the input encodings. The
+encoding we used has ten inputs for each of the six inputs A{F, so there are 60 inputs
+altogether. Figure 3.2 shows the input representation used for peaks functions. Each
+variable has 10 inputs. We use a Gaussian peak with standard deviation 0.1 and height 0.5
+centered at the real value for that variable to code for the value.
+                        1
+                                                                               "A"
+                                                                               "B"
+                                                                               "C"
+                                                                               "D"
+                      0.75                                                     "E"
+                                                                               "F"
+ Coded Input Values
+
+
+                       0.5
+
+
+                      0.25
+
+                                 A = 0.66 B = 0.00 C = 0.84 D = 0.88 E = 0.28 F = 0.60
+
+
+                        0
+                             0          10       20          30          40   50        60
+                                                      Input Bit Position
+
+                                 Figure 3.2: Input Representation Used for the Peaks Functions
+
+   We generate synthetic data for the Peaks Problems by uniformly sampling values for
+the variables A{F from the interval [0,1]. The numbers are then coded using the input
+encoding in Figure 3.2. This gives us the 60 real-valued inputs for the net that code for
+the 6 input variables. For each set of values, we compute all 120 function values for the
+functions P001{P120. Since this is a synthetic domain de ned on reals, we can generate as
+much data as we want. We use relatively small training sets to keep learning interesting;
+these problems can be learned perfectly by backprop given large enough training samples.
+
+[Page 87]
+CHAPTER 3. HOW DOES IT WORK?                                                            87
+
+    The relatedness of two peaks functions depends on how many variables they have in
+common, and whether they use those variables in the same way. For example, P001 does
+not share any variables with P120, so it is not related to P120. P001 shares two variables
+with P024, though neither of these is used in the same way; P001 is moderately related to
+P024. P001 also shares two variables with P014, and both variables are used the same way.
+Thus P001 is more related to P014 than to P024.
+    We have run enough experiments on the peaks functions to ll a book. Out of con-
+sideration for the reader, we present here only the results of some of the more interesting
+experiments.
+
+3.4.2 Experiment 1
+The rst experiment demonstrates that MTL is e ective with the peaks functions. We
+trained six strongly related peaks functions on an MTL net, and compared the performance
+with an STL net trained on one of these at a time. We used the six peaks functions that
+are all de ned on the variables A, B, and C. These are:
+
+P001 = IF (A > 1/2) THEN B, ELSE C
+P005 = IF (A > 1/2) THEN C, ELSE B
+P021 = IF (B > 1/2) THEN A, ELSE C
+P025 = IF (B > 1/2) THEN C, ELSE A
+P041 = IF (C > 1/2) THEN A, ELSE B
+P045 = IF (C > 1/2) THEN B, ELSE C
+
+    These are strongly related functions as they are all de ned on the same subfeatures.
+The nets have 60 inputs, 10 inputs for the codings for each of the six variables A{F.
+    Figure 3.3 shows two graphs. The left graph is the test-set training curves for Task
+P001. The right graph is for Task P005. Each graph shows the performance of STL on
+the task, MTL with 5 additional copies of the same task (i.e., the six outputs of the net
+all receive the same training signals), and MTL when that task is trained with the other
+5 strongly related peaks tasks listed above. The training sets contain 25 training patterns
+(the peaks functions have been carefully tweaked by adjusting the input representations and
+
+[Page 88]
+CHAPTER 3. HOW DOES IT WORK?                                                                                                                                          88
+
+   0.2                                                                               0.2
+                                                              "STL: P001 alone"                                                                 "STL: P005 alone"
+                                                         "MTL: 6 copies of P001"                                                           "MTL: 6 copies of P005"
+                                                    "MTL: P001 + 5 related tasks"                                                     "MTL: P005 + 5 related tasks"
+
+
+  0.15                                                                              0.15
+
+
+   0.1                                                                               0.1
+
+
+  0.05                                                                              0.05
+
+
+    0                                                                                 0
+         0   500000 1e+06 1.5e+06 2e+06 2.5e+06 3e+06 3.5e+06 4e+06 4.5e+06 5e+06          0   500000 1e+06 1.5e+06 2e+06 2.5e+06 3e+06 3.5e+06 4e+06 4.5e+06 5e+06
+
+
+Figure 3.3: Generalization performance of STL, MTL with six copies of the same task, and
+MTL with six strongly related tasks on P001 (left) and P005 (right). The vertical axis is
+the RMS error on the test set. Lower error indicates better performance. The horizontal
+axis is the number of backprop passes. In each graph the best performing curve is for MTL
+with six strongly related tasks. In the left graph MTL with six copies of P001 performs
+better than STL of P001, but in the right graph STL of P005 performs slightly better than
+six copies of P005.
+
+the complexity of the boolean function that combines the input terms so that reasonable
+performance can be obtained with training sets as small as 25{100 cases, making it practical
+to run many experiments.) The test sets contain 350 cases. Note, these graphs are not the
+average of multiple runs. These are the results from single trials. We've examined the
+training curves for additional runs to insure that this behavior is typical.
+    The vertical axis is root-mean-squared error on the test set. Zero error would be perfect
+generalization. It is clear from the graphs that STL performs poorest. Training a net with
+six copies of the task improves performance. But training an MTL net on six strongly
+related peaks tasks yields the best performance. MTL works on the peaks tasks when the
+tasks are related.
+
+[Page 89]
+CHAPTER 3. HOW DOES IT WORK?                                                             89
+
+3.4.3 Experiment 2
+In Section 3.4.2 we trained six strongly related peaks functions on an MTL net and observed
+better generalization. What happens if we train ve strongly related peaks functions, and
+one completely unrelated peak function, on an MTL net with six outputs? The ve related
+tasks should bene t each other, but the unrelated sixth task should see no bene t from the
+other ve tasks.
+           0.16
+                                                                        "P120"
+                                                                        "P001"
+           0.15                                                         "P005"
+                                                                        "P021"
+                                                                        "P025"
+           0.14                                                         "P041"
+
+
+           0.13
+
+
+           0.12
+
+
+           0.11
+
+
+            0.1
+
+
+           0.09
+
+
+           0.08
+
+
+           0.07
+
+
+           0.06
+                  0     1e+06      2e+06      3e+06      4e+06      5e+06        6e+06
+
+
+Figure 3.4: Generalization performance of ve strongly related functions compared with
+the performance of one completely unrelated function when trained on one MTL net.
+
+    Figure 3.4 shows the test-set training curves for six tasks trained on an MTL net. Five
+of the tasks are P001, P005, P021, P025, and P041 from above. They are strongly related.
+The sixth task is P120. It does not share any features with the other ve. Once again,
+lower error indicates better generalization. It is clear from the graph that the ve related
+tasks bene t from each other. But the task that has no related tasks does not bene t. In
+fact, performance on task P120 is somewhat worse than it would be if it were trained alone
+on an STL net. Training it with the other tasks hurts it.
+    The results from this experiment provide the strongest evidence we have that some of
+
+[Page 90]
+CHAPTER 3. HOW DOES IT WORK?                                                              90
+
+the bene ts of MTL depend on tasks being related. What makes this evidence so strong
+is the fact that the output distributions for all peaks functions are identical. The training
+signals for each peak function is the value of one of the variables A{F. Variables A{F are
+all drawn uniformly from the interval [0,1]. They all have the same distribution. Thus
+changing which peaks functions are trained on a net has no e ect on the distribution of the
+outputs. Moreover, unlike with the shue test, any peaks function is as learnable from the
+inputs as any other peaks function. Shuing maintains the output distributions, but makes
+the shued functions harder to learn because it also destroys the relationship between the
+inputs and the task signals for the shued function.
+    This experiment convincingly demonstrates that some of the bene t we see with MTL
+is due to relationships between the tasks trained on the MTL net.
+
+3.4.4 Experiment 3
+This experiment compares the generalization performance of STL and MTL on the six
+strongly related peaks functions as a function of the number of training patterns in the
+training set. This experiment was run by Joseph O'Sullivan. He is using the peaks functions
+to explore combining MTL with Explanation-Based Neural Nets (EBNN), a serial inductive
+transfer method developed by Mitchell and Thrun. (See Section 8.3 for more information
+about EBNN and the results of an experiment run by O'Sullivan to compare MTL and
+EBNN on a robotics task.)
+    Figure 3.5 shows the test-set performance of STL and MTL on Task P001. The measure
+used is the average percent accuracy of the prediction for the task. The error bars are 95%
+con dence intervals. When the number of training patterns is low, both methods perform
+comparably. As the number of training patterns increases, MTL begins to outperform STL.
+In the region between 50 and 100 training patterns, MTL performs as well as STL with
+30{100% more data. STL performs so well with 120 or more cases in the training set that
+there is less room for MTL to do better.
+
+[Page 91]
+CHAPTER 3. HOW DOES IT WORK?                                                                      91
+                                     13
+
+                                     12
+
+         Percent Error on Test Set   11
+
+                                     10
+                                                                         Single Task Learning
+                                     9
+
+                                     8
+
+                                     7
+
+                                     6
+
+                                     5              Multitask Learning
+
+                                     4
+
+                                     3
+                                          0   20   40       60        80     100    120     140
+                                                        Size of Training Set
+
+Figure 3.5: Generalization performance of STL and MTL on P001 as a function of the
+number of training patterns.
+
+3.4.5 Feature Selection in Peaks Functions
+One use of the peaks functions is to demonstrate that MTL-backprop can bene t from
+the relationships between tasks described earlier in Section 3.3. In this section we demon-
+strate the feature selection mechanism described in Section 3.3.3. Feature selection allows
+backprop to better di erentiate between relevant and irrelevant inputs for the tasks being
+learned. We trained STL and MTL nets on the strongly related tasks used in Experiment
+1. The STL net is only trained on one task at a time. All of these tasks are functions of
+only the inputs that code for A, B, and C. The inputs coding for D, E, and F are still given
+to the nets, but they are irrelevant for these tasks.
+    During training, we measured the sensitivity of what was learned to the di erent sets
+of inputs. We did this by computing the average derivative of the output for P001 to
+each input on the input vectors in a large test set. There are 60 inputs, so we computed
+sixty derivatives for each point in the test set. The average of each derivative tells us how
+sensitive the output is to changes in that input. We then averaged the absolute value of
+
+[Page 92]
+CHAPTER 3. HOW DOES IT WORK?                                                                                                                                               92
+
+the sensitivities for inputs A{C, and for inputs D{F. This gives us the average sensitivity
+of what is learned to the relevant (A{C) and irrelevant (D{F) inputs.
+    Figure 3.6 plots the average sensitivities to the two di erent groups of inputs for STL
+(left) and MTL (right). Sensitivity to all inputs increases with the number of backprop
+passes. This is expected. Backprop does a poor job of keeping weights low for irrelevant
+inputs. (This is one of the reasons why over tting is such a problem with backprop.) In both
+graphs, sensitivity to the relevant inputs (those for A,B,C) increases faster than sensitivity
+to the irrelevant inputs (those for D,E,F). But the relative sensitivity to the relevant vs.
+irrelevant inputs grows faster in the MTL net than in the STL net. The MTL net does a
+better job of determining what inputs are relevant for P001.
+                                  3                                                                                       3
+                                                       "STL: Inputs for D,E,F"                                                                 "MTL: Inputs for D,E,F"
+                                                       "STL: Inputs for A,B,C"                                                                 "MTL: Inputs for A,B,C"
+                                 2.5                                                                                     2.5
+ Average Sensitivity to Inputs
+
+
+                                                                                         Average Sensitivity to Inputs
+
+
+                                  2                                                                                       2
+
+
+                                 1.5                                                                                     1.5
+
+
+                                  1                                                                                       1
+
+
+                                 0.5                                                                                     0.5
+
+
+                                  0                                                                                       0
+                                       1e+06       2e+06          3e+06          4e+06                                         1e+06       2e+06          3e+06          4e+06
+                                               Backprop Passes                                                                         Backprop Passes
+
+Figure 3.6: Sensitivity of STL (left) and MTL (right) to the inputs coding for A, B, and
+C, and the inputs coding for D, E, and F. Only A, B, and C are relevant inputs for the
+functions being trained.
+
+    The graphs also demonstrate that MTL helps prevent over tting. The sensitivity to the
+inputs levels o and is nearly at beyond about 1,000,000 passes for MTL. The STL net,
+however, which is poorer at distinguishing the two sets of inputs, is still rapidly increasing
+its sensitivity to the inputs after 3,000,000 passes. The STL net is over tting more than
+the MTL net.
+
+[Page 93]
+CHAPTER 3. HOW DOES IT WORK?                                                               93
+
+3.5 Backprop MTL Discovers How Tasks Are Related
+Section 3.3 presented seven relationships between tasks that MTL backprop nets can exploit
+to learn those tasks better. In that section we frequently used the phrase \a net learning
+both T and T 0 can, if it recognizes that the two tasks share F , use the two training signals
+to learn F better by. . . ." MTL nets are not told how tasks are related. They are not
+told which tasks share F , or even what the many F for the di erent tasks are. Do MTL
+backprop nets discover how tasks are related? Clearly they must. We have shown on
+synthetic problems that the bene t of MTL-backprop depends on the tasks being related.
+If tasks are not related, or if the relationship between tasks is broken by shuing training
+signals, the bene t of MTL-backprop disappears. If the bene t of MTL-backprop depends
+on exploiting task relationships, MTL backprop nets must discover some of the relationships
+between tasks themselves. They are not told how tasks are related.
+    Backprop nets, though primarily used for supervised learning, perform a limited kind
+of unsupervised learning on the hidden layer features learned for di erent tasks (di erent
+outputs). The details of how this unsupervised learning occurs and how well it works are
+not yet fully understood. It is worthwhile, however, to demonstrate here that backprop
+does discover task relatedness.
+    We trained one MTL net on all 120 peaks functions. This net has 60 inputs and 120
+outputs, one for each of the 120 peaks functions. We examined the weights to see how much
+di erent outputs shared the hidden layer. We did a sensitivity analysis for each output with
+each hidden unit at the input points contained in a representative test set. There are 120
+outputs and 64 hidden units, so we did 15,360 sensitivity analyses. By comparing the
+sensitivity of output P001 to each hidden unit with that of output P002 to each hidden
+unit, we are able to measure how much outputs P001 and P002 share the hidden units in
+the hidden layer.
+    We compare the sensitivity of di erent outputs to the 64 hidden units by rst ranking
+the hidden units for each output sensitivity. Hidden units that are more important to
+the output are ranked higher. We compare how much di erent outputs share the hidden
+layer by computing the rank correlation on the rankings obtained for di erent hidden units.
+Rank-correlation is a nonparametric measure similar to correlation. One way to compute
+
+[Page 94]
+CHAPTER 3. HOW DOES IT WORK?                                                                94
+
+the rank correlation is to compute the ranks for the measurements X and Y independently
+and then compute the usual continuous correlation coecient of these ranks. A simpler
+method is to use the formula:
+                                                 P   N    (Xi ) , R(Yi )))
+                      RankCorrelation = 1 , 6( i=1N(R(N     2 , 1)
+                                                                                          (3.2)
+where R(Xi ) is the rank assigned to the X value and R(Yi ) is the rank assigned to the
+Y value. We used the non-parametric rank correlation because we were uncertain of the
+distributions of sensitivities. Rank correlations behave similarly to regular correlations. A
+value of 1 indicates the two rankings agree perfectly, a value of -1 indicates the two rankings
+disagree perfectly, and a value of 0 indicates the two rankings are not related.
+    There are 120 output tasks on the net. For each pair of tasks we compute the degree
+of sharing using the rank correlation procedure described above. If the rank correlation is
+0.0, then the two tasks do not agree (or disagree) about which hidden units are important
+and not important. The expected value of the rank correlation is 0.0 for random tasks if
+the hidden layer contains two or more hidden units. If the rank correlation is signi cantly
+greater than 0.0, this indicates the two tasks are sensitive to the same hidden units. The
+hidden units important to one task are important to the other. In other words, the two
+tasks share parts of the hidden layer. If the rank correlation is below 0.0, this indicates the
+hidden units that are important to one task are not important to the other, and vice-versa.
+This anti-correlation means the tasks use di erent parts of the hidden layer. There is less
+overlap than would be expected by chance.
+    There are 120 tasks, so there are 7140 pairs of tasks. We computed the degree of sharing
+for all 7140 pairs of tasks. Rather than try to show the raw correlations between pairs of
+tasks, we summarize the results by computing the average rank correlation for tasks that
+are related in di erent ways. For example, there are 360 pairs of tasks that do not have any
+features in common. One such pair is:
+
+P001 = IF (A > 1/2) THEN B, ELSE C
+P120 = IF (F > 1/2) THEN E, ELSE D
+
+There are 3240 pairs of tasks that have exactly one feature in common. One such pair is:
+
+[Page 95]
+CHAPTER 3. HOW DOES IT WORK?                                                              95
+
+P001 = IF (A > 1/2) THEN B, ELSE C
+P063 = IF (D > 1/2) THEN A, ELSE E
+
+Similarly, there are 3240 pairs of tasks that have two features in common. One such pair is:
+
+P001 = IF (A > 1/2) THEN B, ELSE C
+P002 = IF (A > 1/2) THEN B, ELSE D
+
+Finally, there are 300 pairs of tasks that have all three features in common. One such pair
+is:
+
+P001 = IF (A > 1/2) THEN B, ELSE C
+P021 = IF (B > 1/2) THEN A, ELSE C
+
+    We compute the average degree of sharing for groups of tasks such as these. The
+expectation is that groups that contain more related tasks will have higher average degree
+of sharing than groups containing less related tasks.
+    Figure 3.7 shows the average degree of sharing between tasks as a function of how related
+they are using the groups de ned above. In this graph, the data point at \0 features in
+common" compares how much tasks having no features in common share the hidden layer.
+The data points at \3 features in common" show the degree of hidden unit sharing between
+tasks that use exactly the same three features (though these features are not necessarily
+in the same places in the tasks). The line labelled \any feature" disregards the position of
+the features in the tasks. Tasks that have one feature in common might or might not use
+that common feature the same way. The line labelled \test must match", however, requires
+that the feature in the conditional test be the same. Thus if two tasks have one feature in
+common, this feature must be the feature used in the conditional.
+    The general trend of both lines is that tasks share hidden units more if they are more
+related. The small negative correlation for tasks that do not share any variables suggests
+that a complete lack of relatedness between functions leads to anti-correlated sharing, i.e.,
+outputs for unrelated functions tend to use di erent hidden units. Because tasks are most
+sensitive to only a few hidden units, and tend to be somewhat randomly sensitive to the
+
+[Page 96]
+CHAPTER 3. HOW DOES IT WORK?                                                                                      96
+                                                  0.5
+
+
+                                                                   "any_feature"
+        Rank Correlation of the 64 Hidden Units   0.4        "test_must_match"
+
+
+                                                  0.3
+
+
+                                                  0.2
+
+
+                                                  0.1
+
+
+                                                    0
+
+
+                                                  -0.1
+                                                         0                     1                          2   3
+                                                                               Number of Features in Common
+
+
+Figure 3.7: Sharing in the hidden layer as a function of the similarity between tasks. Tasks
+that are more related share more hidden units.
+
+remaining hidden units, we do not expect to see strong negative rank correlations for un-
+related tasks if the hidden layer is large. The negative correlation observed at 0, though
+small, is statistically signi cantly di erent from 0.0. (We don't show con dence intervals
+on the graph because most are too small to see.) Unless the net capacity is tightly con-
+strained (something which usually hurts performance on all tasks), unrelated tasks tend
+to act more like randomly related tasks (correlations near zero) than anti-correlated tasks
+(negative correlations).
+    The correlations for the \test must match" line is higher than the correlations for
+the \any feature" line. The only thing that makes these two lines di erent is that the
+\test must match" line contains only pairs of tasks that share the feature used in the con-
+ditional. This suggests that overlap in the conditional IF test is more important for hidden
+layer sharing than overlap in the THEN or ELSE part of the tasks.
+    The degree of sharing for the \test must match" line when the task relatedness score
+equals one tells us something interesting. In Section 3.2.1 we used two synthetic test func-
+tions to show that tasks that are uncorrelated can still be related in ways that backprop
+
+[Page 97]
+CHAPTER 3. HOW DOES IT WORK?                                                              97
+
+MTL can bene t from. If only one feature in the pair of functions matches, and the test
+must match, then the only feature in common is the test. This data point represents pairs
+of functions like:
+
+P001 = IF (A > 1/2) THEN B, ELSE C
+P011 = IF (A > 1/2) THEN D, ELSE E
+
+    As was mentioned in Section 3.4.4, the distributions for all variables are the same. That
+means the distributions for \THEN B ELSE C" and \THEN D ELSE E" are the same. But
+B and C, and D and E are sampled randomly, so there is no correlation between them, and
+thus there is no correlation between \THEN B ELSE C" and \THEN D ELSE E". This
+means there is no correlation between task P001 and P011, nor between any other pair
+of tasks in this group. Yet, the tasks in this group are related because they all share the
+variable used in the conditional test. Not only will training these kinds of tasks together
+improve their performance, but Figure 3.7 shows that the degree of sharing between the
+tasks is substantial. Section 3.2.1 showed task correlation is not necessary for MTL bene t.
+Figure 3.7 shows that the degree of sharing between two tasks can be high despite them
+being uncorrelated.
+    Figure 3.8 shows the average degree of sharing for di erent groupings of the tasks than
+in Figure 3.7. There are two di erences in this gure. First, there are seven groups in
+Figure 3.8 instead of the four groups in Figure 3.7. Tasks are placed in the rst six groups,
+groups 0{5, by the following procedure: Initialize the group similarity score to 0. Add 1 for
+each feature common to both tasks, but in di erent places. Add 2 for each feature in the
+THEN or ELSE clause of the two tasks that is the same feature in the same place. Add 3 if
+the feature in the conditional IF part of the task is the same (because Figure 3.7 suggests
+sharing the conditional feature is more important than sharing either the THEN or ELSE
+features.). The maximum score a pair can achieve is 5. This requires the feature in the
+conditional IF test match, and one of the other features be the same feature in the same
+place.
+    If two tasks were identical, the maximum score they could achieve would be 7 (3 points
+for overlapping on the conditional, and 2 points each for overlapping on the THEN and
+
+[Page 98]
+CHAPTER 3. HOW DOES IT WORK?                                                                                    98
+                                                    1
+
+
+         Rank Correlation of the 64 Hidden Units   0.8
+
+
+                                                   0.6
+
+
+                                                   0.4
+
+
+                                                   0.2
+
+
+                                                    0
+
+
+                                                         0   1          2      3        4         5     6   7
+                                                                 Score for Number of Features in Common
+
+Figure 3.8: Sharing in the hidden layer as a function of the similarity score between tasks.
+See the text for how the score is computed. A score of 7 is for pairs of identical tasks trained
+on the same net.
+
+ELSE features). Group 7 is the other di erence between Figures 3.7 and 3.8. We trained
+an MTL net on 240 peaks tasks instead of 120 tasks as before by training two copies of each
+task on the net. Thus there are two outputs trained on task P001, two for P002, etc. The
+MTL net does not know which output tasks are copies of each other. In Figure 3.8, groups
+that have a score of 7 are the 120 pairs of identical tasks trained on di erent outputs.
+    There are other relationships between peaks functions we could examine. For exam-
+ple, we have looked at the degree of sharing for tasks that do not share the conditional
+IF feature, for tasks that have both the THEN and ELSE features in the same place, . . . .
+For every relationship between peaks functions we examined, degree of sharing was posi-
+tively correlated with hidden unit sharing. This suggests that, for the peaks functions at
+least, backpropagation using a shared hidden layer is able to discover how tasks are related
+on hidden layer features without being given explicit training signals about task related-
+ness. Backprop MTL discovers the relationships between tasks via the constructive and
+destructive interference of the error gradients summed at the shared hidden layer.
+
+[Page 99]
+CHAPTER 3. HOW DOES IT WORK?                                                                           99
+
+   One nal note before leaving the peaks functions: In these experiments we restricted
+peaks functions to functions using each feature only once. We did not allow functions like:
+P121 = IF (A > 1/2) THEN A, ELSE A
+
+It would be interesting to run experiments that use all 216 possible peaks functions. Part of
+what makes this interesting is that functions like P121 above directly map coded inputs to
+their unencoded output values. This kind of function could serve as a strong hint to the net
+because it would help the net learn to decode the inputs without the complexity of having
+to learn a boolean function that combines three variables at the same time.3
+
+3.6 Related Revisited
+This thesis does not purport to propose a general theory or general mechanisms for all
+inductive transfer. The scope of this thesis is the inductive transfer performed by training
+related tasks in parallel while using a shared representation. In backprop nets, this shared
+representation is a hidden layer shared by the outputs. With other learning procedures,
+something else will be shared. With k-nearest neighbor, the distance function will be shared.
+With decision trees, the splits will be shared. For each of these MTL algorithms, we can
+devise a de nition for relatedness. For multitask learning in backprop nets such a de nition
+is:
+    Two tasks are related for backprop MTL if there is correlation (positive or negative)
+between the training signal for one task (or more correctly the backpropagated errors for
+that task's training signals) and what is learned in the hidden layer for the other task when
+they are trained together.
+    It is important to note that the fact that there is this correlation during learning does
+not necessarily mean MTL will bene t from it. If the algorithm is not good enough, some
+kinds of correlation may hurt performance instead of helping it. In theory, one would al-
+ways expect such a correlation between a task and hidden layer representation to improve
+   3
+    Note that the net would not necessarily learn a complete representation for tasks like P121 coding for
+an input at the hidden layer because the output for P121 also can use the weights from the hidden layer to
+the output (which are not shared with other tasks) to learn a model for P121.
+
+[Page 100]
+CHAPTER 3. HOW DOES IT WORK?                                                             100
+
+performance; correlation suggests the extra signal provides additional information. But
+theory and practice do not always agree. Because we deal with imperfect learning proce-
+dures, there are going to be correlations between what is learned that, in theory, should
+help learning, but which in practice will hurt learning. Part of the problem is that we often
+deal with small data sets, and we have little or no apriori information about the nature of
+the relationships between tasks. This means the correlations must be discovered from the
+small data set, a process fraught with uncertainty and error.
+
+3.7 Chapter Summary
+Section 3.1 reviewed work showing that MTL helps learning because tasks are related.
+Section 3.2 discussed some basic properties of related tasks. For backprop MTL to bene t
+from related tasks, the tasks must be related by having overlapping sets of relevant input
+features and must be able to share hidden units. Tasks which are functions of di erent
+inputs cannot help each other via backprop MTL. Surprisingly, we were able to show that
+related tasks need not be correlated. Section 3.3 presented seven relationships between
+tasks that a backprop net trained on multiple tasks can exploit to learn the tasks better.
+These relationships are: statistical data ampli cation, sampling data ampli cation, blocking
+data ampli cation, attribute selection, eavesdropping, representation bias, and over tting
+prevention. All the relationships can improve learning because of the constructive and
+destructive interference of the error gradients summed at the shared hidden layer. Because
+of this, it is easy for the mechanisms to act in concert.
+    Section 3.4 introduced the Peaks Functions, a set of 120 problems designed to serve
+as a test-bed for inductive transfer algorithms. One of the experiments with the peaks
+functions provides very solid evidence that some of the bene t of backprop MTL is due to
+the relationships between tasks. In Section 3.5 we \opened up" an MTL net trained on
+120 peaks functions and showed that tasks that are more related share more in the hidden
+layer. Part of what makes this result so interesting is that backprop MTL is not given
+explicit training signals about how tasks are related. It discovers task relationships itself
+using a form of unsupervised learning that clusters tasks by the similarity of the hidden

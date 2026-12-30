@@ -1,0 +1,881 @@
+[Page 741]
+20                  STATISTICAL LEARNING
+                    METHODS
+
+
+      In which we view learning as a form of uncertain reasoning from observations.
+
+
+      Part V pointed out the prevalence of uncertainty in real environments. Agents can
+handle uncertainty by using the methods of probability and decision theory, but first they
+ must learn their probabilistic theories of the world from experience. This chapter explains
+how they can do that. We will see how to formulate the learning task itself as a process
+of probabilistic inference (Section 20.1). We will see that a Bayesian view of learning is
+extremely powerful, providing general solutions to the problems of noise, overfitting, and
+optimal prediction. It also takes into account the fact that a less-than-omniscient agent can
+never be certain about which theory of the world is correct, yet must still make decisions by
+using some theory of the world.
+      We describe methods for learning probability models-primarily Bayesian networks-
+in Sections 20.2 and 20.3. Section 20.4 looks at learning methods that store and recall specific
+instances. Section 20.5 covers neural network learning and Section 20.6 introduces kernel
+machines. Some of the material in this chapter is fairly mathematical (requiring a basic un-
+derstanding of multivariate calculus), although the general lessons can be understood without
+plunging into the details. It may benefit the reader at this point to review the material in
+Chapters 13 and 14 and to peek at the mathematical background in Appendix A.
+
+
+The key concepts in this chapter, just as in Chapter 18, are data and hypotheses. Here, the
+data are evidence-that is, instantiations of some or all of the random variables describing
+the domain. The hypotheses are probabilistic theories of how the domain works, including
+logical theories as a special case.
+      Let us consider a very simple example. Our favorite Surprise candy comes in two
+flavors: cherry (yum) and lime (ugh). The candy manufacturer has a peculiar sense of humor
+and wraps each piece of candy in the same opaque wrapper, regardless of flavor. The candy is
+sold in very large bags, of which there are known to be five kinds-again, indistinguishable
+from the outside:
+
+[Page 742]
+Section 20.1.          Statistical Learning                                                                                           7 13
+
+                          hl: 100% cherry
+                          hB:75% cherry + 25% lime
+                          hs: 50% cherry + 50% lime
+                          hg:25% cherry + 75% lime
+                          h5: 100% lime
+                    Given a new bag of candy, the random variable H (for hypothesis) denotes the type of the
+                    bag, with possible values hl through h5. H is not directly observable, of course. As the
+                    pieces of candy are opened and inspected, data are revealed--Dl, D2, . . ., D N , where each
+                    Di is a random variable with possible values cherry and lime. The basic task faced by the
+                    agent is to predict the flavor of the next piece of and:^.' Despite its apparent triviality, this
+                    scenario serves to introduce many of the major issues. The agent really does need to infer a
+                    theory of its world, albeit a very simple one.
+BAYESIAN LEARNING         Bayesian learning simply calculates the probability of each hypothesis, given the data,
+                    and makes predictions on that basis. That is, the predlictions are made by using all the hy-
+                    potheses, weighted by their probabilities, rather than by using just a single "best" h:ypothesis.
+                    In this way, learning is reduced to probabilistic inference. Let I) represent all the (data,with
+                    observed vadue d; then the probability of each hypothelsis is obtained by Bayes' rule:
+                            P(hild) = a P ( d J h i ) P ( h i. )                                                                    (20.1)
+                    Now, suppose we want to make a prediction about an urnknown quantity X . Then we have
+                           P(xld)=        1~ ( x l dhi)P(hild)
+                                            i
+                                                     ,        = C p ( x l h i ) p ( h Id)
+                                                                              i
+                                                                                      ,                                             (20.2)
+
+                    where we have assumed that each hypothesis determines a probability distributio~nover X.
+                    Thi.s equation shows that predictions are weighted averages over the predictions of the indi-
+                    vidual hypotheses. The hypotheses themselves are e~s~entially      "intermediaries" between the
+                    raw data and the predictions. The key quantities in the Bayesian approach are the hypothesis
+HYPOTHESISPRIOR     prior, P ( h i ) ,and the likelihood of the data under each hypothesis, P ( d Jhi).
+LIKELIHOOD                 For our candy example, we will assume for the time being that the prior distribution
+                    over hl , . . . , h5 is given by (0.1,0.2,0.4,0.2,O.l), as advertised by the manufacturer. The
+I.I.D.              likelihood of the data is calculated under the assumption that the observations are i.i.d.-that
+                    is, independently and identically distributed-so that
+                                           11
+                            ~ ( d l 1 1=~ ) ~ ( dlhi)
+                                                   j .                                                                              (20.3)
+                                            j
+                    For example, suppose the bag is really an all-lime bag ( h 5 )and the first 10 candies are all
+                    lime; then P(dlhs) is 0.51°, because half the candies in an hs bag are lime.2 Figure 20.l(a)
+                    shows how the posterior probabilities of the five hypotheses change as the sequence of 10
+                    lime candies is observed. Notice that the probabilities start out at their prior values, so hs
+                    is initially the most likely choice and remains so after 1 lime candy is unwrapped. After 2
+                        Statistically sophisticated readers will recognize this scenario as a variant of the urn-and-ball setup. We find
+                    urns and balls less compelling than candy; furthermore, candy lends itself to other tasks, such as deciding whether
+                    to trade the bag with a friend-see Exercise 20.3.
+                        We stated earlier that the bags of candy are very large; otherwise, the i.i.d. assumption fails to hold. Technically,
+                    it is more correct (but less hygienic) to rewrap each candy after inspection and return it to the hag.
+
+[Page 743]
+714                                                                                  Chapter   20.         Statistical Learning Methods
+
+
+                        P(h, Id) --t
+                        P(h2 I d) ---*---                                -,e.m-.-.4
+                      - P(h3 I d) ----%...
+                                    ..-.-
+                                                                 ..am'
+                        P(h, I d) ......a
+                                       .......            ..W'
+
+                        P(h, I d)                     ,.s"
+                                                ,*"
+                                         .me'
+
+
+                      0        2         4            6             8          10           0         2         4         6        8   10
+                                   Number of samples in d                                                 Number of samples in d
+                                                (4                                                                  (b)
+
+                  Figure 20.1    (a) Posterior probabilities P(hiIdl, . . . , d N ) from Equation (20.1). The num-
+                  ber of observations N ranges from 1 to 10, and each observation is of a lime candy. (b)
+                  Bayesian prediction P ( d N + i = lime ( d l ,. . . , d N ) from Equation (20.2).
+
+
+             lime candies are unwrapped, h4 is most likely; after 3 or more, h5 (the dreaded all-lime bag)
+             is the most likely. After 10 in a row, we are fairly certain of our fate. Figure 20.l(b) shows
+              the predicted probability that the next candy is lime, based on Equation (20.2). As we would
+             expect, it increases monotonically toward 1.
+                    The example shows that the true hypothesis eventually dominates the Bayesian predic-
+             tion. This is characteristic of Bayesian learning. For any fixed prior that does not rule out the
+             true hypothesis, the posterior probability of any false hypothesis will eventually vanish, sim-
+             ply because the probability of generating "uncharacteristic" data indefinitely is vanishingly
+             small. (This point is analogous to one made in the discussion of PAC learning in Chapter 18.)
+             More importantly, the Bayesian prediction is optimal, whether the data set be small or large.
+             Given the hypothesis prior, any other prediction will be correct less often.
+                    The optimality of Bayesian learning comes at a price, of course. For real learning
+             problems, the hypothesis space is usually very large or infinite, as we saw in Chapter 18. In
+             some cases, the summation in Equation (20.2) (or integration, in the continuous case) can be
+             carried out tractably, but in most cases we must resort to approximate or simplified methods.
+                    A very common approximation-one that is usually adopted in science-is to make pre-
+             dictions based on a single most probable hypothesis-that is, an h, that maximizes P(h,Id).
+MAXIMUM A
+POSTERIORI   This is often called a maximum a posteriori or MAP (pronounced "em-ay-pee") hypothe-
+             sis. Predictions made according to an MAP hypothesis hMAPare approximately Bayesian to
+             the extent that P(XJd)rn P(XJhMAp).        In our candy example, hMAP= h5 after three lime
+             candies in a row, so the MAP learner then predicts that the fourth candy is lime with prob-
+             ability 1.0-a much more dangerous prediction than the Bayesian prediction of 0.8 shown
+             in Figure 20.1. As more data arrive, the MAP and Bayesian predictions become closer, be-
+             cause the competitors to the MAP hypothesis become less and less probable. Although our
+             example doesn't show it, finding MAP hypotheses is often much easier than Bayesian learn-
+
+[Page 744]
+Section 20.1.      Statistical Learning                                                                     715
+
+                ing, because it requires solving an optimization problem instead of a large summation (or
+                integration) problem. We will see examples of this later in the chapter.
+                      In both Bayesian learning and MAP learning, the hypothesis prior P(h,) plays an im-
+                portant role. We saw in Chapter 18 that overfitting can occur when the hypothesis space
+                is too expressive, so that it contains many hypotheses lhat fit the data set well. Rather than
+                placing an arbitrary limit on the hypotheses to be considered, Bayesian and MAP learning
+                methods use the prior to penalize complexity. Typically, more complex hypotheses have a
+                lower prior probability-in part because there are usually many more complex hypotheses
+                than simple hypotheses. On the other hand, more complex hypotheses have a greater capac-
+                ity to fit the data. (In the extreme case, a lookup table can reproduce the data exactly with
+                 probability 1.) Hence, the hypothesis prior embodies a trade-off between the complexity of a
+                 hypothesis and its degree of fit to the data.
+                       We can see the effect of this trade-off most clearly in the logical case, where H contains
+                 only deterministic hypotheses. In that case, P(dlh,) is 1 if h, is consistent and 0 otherwise.
+                 Looking at Equation (20.1), we see that hMAPwill then be the simplest logical theory that
+                 is consistent with the data. Therefore, maximum a posteriori learning provides a natural
+                 embodiment of Ockham's razor.
+                       Another insight into the trade-off between complexity and degree of fit is obtained
+                 by taking the logarithm of Equation (20.1). Choosing hMApto maximize P ( d ( h ,P(h,)     )
+                 is equivalent to minimizing
+                       -   log, P(d(h,)- log2 P(h,) -
+                Using the connection between information encoding and probability that we intro~ducedin
+                Chapter 18, we see that the - logz P(h,) term equals the number of bits required to specify
+                the hypothesis h,. Furthermore, - loga P(dlh,) is the additional number of bits required
+                to specify the data, given the hypothesis. (To see this, consider that no bits are required
+                if the hypothesis predicts the data exactly-as with h5 and the string of lime candies-and
+                log, 1 = 0.) Hence, MAP learning is choosing the hypothesis that provides maximum com-
+                pression of the data. The same task is addressed more directly by the minimum description
+MINIMUM
+DESCRIPTION
+LENGTH
+                length, or MDL, learning method, which attempts to minimize the size of hypothesis and
+                data encodings rather than work with probabilities.
+                      A final simplification is provided by assuming a uniform prior over the space of hy-
+                potheses. In that case, MAP learning reduces to choosing an h, that maximizes P(dIH,).
+MAXIMUM-
+LIKELIHOOD      This is called a maximum-likelihood (ML) hypothesis, hML.Maximum-likelihood learning
+                is very common in statistics, a discipline in which many researchers distrust the subjective
+                nature of hypothesis priors. It is a reasonable approach when there is no reason to prefer one
+                hypothesis over another a priori-for example, when all1 hypotheses are equally coinplex. It
+                provides a good approximation to Bayesian and MAP learning when the data set is large,
+                because the data swamps the prior distribution over hypotheses, but it has problems (as we
+                shall see) with small data sets.
+
+[Page 745]
+716                                                           Chapter    20.       Statistical Learning. Methods
+
+ 20.2 L E A R N I N G WITH C OMPLETE DATA
+
+                 Our development of statistical learning methods begins with the simplest task: parameter
+PARAMETER
+LEARNING         learning with complete data. A parameter learning task involves finding the numerical pa-
+COMPLETE DATA    rameters for a probability model whose structure is fixed. For example, we might be interested
+                 in learning the conditional probabilities in a Bayesian network with a given structure. Data
+                 are complete when each data point contains values for every variable in the probability model
+                 being learned. Complete data greatly simplify the problem of learning the parameters of a
+                 complex model. We will also look briefly at the problem of learning structure.
+
+                 Maximum-likelihood parameter learning: Discrete models
+                 Suppose we buy a bag of lime and cherry candy from a new manufacturer whose lime-cherry
+                 proportions are completely unknown-that is, the fraction could be anywhere between 0 and
+                 1. In that case, we have a continuum of hypotheses. The parameter in this case, which we
+                 call 8, is the proportion of cherry candies, and the hypothesis is he. (The proportion of limes
+                 is just 1- 8.) If we assume that all proportions are equally likely a priori, then a maximum-
+                 likelihood approach is reasonable. If we model the situation with a Bayesian network, we
+                 need just one random variable, Flavor (the flavor of a randomly chosen candy from the bag).
+                 It has values cherry and lime, where the probability of cherry is 8 (see Figure 20.2(a)). Now
+                 suppose we unwrap N candies, of which c are cherries and & = N - c are limes. According
+                 to Equation (20.3), the likelihood of this particular data set is
+
+                       P(dlhs) =    n
+                                    N
+
+
+                                  j=1
+                                        P(djlhs) = OC . (1 - 8)e .
+
+                 The maximum-likelihood hypothesis is given by the value of 0 that maximizes this expres-
+LOG LIKELIHOOD   sion. The same value is obtained by maximizing the log likelihood,
+                                                    N
+                       L(dl hs) = log P ( d ho) =                               +
+                                                        log P ( d j 1 hs) = e log 8 t log(1 - 8)
+                                                   j=1
+                 (By taking logarithms, we reduce the product to a sum over the data, which is usually easier
+                 to maximize.) To find the maximum-likelihood value of 0, we differentiate L with respect to
+                 8 and set the resulting expression to zero:
+                        dL(dlhs) -  -
+                                              e =0           +
+                                                                          C
+                                                                   8 = ---- - -
+                                                                                  C
+
+                            d8        8 1-0                            c+& N '
+                 In English, then, the maximum-likelihood hypothesis hMLasserts that the actual proportion
+                 of cherries in the bag is equal to the observed proportion in the candies unwrapped so far!
+                       It appears that we have done a lot of work to discover the obvious. In fact, though, we
+                 have laid out one standard method for maximum-likelihood parameter learning:
+                   1. Write down an expression for the likelihood of the data as a function of the parameter(s).
+                   2. Write down the derivative of the log likelihood with respect to each parameter.
+                   3. Find the parameter values such that the derivatives are zero.
+
+[Page 746]
+Section 20.2.     Learning with Complete Data                                                                         7 17
+
+
+                                   0  Flavor
+
+
+                                         (a)
+                    Figure 20.2 (a) Bayesian network model for the case of candies with an unknown propor-
+                    tion of cherries and limes. (b) Model for the case where the wrapper color depends (proba-
+                    bilistically) on the candy flavor.
+
+                The trickiest step is usually the last. In our example, it was trivial, but we will see that in
+                many cases we need to resort to iterative solution algorithms or other numerical optimization
+                techniques, as described in Chapter 4. The example also illustrates a significant problem
+                with maximum-likelihood learning in general: when the data set is small enough that some
+                events have not yet been observed-for instance, no cherry candies-the maximum I'ikelihood
+                hypothesis assigns zero probability to those events. Various tricks are used to avoid this
+                problem, such as initializing the counts for each event to 1 instead of zero.
+                       Let us look at another example. Suppose this new candy manufacturer wants to give a
+                little hint to the consumer and uses candy wrappers colored red and green. The Wrapper for
+                each candy is selectedprobabilistically, according to solme unknown conditional distribution,
+                depending on the flavor. The corresponding probability model is shown in Figure 20.2(b).
+                Notice that it has three parameters: 8, 01, and 02. Wilh these parameters, the likelihood of
+                seeing, say, a cherry candy in a green wrapper can be (obtainedfrom the standard semantics
+                for Bayesian networks (page 495):
+                       P(F1avor= cherry, Wrapper = green1 hs,el,e2)
+                                                   P( Wrapper = green I Flavor = cherry, he,ole 2 )
+                        = P(F1avor = cherry1he,e,,Bz)
+                        = 6 . (1- 01).
+                Now, we unwrap N candies, of which c are cherries and & are limes. The wrapper counts are
+                as follows: 7-, of the cherries have red wrappers and g, have green, while re of the limes have
+                red and ge have green. The likelihood of the data is given by
+                      P(d(hs,s,,e2) = O C(l - 0)" Oy(1- O 1 ) g c . By([- 82)ge         .
+                This looks pretty horrible, but taking logarithms helps:
+                                                                 +
+                      L = [clog 0 + 1log(1 - O ) ] + [r,log 81 g, log(1 - d l ) ] -1- [relog 0 2   + gg log(1 8 2 ) ] .
+                                                                                                              -
+
+                The benefit of taking logs is clear: the log likelihood is the sum of three terms, each of which
+                contains a single parameter. When we take derivatives with respect to each parameter and set
+
+[Page 747]
+718                                                          Chapter 20.            Statistical Learning Methods
+
+      them to zero, we get three independent equations, each containing just one parameter:
+
+
+      The solution for Q is the same as before. The solution for Q1, the probability that a cherry
+      candy has a red wrapper, is the observed fraction of cherry candies with red wrappers, and
+      similarly for 82.
+            These results are very comforting, and it is easy to see that they can be extended to any
+      Bayesian network whose conditional probabilities are represented as tables. The most impor-
+      tant point is that, with complete data, the maximum-likelihood parameter learning problem
+      for a Bayesian network decomposes into separate learning problems, one for each parame-
+      tez3 The second point is that the parameter values for a variable, given its parents, are just the
+      observed frequencies of the variable values for each setting of the parent values. As before,
+      we must be careful to avoid zeroes when the data set is small.
+
+      Naive Bayes models
+      Probably the most common Bayesian network model used in machine learning is the naive
+      Bayes model. In this model, the "class" variable C (which is to be predicted) is the root
+                                                                                        7
+      and the "attribute" variables Xi are the leaves. The model is "naive ' because it assumes that
+      the attributes are conditionally independent of each other, given the class. (The model in
+      Figure 20.2(b) is a naive Bayes model with just one attribute.) Assuming Boolean variables,
+      the parameters are
+             Q=P(C=true),Qil=P(Xi = truelC= true), Qi2 = P(Xi= trueIC=false).
+      The maximum-likelihood parameter values are found in exactly the same way as for Fig-
+      ure 20.2(b). Once the model has been trained in this way, it can be used to classify new exam-
+      ples for which the class variable C is unobserved. With observed attribute values X I ,. . . , x,,
+      the probability of each class is given by
+            P(C/xl,.. . ;rc,)                         . )
+                                  = tr P(C) ~ P ( , ~ C
+                                                 Z
+
+      A deterministic prediction can be obtained by choosing the most likely class. Figure 20.3
+      shows the learning curve for this method when it is applied to the restaurant problem from
+      Chapter 18. The method learns fairly well but not as well as decision-tree learning; this is
+      presumably because the true hypothesis-which is a decision tree-is not representable ex-
+      actly using a naive Bayes model. Naive Bayes learning turns out to do surprisingly well in a
+      wide range of applications; the boosted version (Exercise 20.5) is one of the most effective
+      general-purpose learning algorithms. Naive Bayes learning scales well to very large prob-
+                                                                  +
+      lems: with n Boolean attributes, there are just 2n 1 parameters, and no search is required
+      to$nd hML,the maximum-likelihood naive Bayes hypothesis. Finally, naive Bayes learning
+      has no difficulty with noisy data and can give probabilistic predictions when appropriate.
+        See Exercise 20.7 for the nontabulated case, where each parameter affects several conditional probabilities.
+
+[Page 748]
+Section 20.2.         Learning with Complete Data                                                                719
+
+
+                1       Figure 20.3
+                                                0.4    1-
+                                                                 20   Tzing   sef:zc    loo
+
+                                      The learning curve for naive Bayes learning applie~dto the restaurant problem
+                        from Chapter 18; the learning curve for decision-tree learning is shown for comparison.
+
+
+                Maximum-likelihood parameter learning: Con1;inuonsmodels
+                Continuous probability models such as the linear-Gaussian model were introduced in Sec-
+                tion 14.3. Because continuous variables are ubiquitous in real-world applications, it is im-
+                portant to know how to learn continuous models from data. The principles for maximum-
+                likelihood learning are identical to those of the discrete case.
+                       Let us begin with a very simple case: learning the parameters of a Gaussian density
+                function on a single variable. That is, the data are generated als follows:
+
+
+                The parameters of this model are the mean ,Y and the standard deviation a. (Notice that the
+                normalizing "constant" depends on a, so we cannot ignore it.) Let the observed values be
+                X I ,. . . , XN. Then the log likelihood is
+
+
+                          L=    c
+                                N
+
+                               j=1
+                                          1
+                                      log -e 202
+                                        fin
+                                            --
+                                                      (xj-~,12
+                                                                 =~(-lo~\&--logo)-
+                                                                                           N
+                                                                                          C (x.i 1-1)
+                                                                                          j=1
+                                                                                                   -
+
+                                                                                                  2a2
+                                                                                                        2
+
+
+                Setting the derivatives to zero as usual, we obtain
+
+
+                    That is, the maximum-likelihood value of the mean is the sample average and the maximum-
+                    likelihood value of the standard deviation is the square root (of the sample variance. Again,
+                    these are comforting results that confirm "commonsense" practice.
+                           Now consider a linear Gaussian model with one c~ontinuousparent X and a continuous
+                    child Y. As explained on page 502, Y has a Gaussian distribution whose mean depends
+                    linearly on the value of X and whose standard deviation is fixed. To learn the conditional
+
+[Page 749]
+720                                                               Chapter    20.      Statistical Learning Methods
+
+
+                        Figure 20.4 (a) A linear Gaussian model described as y = Olx + O2 plus Gaussian noise
+                        with fixed variance. (b) A set of 50 data points generated from this model.
+
+                   distribution P ( Y IX), we can maximize the conditional likelihood
+
+
+                   Here, the parameters are 01, 02, and o.The data are a collection of (xj, yj) pairs, as illustrated
+                   in Figure 20.4. Using the usual methods (Exercise 20.6), we can find the maximum-likelihood
+                   values of the parameters. Here, we want to make a different point. If we consider just the
+                   parameters O1 and Oa that define the linear relationship between x and y, it becomes clear that
+                   maximizing the log likelihood with respect to these parameters is the same as minimizing the
+                   numerator in the exponent of Equation (20.5):
+                                N
+                                                       2
+                          E = C ( y j - ( $ 1 +~&~) ) .
+                               j=1
+ERROR              The quantity (yj - (B1xj + 02)) is the error for (zj, yj)-that is, the difference between the
+                                                                  +
+                   actual value yj and the predicted value (01x j $2)-SO E is the well-known sum of squared
+ERRORS             errors. This is the quantity that is minimized by the standard linear regression procedure.
+LINEARREGRESSION   NOW we can understand why: minimizing the sum of squared errors gives the maximum-
+                   likelihood straight-line model, provided that the data are generated with Gaussian noise of
+                   $xed variance.
+
+                   Bayesian parameter learning
+                   Maximum-likelihood learning gives rise to some very simple procedures, but it has some
+                   serious deficiencies with small data sets. For example, after seeing one cherry candy, the
+                   maximum-likelihood hypothesis is that the bag is 100% cherry (i.e., 0 = 1.0). Unless one's
+                   hypothesis prior is that bags must be either all cherry or all lime, this is not a reasonable
+                   conclusion. The Bayesian approach to parameter learning places a hypothesis prior over the
+                   possible values of the parameters and updates this distribution as data arrive.
+
+[Page 750]
+Section 20.2.         Learning with Complete Data                                                                            721
+
+
+                            0       0.2     0.4 ( a 0.6      0 .      1         0       0.2     0.4  (..6         0.8       1
+                                            Parameter 0                                         Parameter 0
+
+
+                         Figure 20.5      Examples of the beta[a, b] distribution for different values of [a,b].
+
+                           The candy example in Figure 20.2(a) has one parameter, 8: the probability tliat a ran-
+                    domly selected piece of candy is cherry flavored. In th~eBayesian view, 8 is the (unknown)
+                    value of a random variable 0; the hypothesis prior is just the prior distribution P ( 8 ) . Thus,
+                    P ( O = 8) is the prior probability that the bag has a fraction 8 of cherry candies.
+                           If the parameter 8 can be any value between 0 and 1, then P(O) must be a continuous
+                    distribution that is nonzero only between 0 and 1 and that integrates to 1. The uniform density
+                    P ( 8 ) = U [ O , l ] ( 8 ) is one candidate. (See Chapter 13.) It turns out that the uniform density
+BETADISTRIBUTIONS   is a member of the family of beta distributions. Each beta distribution is defined by two
+HYPERPARAMETER      hyperparameters4 a and b such that
+                           beta[a, b]( 8 ) = a   oa-' (1- o)~-' ,                                                          (20.6)
+                    for 8 in the range [0, 11. The normalization constant a depends on a and b. (See Exer-
+                    cise 20.8.) Figure 20.5 shows what the distribution looks like for various values of a and b.
+                    The mean value of the distribution is a / ( a + b), so larger values of a suggest a belief that O
+                                                                          +
+                    is closer to 1 than to 0. Larger values of a b make the distribution more peaked, suggest-
+                    ing greater certainty about the value of O. Thus, the beta family provides a useful range of
+                    possibilities for the hypothesis prior.
+                          Besides its flexibility, the beta family has another wonclerfi~lproperty: if O has a prior
+                    beta[a, b], then, after a data point is observed, the posterior distribution for O is also a beta
+ CONJUGATE PRIOR    distribution. The beta family is called the conjugate prior for the family of distributions for
+                    a Boolean variable.' Let's see how this works. Suppose we observe a cherry candy; then
+                           P(81D1= cherry) = a P ( D 1= cherrylQ)P(8:)
+                                           = a' 8 . beta[a, bj(8) = a' 8 . Oa-'(1 - B)~-'
+                                           = a' Oa (1- 8)b-l = beta[a + 1, b] ( 8 ).
+
+                      They are called hyperparameters because they parameterize a distribution over 8, which is itself a parameter.
+                      Other conjugate priors include the Dirichlet family for the parameters of a discrete multivalued distribution
+                    and the Normal-Wishart family for the parameters of a Gaussian distribution. See Bernardo and Smith (1994).
+
+[Page 751]
+722                                                            Chapter   20.      Statistical Learning Methods
+
+                 Thus, after seeing a cherry candy, we simply increment the a parameter to get the posterior;
+                 similarly, after seeing a lime candy, we increment the b parameter. Thus, we can view the a
+VIRTUALCOUNTS   and b hyperparameters as virtual counts, in the sense that a prior beta[a, b] behaves exactly
+                as if we had started out with a uniform prior beta[l, 11 and seen a - 1 actual cherry candies
+                and b - 1 actual lime candies.
+                       By examining a sequence of beta distributions for increasing values of a and b, keeping
+                the proportions fixed, we can see vividly how the posterior distribution over the parameter O
+                changes as data arrive. For example, suppose the actual bag of candy is 75% cherry. Fig-
+                ure 20.5(b) shows the sequence beta[3,1], beta[6,2], beta[30, lo]. Clearly, the distribution
+                is converging to a narrow peak around the true value of O . For large data sets, then, Bayesian
+                learning (at least in this case) converges to give the same results as maximum-likelihood
+                learning.
+                      The network in Figure 20.2(b) has three parameters, 0, 81, and 02, where O1 is the
+                probability of a red wrapper on a cherry candy and 82 is the probability of a red wrapper on a
+                lime candy. The Bayesian hypothesis prior must cover all three parameters-that is, we need
+PARAMETER
+                to specify P ( O , 01, 0 2 ) .Usually, we assume parameter independence:
+
+
+                With this assumption, each parameter can have its own beta distribution that is updated sep-
+                arately as data arrive.
+                      Once we have the idea that unknown parameters can be represented by random variables
+                such as O , it is natural to incorporate them into the Bayesian network itself. To do this, we
+                also need to make copies of the variables describing each instance. For example, if we have
+                observed three candies then we need Flavorl, Flavor2, Flavor 3 and Wrapperl, Wrapper 2 ,
+                Wrapper 3 . The parameter variable O determines the probability of each Flavori variable:
+
+
+                Similarly, the wrapper probabilities depend on O1 and 0 2 ,For example,
+                      P(Wrapperi = red (Flavori= cherry, O1= 01)= O1 .
+                Now, the entire Bayesian learning process can be formulated as an inference problem in a
+                suitably constructed Bayes net, as shown in Figure 20.6. Prediction for a new instance is
+                done simply by adding new instance variables to the network, some of which are queried.
+                This formulation of learning and prediction makes it clear that Bayesian learning requires no
+                extra "principles of learning." Furthermore, there is, in essence, just one learning algorithm,
+                i.e., the inference algorithm for Bayesian networks.
+
+                Learning Bayes net structures
+                So far, we have assumed that the structure of the Bayes net is given and we are just trying to
+                learn the parameters. The structure of the network represents basic causal knowledge about
+                the domain that is often easy for an expert, or even a naive user, to supply. In some cases,
+                however, the causal model may be unavailable or subject to dispute-for example, certain
+                corporations have long claimed that smoking does not cause cancer-so it is important to
+
+[Page 752]
+Section 20.2.     Learning with Complete Data                                                                            723
+
+
+                    Figure 20.6 A Bayesian network that corresponds lo a Bayesian learning process. Poste-
+                    rior distributions for the parameter variables 0, el,and e2can be inferred from their prior
+                    distributions and the evidence in the Flavor, and Wra,pper variables.
+                                                                                    --
+
+                understand how the structure of a Bayes net can be learned Fronn data. At present, structural
+                learning algorithms are in their infancy, so we will give only a brief sketch of the main ideas.
+                      The most obvious approach is to search for a good model. We can start with a model
+                containing no links and begin adding parents for each node, fitting the parameters with the
+                methods we have just covered and measuring the accuracy of the resulting model. Alterna-
+                tively, we can start with an initial guess at the structure and use hill-climbing or simulated
+                annealing search to make modifications, retuning the parameters after each change in the
+                structure. Modifications can include reversing, adding, or deleting arcs. We must not in-
+                troduce cycles in the process, so many algorithms assume that an ordering is given for the
+                variables, and that a node can have parents only among those nlodes that come earlier in the
+                ordering Gust as in the construction process Chapter 14). For full generality, we also need to
+                search over possible orderings.
+                       There are two alternative methods for deciding when a good structure has been found.
+                The first is to test whether the conditional independence assertions implicit in the structure are
+                actually satisfied in the data. For example, the use of a naive Bayes model for the restaurant
+                problem assumes that
+                      P ( F r i / S a t , B a r (Will W a i t ) = P(Fri/Sat ( Will W a i t ) P ( B a r (Will W a i t )
+                and we can check in the data that the same equation holds between the corresponding condi-
+                tioilal frequencies. Now, even if the structure describes the true causal nature of the domain,
+                statistical fluctuations in the data set mean that the equation will never be satisfied exactly,
+                so we need to perform a suitable statistical test to see if there is sufficient evidence that the
+                independence hypothesis is violated. The complexity of the resulting network will depend
+
+[Page 753]
+724                                                                     Chapter 20.           Statistical Learning Methods
+
+                   on the threshold used for this test-the stricter the independence test, the more links will be
+                   added and the greater the danger of overfitting.
+                         An approach more consistent with the ideas in this chapter is to the degree to which
+                   the proposed model explains the data (in a probabilistic sense). We must be careful how we
+                   measure this, however. If we just try to find the maximum-likelihood hypothesis, we will end
+                   up with a fully connected network, because adding more parents to a node cannot decrease
+                   the likelihood (Exercise 20.9). We are forced to penalize model complexity in some way.
+                  The MAP (or MDL) approach simply subtracts a penalty from the likelihood of each structure
+                  (after parameter tuning) before comparing different structures. The Bayesian approach places
+                  a joint prior over structures and parameters. There are usually far too many structures to
+                  sum over (superexponential in the number of variables), so most practitioners use MCMC to
+                  sample over structures.
+                         Penalizing complexity (whether by MAP or Bayesian methods) introduces an important
+                  connection between the optimal structure and the nature of the representation for the condi-
+                  tional distributions in the network. With tabular distributions, the complexity penalty for a
+                  node's distribution grows exponentially with the number of parents, but with, say, noisy-OR
+                  distributions, it grows only linearly. This means that learning with noisy-OR (or other com-
+                  pactly parameterized) models tends to produce learned structures with more parents than does
+                  learning with tabular distributions.
+
+
+20.3 L E A R N I N G W I T H H ID DE N V ARIABLES: T HE EM A L G O RI T HM
+
+                  The preceding section dealt with the fully observable case. Many real-world problems have
+LATENTVARIABLES   hidden variables (sometimes called latent variables) which are not observable in the data
+                  that are available for learning. For example, medical records often include the observed
+                  symptoms, the treatment applied, and perhaps the outcome of the treatment, but they sel-
+                                                                               ~ might ask, "If the disease is
+                  dom contain a direct observation of the disease i t ~ e l f !One
+                  not observed. why not construct a model without it?' The answer appears in Figure 20.7,
+                  which shows a small, fictitious diagnostic model for heart disease. There are three observ-
+                  able predisposing factors and three observable symptoms (which are too depressing to name).
+                  Assume that each variable has three possible values (e.g., none, moderate, and severe). Re-
+                  moving the hidden variable from the network in (a) yields the network in (b); the total number
+                  of parameters increases from 78 to 708. Thus, latent variables can dramatically reduce the
+                  number ofparameters required to specifi a Bayesian network. This, in turn, can dramatically
+                  reduce the amount of data needed to learn the parameters.
+                        Hidden variables are important, but they do complicate the learning problem. In Fig-
+                  ure 20.7(a), for example, it is not obvious how to learn the conditional distribution for
+                  HeartDisease, given its parents, because we do not know the value of HeartDisease in each
+                  case; the same problem arises in learning the distributions for the symptoms. This section
+                    Some records contain the diagnosis suggested by the physician, but this is a causal consequence of the symp-
+                  toms, which are in turn caused by the disease.
+
+[Page 754]
+Section 20.3.     Learning with Hidden Variables: The EM Algorithm                                            725
+
+
+                                          (a)                                         (b)
+
+                    Figure 20.7 (a) A simple diagnostic network for heart disease, which is assumed to be
+                    a hidden variable. Each variable has three possible values and is labeled with the number
+                    of independent parameters in its conditional distribution; the total number is 78. (b) The
+                    equivalent network with HeartDisease removed. Note that the symptom variables are no
+                    longer conditionally independent given their parents. This network requires 708 parameters.
+
+
+MAXIMIZATION    describes an algorithm called expectation-maximization, or EM, that solves this problem
+                in a very general way. We will show three examples and them provide a general description.
+                The algoritl~mseems Pike magic at first, but once the intuition has been developed, one can
+                find applications for EM in a huge range of learning problems.
+
+
+                Unsupervised clustering: Learning mixtures of'Gaussians
+C LUSTERING
+UNsUPERVlsED    Unsupervised clustering is the problem of discerning multiiple categories in a col.lection of
+                objects. The problem is unsupervised because the category 1a.belsare not given. For example,
+                suppose we record the spectra of a hundred thousand stars; are there different types of stars
+                revealed by the spectra, and, if so, how many and what are their characteristics? We are all
+                familiar with terms such as "red giant" and "white dwarf," but the stars do not c,arry these
+                labels on their hats-astronomers had to perform unsupervised clustering to identify these
+                categories. Other examples include the identification o~fspecies, genera, orders, and so on in
+                the Linnzan taxonomy of organisms and the creation of natural kinds to categorize ordinary
+                objects (see Chapter 10).
+                       Unsupervised clustering begins with data. Figure 20.8(a) shows 500 data points, each of
+                which specifies the values of two continuous attributes. The data points might correspond to
+                stars, and the attributes might correspond to spectral intensities at two particular frequencies.
+                Next, we need to understand what kind of probability distribution might have generated the
+ MIXTURE
+ DISTRIBUTION   data. Clustering presumes that the data are generated from a mixture distribution, P. Such a
+ COMPONENT      distribution has k components, each of which is a distritbutio~lin its own right. A data point is
+                generated by first choosing a component and then generating a sample from that component.
+                Let the random variable C denote the component, with values 1, . . . , k ; then the mixture
+
+[Page 755]
+726                                                     Chapter    20.      Statistical Learning Methods
+
+
+           Figure 20.8 (a) 500 data points in two dimensions, suggesting the presence of three clus-
+           ters. (b) A Gaussian mixture model with three components; the weights (left-to-right)are 0.2,
+           0.3, and 0.5. The data in (a) were generated from this model. (c) The model reconstructed by
+           EM from the data in (b).
+
+
+      distribution is given by
+
+
+      where x refers to the values of the attributes for a data point. For continuous data, a natural
+      choice for the component distributions is the multivariate Gaussian, which gives the so-called
+      mixture of Gaussians family of distributions. The parameters of a mixture of Gaussians are
+       wi = P(C = i ) (the weight of each component), pi (the mean of each component), and X i
+      (the covariance of each component). Figure 20.8(b) shows a mixture of three Gaussians; this
+      mixture is in fact the source of the data in (a).
+             The unsupervised clustering problem, then, is to recover a mixture model like the one in
+      Figure 20.8(b) from raw data like that in Figure 20.8(a). Clearly, if we knew which component
+      generated each data point, then it would be easy to recover the component Gaussians: we
+      could just select all the data points from a given component and then apply (a multivariate
+      version of) Equation (20.4) for fitting the parameters of a Gaussian to a set of data. On
+      the other hand, if we knew the parameters of each component, then we could, at least in a
+      probabilistic sense, assign each data point to a component. The problem is that we know
+      neither the assignments nor the parameters.
+             The basic idea of EM in this context is topretend that we know the the parameters of the
+      model and then to infer the probability that each data point belongs to each component. After
+      that, we refit the components to the data, where each component is fitted to the entire data set
+      with each point weighted by the probability that it belongs to that component. The process
+      iterates until convergence. Essentially, we are "completing" the data by inferring probability
+      distributions over the hidden variables-which component each data point belongs to-based
+      on the current model. For the mixture of Gaussians, we initialize the mixture model parame-
+      ters arbitrarily and then iterate the following two steps:
+
+[Page 756]
+Section 20.3.          Learning with Hidden Variables: The EM Algorithm                                            727
+
+                       1. E-step: Compute the probabilities pij = P(C = i l x j ) , the probability that datum x j was
+                          generated by component i. By Bayes rule, we have pij = a P ( x j IC = i )P(C = i). The
+                                                                  7
+
+
+                          term P ( x j IC = i ) is just the probability at x j of thleith Gaussian, and the term P(C= i)
+                          is just the weight parameter for the ith Gaussian. Define pi = C jpij.
+                       2. M-step: Compute the new mean, covariance, and compone~ntweights as follows:
+
+
+                                 xi   +   C pii ( x j pi) (xi - P i ) /pi
+                                                     -
+
+                                           j
+                                 Wi + pi.
+
+                     The E-step, or expectation step, can be viewed as computinl; the expected values p,:, of the
+INDICATOR VARIABLE   hidden indicator variables Z,,   , where Z,, is 1 if daturn x3 was generated by the ith compo-
+                     nent and 0 otherwise. The M-step, or maximization step, finds the new values of the param-
+                     eters that maximize the log likelihood of the data, given the expected values of the hidden
+                     indicator variables.
+                            The filial model that EM learns when it is applied to the data in Figure 20.8(a) is shown
+                     in Figure 20.8(c); it is virtually indistinguishable fronn the original model from which the
+                     data were generated. Figure 20.9(a) plots the log likelihood of the data according to the
+                     current model as EM progresses. There are two poinits to notice. First, the log likelihood
+                     for the final learned model slightly exceeds that of the original model, from which the data
+                     were generated. This might seem surprising, but it simply reflecls the fact that the data were
+                     generated randomly and might not provide an exact reflection of the underlying model. The
+                     second point is that EM increases the log likelihood of the d(ztaat every iteration. This fact
+                     can be proved in general. Furthermore, under certain conditions, EM can be proven to reach
+                     a local maximum in likelihood. (In rare cases, it could reach a saddle point or even a local
+                     minimum.) In this sense, EM resembles a gradient-based hill-climbing algorithm, but notice
+                     that it has rlo "step size" parameter!
+                            Things do not always go as well as Figure 20.9(a) might suggest. It can happen, for
+                     example, that one Gaussian component shrinks so that it covers just a single data point. Then
+                     its variance will go to zero and its likelihood will go to infinity! Another problem is that
+                     two compon~entscan "merge," acquiring identical means and variances and sharing their data
+                      points. These kinds of degenerate local maxima are serions problems, especia1l:y in high
+                     dimensions. One solution is to place priors on the model parameters and to apply the MAP
+                      version of EM. Another is to restart a component with new random parameters if it gets
+                      too small or too close to another component. It also helps to initialize the parameters with
+                      reasonable values.
+
+                     Learning Bayesian networks with hidden varialbles
+                     To learn a Bayesian network with hidden variables, we apply the same insights that worked
+                     for mixtures of Gaussians. Figure 20.10 represents a situation in which there are two bags of
+                     candies that have been mixed together. Candies are described by three features: in addition
+                     to the Flavor and the Wrapper, some candies have a Hole in the middle and some do not.
+
+[Page 757]
+728                                                       Chapter   20.     Statistical Learning Methods
+
+
+              700
+              600
+              500
+         4
+         g 400
+          4 300
+         -39 200
+         .-
+             loo
+         0
+             -100
+             -200
+                    0      5           10       15   20
+                               Iteration number                               Iteration number
+                                    (a)                                            (b)
+
+             Figure 20.9 Graphs showing the log-likelihood of the data, L, as a function of the EM
+             iteration. The horizontal line shows the log-likelihood according to the true model. (a)
+             Graph for the Gaussian mixture model in Figure 20.8. (b) Graph for the Bayesian network in
+             Figure 20.10(a).
+
+
+             Figure 20.10 (a) A mixture model for candy. The proportions of different flavors, wrap-
+             pers, and numbers of holes depend on the bag, which is not observed. (b) Bayesian network
+             for a Gaussian mixture. The mean and covariance of the observable variables X depend on
+             the component C.
+
+
+      The distribution of candies in each bag is described by a naive Bayes model: the features
+      are independent, given the bag, but the conditional probability distribution for each feature
+      depends on the bag. The parameters are as follows: 8 is the prior probability that a candy
+      comes from Bag 1; QF1 and QF2 are the probabilities that the flavor is cherry, given that the
+      candy comes from Bag 1 and Bag 2 respectively; Owl and Qw2give the probabilities that the
+      wrapper is red; and QH1 and Q H 2 give the probabilities that the candy has a hole. Notice that
+
+[Page 758]
+Section 20.3.      Learning with Hidden Variables: The EM Algorithm                                                  729
+
+                the overall rnodel is a mixture model. (In fact, we can also rnodel the mixture of Gaussians
+                as a Bayesian network, as shown in Figure 20.10(b).) In the figure, the bag is is a hidden
+                variable because, once the candies have been mixed together, we no longer know which bag
+                each candy came from. In such a case, can we recover the descriptions of the two bags by
+                observing candies from the mixture?
+                      Let us work through an iteration of EM for this problem. First, let's look at the data.
+                We generated 1000 samples from a model whose true p~arametersare
+
+
+                That is, the candies are equally likely to come from either bag; the first is mostly cherries
+                with red wrappers and holes; the second is mostly limes with green wrappers and no holes.
+                The counts for the eight possible kinds of candy are as follows:
+
+
+                                             F = cherry
+                                             F = lime j         79    j 100 j      94    6
+                                                                                         171
+                We start by initializing the parameters. For numerical simplicity, we will choose7
+
+
+                First, let us work on the 0 parameter. In the fully observable case, we would estimate this
+                directly from the observed counts of candies from bags 1 ancl2. Because the bag is a hidden
+                variable, we calculate the expected counts instead. The expected count 8 ( l ? a g= 1) is the
+                sum, over all candies, of the probability that the candy came fronn bag 1:
+
+
+                These probabilities can be computed by any inference algorithm for Bayesian networks. For
+                a naive Bayes model such as the one in our example, we can do the inference "by hand,"
+                using Bayes' rule and applying conditional independence:
+
+
+                (Notice that the normalizing constant also depends on the parameters.) Applying this formula
+                to, say, the 273 red-wrapped cherry candies with holes, we get a contribution of
+
+
+                Continuing with the other seven kinds of candy in the table of counts, we obtain              I=   0.6124.
+                   It is better in practice to choose them randomly, to avoid local maxima due to symmetry.
+
+[Page 759]
+730                                                   Chapter 20.         Statistical Learning Methods
+
+           Now let us consider the other parameters, such as OF1.In the fully observable case, we
+      would estimate this directly from the observed counts of cherry and lime candies from bag 1.
+      The expected count of cherry candies from bag 1 is given by
+                           P(Bag = 1 Flavorj = cherry, wrapperj, holesj) .
+             j:Flavorj = cherry
+
+      Again, these probabilities can be calculated by any Bayes net algorithm. Completing this
+      process, we obtain the new values of all the parameters:
+
+
+      The log likelihood of the data increases from about -2044 initially to about -2021 after the
+      first iteration, as shown in Figure 20.9(b). That is, the update improves the likelihood itself
+      by a factor of about e23 = 10lO. By the tenth iteration, the learned model is a better fit
+      than the original model (L = - 1982.214). Thereafter, progress becomes very slow. This
+      is not uncommon with EM, and many practical systems combine EM with a gradient-based
+      algorithm such as Newton-Raphson (see Chapter 4) for the last phase of learning.
+             The general lesson from this example is that the parameter updates for Bayesian net-
+      work learning with hidden variables are directly available from the results of inference on
+      each example. Moreove~only local posterior probabilities are needed for each parameter:
+      For the general case in which we are learning the conditional probability parameters for each
+      variable X,, given its parents -that is, OZJk= P ( X , = x , (Pa,= pazk)-the update is given
+      by the normalized expected counts as follows:
+
+
+      The expected counts are obtained by summing over the examples, computing the probabilities
+      P ( X i = xij, Pai = paik) for each by using any Bayes net inference algorithm. For the exact
+      algorithms-including variable elimination-all these probabilities are obtainable directly as
+      a by-product of standard inference, with no need for extra computations specific to learning.
+      Moreover, the information needed for learning is available locally for each parameter.
+
+      Learning hidden Markov models
+      Our final application of EM involves learning the transition probabilities in hidden Markov
+      models (HMMs). Recall from Chapter 15 that a hidden Markov model can be represented by
+      a dynamic Bayes net with a single discrete state variable, as illustrated in Figure 20.11. Each
+      data point consists of an observation sequence of finite length, so the problem is to learn the
+      transition probabilities from a set of observation sequences (or possibly from just one long
+      sequence).
+            We have already worked out how to learn Bayes nets, but there is one complication:
+      in Bayes nets, each parameter is distinct; in a hidden Markov model, on the other hand, the
+      individual transition probabilities from state i to state j at time t , Oijt = P(Xt+l = jlXt = i),
+      are repeated across time-that is, Oijt = Oij for all t. To estimate the transition probability
+
+[Page 760]
+Section 20.3.     Learning with Hidden Variables: The EM Algorithim                                        73 1
+
+
+                    Figure 20.11     An unrolled dynamic Bayesian network that represents a hidden lvlarkov
+                    model (repeat of Figure 15.14).
+
+                from state i to state j , we simply calculate the expected prolportion of times that the system
+                undergoes a transition to state j when in state i:
+
+
+                Again, the expected counts are computed by any HMM inferenlce algorithm. The forward-
+                backward algorithm shown in Figure 15.4 can be modified very easily to compute the neces-
+                sary probabilities. One important point is that the probabilities required are those obtained by
+                smoothing rather than filtering; that is, we need to pay attention to subsequent evidence in
+                estimating the probability that a particular transition occurred. As we said in Chapter 15, the
+                evidence in a murder case is usually obtained after the crime (i.e., the transition from state i
+                to state j ) occurs.
+
+                The general form of the EM algorithm
+                We have seen several instances of the EM algorithm. Each involves computing expected
+                values of hidden variables for each example and then irecomputing the parameters, using the
+                expected values as if they were observed values. Let x be all the observed values in all the
+                examples, let Z denote all the hidden variables for all the examples, and let 8 be all the
+                parameters for the probability model. Then the EM algorithm is
+
+
+                This equation is the EM algorithm in a nutshell. The E-step is the computation of the sum-
+                mation, which is the expectation of the log likelihood of the "completed" data with respect
+                to the distribution P ( Z = zlx,dZ)),which is the post~eriorover the hidden variables, given
+                the data. The M-step is the maximization of this expe~ctedlog likelihood with respect to the
+                parameters. For mixtures of Gaussians, the hidden variables are the Z,,s, where Z,,is 1 if
+                example j was generated by component i. For Bayes nets, the hidden variables are the values
+                of the unobserved variables for each example. For HMMs, the hidden variables are the i -+ j
+                transitions. Starting from the general form, it is possible to derive an EM algorithm for a
+                specific application once the appropriate hidden variables have been identified.
+                      As soon as we understand the general idea of EM, it becomes easy to derive all sorts
+                of variants and improvements. For example, in many cases the E-step--the computation of

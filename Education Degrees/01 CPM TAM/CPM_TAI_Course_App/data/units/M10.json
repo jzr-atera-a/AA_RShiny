@@ -1,0 +1,2485 @@
+{
+ "course": "M10",
+ "overview": {
+  "lead": "Los sensores hablan en voltajes y los motores piden potencia: los convertidores y las etapas de potencia traducen entre ellos y el número.",
+  "paras": [
+   "Puente entre lo digital y el mundo físico: lectura de sensores, generación de señales analógicas y manejo de cargas de potencia.",
+   "**En la tesis CPM.** La Etapa 2 de la tesis: el ADC de 10 bits del PIC para la batería, el puente H MD22 que maneja los motores con PWM y la caracterización de sensores y actuadores."
+  ],
+  "outcomes": [
+   "Calcular la resolución de DAC y ADC.",
+   "Aplicar el teorema de Nyquist.",
+   "Medir distancia por ultrasonido.",
+   "Generar señales con síntesis digital.",
+   "Diseñar el control de un motor con puente H y PWM."
+  ],
+  "themes": [
+   "Convertidores D/A",
+   "Convertidores A/D",
+   "Ultrasonido",
+   "Sintetizadores",
+   "Control de potencia"
+  ],
+  "headline": [
+   {
+    "value": "4",
+    "label": "semanas"
+   },
+   {
+    "value": "5",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "4 de 6",
+    "label": "bloque: Interfaz"
+   },
+   {
+    "value": "4",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Convertidores digital-analógico (D/A)"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Convertidores analógico-digital (A/D)"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Ultrasonido: medir distancias por tiempo de vuelo"
+     },
+     {
+      "label": "Tema 4",
+      "text": "Sintetizadores y generación de señales"
+     },
+     {
+      "label": "Tema 5",
+      "text": "Control de potencia"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Etapa 2 · Sensores y actuadores"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "dac",
+   "kind": "unit",
+   "n": 1,
+   "title": "Convertidores digital-analógico (D/A)",
+   "tagline": "Del número al voltaje.",
+   "topics": [
+    "Resolución",
+    "Red de resistencias ponderadas",
+    "Escalera R-2R",
+    "DAC0808",
+    "Errores",
+    "PWM filtrado"
+   ],
+   "lead": "Un **DAC** produce un voltaje proporcional a un número binario: V_o = V_ref · N / 2ⁿ. La **escalera R-2R** lo logra con solo dos valores de resistencia, por eso es la más usada.",
+   "sections": [
+    {
+     "h": "Resolución",
+     "p": [
+      "Con n bits hay 2ⁿ niveles; el paso (LSB) es V_ref/2ⁿ. Un DAC de 8 bits con 5 V tiene un LSB de 19.5 mV; uno de 12 bits, de 1.22 mV."
+     ]
+    },
+    {
+     "h": "Arquitecturas",
+     "p": [
+      "Resistencias ponderadas (R, 2R, 4R, … 2ⁿ⁻¹R) con un sumador: simple, pero exige resistencias muy distintas y precisas. Escalera R-2R: cada nodo divide la corriente entre dos, solo con R y 2R. El DAC0808 (8 bits, salida de corriente) se completa con un op-amp como convertidor corriente-voltaje."
+     ]
+    },
+    {
+     "h": "Errores",
+     "p": [
+      "Error de ganancia, de desplazamiento (offset), no linealidad integral y diferencial. Si la no linealidad diferencial supera 1 LSB, el DAC puede ser **no monotónico**: un código mayor da menos voltaje."
+     ]
+    },
+    {
+     "h": "PWM como DAC",
+     "p": [
+      "Un microcontrolador sin DAC genera PWM y lo filtra con un RC: V = D·V_cc. La frecuencia de corte del filtro debe estar muy por debajo de la del PWM para que el rizo sea pequeño."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "LSB",
+     "def": "Cambio de voltaje por un paso del código: V_ref/2ⁿ."
+    },
+    {
+     "term": "Fondo de escala",
+     "def": "Voltaje del código máximo: V_ref(1 − 2⁻ⁿ)."
+    },
+    {
+     "term": "Monotonicidad",
+     "def": "Que un código mayor nunca dé menos voltaje."
+    },
+    {
+     "term": "Tiempo de establecimiento",
+     "def": "Lo que tarda la salida en estabilizarse."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Salida de un DAC",
+     "expr": "V_o = V_ref · N / 2ⁿ",
+     "note": null
+    },
+    {
+     "name": "Resolución",
+     "expr": "LSB = V_ref / 2ⁿ",
+     "note": null
+    },
+    {
+     "name": "Escalera R-2R con sumador",
+     "expr": "V_o = −V_ref·(R_f/R)·Σ bₖ/2ⁿ⁻ᵏ",
+     "note": null
+    },
+    {
+     "name": "PWM filtrado",
+     "expr": "V = D·V_cc;  f_c ≪ f_PWM",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Generar 3.3 V con un DAC de 8 bits",
+    "setup": "V_ref = 5 V.",
+    "steps": [
+     "N = 3.3/5 × 256 = 168.96 → N = 169 (A9h).",
+     "V_o = 5 × 169/256 = 3.301 V.",
+     "Error = 1 mV < 1 LSB (19.5 mV)."
+    ],
+    "result": "Código A9h da 3.301 V."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Función de transferencia de un DAC de 3 bits (V_ref = 8 V)",
+     "x": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     "xlab": "Código de entrada",
+     "ylab": "V_o (V)",
+     "series": [
+      {
+       "name": "Salida (V)",
+       "values": [
+        0.0,
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "Cada código sube un LSB = V_ref/2³ = 1 V; el máximo es 7 V, no 8 V.",
+     "markers": true
+    },
+    {
+     "type": "layers",
+     "title": "Escalera R-2R de 4 bits",
+     "items": [
+      {
+       "label": "b3 (MSB)",
+       "text": "Aporta V_ref/2"
+      },
+      {
+       "label": "b2",
+       "text": "Aporta V_ref/4"
+      },
+      {
+       "label": "b1",
+       "text": "Aporta V_ref/8"
+      },
+      {
+       "label": "b0 (LSB)",
+       "text": "Aporta V_ref/16"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "LSB = V_ref/2ⁿ.",
+    "R-2R: solo dos valores de resistencia.",
+    "PWM + RC es un DAC barato."
+   ],
+   "check": [
+    {
+     "q": "¿Cuál es el LSB de un DAC de 10 bits con 5 V?",
+     "a": "5/1024 ≈ **4.9 mV**."
+    },
+    {
+     "q": "¿Por qué se prefiere R-2R a las resistencias ponderadas?",
+     "a": "Porque solo usa dos valores, fáciles de igualar con precisión."
+    },
+    {
+     "q": "¿Qué voltaje da un PWM al 40 % de 5 V filtrado?",
+     "a": "**2 V**."
+    }
+   ]
+  },
+  {
+   "id": "adc",
+   "kind": "unit",
+   "n": 2,
+   "title": "Convertidores analógico-digital (A/D)",
+   "tagline": "Del voltaje al número.",
+   "topics": [
+    "Muestreo y Nyquist",
+    "Cuantización",
+    "Aproximaciones sucesivas",
+    "Flash",
+    "Doble rampa",
+    "ADC0804 y ADC del PIC"
+   ],
+   "lead": "Un **ADC** mide un voltaje y entrega un número: N = ⌊V_in · 2ⁿ / V_ref⌋. Para no perder información hay que muestrear a más del doble de la frecuencia máxima de la señal (**Nyquist**).",
+   "sections": [
+    {
+     "h": "Muestreo",
+     "p": [
+      "El teorema de Nyquist-Shannon exige f_s > 2·f_max. Si se muestrea más lento aparece **aliasing**: una señal rápida se ve como una lenta. Por eso antes del ADC va un filtro pasabajas (antialias)."
+     ]
+    },
+    {
+     "h": "Cuantización",
+     "p": [
+      "El error de redondeo es de ±½ LSB. Un ADC ideal de n bits tiene una relación señal a ruido de cuantización SNR ≈ 6.02·n + 1.76 dB: 8 bits → 50 dB, 10 bits → 62 dB."
+     ]
+    },
+    {
+     "h": "Arquitecturas",
+     "p": [
+      "**Aproximaciones sucesivas** (SAR): prueba bit por bit con un DAC y un comparador; n pasos para n bits (ADC0804 de 8 bits, ADC de 10 bits del PIC16F877A). **Flash**: 2ⁿ − 1 comparadores en paralelo, rapidísimo. **Doble rampa**: integra la entrada y luego una referencia; lento y muy preciso, el de los multímetros."
+     ]
+    },
+    {
+     "h": "En la tesis",
+     "p": [
+      "El PIC16F877A lee la batería por el canal AN4 a través de un divisor resistivo, con su ADC de 10 bits por aproximaciones sucesivas, referencia V_DD = 5 V (LSB de 4.9 mV) y reloj de conversión f_osc/8 (2 µs por bit). Los canales AN0 a AN2 leen los potenciómetros de la placa BK300; la temperatura se mide aparte con un DS18B20 digital (1-Wire)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Nyquist",
+     "def": "f_s > 2 f_max para reconstruir la señal."
+    },
+    {
+     "term": "Aliasing",
+     "def": "Frecuencias falsas por muestrear lento."
+    },
+    {
+     "term": "Retención (S/H)",
+     "def": "Mantiene el voltaje fijo durante la conversión."
+    },
+    {
+     "term": "SAR",
+     "def": "Registro de aproximaciones sucesivas."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Código",
+     "expr": "N = ⌊V_in · 2ⁿ / V_ref⌋",
+     "note": null
+    },
+    {
+     "name": "Voltaje desde el código",
+     "expr": "V ≈ N · V_ref / 2ⁿ",
+     "note": null
+    },
+    {
+     "name": "Nyquist",
+     "expr": "f_s > 2·f_max",
+     "note": null
+    },
+    {
+     "name": "SNR ideal",
+     "expr": "SNR ≈ 6.02·n + 1.76 dB",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Medir una batería con el ADC del PIC",
+    "setup": "Batería de 12.6 V, divisor 20 kΩ / 10 kΩ (factor 1/3), ADC de 10 bits, V_ref = 5 V.",
+    "steps": [
+     "V_in = 12.6/3 = 4.2 V.",
+     "N = 4.2 × 1024/5 = 860.",
+     "De regreso: V_bat = N × 5/1024 × 3 = 12.6 V; resolución 14.6 mV."
+    ],
+    "result": "El PIC lee 860 y reconstruye 12.6 V con 15 mV de resolución."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Cuantización de una rampa con un ADC de 3 bits (V_ref = 8 V)",
+     "x": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95,
+      1.0,
+      1.05,
+      1.1,
+      1.15,
+      1.2,
+      1.25,
+      1.3,
+      1.35,
+      1.4,
+      1.45,
+      1.5,
+      1.55,
+      1.6,
+      1.65,
+      1.7,
+      1.75,
+      1.8,
+      1.85,
+      1.9,
+      1.95,
+      2.0,
+      2.05,
+      2.1,
+      2.15,
+      2.2,
+      2.25,
+      2.3,
+      2.35,
+      2.4,
+      2.45,
+      2.5,
+      2.55,
+      2.6,
+      2.65,
+      2.7,
+      2.75,
+      2.8,
+      2.85,
+      2.9,
+      2.95,
+      3.0,
+      3.05,
+      3.1,
+      3.15,
+      3.2,
+      3.25,
+      3.3,
+      3.35,
+      3.4,
+      3.45,
+      3.5,
+      3.55,
+      3.6,
+      3.65,
+      3.7,
+      3.75,
+      3.8,
+      3.85,
+      3.9,
+      3.95,
+      4.0,
+      4.05,
+      4.1,
+      4.15,
+      4.2,
+      4.25,
+      4.3,
+      4.35,
+      4.4,
+      4.45,
+      4.5,
+      4.55,
+      4.6,
+      4.65,
+      4.7,
+      4.75,
+      4.8,
+      4.85,
+      4.9,
+      4.95,
+      5.0,
+      5.05,
+      5.1,
+      5.15,
+      5.2,
+      5.25,
+      5.3,
+      5.35,
+      5.4,
+      5.45,
+      5.5,
+      5.55,
+      5.6,
+      5.65,
+      5.7,
+      5.75,
+      5.8,
+      5.85,
+      5.9,
+      5.95,
+      6.0,
+      6.05,
+      6.1,
+      6.15,
+      6.2,
+      6.25,
+      6.3,
+      6.35,
+      6.4,
+      6.45,
+      6.5,
+      6.55,
+      6.6,
+      6.65,
+      6.7,
+      6.75,
+      6.8,
+      6.85,
+      6.9,
+      6.95,
+      7.0,
+      7.05,
+      7.1,
+      7.15,
+      7.2,
+      7.25,
+      7.3,
+      7.35,
+      7.4,
+      7.45,
+      7.5,
+      7.55,
+      7.6,
+      7.65,
+      7.7,
+      7.75,
+      7.8,
+      7.85,
+      7.9,
+      7.95,
+      8.0
+     ],
+     "xlab": "V_in (V)",
+     "ylab": "Voltaje (V)",
+     "series": [
+      {
+       "name": "Entrada (V)",
+       "values": [
+        0.0,
+        0.05,
+        0.1,
+        0.15,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4,
+        0.45,
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0,
+        1.05,
+        1.1,
+        1.15,
+        1.2,
+        1.25,
+        1.3,
+        1.35,
+        1.4,
+        1.45,
+        1.5,
+        1.55,
+        1.6,
+        1.65,
+        1.7,
+        1.75,
+        1.8,
+        1.85,
+        1.9,
+        1.95,
+        2.0,
+        2.05,
+        2.1,
+        2.15,
+        2.2,
+        2.25,
+        2.3,
+        2.35,
+        2.4,
+        2.45,
+        2.5,
+        2.55,
+        2.6,
+        2.65,
+        2.7,
+        2.75,
+        2.8,
+        2.85,
+        2.9,
+        2.95,
+        3.0,
+        3.05,
+        3.1,
+        3.15,
+        3.2,
+        3.25,
+        3.3,
+        3.35,
+        3.4,
+        3.45,
+        3.5,
+        3.55,
+        3.6,
+        3.65,
+        3.7,
+        3.75,
+        3.8,
+        3.85,
+        3.9,
+        3.95,
+        4.0,
+        4.05,
+        4.1,
+        4.15,
+        4.2,
+        4.25,
+        4.3,
+        4.35,
+        4.4,
+        4.45,
+        4.5,
+        4.55,
+        4.6,
+        4.65,
+        4.7,
+        4.75,
+        4.8,
+        4.85,
+        4.9,
+        4.95,
+        5.0,
+        5.05,
+        5.1,
+        5.15,
+        5.2,
+        5.25,
+        5.3,
+        5.35,
+        5.4,
+        5.45,
+        5.5,
+        5.55,
+        5.6,
+        5.65,
+        5.7,
+        5.75,
+        5.8,
+        5.85,
+        5.9,
+        5.95,
+        6.0,
+        6.05,
+        6.1,
+        6.15,
+        6.2,
+        6.25,
+        6.3,
+        6.35,
+        6.4,
+        6.45,
+        6.5,
+        6.55,
+        6.6,
+        6.65,
+        6.7,
+        6.75,
+        6.8,
+        6.85,
+        6.9,
+        6.95,
+        7.0,
+        7.05,
+        7.1,
+        7.15,
+        7.2,
+        7.25,
+        7.3,
+        7.35,
+        7.4,
+        7.45,
+        7.5,
+        7.55,
+        7.6,
+        7.65,
+        7.7,
+        7.75,
+        7.8,
+        7.85,
+        7.9,
+        7.95,
+        8.0
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "Código × LSB (V)",
+       "values": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "La salida es una escalera: el error entre la recta y la escalera es la cuantización."
+    },
+    {
+     "type": "bar",
+     "title": "Relación señal a ruido ideal según los bits",
+     "labels": [
+      "8 bits",
+      "10 bits",
+      "12 bits",
+      "16 bits"
+     ],
+     "values": [
+      49.9,
+      62.0,
+      74.0,
+      98.1
+     ],
+     "suffix": " dB",
+     "horizontal": false,
+     "takeaway": "Cada bit adicional suma unos 6 dB."
+    }
+   ],
+   "takeaways": [
+    "Muestrear a más del doble de f_max y filtrar antes.",
+    "Error de cuantización: ±½ LSB.",
+    "SAR: un paso por bit."
+   ],
+   "check": [
+    {
+     "q": "¿Qué código da el ADC de 10 bits con 2.5 V y V_ref = 5 V?",
+     "a": "**512**."
+    },
+    {
+     "q": "¿Qué es el aliasing?",
+     "a": "Una frecuencia falsa que aparece al muestrear por debajo de Nyquist."
+    },
+    {
+     "q": "¿Qué ADC es el más rápido?",
+     "a": "El flash."
+    }
+   ]
+  },
+  {
+   "id": "ultrasonido",
+   "kind": "unit",
+   "n": 3,
+   "title": "Ultrasonido: medir distancias por tiempo de vuelo",
+   "tagline": "Un pulso que rebota y regresa.",
+   "topics": [
+    "Transductores piezoeléctricos",
+    "Tiempo de vuelo",
+    "Velocidad del sonido",
+    "Módulo HC-SR04",
+    "Aplicaciones en robótica"
+   ],
+   "lead": "Un sensor **ultrasónico** emite un pulso de unos 40 kHz y mide cuánto tarda el eco: la distancia es d = v·t/2. Es el sensor de proximidad más barato de la robótica móvil.",
+   "sections": [
+    {
+     "h": "Principio",
+     "p": [
+      "Un transductor piezoeléctrico convierte voltaje en vibración y al revés. El emisor manda una ráfaga de 40 kHz; el receptor detecta el eco y un temporizador mide el tiempo. La velocidad del sonido depende de la temperatura: v ≈ 331.3 + 0.606·T(°C) m/s, 343 m/s a 20 °C."
+     ]
+    },
+    {
+     "h": "El HC-SR04",
+     "p": [
+      "Recibe un pulso de disparo de 10 µs y entrega un pulso de eco cuyo ancho es el tiempo de ida y vuelta. Alcance de 2 cm a 4 m, resolución de unos 3 mm, haz de unos 15°. Se lee con un temporizador o una entrada de captura del microcontrolador."
+     ]
+    },
+    {
+     "h": "Limitaciones",
+     "p": [
+      "Superficies inclinadas o suaves (tela) desvían o absorben el eco; dos sensores cercanos se interfieren; la zona ciega es de unos 2 cm. Se combinan con otros sensores (infrarrojo, LiDAR) en un robot."
+     ]
+    },
+    {
+     "h": "Otras aplicaciones del Módulo X",
+     "p": [
+      "Medición de nivel de tanques, sonar, limpieza ultrasónica y caudalímetros de tiempo de tránsito."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Tiempo de vuelo",
+     "def": "Tiempo de ida y vuelta del pulso."
+    },
+    {
+     "term": "Piezoeléctrico",
+     "def": "Material que vibra con voltaje y genera voltaje al vibrar."
+    },
+    {
+     "term": "Zona ciega",
+     "def": "Distancia mínima medible."
+    },
+    {
+     "term": "Ancho del haz",
+     "def": "Ángulo del cono de detección."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Distancia",
+     "expr": "d = v·t / 2",
+     "note": null
+    },
+    {
+     "name": "Velocidad del sonido",
+     "expr": "v ≈ 331.3 + 0.606·T  m/s",
+     "note": null
+    },
+    {
+     "name": "HC-SR04 a 20 °C",
+     "expr": "d(cm) ≈ t(µs) / 58.3",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Eco de 2.9 ms",
+    "setup": "A 20 °C.",
+    "steps": [
+     "v = 331.3 + 0.606·20 = 343.4 m/s.",
+     "d = 343.4 × 0.0029 / 2 = 0.498 m."
+    ],
+    "result": "El obstáculo está a ≈ 50 cm."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Distancia contra tiempo de eco a 0 °C y 35 °C",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0,
+      13.0,
+      14.0,
+      15.0,
+      16.0,
+      17.0,
+      18.0,
+      19.0,
+      20.0
+     ],
+     "xlab": "Tiempo de eco (ms)",
+     "ylab": "Distancia (cm)",
+     "series": [
+      {
+       "name": "0 °C",
+       "values": [
+        0.0,
+        16.565,
+        33.13,
+        49.695,
+        66.26,
+        82.825,
+        99.39,
+        115.955,
+        132.52,
+        149.085,
+        165.65,
+        182.215,
+        198.78,
+        215.345,
+        231.91,
+        248.475,
+        265.04,
+        281.605,
+        298.17,
+        314.735,
+        331.3
+       ],
+       "color": "#0F4C81"
+      },
+      {
+       "name": "35 °C",
+       "values": [
+        0.0,
+        17.6255,
+        35.251,
+        52.8765,
+        70.502,
+        88.1275,
+        105.753,
+        123.3785,
+        141.004,
+        158.6295,
+        176.255,
+        193.8805,
+        211.506,
+        229.1315,
+        246.757,
+        264.3825,
+        282.008,
+        299.6335,
+        317.259,
+        334.8845,
+        352.51
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "A 3.4 m de distancia la diferencia entre 0 °C y 35 °C es de 20 cm: conviene compensar la temperatura."
+    },
+    {
+     "type": "flow",
+     "title": "Medición con un HC-SR04",
+     "nodes": [
+      {
+       "id": "mcu",
+       "label": "Microcontrolador",
+       "text": "Pulso de 10 µs",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "tx",
+       "label": "Emisor 40 kHz",
+       "text": "8 ciclos",
+       "col": 2
+      },
+      {
+       "id": "obj",
+       "label": "Obstáculo",
+       "text": "Rebota",
+       "col": 3
+      },
+      {
+       "id": "rx",
+       "label": "Receptor",
+       "text": "Pulso de eco",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "mcu",
+       "to": "tx",
+       "label": "TRIG"
+      },
+      {
+       "from": "tx",
+       "to": "obj",
+       "label": "sonido"
+      },
+      {
+       "from": "obj",
+       "to": "rx",
+       "label": "eco"
+      }
+     ],
+     "reading": [
+      "El microcontrolador mide el ancho del pulso ECHO y calcula d = v·t/2."
+     ]
+    }
+   ],
+   "takeaways": [
+    "d = v·t/2: el pulso va y regresa.",
+    "Compensar la temperatura para distancias largas.",
+    "Superficies suaves o inclinadas fallan."
+   ],
+   "check": [
+    {
+     "q": "¿Por qué se divide entre 2?",
+     "a": "Porque el tiempo medido es de ida y vuelta."
+    },
+    {
+     "q": "¿Cuánto mide un eco de 1 ms a 20 °C?",
+     "a": "≈ **17 cm**."
+    },
+    {
+     "q": "¿Qué frecuencia usa el HC-SR04?",
+     "a": "40 kHz."
+    }
+   ]
+  },
+  {
+   "id": "sintetizadores",
+   "kind": "unit",
+   "n": 4,
+   "title": "Sintetizadores y generación de señales",
+   "tagline": "Ondas a la medida desde un microprocesador.",
+   "topics": [
+    "Síntesis digital directa (DDS)",
+    "Tabla de ondas",
+    "Acumulador de fase",
+    "Filtro de reconstrucción",
+    "Aplicaciones"
+   ],
+   "lead": "Un **sintetizador digital** genera ondas leyendo muestras de una tabla con un **acumulador de fase** y sacándolas por un DAC. Cambiando el incremento de fase se cambia la frecuencia con resolución de fracciones de hertz.",
+   "sections": [
+    {
+     "h": "Síntesis por tabla",
+     "p": [
+      "Se guarda un ciclo de la onda (256 muestras de un seno, por ejemplo) y se envían al DAC una tras otra. Recorriendo la tabla más rápido o saltando muestras cambia la frecuencia."
+     ]
+    },
+    {
+     "h": "DDS",
+     "p": [
+      "Un acumulador de N bits suma un incremento M en cada reloj; sus bits altos indexan la tabla. f_out = M·f_clk/2ᴺ y la resolución es f_clk/2ᴺ. El AD9833 genera de 0 a 12.5 MHz con resolución de 0.1 Hz."
+     ]
+    },
+    {
+     "h": "Reconstrucción",
+     "p": [
+      "La salida del DAC es una escalera: un filtro pasabajas quita los escalones. Por Nyquist, f_out debe ser menor que f_clk/2 (en la práctica, menos de 40 %)."
+     ]
+    },
+    {
+     "h": "Aplicaciones",
+     "p": [
+      "Generadores de funciones, música electrónica (los sintetizadores de los años 80 eran Z80 y 6809 con DAC), modems y radio definida por software."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Acumulador de fase",
+     "def": "Registro que suma el incremento en cada reloj."
+    },
+    {
+     "term": "Palabra de sintonía",
+     "def": "El incremento M que fija la frecuencia."
+    },
+    {
+     "term": "Tabla de ondas",
+     "def": "Muestras de un ciclo guardadas en memoria."
+    },
+    {
+     "term": "Filtro de reconstrucción",
+     "def": "Pasabajas que alisa la salida del DAC."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Frecuencia DDS",
+     "expr": "f_out = M · f_clk / 2ᴺ",
+     "note": null
+    },
+    {
+     "name": "Resolución",
+     "expr": "Δf = f_clk / 2ᴺ",
+     "note": null
+    },
+    {
+     "name": "Frecuencia por tabla",
+     "expr": "f = f_muestras / muestras por ciclo",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Seno de 1 kHz con un DDS",
+    "setup": "f_clk = 1 MHz, acumulador de 24 bits.",
+    "steps": [
+     "Δf = 10⁶/2²⁴ = 0.0596 Hz.",
+     "M = 1000/0.0596 = 16 777.",
+     "f real = 16 777 × 0.0596 = 999.98 Hz."
+    ],
+    "result": "Palabra de sintonía 16 777: error de 0.02 Hz."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Seno reconstruido con 16 muestras por ciclo",
+     "x": [
+      0.0,
+      0.01,
+      0.02,
+      0.03,
+      0.04,
+      0.05,
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1,
+      0.11,
+      0.12,
+      0.13,
+      0.14,
+      0.15,
+      0.16,
+      0.17,
+      0.18,
+      0.19,
+      0.2,
+      0.21,
+      0.22,
+      0.23,
+      0.24,
+      0.25,
+      0.26,
+      0.27,
+      0.28,
+      0.29,
+      0.3,
+      0.31,
+      0.32,
+      0.33,
+      0.34,
+      0.35,
+      0.36,
+      0.37,
+      0.38,
+      0.39,
+      0.4,
+      0.41,
+      0.42,
+      0.43,
+      0.44,
+      0.45,
+      0.46,
+      0.47,
+      0.48,
+      0.49,
+      0.5,
+      0.51,
+      0.52,
+      0.53,
+      0.54,
+      0.55,
+      0.56,
+      0.57,
+      0.58,
+      0.59,
+      0.6,
+      0.61,
+      0.62,
+      0.63,
+      0.64,
+      0.65,
+      0.66,
+      0.67,
+      0.68,
+      0.69,
+      0.7,
+      0.71,
+      0.72,
+      0.73,
+      0.74,
+      0.75,
+      0.76,
+      0.77,
+      0.78,
+      0.79,
+      0.8,
+      0.81,
+      0.82,
+      0.83,
+      0.84,
+      0.85,
+      0.86,
+      0.87,
+      0.88,
+      0.89,
+      0.9,
+      0.91,
+      0.92,
+      0.93,
+      0.94,
+      0.95,
+      0.96,
+      0.97,
+      0.98,
+      0.99,
+      1.0,
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
+      1.06,
+      1.07,
+      1.08,
+      1.09,
+      1.1,
+      1.11,
+      1.12,
+      1.13,
+      1.14,
+      1.15,
+      1.16,
+      1.17,
+      1.18,
+      1.19,
+      1.2,
+      1.21,
+      1.22,
+      1.23,
+      1.24,
+      1.25,
+      1.26,
+      1.27,
+      1.28,
+      1.29,
+      1.3,
+      1.31,
+      1.32,
+      1.33,
+      1.34,
+      1.35,
+      1.36,
+      1.37,
+      1.38,
+      1.39,
+      1.4,
+      1.41,
+      1.42,
+      1.43,
+      1.44,
+      1.45,
+      1.46,
+      1.47,
+      1.48,
+      1.49,
+      1.5,
+      1.51,
+      1.52,
+      1.53,
+      1.54,
+      1.55,
+      1.56,
+      1.57,
+      1.58,
+      1.59,
+      1.6,
+      1.61,
+      1.62,
+      1.63,
+      1.64,
+      1.65,
+      1.66,
+      1.67,
+      1.68,
+      1.69,
+      1.7,
+      1.71,
+      1.72,
+      1.73,
+      1.74,
+      1.75,
+      1.76,
+      1.77,
+      1.78,
+      1.79,
+      1.8,
+      1.81,
+      1.82,
+      1.83,
+      1.84,
+      1.85,
+      1.86,
+      1.87,
+      1.88,
+      1.89,
+      1.9,
+      1.91,
+      1.92,
+      1.93,
+      1.94,
+      1.95,
+      1.96,
+      1.97,
+      1.98,
+      1.99,
+      2.0
+     ],
+     "xlab": "Ciclos",
+     "ylab": "Amplitud",
+     "series": [
+      {
+       "name": "Ideal",
+       "values": [
+        0.0,
+        0.06279,
+        0.12533,
+        0.18738,
+        0.24869,
+        0.30902,
+        0.36812,
+        0.42578,
+        0.48175,
+        0.53583,
+        0.58779,
+        0.63742,
+        0.68455,
+        0.72897,
+        0.77051,
+        0.80902,
+        0.84433,
+        0.87631,
+        0.90483,
+        0.92978,
+        0.95106,
+        0.96858,
+        0.98229,
+        0.99211,
+        0.99803,
+        1.0,
+        0.99803,
+        0.99211,
+        0.98229,
+        0.96858,
+        0.95106,
+        0.92978,
+        0.90483,
+        0.87631,
+        0.84433,
+        0.80902,
+        0.77051,
+        0.72897,
+        0.68455,
+        0.63742,
+        0.58779,
+        0.53583,
+        0.48175,
+        0.42578,
+        0.36812,
+        0.30902,
+        0.24869,
+        0.18738,
+        0.12533,
+        0.06279,
+        0.0,
+        -0.06279,
+        -0.12533,
+        -0.18738,
+        -0.24869,
+        -0.30902,
+        -0.36812,
+        -0.42578,
+        -0.48175,
+        -0.53583,
+        -0.58779,
+        -0.63742,
+        -0.68455,
+        -0.72897,
+        -0.77051,
+        -0.80902,
+        -0.84433,
+        -0.87631,
+        -0.90483,
+        -0.92978,
+        -0.95106,
+        -0.96858,
+        -0.98229,
+        -0.99211,
+        -0.99803,
+        -1.0,
+        -0.99803,
+        -0.99211,
+        -0.98229,
+        -0.96858,
+        -0.95106,
+        -0.92978,
+        -0.90483,
+        -0.87631,
+        -0.84433,
+        -0.80902,
+        -0.77051,
+        -0.72897,
+        -0.68455,
+        -0.63742,
+        -0.58779,
+        -0.53583,
+        -0.48175,
+        -0.42578,
+        -0.36812,
+        -0.30902,
+        -0.24869,
+        -0.18738,
+        -0.12533,
+        -0.06279,
+        -0.0,
+        0.06279,
+        0.12533,
+        0.18738,
+        0.24869,
+        0.30902,
+        0.36812,
+        0.42578,
+        0.48175,
+        0.53583,
+        0.58779,
+        0.63742,
+        0.68455,
+        0.72897,
+        0.77051,
+        0.80902,
+        0.84433,
+        0.87631,
+        0.90483,
+        0.92978,
+        0.95106,
+        0.96858,
+        0.98229,
+        0.99211,
+        0.99803,
+        1.0,
+        0.99803,
+        0.99211,
+        0.98229,
+        0.96858,
+        0.95106,
+        0.92978,
+        0.90483,
+        0.87631,
+        0.84433,
+        0.80902,
+        0.77051,
+        0.72897,
+        0.68455,
+        0.63742,
+        0.58779,
+        0.53583,
+        0.48175,
+        0.42578,
+        0.36812,
+        0.30902,
+        0.24869,
+        0.18738,
+        0.12533,
+        0.06279,
+        0.0,
+        -0.06279,
+        -0.12533,
+        -0.18738,
+        -0.24869,
+        -0.30902,
+        -0.36812,
+        -0.42578,
+        -0.48175,
+        -0.53583,
+        -0.58779,
+        -0.63742,
+        -0.68455,
+        -0.72897,
+        -0.77051,
+        -0.80902,
+        -0.84433,
+        -0.87631,
+        -0.90483,
+        -0.92978,
+        -0.95106,
+        -0.96858,
+        -0.98229,
+        -0.99211,
+        -0.99803,
+        -1.0,
+        -0.99803,
+        -0.99211,
+        -0.98229,
+        -0.96858,
+        -0.95106,
+        -0.92978,
+        -0.90483,
+        -0.87631,
+        -0.84433,
+        -0.80902,
+        -0.77051,
+        -0.72897,
+        -0.68455,
+        -0.63742,
+        -0.58779,
+        -0.53583,
+        -0.48175,
+        -0.42578,
+        -0.36812,
+        -0.30902,
+        -0.24869,
+        -0.18738,
+        -0.12533,
+        -0.06279,
+        -0.0
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "Salida del DAC",
+       "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        -0.0,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.92388,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.70711,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.38268,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.92388,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.70711,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.38268,
+        -0.0
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "La escalera sigue al seno; el filtro de reconstrucción elimina los escalones."
+    },
+    {
+     "type": "chevrons",
+     "title": "Cadena de un sintetizador DDS",
+     "items": [
+      {
+       "label": "Acumulador de fase",
+       "text": "+M cada reloj"
+      },
+      {
+       "label": "Tabla de seno",
+       "text": "Bits altos"
+      },
+      {
+       "label": "DAC",
+       "text": "Escalera"
+      },
+      {
+       "label": "Filtro",
+       "text": "Seno limpio"
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "f_out = M·f_clk/2ᴺ.",
+    "Más bits en el acumulador, más resolución.",
+    "Siempre filtrar la salida del DAC."
+   ],
+   "check": [
+    {
+     "q": "¿Qué pasa si se duplica M?",
+     "a": "Se duplica la frecuencia de salida."
+    },
+    {
+     "q": "¿Cuál es la frecuencia máxima teórica de un DDS?",
+     "a": "f_clk/2 (Nyquist)."
+    },
+    {
+     "q": "¿Para qué sirve el filtro de reconstrucción?",
+     "a": "Para quitar los escalones del DAC."
+    }
+   ]
+  },
+  {
+   "id": "control_potencia",
+   "kind": "unit",
+   "n": 5,
+   "title": "Control de potencia",
+   "tagline": "Del bit al motor: manejar cargas grandes desde un microcontrolador.",
+   "topics": [
+    "Puente H",
+    "PWM de potencia",
+    "Relevadores y de estado sólido",
+    "MOSFET e IGBT",
+    "Protecciones",
+    "El MD22 de la tesis"
+   ],
+   "lead": "Para mover un motor de varios amperes desde una salida de 5 V se necesita una **etapa de potencia**: transistores en **puente H** conmutados por **PWM**, con protecciones contra sobrecorriente, sobretensión y temperatura.",
+   "sections": [
+    {
+     "h": "Puente H",
+     "p": [
+      "Cuatro interruptores (Q1–Q4) alrededor del motor. Q1 y Q4 encendidos: gira en un sentido; Q2 y Q3: en el otro. Nunca deben encenderse dos del mismo lado (**shoot-through**, corto a la fuente): el control agrega un tiempo muerto."
+     ]
+    },
+    {
+     "h": "PWM de potencia",
+     "p": [
+      "El voltaje medio en el motor es D·V. La frecuencia de PWM se elige por encima de lo audible (> 16 kHz) o, en motores pequeños, entre 1 y 20 kHz; la inductancia del motor alisa la corriente."
+     ]
+    },
+    {
+     "h": "Dispositivos",
+     "p": [
+      "Relevador: aislamiento total, lento y con desgaste. Relevador de estado sólido (SSR): TRIAC + opto, para CA. MOSFET: el más usado en baja tensión (R_DS(on) de miliohms). IGBT: alta tensión y potencia (inversores industriales)."
+     ]
+    },
+    {
+     "h": "En la tesis",
+     "p": [
+      "El vehículo usa el controlador **MD22** de Devantech: puente H doble de MOSFET para dos motores de 5 A, controlado por I²C (dirección 0x58) desde el Arduino Mega. El firmware limita las velocidades al intervalo 0 o 40–100 % y detiene todo si no llegan tramas en 500 ms."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Shoot-through",
+     "def": "Dos transistores del mismo lado encendidos a la vez: corto."
+    },
+    {
+     "term": "Tiempo muerto",
+     "def": "Pausa entre apagar uno y encender el otro."
+    },
+    {
+     "term": "Frenado dinámico",
+     "def": "Cortocircuitar el motor para detenerlo rápido."
+    },
+    {
+     "term": "Corriente de arranque",
+     "def": "V/R del motor parado: varias veces la nominal."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Voltaje medio",
+     "expr": "V_m = D·V_cc",
+     "note": null
+    },
+    {
+     "name": "Corriente de arranque",
+     "expr": "I_arr = V / R_motor",
+     "note": null
+    },
+    {
+     "name": "Pérdidas por conducción (MOSFET)",
+     "expr": "P = I²·R_DS(on)·2 (dos transistores conduciendo)",
+     "note": null
+    },
+    {
+     "name": "Pérdidas por conmutación",
+     "expr": "P_sw ≈ ½·V·I·(t_r + t_f)·f_PWM",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Pérdidas de un puente H con MOSFET",
+    "setup": "Motor de 12 V y 3 A; R_DS(on) = 20 mΩ; PWM de 20 kHz con t_r + t_f = 100 ns.",
+    "steps": [
+     "Conducción: 3² × 0.02 × 2 = 0.36 W.",
+     "Conmutación: ½ × 12 × 3 × 100 ns × 20 kHz = 0.036 W.",
+     "Total ≈ 0.4 W."
+    ],
+    "result": "Menos de medio watt para controlar 36 W: eficiencia cercana al 99 %."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Voltaje medio en el motor contra ciclo de trabajo (12 V)",
+     "x": [
+      0.0,
+      10.0,
+      20.0,
+      30.0,
+      40.0,
+      50.0,
+      60.0,
+      70.0,
+      80.0,
+      90.0,
+      100.0
+     ],
+     "xlab": "Ciclo de trabajo D (%)",
+     "ylab": "Voltaje medio (V)",
+     "series": [
+      {
+       "name": "V medio (V)",
+       "values": [
+        0.0,
+        1.2,
+        2.4,
+        3.6,
+        4.8,
+        6.0,
+        7.2,
+        8.4,
+        9.6,
+        10.8,
+        12.0
+       ],
+       "color": "#3E93EF"
+      }
+     ],
+     "takeaway": "La relación es lineal; por debajo de cierto D el motor no vence la fricción (en la tesis, por eso el mínimo útil es 40 %).",
+     "markers": true
+    },
+    {
+     "type": "table",
+     "title": "Estados de un puente H",
+     "columns": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Motor"
+     ],
+     "rows": [
+      [
+       "1",
+       "0",
+       "0",
+       "1",
+       "Adelante"
+      ],
+      [
+       "0",
+       "1",
+       "1",
+       "0",
+       "Reversa"
+      ],
+      [
+       "0",
+       "0",
+       "0",
+       "0",
+       "Libre"
+      ],
+      [
+       "1",
+       "1",
+       "0",
+       "0",
+       "¡Prohibido! (corto)"
+      ],
+      [
+       "0",
+       "1",
+       "0",
+       "1",
+       "Frenado dinámico"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "Puente H: dos diagonales, nunca un lado completo.",
+    "V medio = D·V.",
+    "Proteger con tiempo muerto, fusible y vigilante (watchdog)."
+   ],
+   "check": [
+    {
+     "q": "¿Qué pasa si Q1 y Q2 se encienden a la vez?",
+     "a": "Cortocircuito de la fuente (shoot-through)."
+    },
+    {
+     "q": "¿Qué voltaje medio da un PWM al 60 % de 12 V?",
+     "a": "**7.2 V**."
+    },
+    {
+     "q": "¿Cómo se comunica el Arduino con el MD22 en la tesis?",
+     "a": "Por I²C, dirección 0x58."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "La interfaz analógica completa de un robot",
+   "tagline": "Del sensor al motor, pasando por el número.",
+   "flow": {
+    "title": "La interfaz analógica completa de un robot",
+    "lanes": [
+     {
+      "id": "s",
+      "label": "Sensores"
+     },
+     {
+      "id": "a",
+      "label": "Conversión A/D"
+     },
+     {
+      "id": "d",
+      "label": "Procesamiento"
+     },
+     {
+      "id": "p",
+      "label": "Potencia"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "us",
+      "label": "Ultrasonido",
+      "sub": "Tiempo de vuelo",
+      "kind": "sensor",
+      "lane": "s",
+      "row": 1
+     },
+     {
+      "id": "bat",
+      "label": "Batería 12 V",
+      "sub": "Divisor 1/3",
+      "kind": "sensor",
+      "lane": "s",
+      "row": 2
+     },
+     {
+      "id": "aa",
+      "label": "Filtro antialias",
+      "sub": "f_c < f_s/2",
+      "kind": "guard",
+      "lane": "a",
+      "row": 1
+     },
+     {
+      "id": "adc",
+      "label": "ADC 10 bits",
+      "sub": "N = V·1024/5",
+      "kind": "process",
+      "lane": "a",
+      "row": 2
+     },
+     {
+      "id": "mcu",
+      "label": "Microcontrolador",
+      "sub": "Decide",
+      "kind": "controller",
+      "lane": "d",
+      "row": 1
+     },
+     {
+      "id": "dds",
+      "label": "DAC / PWM",
+      "sub": "Señal analógica",
+      "kind": "process",
+      "lane": "d",
+      "row": 2
+     },
+     {
+      "id": "puente",
+      "label": "Puente H",
+      "sub": "D·V",
+      "kind": "actuator",
+      "lane": "p",
+      "row": 1
+     },
+     {
+      "id": "motor",
+      "label": "Motor",
+      "sub": "Par y velocidad",
+      "kind": "plant",
+      "lane": "p",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "us",
+      "to": "mcu",
+      "label": "eco",
+      "style": "data"
+     },
+     {
+      "from": "bat",
+      "to": "aa",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "aa",
+      "to": "adc",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "adc",
+      "to": "mcu",
+      "label": "N",
+      "style": "data"
+     },
+     {
+      "from": "mcu",
+      "to": "dds",
+      "label": "código",
+      "style": "control"
+     },
+     {
+      "from": "dds",
+      "to": "puente",
+      "label": "PWM",
+      "style": "control"
+     },
+     {
+      "from": "puente",
+      "to": "motor",
+      "label": "potencia",
+      "style": "data"
+     },
+     {
+      "from": "motor",
+      "to": "us",
+      "label": "se mueve",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Medir distancia",
+      "why": "El ultrasonido entrega un tiempo que el microcontrolador convierte en distancia.",
+      "nodes": [
+       "us",
+       "mcu"
+      ],
+      "edges": [
+       "us>mcu"
+      ]
+     },
+     {
+      "title": "Medir voltaje",
+      "why": "El divisor y el filtro llevan la batería al rango del ADC.",
+      "nodes": [
+       "bat",
+       "aa",
+       "adc",
+       "mcu"
+      ],
+      "edges": [
+       "bat>aa",
+       "aa>adc",
+       "adc>mcu"
+      ]
+     },
+     {
+      "title": "Decidir",
+      "why": "Con distancia y batería, el programa fija la velocidad.",
+      "nodes": [
+       "mcu",
+       "dds"
+      ],
+      "edges": [
+       "mcu>dds"
+      ]
+     },
+     {
+      "title": "Entregar potencia",
+      "why": "El PWM controla el puente H y el motor.",
+      "nodes": [
+       "dds",
+       "puente",
+       "motor"
+      ],
+      "edges": [
+       "dds>puente",
+       "puente>motor"
+      ]
+     },
+     {
+      "title": "Cerrar el lazo",
+      "why": "El robot se mueve y la distancia medida cambia.",
+      "nodes": [
+       "motor",
+       "us"
+      ],
+      "edges": [
+       "motor>us"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Filtrar antes de convertir",
+     "b": "El aliasing no se corrige después."
+    },
+    {
+     "t": "Separar tierras de potencia y de señal",
+     "b": "Unidas en un solo punto."
+    },
+    {
+     "t": "Vigilante de seguridad",
+     "b": "Si se pierde la comunicación, el motor se detiene (500 ms en la tesis)."
+    }
+   ],
+   "refs": [
+    "Pallás Areny, R. (1998) *Sensores y acondicionadores de señal*. 3.ª ed. Barcelona: Marcombo.",
+    "Coughlin, R. F. y Driscoll, F. F. (1999) *Amplificadores operacionales y circuitos integrados lineales*. 5.ª ed. México: Prentice Hall Hispanoamericana. ISBN 970-17-0267-0.",
+    "Rashid, M. H. (2004) *Electrónica de potencia: circuitos, dispositivos y aplicaciones*. 3.ª ed. México: Pearson Educación. ISBN 970-26-0532-6.",
+    "Bolton, W. (2006) *Mecatrónica: sistemas de control electrónico en la ingeniería mecánica y eléctrica*. 3.ª ed. México: Alfaomega. ISBN 970-15-1117-4."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Interfaz Analógica",
+   "tagline": "4 fórmulas en LaTeX, 1 derivación(es) paso a paso.",
+   "lead": "El ADC y el DAC son el puente entre el número y el voltaje; el puente H y el PWM, entre el número y la potencia.",
+   "cards": [
+    {
+     "t": "DAC",
+     "b": "$V_o = V_{ref} N / 2^n$."
+    },
+    {
+     "t": "ADC",
+     "b": "$N = \\lfloor V_{in} 2^n / V_{ref}\\rfloor$."
+    },
+    {
+     "t": "Nyquist",
+     "b": "$f_s > 2 f_{max}$."
+    },
+    {
+     "t": "PWM",
+     "b": "$V_m = D\\,V_{cc}$."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "SNR de cuantización",
+     "tex": "SNR \\approx 6.02\\,n + 1.76\\ \\text{dB}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Distancia ultrasónica",
+     "tex": "d = \\frac{v\\,t}{2},\\quad v \\approx 331.3 + 0.606\\,T",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "DDS",
+     "tex": "f_{out} = \\frac{M f_{clk}}{2^N}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Pérdidas del puente H",
+     "tex": "P = 2 I^2 R_{DS(on)} + \\tfrac12 V I (t_r + t_f) f",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [
+    {
+     "title": "Resolución del ADC de la tesis",
+     "steps": [
+      {
+       "tex": "LSB = \\frac{5}{1024} = 4.88\\ \\text{mV}",
+       "why": "ADC de 10 bits del PIC con $V_{ref} = 5$ V."
+      },
+      {
+       "tex": "LSB_{bat} = 3 \\times 4.88 = 14.6\\ \\text{mV}",
+       "why": "El divisor 1/3 multiplica el paso al referirlo a la batería."
+      }
+     ]
+    }
+   ],
+   "example": null,
+   "pitfalls": [
+    "Muestrear sin filtro antialias.",
+    "Encender los dos transistores de un mismo lado del puente."
+   ],
+   "takeaways": [
+    "Más bits = más resolución y unos 6 dB por bit."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Interfaz Analógica",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "dac",
+     "values": {}
+    },
+    {
+     "id": "sampling",
+     "values": {}
+    },
+    {
+     "id": "ultra",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Interfaz Analógica",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "El LSB de un DAC de 8 bits con 5 V es:",
+     "options": [
+      "19.5 mV",
+      "5 mV",
+      "39 mV",
+      "1 mV"
+     ],
+     "answer": 0,
+     "why": "5/256."
+    },
+    {
+     "q": "Para muestrear una señal de 1 kHz se necesita al menos:",
+     "options": [
+      "más de 2 kHz",
+      "1 kHz",
+      "500 Hz",
+      "10 Hz"
+     ],
+     "answer": 0,
+     "why": "Nyquist."
+    },
+    {
+     "q": "El ADC del PIC16F877A es de tipo:",
+     "options": [
+      "aproximaciones sucesivas",
+      "flash",
+      "doble rampa",
+      "sigma-delta"
+     ],
+     "answer": 0,
+     "why": "SAR de 10 bits."
+    },
+    {
+     "q": "Un eco ultrasónico de 5.83 ms a 20 °C indica:",
+     "options": [
+      "≈ 1 m",
+      "≈ 2 m",
+      "≈ 50 cm",
+      "≈ 10 cm"
+     ],
+     "answer": 0,
+     "why": "343 × 0.00583/2."
+    },
+    {
+     "q": "En un puente H está prohibido encender:",
+     "options": [
+      "dos transistores del mismo lado",
+      "una diagonal",
+      "ningún transistor",
+      "los dos inferiores"
+     ],
+     "answer": 0,
+     "why": "Cortocircuito."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Diseña la medición de una batería de 24 V con un ADC de 0–5 V.",
+     "points": [
+      "Divisor con factor ≤ 5/24",
+      "Corriente pequeña",
+      "Filtro RC",
+      "Reconstruir V con el factor"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,905 @@
+[Page 141]
+112                                                 Chapter 4.         Informed Search and Exploration
+
+
+         function H I L L - C L I M B I N G (returns     ~ ~ that
+                                              ~ ~ ~ ~a~state ) is a local maximum
+           inputs: problem, a problem
+           local variables: current, a node
+                            neighbor, a node
+           current +- MAKE-NODE(INITIAL-STATE[~~O~~~~])
+           loop do
+              neighbor +- a highest-valued successor of curren.t
+              if VA~uE[neighbor]< VALUE[current] then return S ~ ~ ~ ~ [ c u r r e n t ]
+              current t neighbor
+
+
+           Figure 4.11 The hill-climbing search algorithm (steepest ascent version), which is the
+           most basic local search technique. At each step the current node is replaced by the best
+           neighbor; in this version, that means the neighbor with the highest VALUE, but if a heuristic
+           cost estimate h is used, we would find the neighbor with the lowest h.
+
+
+                             (a)                                                (b)
+          Figure 4.12 (a) An 8-queens state with heuristic cost estimate h = 17, showing the value
+          of h for each possible successor obtained by moving a queen within its column. The best
+          moves are marked. (b) A local minimum in the 8-queens state space; the state has h = 1 but
+          every successor has a higher cost.
+
+
+      8 x 7 = 56 successors). The heuristic cost function h is the number of pairs of queens that
+      are attacking each other, either directly or indirectly. The global minimum of this function
+      is zero, which occurs only at perfect solutions. Figure 4.12(a) shows a state with h = 17.
+      The figure also shows the values of all its successors, with the best successors having h = 12.
+      Hill-climbing algorithms typically choose randomly among the set of best successors, if there
+      is more than one.
+
+[Page 142]
+Section 4.3.        Local Search Algorithms and Optimization Problems                                         113
+
+GREEDY LOCAL
+SEARCH                  Hill climbing is sometimes called greedy local s'earchbecause it grabs a good neighbor
+                  state without thinking ahead about where to go next. Althou~ghgreed is considered one of the
+                  seven deadly sins, it turns out that greedy algorithms often perform quite well. Hill climbing
+                  often makes very rapid progress towards a solution, be'cause it is usually quite easy to improve
+                  a bad state. For example, from the state in Figure 4.12(a), it takes just five steps to reach the
+                  state in Figure 4.12(b), which has h = 1 and is very nearly a solution. Unfortunately, hill
+                  climbing often gets stuck for the following reasons:
+                     0 Local maxima: a local maximum is a peak that is higher than each of its neighboring
+                       states, but lower than the global maximum. H[ill-climbing algorithms that reach the
+                       vicinity of a local maximum will be drawn upwards towards the peak, but will then be
+                       stuck with nowhere else to go. Figure 4.10 illusfrates the problem schematically. More
+                       concretely, the state in Figure 4.12(b) is in fact a local maximum (i.e., a local minimum
+                       for the cost h); every move of a single queen makes the situation worse.
+                     0 Ridges: a ridge is shown in Figure 4.13. Ridges result in a sequence of local maxima
+                       that is very difficult for greedy algorithms to navigate.
+                     0 Plateaux: a plateau is an area of the state space landscape where the evaluation function
+SHOULDER               is flat. It can be a flat local maximum, from which no uphill exit exists, or a shoulder,
+                       from which it is possible to make progress. (See Figure 4.10.) A hill-climbing search
+                       might be unable to find its way off the plateau.
+                  In each case, the algorithm reaches a point at which no progress is being made. Starting from
+                  a randomly generated %queens state, steepest-ascent hill climbing gets stuck 86% of the time,
+                  solving only 14% of problem instances. It works quickly, taking just 4 steps on average when
+                  it succeeds and 3 when it gets stuck-not bad for a state space with 88 "N 17 million states.
+                         The algorithm in Figure 4.11 halts if it reaches a plateau where the best successor has
+                  the same value as the current state. Might it not be a good idea to keep going-to allow a
+SIDEWAYSMOVE      sideways move in the hope that the plateau is really a shoulder, as shown in Figure 4. lo? The
+                  answer is usually yes, but we must take care. If we always allow sideways moves when there
+                  are no uphill moves, an infinite loop will occur whenlever the algorithm reaches a flat local
+                  maximum that is not a shoulder. One common solution is to put a limit on the number of con-
+                  secutive sidleways moves allowed. For example, we could allow up to, say, 100 consecutive
+                  sideways moves in the %queens problem. This raises the percentage of problem instances
+                  solved by hill-climbing from 14% to 94%. Success comes at a cost: the algorithm averages
+                  roughly 21 steps for each successful instance and 64 for each failure.
+STOCHASTIC HILL
+CLIMBING                 Many variants of hill-climbing have been invented. Stochastic hill climbing chooses at
+                  random from among the uphill moves; the probability of selection can vary with the steepness
+                  of the uphK1 move. This usually converges more slowly than steepest ascent, but in some
+CLIMBING
+FIRS~CHOIcEH'LL
+                  state landscapes it finds better solutions. First-choice hill climbing implements stochastic
+                  hill climbing by generating successors randomly until one is generated that is better than the
+                  current state. This is a good strategy when a state has many (e.g., thousands) of successors.
+                  Exercise 4.16 asks you to investigate.
+                         The hill-climbing algorithms described so far are incomplete-they often fail to find
+                  a goal when one exists because they can get stuck on local maxima. Random-restart hill
+
+[Page 143]
+114                                                          Chapter 4.            Informed Search and Exploration
+
+
+            Figure 4.13 Illustration of why ridges cause difficulties for hill-climbing. The grid of
+            states (dark circles) is superimposed on a ridge rising from left to right, creating a sequence
+            of local maxima that are not directly connected to each other. From each local maximum, all
+            the available actions point downhill.
+
+
+      climbing adopts the well known adage, "If at first you don't succeed, try, try again." It
+      conducts a series of hill-climbing searches from randomly generated initial state^,^ stopping
+      when a goal is found. It is complete with probability approaching 1, for the trivial reason that
+      it will eventually generate a goal state as the initial state. If each hill-climbing search has a
+      probability p of success, then the expected number of restarts required is l i p . For 8-queens
+      instances with no sideways moves allowed, p x 0.14, so we need roughly 7 iterations to find
+      a goal (6 failures and 1 success). The expected number of steps is the cost of one successful
+      iteration plus ( 1- p ) / p times the cost of failure, or roughly 22 steps. When we allow sideways
+      moves, 1i0.94 % 1.06 iterations are needed on average and ( 1 x 21)+(0.06/0.94) x 64 x 25
+      steps. For 8-queens, then, random-restart hill climbing is very effective indeed. Even for three
+      million queens, the approach can find solutions in under a m i n ~ t e . ~
+             The success of hill climbing depends very much on the shape of the state-space land-
+      scape: if there are few local maxima and plateaux, random-restart hill climbing will find a
+      good solution very quickly. On the other hand, many real problems have a landscape that
+      looks more like a family of porcupines on a flat floor, with miniature porcupines living on the
+      tip of each porcupine needle, ad injinitum. NP-hard problems typically have an exponential
+      number of local maxima to get stuck on. Despite this, a reasonably good local maximum can
+      often be found after a small number of restarts.
+
+         Generating a random state from an implicitly specified state space can be a hard problem in itself.
+         Luby et al. (1993) prove that it is best, in some cases, to restart a randomized search algorithm after a particular,
+      fixed amount of time and that this can be much more efficient than letting each search continue indefinitely.
+      Disallowing or limiting the number of sideways moves is an example of this.
+
+[Page 144]
+Section 4.3.       Local Search Algorithms and Optimization Problems                                          115
+
+                  Simulated annealing search
+                  A hill-climbing algorithm that never makes "downhill" moves towards states with lower value
+                  (or higher cost) is guaranteed to be incomplete, because it can get stuck on a local maximum.
+                  In contrast, a purely random walk-that is, moving to a successor chosen uniformly at ran-
+                  dom from the set of successors-is complete, but extremely inefficient. Therefore, it seems
+                  reasonable to try to combine hill climbing with a random walk in some way that yields both
+SlMUlATED
+ANNEALING         efficiency and completeness. Simulated annealing is such an algorithm. In metallurgy, an-
+                  nealing is the process used to temper or harden metals and glass by heating them to a high
+                  temperature and then gradually cooling them, thus alllowing the material to coalesce into a
+                  low-energy crystalline state. To understand simulated annealing, let's switch our point of
+GRADIENTDESCENT   view from hill climbing to gradient descent (i.e., minimizing cost) and imagine the task of
+                  getting a ping-pong ball into the deepest crevice in a bumpy surface. If we just let the ball
+                  roll, it will come to rest at a local minimum. If we shake the surface, we can bounce the ball
+                  out of the local minimum. The trick is to shake just hard enough to bounce the ball out of
+                  local minima, but not hard enough to dislodge it from the global minimum. The simulated-
+                  annealing solution is to start by shaking hard (i.e., at a high temperature) and then gradually
+                  reduce the intensity of the shaking (i.e., lower the temperature).
+                          The innermost loop of the simulated-annealing algorithm (Figure 4.14) is quite similar
+                  to hill climbing. Instead of picking the best move, however, it picks a random move. If the
+                  move improves the situation, it is always accepted. Otherwise, the algorithm accepts the move
+                                                                                                                 7
+                   with some probability less than 1. The probability decreases exponentially with the "badness '
+                   of the move-the amount A E by which the evaluation is worsened. The probability also
+                   decreases as the "temperature" T goes down: " b a d moves are more likely to be allowed at
+                   the start when temperature is high, and they become more unlikely as T decreases. One can
+                   prove that if the schedule lowers T slowly enough, the algorithm will find a global optimum
+                   with probability approaching 1.
+                          Simulated annealing was first used extensively to solve VLSl layout problems in the
+                   early 1980s. It has been applied widely to factory scheduling and other large-scale optimiza-
+                   tion tasks. In Exercise 4.16, you are asked to compare its performance to that of random-
+                   restart hill climbing on the n-queens puzzle.
+
+                  Local beam search
+                  Keeping just one node in memory might seem to be an extreme reaction to the problem of
+LOCAL BEAM
+SEARCH            memory limitations. The local beam search algorithmlo keeps track of k states rather than
+                  just one. It begins with k randomly generated states. At each step, all the successors of all k
+                  states are generated. If any one is a goal, the algorithm halts. Otherwise, it selects the k best
+                  successors from the complete list and repeats.
+                        At first sight, a local beam search with k states imight seem to be nothing more than
+                  running k random restarts in parallel instead of in sequence. In fact, the two algorithms
+                  are quite different. In a random-restart search, each search process runs independently of
+
+                  l o Local beam search is an adaptation of   beam search, which is a path-based algorithm.
+
+[Page 145]
+116                                                            Chapter 4.        Informed Search and Exploration
+
+
+                      function S I M U L A T E D - A N N E A L I N      G ( ~ ~ returns
+                                                                      schedule)             ,
+                                                                                ~ ~ ~ ~ a~ solution state
+                        inputs: problem, a problem
+                                schedule, a mapping from time to "temperature"
+                        local variables: current, a node
+                                         next, a node
+                                         T , a "temperature" controlling the probability of downward steps
+                        current + MAKE-NoDE(INITIAL-STATE[~~~~~~~])
+                        fort+ ltooodo
+                            T + schedule[t]
+                           if T = 0 then return current
+                           next t a randomly selected successor of current
+                           A E + V A L U E [ ~- ~VALU~[current]
+                                                   X~]
+                           if A E > 0 then current +- next
+                           else current + next only with probability eAEIT
+
+                  I     Figure 4.14 The simulated annealing search algorithm, a version of stochastic hill climb-   /
+                  (     ing where some downhill moves are allowed. Downhill moves are accepted readily early in     1
+                        the annealing schedule and then less often as time goes on. The schedule input determines
+                        the value of T as a function of time.
+
+
+                  the others. In a local beam search, useful information is passed among the k parallel search
+                  threads. For example, if one state generates several good successors and the other k - 1 states
+                  all generate bad successors, then the effect is that the first state says to the others, "Come over
+                  here, the grass is greener!" The algorithm quickly abandons unfruitful searches and moves
+                  its resources to where the most progress is being made.
+                         In its simplest form, local beam search can suffer from a lack of diversity among the
+                  k states-they can quickly become concentrated in a small region of the state space, making
+                  the search little more than an expensive version of hill climbing. A variant called stochastic
+sToCHAsTICBEAM
+S EARCH           beam search, analogous to stochastic hill climbing, helps to alleviate this problem. Instead
+                  of choosing the best k from the the pool of candidate successors, stochastic beam search
+                  chooses k successors at random, with the probability of choosing a given successor being
+                  an increasing function of its value. Stochastic beam search bears some resemblance to the
+                  process of natural selection, whereby the "successors" (offspring) of a "state" (organism)
+                  populate the next generation according to its "value" (fitness).
+
+                  Genetic algorithms
+GENETIC
+A L G O R IT HM
+                  A genetic algorithm (or GA) is a variant of stochastic beam search in which successor states
+                  are generated by combining two parent states, rather than by modifying a single state. The
+                  analogy to natural selection is the same as in stochastic beam search, except now we are
+                  dealing with sexual rather than asexual reproduction.
+                        Like beam search, GAS begin with a set of k randomly generated states, called the
+POPULATION        population. Each state, or individual, is represented as a string over a finite alphabet-most
+
+[Page 146]
+Section 4.3.           Local Search Algorithms and Optimization Problems                                                         117
+
+
+                                (a)               (b)              (c)                        (4                        (el
+                       Initial Population   Fitness Function    Selection                  Crossover                  Mutation
+
+                          Figure 4.15      The genetic algorithm. The initial population in (a) is raiked by the fitness
+                          function in (b), resulting in pairs for mating in (c). They produce offspring in (d), which are
+                          subject to mutation in (e).
+
+
+                  /        Figure 4.16      The 8-queens states corresponding to the first two parents in Figure 4.15(c)               I
+                           and the first offspring in Figure 4.15(d). The shaded columns are lost in the crossover step
+                           and the unshaded columns are retained.
+
+                      commonly, a string of 0s and 1s. For example, an 8-queens state must specify the positions of
+                      8 queens, each in a column of 8 squares, and so requires 8 x logz 8 = 24 bits. Alternatively,
+                      the state clould be represented as 8 digits, each in the range from 1 to 8. (We will see later
+                      that the two encoding behave differently.) Figure 4.15(a) shows a population of four 8-digit
+                      strings representing 8-queens states.
+                            The production of the next generation of states is shown in Figure 4.15(b)-(e). In (b),
+FITNESSFUNCTION       each state is rated by the evaluation function or (in C;A terminology) the fitness function.
+                      A fitness function should return higher values for better states, so, for the 8-queens problem
+                      we use the number of nonattacking pairs of queens, which has a value of 28 for a solution.
+                      The values of the four states are 24, 23, 20, and 11. Iin this particular variant of the genetic
+                      algorithm, ithe probability of being chosen for reproducing is directly proportional to the
+                      fitness score, and the percentages are shown next to the raw scores.
+                             In (c), a random choice of two pairs is selected for reproduction, in accordance with the
+                      probabilities in (b). Notice that one individual is selected twice and one not at all. 'l For each
+                      l1 There are many variants of this selection rule. The method of culling, in which all individuals below a given
+                      threshold are dliscarded, can be shown to converge faster than the random version (Baum et al., 1995).
+
+[Page 147]
+118                                                               Chapter 4.            Informed Search and Exploration
+
+CROSSOVER     pair to be mated, a crossover point is randomly chosen from the positions in the string. In
+              Figure 4.15 the crossover points are after the third digit in the first pair and after the fifth digit
+              in the second pair. l2
+                     In (d), the offspring themselves are created by crossing over the parent strings at the
+             crossover point. For example, the first child of the first pair gets the first three digits from the
+             first parent and the remaining digits from the second parent, whereas the second child gets
+              the first three digits from the second parent and the rest from the first parent. The %queens
+             states involved in this reproduction step are shown in Figure 4.16. The example illustrates
+             the fact that, when two parent states are quite different, the crossover operation can produce
+             a state that is a long way from either parent state. It is often the case that the population is
+             quite diverse early on in the process, so crossover (like simulated annealing) frequently takes
+             large steps in the state space early in the search process and smaller steps later on when most
+             individuals are quite similar.
+MUTATION            Finally, in (e), each location is subject to random mutation with a small independent
+             probability. One digit was mutated in the first, third, and fourth offspring. In the 8-queens
+             problem, this corresponds to choosing a queen at random and moving it to a random square
+             in its column. Figure 4.17 describes an algorithm that implements all these steps.
+                    Like stochastic beam search, genetic algorithms combine an uphill tendency with ran-
+             dom exploration and exchange of information among parallel search threads. The primary
+             advantage, if any, of genetic algorithms comes from the crossover operation. Yet it can be
+            shown mathematically that, if the positions of the genetic code is permuted initially in a ran-
+            dom order, crossover conveys no advantage. Intuitively, the advantage comes from the ability
+            of crossover to combine large blocks of letters that have evolved independently to perform
+            useful functions, thus raising the level of granularity at which the search operates. For ex-
+            ample, it could be that putting the first three queens in positions 2, 4, and 6 (where they do
+            not attack each other) constitutes a useful block that can be combined with other blocks to
+            construct a solution.
+SCHEMA              The theory of genetic algorithms explains how this works using the idea of a schema,
+            which is a substring in which some of the positions can be left unspecified. For example,
+            the schema 246""""" describes all 8-queens states in which the first three queens are in
+            positions 2, 4, and 6 respectively. Strings that match the schema (such as 24613578) are
+            called instances of the schema. It can be shown that, if the average fitness of the instances of
+            a schema is above the mean, then the number of instances of the schema within the population
+            will grow over time. Clearly, this effect is unlikely to be significant if adjacent bits are totally
+            unrelated to each other, because then there will be few contiguous blocks that provide a
+            consistent benefit. Genetic algorithms work best when schemas correspond to meaningful
+            components of a solution. For example, if the string is a representation of an antenna, then
+            the schemas may represent components of the antenna, such as reflectors and deflectors. A
+            good component is likely to be good in a variety of different designs. This suggests that
+            successful use of genetic algorithms requires careful engineering of the representation.
+
+            l2 It is here that the encoding matters. If a 24-bit encoding is used instead of 8 digits, then the crossover point
+            has a 213 chance of being in the middle of a digit, which results in an essentially arbitrary mutation of that digit.
+
+[Page 148]
+Section 4.4.    Local Search in Continuous Spaces                                                                         119
+
+
+                                                                 ~ O ~ U ~ U ~ returns
+                function ~ ~ E N E T I C - A L G O R I T H M (FITNESS-FN)        ~ O ~ , an individual
+                  inputs: population, a set of individuals
+                          F ITNESS - F N , a function that measures the fitn'essof an individual
+                   repeat
+                       new-population t empty set
+                      loop for i from 1 to S ~ z E ( p o p u ~ a t i odo
+                                                                       n)
+                           x t R ~ ~ ~ o ~ - S ~ ~ ~ c ~ ~ o ~ ( pFoITNESS       a Nt) i o n ,
+                                                                           p u l-F
+                           y +- R A N D ~ M - ~ E L E C T I ~FITNESS-FN)  N(~~~U~~~~~~,
+                           child +- REPRODUCE(X,      y)
+                           if (small random probability) then child t M~rT~TE(chi1d)
+                           add child to new-population
+                       population c new-popu2ation
+                   until some individual is fit enough, or enough time has elapsed
+                   return the best individual in population, according to F ITNESS -F N
+
+                 function REPRODUCE(X,       y) returns an individual
+                   inputs: x , y, parent individuals
+                   n t LENGTH($)
+                   c c random number from 1 to n
+                   return A P P E N D ( ~ U B S T R I N1,G c),
+                                                           ( X ,SUBSTRING(^, c    + 1, n ) )
+                    Figure 4.17 A genetic algorithm. The algorithm is; the same as the one diagrammed in
+                    Figure 4.15, with one variation: in this more popular version, each mating of two parents
+                    produces only one offspring, not two.
+
+
+                     In practice, genetic algorithms have had a widespread impact on optimization problems,
+               such as circuit layout and job-shop scheduling. At present, it is not clear whether the appeal
+               of genetic algorithms arises from their performance or from their aesthetically pleasing origins
+               in the theory of evolution. Much work remains to be done to identify the conditions under
+               which genetic algorithms perform well.
+
+
+               In Chapter 2, we explained the distinction between discrete and continuous environments,
+               pointing out that most real-world environments are co~itinuous.Yet none of the algorithms
+               we have described can handle continuous state spaces-the successor function would in most
+               cases return infinitely many states! This section provides a very brief introduction to some
+               local search techniques for finding optimal solutions in continuous spaces. The literature
+               on this topic is vast; many of the basic techniques originated in the 17th century, after the
+               development of calculus by Newton and ~ e i b n i z . 'We
+                                                                      ~ will find uses for these techniques at
+               l3 A basic knowledge of multivariate calculus and vector arithmetic is useful when one is reading this section.
+
+[Page 149]
+120                                          Chapter 4.        Informed Search and Exploration
+
+
+       E VOLUTION AND S E A R C H
+
+        The theory of evolution was developed in Charles Darwin's On the Origin of
+        Species by Means of Natural Selection (1859). The central idea is simple: varia-
+        tions (known as mutations) occur in reproduction and will be preserved in succes-
+       sive generations approximately in proportion to their effect on reproductive fitness.
+             Darwin's theory was developed with no knowledge of how the traits of organ-
+       isms can be inherited and modified. The probabilistic laws governing these pro-
+       cesses were first identified by Gregor Mendel (1866), a monk who experimented
+       with sweet peas using what he called artificial fertilization. Much later, Watson and
+       Crick (1953) identified the structure of the DNA molecule and its alphabet, AGTC
+       (adenine, guanine, thymine, cytosine). In the standard model, variation occurs both
+       by point mutations in the letter sequence and by "crossover" (in which the DNA of
+       an offspring is generated by combining long sections of DNA from each parent).
+            The analogy to local search algorithms has already been described; the princi-
+       pal difference between stochastic beam search and evolution is the use of sexual re-
+       production, wherein successors are generated from multiple organisms rather than
+       just one. The actual mechanisms of evolution are, however, far richer than most
+       genetic algorithms allow. For example, mutations can involve reversals, duplica-
+       tions, and movement of large chunks of DNA; some viruses borrow DNA from one
+      organism and insert it in another; and there are transposable genes that do nothing
+      but copy themselves many thousands of times within the genome. There are even
+      genes that poison cells from potential mates that do not carry the gene, thereby
+      increasing their chances of replication. Most important is the fact that the genes
+      themselves encode the mechanisms whereby the genome is reproduced and trans-
+      lated into an organism. In genetic algorithms, those mechanisms are a separate
+      program that is not represented within the strings being manipulated.
+            Darwinian evolution might well seem to be an inefficient mechanism, having
+      generated blindly some          or so organisms without improving its search heuris-
+      tics one iota. Fifty years before Darwin, however, the otherwise great French natu-
+      ralist Jean Lamarck (1809) proposed a theory of evolution whereby traits acquired
+      by adaptation during an organism's lifetime would be passed on to its offspring.
+      Such a process would be effective, but does not seem to occur in nature. Much
+      later, James Baldwin (1896) proposed a superficially similar theory: that behavior
+      learned during an organism's lifetime could accelerate the rate of evolution. Unlike
+      Lamarck's, Baldwin's theory is entirely consistent with Darwinian evolution, be-
+      cause it relies on selection pressures operating on individuals that have found local
+      optima among the set of possible behaviors allowed by their genetic makeup. Mod-
+      ern computer simulations confirm that the "Baldwin effect" is real, provided that
+      "ordinary" evolution can create organisms whose internal performance measure is
+      somehow correlated with actual fitness.
+
+[Page 150]
+Section 4.4.     Local Search in Continuous Spaces                                                           121
+
+               several places in the book, including the chapters on learning, vision, and robotics. In short,
+               anything th~atdeals with the real world.
+                      Let us begin with an example. Suppose we want to place three new airports anywhere
+               in Romania, such that the sum of squared distances from each city on the map (Figure 3.2)
+               to its nearest airport is minimized. Then the state space i~sdefined by the coordinates of
+               the airports: (xl,yl), (x2,y2),and (x3,y3). This is a six-dimensional space; we also say
+               that states ,we defined by six variables. (In general, states are defined by an n-dimensional
+               vector of variables, x.) Moving around in this space corresponds to moving one or more of
+               the airports on the map. The objective function f (xl, yl , x : ~yz,
+                                                                                 , 2 3 , ys) is relatively easy to
+               compute for any particular state once we compute the closest cities, but rather tricky to write
+               down in general.
+                      One way to avoid continuous problems is simply to discretize the neighborhood of each
+               state. For example, we can move only one airport at a time in either the x or y direction by
+               a fixed amount f6. With 6 variables, this gives 12 possible successors for each state. We
+               can then apply any of the local search algorithms described previously. One can also ap-
+                ply stochastic hill climbing and simulated annealing directly, without discretizing the space.
+                These algorithms choose successors randomly, which can be done by generating random vec-
+                tors of length 6.
+GRADIENT              There are many methods that attempt to use the gradient of the landscape to find a
+                maximum. The gradient of the objective function is a vector V f that gives the magnitude and
+                direction of the steepest slope. For our problem, we have
+
+
+               In some cases, we can find a maximum by solving the equation V f = 0. (This could be done,
+               for example, if we were placing just one airport; the solution is the arithmetic mean of all the
+               cities' coordinates.) In many cases, however, this equation cannot be solved in closed form.
+               For example, with three airports, the expression for the gradient depends on what cities are
+               closest to each airport in the current state. This means we can compute the gradient locally
+               but not globally. Even so, we can still perform steepest-ascent hill climbing by updating the
+               current state via the formula
+
+
+               where a is a small constant. In other cases, the obje'ctive function might not be available
+               in a differentiable form at all-for example, the value of a particular set of airport locations
+               may be determined by running some large-scale ecoinomic simulation package. In those
+EMPIRICAL
+GRADIENT       cases, a so-,called empirical gradient can be determined by evaluating the response to small
+               increments and decrements in each coordinate. Empirical gradient search is the same as
+               steepest-ascent hill climbing in a discretized version of the state space.
+                     Hidden beneath the phrase "a is a small consta.n.t9'lies a huge variety of methods for
+               adjusting a . The basic problem is that, if a is too small, too many steps are needed; if a
+LINE SEARCH    is too large, the search could overshoot the maximum. The technique of line search tries to
+               overcome this dilemma by extending the current gradient direction-usually by repeatedly
+               doubling a-until f starts to decrease again. The point at which this occurs becomes the new
+
+[Page 151]
+122                                                                  Chapter 4.            Informed Search and Exploration
+
+                current state. There are several schools of thought about how the new direction should be
+                chosen at this point.
+NEWON-RAPHSON         For many problems, the most effective algorithm is the venerable Newton-Raphson
+                method (Newton, 1671; Raphson, 1690). This is a general technique for finding roots of
+                functions-that is, solving equations of the form g(x) = 0. It works by computing a new
+                estimate for the root x according to Newton's formula
+
+
+                To find a maximum or minimum of f, we need to find x such that the gradient is zero (i.e.,
+                Of(x) = 0). Thus g(x) in Newton's formula becomes V f (x), and the update equation can
+                be written in matrix-vector form as
+                          x +- x - H,'(x)v      f(x) ,
+HESSIAN         where Hj(x) is the Hessian matrix of second derivatives, whose elements Hij are given
+                by a2f /axiaxj.Since the Hessian has n 2 entries, Newton-Raphson becomes expensive in
+                high-dimensional spaces, and many approximations have been developed.
+                       Local search methods suffer from local maxima, ridges, and plateaux in continuous
+                state spaces just as much as in discrete spaces. Random restarts and simulated annealing can
+                be used and are often helpful. High-dimensional continuous spaces are, however, big places
+                in which it is easy to get lost.
+CONSTRAINED
+OPTIMIZATION
+                       A final topic with which a passing acquaintance is useful is constrained optimization.
+                An optimization problem is constrained if solutions must satisfy some hard constraints on the
+                values of each variable. For example, in our airport-siting problem, we might constrain sites
+                to be inside Romania and on dry land (rather than in the middle of lakes). The difficulty of
+                constrained optimization problems depends on the nature of the constraints and the objec-
+LINEAR          tive function. The best-known category is that of linear programming problems, in which
+                constraints must be linear inequalities forming a convex region and the objective function is
+                also linear. Linear programming problems can be solved in time polynomial in the number
+                of variables. Problems with different types of constraints and objective functions have also
+                been studied-quadratic programming, second-order conic programming, and so on.
+
+4.5 ONLINE S EARCH AGENTS AND U NKNOWN E NVIRONMENTS
+
+OFFLINESEARCH   S O far we have concentrated on agents that use offline search algorithms. They compute a
+                complete solution before setting foot in the real world (see Figure 3. I), and then execute the
+ONLINE SEARCH   solution without recourse to their percepts. In contrast, an online search14 agent operates
+                by interleaving computation and action: first it takes an action, then it observes the environ-
+                ment and computes the next action. Online search is a good idea in dynamic or semidynamic
+                domains-domains where there is a penalty for sitting around and computing too long. On-
+                line search is an even better idea for stochastic domains. In general, an offline search would
+                -     -
+
+
+                l4 The term "online" is commonly used in computer science to refer to algorithms that must process input data
+                as they are received, rather than waiting for the entire input data set to become available.
+
+[Page 152]
+Section 4.5.          Online Search Agents and Unknown Environments                                             123
+
+                    have to come up with an exponentially large continger~cyplan that considers all possible hap-
+                    penings, while an online search need only consider what actually does happen. For example,
+                    a chess playing agent is well-advised to make its first move long before it has figured out the
+                    complete course of the game.
+                          Online search is a necessary idea for an exploratiorn problem, where the states and
+                    actions are unknown to the agent. An agent in this state of Ignorance must use its actions as
+                    experiments to determine what to do next, and hence must interleave computation and action.
+                          The canonical example of online search is a robot that is placed in a new building and
+                    must explore it to build a map that it can use for getting froin A to B. Methods for escaping
+                    from labyrinths-required knowledge for aspiring heroes of antiquity-are also examples of
+                    online search algorithms. Spatial exploration is not tlhe only form of exploration, however.
+                    Consider a newborn baby: it has many possible actions, but knows the outcomes of none of
+                    them, and it has experienced only a few of the possib~lestates that it can reach. The baby's
+                    gradual discovery of how the world works is, in part, am online search process.
+
+                    Online search problems
+                    An online search problem can be solved only by an agent executing actions, rather than by a
+                    purely computational process. We will assume that the agent knows just the following:
+                          ACTIONS(S),which returns a list of actions allowed in state s ;
+                          The step-cost function c(s,a , sl)-note that this cannot be used until the agent knows
+                          that sf is the outcome; and
+                          GOAL-TEST(S).
+                    Note in particular that the agent cannot access the successors of a state except by actually
+                    trying all the actions in that state. For example, in the maze problem shown in Figure 4.18,
+                    the agent does not know that going Up from ( 1 , l ) leads to (1,2); nor, having done that, does
+                    it know that going Down will take it back to (1,l). This degree of ignorance can be reduced
+                    in some applications-for example, a robot explorer might know how its movement actions
+                    work and be ignorant only of the locations of obstacles.
+                           We wrll assume that the agent can always recognize a state that it has visited before, and
+                    we will assume that the actions are deterministic. (These last two assumptions are relaxed in
+                    Chapter 17.) Finally, the agent might have access to an ,sdmissibleheuristic function h(s) that
+                    estimates the distance from the current state to a goal state. For example, in Figure 4.18, the
+                    agent might know the location of the goal and be able to use the Manhattan distance heuristic.
+                           Typically, the agent's objective is to reach a goal state while minimizing cost. (Another
+                    possible objective is simply to explore the entire environment.) The cost is the total path cost
+                    of the path that the agent actually travels. It is common to compare this cost with the path
+                    cost of the path the agent would follow if it knew the search space in advance-that is, the
+                    actual shortest path (or shortest complete exploration). In the language of online algorithms,
+COMPETITIVE RATIO   this is called the competitive ratio; we would like it to be as small as possible.
+                           Although this sounds like a reasonable request, it is easy to see that the best achievable
+                    competitive ratio is infinite in some cases. For example,, if some actions are irreversible, the
+                    online search might accidentally reach a dead-end state from which no goal state is reachable.
+
+[Page 153]
+124                                                        Chapter   4.     Informed Search and Exploration
+
+
+                                                        1       2       3
+
+                 Figure 4.18 A simpIe maze problem. The agent starts at S and must reach G, but knows
+                 nothing of the environment.
+
+
+                                   (a>                                                 (b)
+                 Figure 4.19 (a) Two state spaces that might lead an online search agent into a dead end.
+                 Any given agent will fail in at least one of these spaces. (b) A two-dimensional environment
+                 that can cause an online search agent to follow an arbitrarily inefficient route to the goal.
+                 Whichever choice the agent makes, the adversary blocks that route with another long, thin
+                 wall, so that the path followed is much longer than the best possible path.
+
+
+            Perhaps you find the term "accidentally" unconvincing-after all, there might be an algorithm
+            that happens not to take the dead-end path as it explores. Our claim, to be more precise, is that
+            no algorithm can avoid dead ends in all state spaces. Consider the two dead-end state spaces
+            in Figure 4.19(a). To an online search algorithm that has visited states S and A, the two state
+            spaces look identical, so it must make the same decision in both. Therefore, it will fail in
+ADVERSARY
+ARGUMENT    one of them. This is an example of an adversary argument- we can imagine an adversary
+            that constructs the state space while the agent explores it and can put the goals and dead ends
+            wherever it likes.
+
+[Page 154]
+Section 4.5.          Online Search Agents and Unknown Environments                                             125
+
+                          Dead ends are a real difficulty for robot exploration--staircases,ramps, cliffs, and all
+                    kinds of natural terrain present opportunities for irreversible actions. To make progress, we
+SAFELY EXPLORABLE   will simply assume that the state space is safely explorable-thatis, some goal state is reach-
+                    able from every reachable state. State spaces with reversible actions, such as mazes and
+                    8-puzzles, can be viewed as undirected graphs and are clearly safely explorable.
+                           Even in safely explorable environments, no bounded competitive ratio can be guaran-
+                    teed if there are paths of unbounded cost. This is easy to show in environments with irre-
+                    versible actions, but in fact it remains true for the reversible case as well, as Figure 4.19(b)
+                    shows. For this reason, it is common to describe the performance of online search algorithms
+                    in terms of the size of the entire state space rather than just the depth of the shallowest goal.
+
+                    Online search agents
+                    After each action, an online agent receives a percept telling it what state it has reached; from
+                    this information, it can augment its map of the environment. The current map is used to
+                    decide where to go next. This interleaving of planning and action means that online search
+                    algorithms are quite different from the offline search algorithms we have seen previously.
+                    For example, offline algorithms such as A* have the ability to expand a node in one part
+                    of the space and then immediately expand a node in ainother part of the space, because node
+                    expansion involves simulated rather than real actions. An online algorithm, on the other hand,
+                    can expand only a node that it physically occupies. To avoicl traveling all the way across the
+                    tree to expand the next node, it seems better to expand nodes in a local order. Depth-first
+                    search has exactly this property, because (except when backtracking) the next node expanded
+                    is a child of the previous node expanded.
+                           An online depth-first search agent is shown in Figure 4.20. This agent stores its map
+                    in a table, result[a,s], that records the state resulting from executing action a in state s.
+                    Whenever an action from the current state has not been explored, the agent tries that action.
+                    The difficulty comes when the agent has tried all the actions in a state. In offline depth-first
+                    search, the state is simply dropped from the queue; in an online search, the agent has to
+                    backtrack physically. In depth-first search, this means going back to the state from which the
+                    agent entered the current state most recently. That is achieved by keeping a table that lists,
+                    for each state, the predecessor states to which the agent has riot yet backtracked. If the agent
+                    has run out of states to which it can backtrack, then its search is complete.
+                            We recommend that the reader trace through the progress of O NLINE -DFS-A GENT
+                     when applied to the maze given in Figure 4.18. It is fairly easy to see that the agent will, in
+                     the worst case, end up traversing every link in the state space exactly twice. For exploration,
+                    this is optimal; for finding a goal, on the other hand, the agent's competitive ratio could be
+                     arbitrarily bad if it goes off on a long excursion when there is a goal right next to the initial
+                     state. An online variant of iterative deepening solves this problem; for an environment that is
+                     a uniform tree, the competitive ratio of such an agent is a small constant.
+                            Because of its method of backtracking, O NLINE -DFS-A GENT works only in state
+                     spaces where the actions are reversible. There are slightly more complex algorithms that
+                     work in general state spaces, but no such algorithm has a bounded competitive ratio.
+
+[Page 155]
+126                                                                 Chapter 4.            Informed Search and Exploration
+
+
+                 function ONLINE-DFS-AGENT(S')            returns an action
+                   inputs: s', a percept that identifies the current state
+                   static: result, a table, indexed by action and state, initially empty
+                           unexplored, a table that lists, for each visited state, the actions not yet tried
+                           un.backtracked, a table that lists, for each visited state, the backtracks not yet tried
+                           s , a , the previous state and action, initially null
+                    if GOAL-TEST(S')      then return stop
+                    if s' is a new state then unexp1ored[s1]t A C T I O N S ( S ' )
+                    if s is not null then do
+                          result[a,s] +- s'
+                         add s to the front of unbacktracked[sl]
+                    if unexplored[s ]is empty then
+                         if unbacktracked[s ]is empty then return stop
+                                        f
+
+
+                         else a +- an action b such that result[b,s ] = P~~(unbacktracked[s'])
+                    else a t Po~(unezplored[s'])
+                    scs'
+                    return a                    f
+
+
+                                                                        f
+
+
+                    Figure 4.20     An online search agent that uses depth-first exploration. The agent is appli-
+                    cable only in bidirected search spaces.
+
+
+              Online local search
+              Like depth-first search, hill-climbing search has the property of locality in its node expan-
+              sions. In fact, because it keeps just one current state in memory, hill-climbing search is
+              already an online search algorithm! Unfortunately, it is not very useful in its simplest form
+              because it leaves the agent sitting at local maxima with nowhere to go. Moreover, random
+              restarts cannot be used, because the agent cannot transport itself to a new state.
+RANDOM WALK          Instead of random restarts, one might consider using a random walk to explore the
+              environment. A random walk simply selects at random one of the available actions from the
+              current state; preference can be given to actions that have not yet been tried. It is easy to
+              prove that a random walk will eventually find a goal or complete its exploration, provided
+              that the space is finite.15 On the other hand, the process can be very slow. Figure 4.21 shows
+              an environment in which a random walk will take exponentially many steps to find the goal,
+              because, at each step, backward progress is twice as likely as forward progress. The example
+              is contrived, of course, but there are many real-world state spaces whose topology causes
+              these kinds of "traps" for random walks.
+                    Augmenting hill climbing with memory rather than randomness turns out to be a more
+              effective approach. The basic idea is to store a "current best estimate" H ( s ) of the cost to
+              reach the goal from each state that has been visited. H ( s ) starts out being just the heuristic
+              l5 The infinite case is much more tricky. Random walks are complete on infinite one-dimensional and two
+              dimensional grids, but not on three-dimensional grids! In the latter case, the probability that the walk ever returns
+              to the starting point is only about 0.3405. (See Hughes, 1995, for a general introduction.)
+
+[Page 156]
+Section 4.5.    Online Search Agents and Unknown Environments                                             127
+
+
+                f
+                             cvS                                      c                      G
+
+
+                    Figure 4.21 An environment in which a random walk will take exponentially many steps
+                    to find the goal.
+
+
+           estimate h ( s ) and is updated as the agent gains experience in the state space. Figure 4.22
+           shows a simple example in a one-dimensional state space. In (a), the agent seems to be stuck
+           in a flat local minimum at the shaded state. Rather than staying where it is, the agent should
+           follow what seems to be the best path to the goal based on the current cost estimates for its
+            neighbors. The estimated cost to reach the goal through a neighbor s is the cost to get to
+                                                                                                 +
+            s plus the estimated cost to get to a goal from there-that is, c(s,a, s ) H ( s t ) . In the
+                                                                      +         +
+           example, there are two actions with estimated costs 1 9 and 1 2, so it seems best to move
+                                                                                         f
+
+
+            right. Now, it is clear that the cost estimate of 2 for the shaded state was overly optimistic.
+           Since the best move cost 1 and led to a state that is at least 2 steps from a goal, the shaded
+                                                                                             f
+
+
+            state must be at least 3 steps from a goal, so its H should be updated accordingly, as shown
+            in Figure 4.22(b). Continuing this process, the agent will move back and forth twice more,
+            updating H each time and "flattening out" the local minimum until it escapes to the right.
+LRTA'              An agent implementing this scheme, which is callled learning real-time A* (LRTA*),is
+            shown in Figure 4.23. Like O NLINE-DFS-A GENT, it builds a map of the environment using
+            the result table. It updates the cost estimate for the state it has just left and then chooses the
+            "apparently best" move according to its current cost estimates. One important detail is that
+            actions that have not yet been tried in a state s are always assumed to lead immediately to the
+tirC:Ml$DER goal with the least possible cost, namely h ( s ) .This optimism under uncertainty encourages
+            the agent to explore new, possibly promising paths.
+                   An LRTA* agent is guaranteed to find a goal in any finite, safely explorable environment.
+            Unlike A*, however, it is not complete for infinite state spaces--there are cases where it can be
+            led infinitely astray. It can explore an environment of n states in O(n 2) steps in the worst case,
+             but often does much better. The LRTA* agent is just one of a large family of online agents that
+            can be defined by specifying the action selection rule and the update rule in different ways.
+             We will disc,uss this family, which was developed originally for stochastic environments, in
+            Chapter 21.
+
+               Learning in online search
+               The initial ignorance of online search agents provides several opportunities for learning. First,
+               the agents learn a "map" of the environment-more precisely, the outcome of each action in
+               each state-simply by recording each of their experiences. (Notice that the assumption of
+               deterministic environments means that one experience is enough for each action.) Second,
+               the local search agents acquire more accurate estimates of the value of each state by using
+               local updating mles, as in LRTA*. In Chapter 21 we will see that these updates eventually
+
+[Page 157]
+128
+-   -                             -           -
+                                                             Chapter 4.           Informed Search and Exploration
+
+
+               Figure 4.22 Five iterations of LRTA* on a one-dimensional state space. Each state is
+               labeled with H ( s ) ,the current cost estimate to reach a goal, and each arc is labeled with its
+        1      step cost. The shaded state marks the location of the agent, and the updated values at each         1
+               iteration are circled.
+
+
+            function LRTA*-AGENT(S')          returns an action
+              inputs: s t , a percept that identifies the current state
+              static: result, a table, indexed by action and state, initially empty
+                      H , a table of cost estimates indexed by state, initially empty
+                      s, a, the previous state and action, initially null
+              if GOAL-TEST(S')      then return stop
+              if s' is a new state (not in H ) then H [ s t ]t h(st)
+              unless s is null
+                   result[a,s] +- s t
+                   H[s]t min LRTA*-COST(&b, result[b,s],H )
+                           b~ ACTIONS(S)
+                                          that minimizes LRTA*-COST(S',b, result[b,s t ],H )
+               a t an action b in ACTIONS(S')
+              stst
+              return a
+            function L R T A * - C o s ~ ( sa,, s', H ) returns a cost estimate
+              if s t is undefined then return h ( s )
+              else return c(s,a, s t )  +    H[st]
+
+              Figure 4.23 LRTA*-AGENTselects an action according to the values of neighboring
+              states, which are updated as the agent moves about the state space.
+
+[Page 158]
+Section 4.6.     Summary                                                                                   129
+
+               converge to exact values for every state, provided that the agent explores the state space in the
+               right way. Once exact values are known, optimal decisi~onscan be taken simply by moving to
+               the highest-valued successor-that is, pure hill climbing is then an optimal strategy.
+                     If you followed our suggestion to trace the behavior of O NLINE -DFS- A GENT in the
+               environment of Figure 4.18, you will have noticed that the agent is not very bright. For
+               example, after it has seen that the Up action goes from (1,l) to (1,2), the agent still has no
+               idea that the Down action goes back to (1,1), or that rthe Ujq action also goes from (2,l) to
+               (2,2), from (2,2) to (2,3), and so on. In general, we would like the agent to learn that Up
+               increases the y-coordinate unless there is a wall in the way, that Down reduces it, and so on.
+               For this to happen, we need two things. First, we need a formal and explicitly manipulable
+               representation for these kinds of general rules; so far, cve have hidden the information inside
+               the black box called the successor function. Part I11 is devoted to this issue. Second, we need
+               algorithms that can construct suitable general rules from the specific observations made by
+               the agent. These are covered in Chapter 18.
+
+
+               This chapter has examined the application of heurist~icsto reduce search costs. We have
+               looked at a number of algorithms that use heuristics and found that optimality comes at a stiff
+               price in terns of search cost, even with good heuristics.
+                     Best-first search is just G RAPH -S EARCH where the minimum-cost unexpanded nodes
+                     (according to some measure) are selected for expansion. Best-first algorithms typically
+                     use a heuristic function h(n)that estimates the cost of a solution from n.
+                   0 Greedy best-first search expands nodes with minimal h(n). It is not optimal, but is
+
+                     often efficient.
+                     A* search expands nodes with minimal f ( n ) = g(n) + h(n). A* is complete and
+                     optimal, provided that we guarantee that h(n)is admjssible (for T REE -S EARCH ) or
+                     consistent (for G RAPH-S EARCH). The space complexity of A* is still prohibitive.
+                   0 The performance of heuristic search algorithms dlepencls on the quality of the heuris-
+
+                     tic function. Good heuristics can sometimes be constructed by relaxing the problem
+                     definition, by precomputing solution costs for subproblems in a pattern database, or by
+                     learning from experience with the problem class.
+                     RBFS and SMA* are robust, optimal search algorithms that use limited amounts of
+                     memory; given enough time, they can solve problems that A* cannot solve because it
+                     runs out of memory.
+                     Local search methods such as hill climbing operate on complete-state formulations,
+                     keeping only a small number of nodes in memory. Several stochastic algorithms have
+                     been developed, including simulated annealing, which returns optimal solutions when
+                     given an appropriate cooling schedule. Many locall search methods can also be used to
+                     solve problems in continuous spaces.
+
+[Page 159]
+130                                                 Chapter 4.        Informed Search and Exploration
+
+              A genetic algorithm is a stochastic hill-climbing search in which a large population of
+              states is maintained. New states are generated by mutation and by crossover, which
+              combines pairs of states from the population.
+              Exploration problems arise when the agent has no idea about the states and actions of
+              its environment. For safely explorable environments, online search agents can build a
+              map and find a goal if one exists. Updating heuristic estimates from experience provides
+              an effective method to escape from local minima.
+
+
+             AND HISTORICAL NOTES
+BIBLIOGRAPHICAL
+
+         The use of heuristic information in problem solving appears in an early paper by Simon
+         and Newel1 (1958), but the phrase "heuristic search" and the use of heuristic functions that
+         estimate the distance to the goal came somewhat later (Newell and Ernst, 1965; Lin, 1965).
+         Doran and Michie (1966) conducted extensive experimental studies of heuristic search as
+        applied to a number of problems, especially the 8-puzzle and the 15-puzzle. Although Doran
+        and Michie carried out theoretical analyses of path length and "penetrance" (the ratio of path
+        length to the total number of nodes examined so far) in heuristic search, they appear to have
+        ignored the information provided by current path length. The A* algorithm, incorporating the
+        current path length into heuristic search, was developed by Hart, Nilsson, and Raphael (1968),
+        with some later corrections (Hart et al., 1972). Dechter and Pearl (1985) demonstrated the
+        optimal efficiency of A*.
+                The original A* paper introduced the consistency condition on heuristic functions. The
+        monotone condition was introduced by Pohl(1977) as a simpler replacement, but Pearl (1984)
+        showed that the two were equivalent. A number of algorithms predating A* used the equiva-
+        lent of open and closed lists; these include breadth-first, depth-first, and uniform-cost search
+        (Bellman, 1957; Dijkstra, 1959). Bellman's work in particular showed the importance of
+        additive path costs in simplifying optimization algorithms.
+                Pohl (1970, 1977) pioneered the study of the relationship between the error in heuris-
+        tic functions and the time complexity of A*. The proof that A* runs in linear time if the
+        error in the heuristic function is bounded by a constant can be found in Pohl (1977) and
+        in Gaschnig (1979). Pearl (1984) strengthened this result to allow a logarithmic growth in
+        the error. The "effective branching factor" measure of the efficiency of heuristic search was
+        proposed by Nilsson (1971).
+                There are many variations on the A* algorithm. Pohl(1973) proposed the use of dynamic
+                                                                  +
+        weighting, which uses a weighted sum f,(n) = wgg(n) whh(n)of the current path length
+                                                                                                     +
+        and the heuristic function as an evaluation function, rather than the simple sum f (n)= g ( n )
+        h ( n ) used in A*. The weights wg and wh are adjusted dynamically as the search progresses.
+        Pohl's algorithm can be shown to be E-admissible-that is, guaranteed to find solutions within
+        a factor 1 + E of the optimal solution-where E is a parameter supplied to the algorithm. The
+        same property is exhibited by the AT algorithm (Pearl, 1984), which can select any node from
+                                                           +
+        the fringe provided its f -cost is within a factor 1 E of the lowest- f -cost fringe node. The
+        selection can be done so as to minimize search cost.
+
+[Page 160]
+Section 4.6.     Summary                                                                                    131
+
+                       A* arid other state-space search algorithms are closely related to the branch-and-bound
+               techniques that are widely used in operations research (Lawler and Wood, 1966). The
+               relationships between state-space search and branch-and-bound have been investigated in
+               depth (Kumar and Kanal, 1983; Nau et al., 1984; Kuimar er al., 1988). Martelli and Monta-
+               nari (1978) demonstrate a connection between dynamic programming (see Chapter 17) and
+               certain types of state-space search. Kumar and Kanal (1988) attempt a "grand unification" of
+               heuristic search, dynamic programming, and branch-and-bound techniques under the name
+               of CDP-the "composite decision process."
+                       Because computers in the late 1950s and early 1960s had at most a few thousand words
+               of main memory, mernory-bounded heuristic search was an early research topic. The Graph
+               Traverser (Doran and Michie, 1966), one of the earliest search programs, commits to an
+               operator after searching best first up to the memory limit. IDA* (Korf, 1985a, 1985b) was the
+                first widely used optimal, memory-bounded, heuristic search algorithm, and a large number
+                of variants have been developed. An analysis of the efficiency of IDA* and of its difficulties
+                with real-valued heuristics appears in Patrick et al. (1992).
+                       RBFS (Korf, 1991, 1993) is actually somewhat more complicated than the algorithm
+                shown in Figure 4.5, which is closer to an independently developed algorithm called iterative
+                expansion, or IE (Russell, 1992). RBFS uses a lower bound as well as the upper bound; the
+                two algoritl~msbehave identically with admissible heuristics, but RBFS expands nodes in
+                best-first order even with an inadmissible heuristic. The idea of keeping track of the best
+                alternative path appeared earlier in Bratko's (1986) elegant Yrolog implementation of       and
+                in the DTA* algorithm (Russell and Wefald, 1991). The latter work also discusses metalevel
+                state spaces and metalevel learning.
+                       The MA* algorithm appeared in Chakrabarti et 01. (1989). SMA*, or Simplified Mx,
+                emerged from an attempt:to implement MA* as a comparison algorithm for IE (Russell, 1992).
+                Kaindl and Khorsand (1994) have applied SMA* to produce a bidirectional search algorithm
+                that is substantially faster than previous algorithms. K o ~and
+                                                                            f Zhang (2000) describe a divide-
+                 and-conqueiWapproach, and Zhou and Hansen (2002) i~ntroducememory-bounded A* graph
+                search. Korf (1995) surveys memory-bounded search techniques.
+                        The idea that admissible heuristics can be derived by problem relaxation appears in the
+                seminal paper by Held and Karp (1970), who used the the minimum-spanning-tree heuristic
+                 to solve the TSP. (See Exercise 4.8.)
+                        The automation of the relaxation process was implemented successfully by Priedi-
+                 tis (1993), building on earlier work with Mostow (Mostow and Prieditis, 1989). The use
+                of pattern databases to derive admissible heuristics is due to Gasser (1995) and Culberson
+                 and Schaeffer (1998); disjoint pattern datlabases are described by Korf and Felner (2002).
+                 The probabilistic interpretation of heuristics was investigated in depth by Pearl (1984) and
+                 Hansson and Mayer (1989).
+                        By far the most comprehensive source on heuristics and heuristic search algorithms
+                 is Pearl's (1984) Heuristics text. This book provides especially good coverage of the wide
+                 variety of offshoots and variations of A*, including rigorous proofs of their formal properties.
+                 Kana1 and Kumar (1988) present an anthology of important articles on heuristic search. New
+                 results on search algorithms appear regularly in the journal Art$cial Intelligence.

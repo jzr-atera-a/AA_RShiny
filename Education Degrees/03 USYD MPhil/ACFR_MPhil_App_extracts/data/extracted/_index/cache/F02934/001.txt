@@ -1,0 +1,813 @@
+[Page 1]
+iCORE Research Grant Proposal
+        Reinforcement Learning and Artificial Intelligence
+                                    Richard S. Sutton
+                                         and the
+                             Department of Computing Science
+                                   University of Alberta
+                                        April 20, 2003
+
+
+1    Executive Summary
+
+We propose to create a new laboratory at the University of Alberta dedicated to research
+in reinforcement learning (RL) as an approach to artificial intelligence. RL is a body of
+theory and techniques for learning an optimal control policy in sequential decision-making
+situations. It applies to any task that involves taking a sequence of actions (e.g., flying
+a helicopter, playing backgammon, elevator scheduling, resource-constrained scheduling)
+where the effects of one action influences the utility of subsequent actions. RL methods are
+generating increasing attention in engineering, psychology, and neuroscience because they
+can be applied as part of a system’s normal operation, without requiring special supervision
+or training information. It has already been applied to all of the tasks mentioned above, as
+well as in robotics, process control, communications networks, and finance.
+    Modern RL research uses the optimal control framework of Markov decision processes
+(MDPs), in which a controller (the learning agent) has to find (or, more realistically, has to
+approximate) an optimal feedback control rule (a policy for acting), usually starting with
+incomplete information about the dynamics of the controlled system (the agent’s environ-
+ment). Although MDPs have been studied intensively for many years in engineering and
+operations research, the methods developed by RL researchers have added some novel ele-
+ments to classical dynamic programming solution methods. RL methods offer novel ways
+to approximate solutions to problems that are too large or too ill-defined for these classical
+solution methods to be feasible (Section 2.1). The primary thrust of the proposed research
+would be to extend RL from its foundation in the relatively flat and low-level represen-
+tations of MDPs to include the more flexible, structured, and expressive representations
+commonly used in artificial intelligence (Sections 2.2 and 2.3)
+    RL has had a significant impact on several disciplines, including optimal control the-
+ory [2], psychology [45], and neuroscience [37]. The greatest impact, however, has been on
+artificial intelligence, where RL is now treated in standard textbooks [34], has a textbook
+of its own [46], and is actively investigated at most universities with strengths in artificial
+
+                                              1
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+intelligence (Appendix A). Despite sustained research efforts in RL worldwide and a series
+of impressive applications, no group has emerged as the clear leader in RL. It is possible
+that the proposed laboratory at the University of Alberta could become such a leader in 5
+to 10 years. The University of Alberta has several faculty with significant experience in RL
+(Professors Dale Schuurmans, Robert Holte, Russ Greiner, and Jonathan Schaeffer), and
+great strengths in machine learning and artificial intelligence generally (Section 3).
+
+
+2     Overview of Research Area
+
+2.1    Reinforcement Learning and Dynamic Programming
+
+A vast number of problems of economic and scientific interest can be expressed as the
+optimal control of Markov decision processes (MDPs). At each of a series of time steps, the
+state of a system is observed and used to select an action, which then causes the system
+to change state. In general, the system dynamics may be probabilistic, as may be the
+action-selection policy. The objective is to find a policy that, roughly speaking, maximizes
+the total reward received. In the simplest formulation, the tradeoff between immediate and
+delayed reward is handled by a discount rate γ < 1. The value of following a policy π from
+a state s is defined as the expectation of the sum of the subsequent rewards, r1 , r2 , . . ., each
+discounted geometrically by its delay:
+                                                   (∞                  )
+                                                    X
+                                      π                         k−1
+                                     V (s) = E              γ         rk .                     (1)
+                                                     k=1
+
+Values determine a partial ordering over policies, whereby π1 ≥ π2 if and only if V π1 (s) ≥
+V π2 (s), ∀s. Ideally, we seek an optimal policy, one that is ≥ all others. All such policies
+share the same optimal value function, V ∗ (s) = maxπ V π (s).
+    This problem formulation is extremely general and widely applicable. It has formed
+the basis for the theory of optimal control for half a century. In special cases it can be
+solved analytically, yielding, for example, the Ricatti equations for optimal control of linear
+systems with quadratic costs. Application to the general case became feasible only after the
+invention of dynamic programming and the availability of general purpose computers in the
+late 1950s. Dynamic programming methods involve iteratively updating an approximation
+to the optimal value function. A typical example is value iteration, which starts with an
+arbitrary approximation, e.g., V0 (s) = 0, and then
+
+                                           P (s, s0 , a) R(s, s0 , a) + γVk (s0 ) , ∀s,
+                                     X                                         
+                   Vk+1 (s) = max                                                              (2)
+                                 a
+                                      s0
+
+
+                                                    2
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+where P (s, s0 , a) and R(s, s0 , a) represent the system’s dynamics—the state-transition prob-
+abilities and expected rewards respectively. This process converges asymptotically to V ∗ ,
+from which an optimal policy can easily be found by picking any of the maximizing ac-
+tions in (2). Problems with continuous state variables can be handled similarly, albeit
+approximately, by quantizing the state variables.
+    Dynamic programming methods are routinely applied to moderately large problems, into
+the millions of states. The worst-case computational complexities of dynamic programming
+methods are polynomial in the number of states and actions, but these bounds do not
+seem to be relevant in practice. For example, linear programming methods have also been
+applied to MDPs, and in some cases their worst-case bounds are better, but in practice
+they become infeasible on much smaller problems (by factors of hundreds) than do dynamic
+programming methods.
+    Despite wide consensus that dynamic programming is the only feasible means of solving
+large instances of general stochastic optimal control problems, its applicability is limited by
+the following problems:
+
+  1. Large state spaces, in particular, state spaces too large to allow operation on each
+     state individually (as (2) would require). Large state spaces are common, in part
+     because of Bellman’s “curse of dimensionality”—the tendency of the state space to
+     grow exponentially with the number of state variables. For example, suppose we
+     are trying to control a robot arm and wrist. This system has 6 degrees of freedom in
+     position and orientation, and 6 more for the corresponding velocities. If these 12 state
+     variables are divided coarsely into 10 intervals, then 1012 numbers have to be stored
+     and repeatedly updated, which is not feasible. In chess and many other combinatorial
+     problems there may be more states than there are atoms in the universe.
+
+  2. Unknown dynamics. Dynamic programming methods require that the system’s
+     state-transition probabilities and expected rewards be known, but in many cases they
+     are not. For example, a predator may not know the distribution of prey, a marketer
+     may not know how potential customers will respond to each sales pitch, a communi-
+     cations network may not know the result of routing packets in each possible way.
+
+  3. Difficulties in calculating explicit dynamics. Even when a system is completely
+     known, it still may be prohibitively difficult to obtain the explicit probabilities and
+     expected rewards required by, e.g., (2). For example, suppose you are playing draw
+     poker against known computer opponents. Even though you know exactly how they
+     play as a function of their cards, it may be very difficult to calculate the probability
+     of your having the best hand (or of almost anything else) knowing only their bids
+     and how many cards they’ve drawn. Similarly, you may know how all the nodes in a
+
+                                              3
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+communications network operate, but still not know the state transition probabilities
+      conditional on information locally available at a node. Even when these calculations
+      can be done, the software to implement them is likely to be complex and error prone,
+      and therefore costly and inflexible.
+
+The first problem (large state spaces) is the subject of a massive engineering literature
+on methods for approximate dynamic programming. The third problem has received less
+attention by theorists, but is apparent and pressing to practitioners. The second problem,
+that of unknown dynamics, is the foundation of the field of reinforcement learning (RL).
+Over the last 15 years, RL research has been able to make significant strides toward solving
+all three problems, as we discuss below.
+    In RL, without knowledge of the system’s dynamics, it is necessary to interact with the
+system and to learn an optimal policy solely from the observed sequence of states, actions,
+and rewards. To illustrate the idea, let s0 , a0 , r1 , s1 , a1 , r2 , s2 , . . . denote the observed se-
+quence while following policy π. The value (1) of each encountered state, sk , can be written
+in terms of the expectation of the immediately subsequent reward and state:
+
+                                 V π (sk ) = E {rk+1 + γV π (sk+1 )},                                (3)
+
+where the expectation is conditional on following π from sk . This is a special case of a
+Bellman equation and, as such, suggests the dynamic programming method:
+
+                                Vk+1 (sk ) = E {rk+1 + γVk (sk+1 )},                                 (4)
+
+while Vk+1 (s) = Vk (s) for s 6= sk . But, of course, we can’t do this in the learning case
+because we can’t compute the expected value on the righthand side without knowing the
+system dynamics. Nevertheless, the sample rk+1 + γVk (sk+1 ) is an unbiased estimator of
+the expected value. One of the simplest RL methods, known as TD(0), simply performs an
+update in this direction:
+                               Vk+1 (sk ) → rk+1 + γVk (sk+1 ).                         (5)
+In general, the → here means that the righthand side is used as a target, in some super-
+vised learning procedure, for an update of the lefthand side. In the simplest case, Vk is
+represented as a table, and the entry for sk simply shifted a fraction of the way towards
+rk+1 +γVk (sk+1 ) while the entries for other states are left unchanged. Alternatively, Vk may
+be represented as a neural network, and a gradient-descent procedure (such as backprop-
+agation [33]) used to achieve the update, generalizing from sk to similar states. How the
+approximate value function is represented and updated is known as the choice of function
+approximator. TD(0) is the simplest case of temporal-difference learning, in particular of
+Sutton’s TD(λ) algorithm [42].
+
+
+                                                   4
+[Visual content - page 4: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 5]
+A striking early application of RL was that by IBM’s Gerald Tesauro to the game
+of backgammon [51]. Tesauro’s program, called TD-Gammon, used a learning algorithm
+that is a straightforward combination of TD(λ), nonlinear function approximation using a
+multi-layer neural network, and a shallow heuristic search. Starting with little backgammon
+knowledge beyond the rules of the game, the program learned from a large number of
+simulated games to play much better than any prior computer program. After adding
+some backgammon knowledge, TD-Gammon became at least the equal of the world’s best
+human players, many of whom have changed the way they play opening positions to follow
+TD-Gammon’s example. Backgammon is an MDP with about 1020 states and would be
+impossible to address with standard dynamic programming methods.
+    A second example application is provided by the elevator dispatcher developed by Crites
+and Barto [4]. This is a dispatcher for a 10-story building with four elevator cars. The system
+was modeled as a semi-Markov decision process (SMDP) estimated to have more than 1022
+states. The RL method used was Q-learning [53], an important extension of TD(0) to
+control problems, together with backpropagation neural networks. Performance evaluated
+over 30 hours of simulated elevator time showed that a dispatching policy learned by the RL
+system performed significantly better than a suite of other dispatching algorithms, including
+advanced research dispatchers and one closely modeled on a policy commonly used in the
+industry.
+    RL methods have also been used in significant manufacturing [19], telecommunica-
+tions [39, 25], and finance applications [24]. The striking successes of RL on large-scale
+problems motivate us to propose it as an overall approach to intelligent systems.
+    Note that RL addresses all three of the problems listed above as limiting the applicability
+of dynamic programming methods. First, RL can be applied effectively to problems with
+extremely large state spaces. Second, RL requires only an experienced sequence of states,
+actions, and rewards, and thus can be used in interaction with a system with no knowledge
+of its dynamics. Q-learning, for example, has been proven to converge with probability 1
+to an optimal policy solely from experienced sequences (e.g., [12]). Similarly, RL provides
+an important solution to the difficulties of calculating explicit dynamics. As long as the
+behavior of the system can be simulated, RL methods can be applied. These advantages of
+RL have been recognized and built upon by leading dynamic programming researchers such
+as Dimitri Bertsekas and John Tsitsiklis at the Massachusetts Institute of Technology [2].
+   Nevertheless, there remain many questions outstanding. Some of the open questions
+that will be addressed by this project’s research are:
+
+   • How can the convergence proofs for RL with function approximation be extended?
+     Q-learning has been shown divergent with linear function approximation, but Sarsa, a
+     related method, has very recently been shown convergent in some forms [28] based of
+
+                                              5
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+the convergence of TD(λ) result [52]. Does this constitute a complete and satisfactory
+      solution? Can it be extended to a form of nonlinear function approximation?
+
+   • Can a practical form of TD(λ) be found for observed sequences generated by a policy
+     other than the policy being learned about? Such off-policy learning is important
+     for many of the methods for learning temporal abstractions (Section 2.2). The latest
+     results here are by Precup, Dasgupta and Sutton [31], but they leave open questions of
+     practical utility. In particular, can these methods learn with sufficiently low variance?
+
+   • Whatever the theoretical results, RL with function approximation remains more an
+     art than a technology. Too much skill and algorithm knowledge is required to develop
+     a function approximator appropriate to a specific problem. Sutton has obtained some
+     of the best results (e.g., [44]) whereas others have had trouble. Can a toolkit of
+     software and guidelines be created to make RL applications more routine?
+
+   • What about continuous (or very large) action spaces? Can existing methods be ex-
+     tended to this case? Are policy-gradient methods [47] or actor-critic methods [15, 41]
+     superior here?
+
+   • There has been very little work with the average-reward formulation [18], yet for many
+     applications this is much more natural than discounting. How can average-reward
+     algorithms be made effective and practical?
+
+    The view of RL outlined in this section, which has been assembled by many researchers
+over roughly the last 15 years, represents our current state of understanding rather than the
+intuition underlying the origination of these methods. Indeed, dynamic-programming-like
+learning originated at least as far back as Samuel’s famous checkers player of the 1950s [36],
+which, however, made no reference to the dynamic programming literature existing at that
+time. Other early RL research was explicitly motivated by animal behavior and its cellular
+basis [22, 14, 45]. Much of the current interest is attributable to Watkins’s Q-learning and
+Tesauro’s TD-Gammon. More information about this class of algorithms can be found in
+recent textbooks [46, 2]. RL algorithms have the potential for providing useful approximate
+solutions to large-scale stochastic control problems that cannot be feasibly approached by
+other methods.
+
+
+2.2   Representing Temporally Abstract Knowledge
+
+Fundamental to artificial intelligence, as well as to the theory of systems and control, is the
+problem of representing knowledge about the system and about possible courses of action
+at a multiplicity of interrelated temporal scales. For example, a human traveler must decide
+
+                                              6
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+which cities to go to, whether to fly, drive, or walk, and the individual muscle contractions
+involved in each step. We propose to develop further an approach to this problem based
+on the theory of options [49, 29]. Options are a generic concept of “courses of action”
+which includes both primitive actions such as muscle contractions and temporally extended
+actions such as traveling to a distant city. The theory of options is based on the theories
+of Markov and semi-Markov decision processes (SMDPs), but extends these in significant
+ways. Options can be used in place of actions in all of the planning and learning methods
+conventionally used in RL. Options and models of options can be learned for a wide variety of
+different subtasks, and then rapidly combined to solve new tasks. Options provide a bridge
+between the two most important existing theoretical frameworks used in reinforcement
+learning—MDPs and SMDPs. Options permit planning and learning simultaneously at a
+wide variety of times scales, and toward a wide variety of subtasks, which substantially
+increases the efficiency and abilities of RL methods.
+    We propose to examine the nature of the knowledge needed to plan and learn at multiple
+levels of temporal abstraction. The principal knowledge needed is the ability to predict the
+consequences of different courses of action. This may seem straightforward, but it is not.
+It is not at all clear what is meant either by a “course of action” or, particularly, by “its
+consequences”. One problem is that most courses of action have many consequences, with
+the immediate consequences different from the longer-term ones. For example, the course
+of action go-to-the-library may have the near-term consequence of being outdoors and
+walking, and the long-term consequence of being indoors and reading. In addition, we
+usually only consider courses of action for a limited but indefinite time period. An action
+like wash-the-car is most usefully executed up until the car is clean, but without specifying
+a particular clock time at which it is to stop. We need a way of representing predictive
+knowledge that is:
+
+Expressive The representation must be able to include basic kinds of commonsense knowl-
+    edge such as the examples we have mentioned. In particular, it should be able to
+    predict consequences that are temporally extended and uncertain. This consideration
+    rules out many conventional engineering representations, such as differential equa-
+    tions and transition probabilities. The representation should also be able to predict
+    the consequences of courses of action that are stochastic and contingent on subse-
+    quent observations. This rules out simple sequences of actions with a deterministically
+    known outcome, such as conventional macro-operators.
+
+Verifiable The representation should be clear, explicit, and grounded in primitive observa-
+     tions and actions. Ideally it should be expressed in a formal mathematical language.
+     Any predictions made should be testable simply by comparing them against data: no
+     human interpretation should be necessary. This consideration rules out conventional
+
+
+                                             7
+[Visual content - page 7: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 8]
+AI representations with ungrounded symbols. For example, “Tweety is a bird” relies
+      on people to understand “Tweety,” “Bird,” and “is-a”; none of these has a clear inter-
+      pretation in terms of observables. A related criterion is that the representation should
+      be learnable. Only a representation that is clear and directly testable from observ-
+      ables is likely to be learnable. A verifiable representation need not be unambiguous.
+      For example, it could predict that one of two events will occur at a particular time,
+      but not specify which of them will occur.
+
+Suitable for planning A representation of knowledge must be suitable for how it will
+     be used as part of planning and decision-making. In particular, the representation
+     should enable interrelating and intermixing knowledge at different levels of temporal
+     abstraction.
+
+    It should be clear that we are addressing a fundamental question of AI: how should
+an intelligent agent represent its knowledge of the world? We are interested here in the
+underlying semantics of the knowledge, not with its surface form. In particular, we are
+not concerned with the data structures of the knowledge representation, e.g., whether the
+knowledge is represented by neural networks or symbolic rules. Whatever data structures
+are used to generate the predictions, our concern is with their meaning, i.e., with the
+interpretation and use that other parts of the system will make of the predictions. Is
+the meaning clear and grounded enough to be tested and learned? Do the representable
+meanings include the commonsense predictions we seem to use in everyday planning? Are
+these meanings sufficient to support effective planning?
+    The existing theory of options developed by Precup, Parr, Singh, and Sutton [49, 29, 26]
+provides a starting place for answering these kinds of questions. Prior work on abstraction
+in artificial intelligence (e.g., [35, 16, 23, 6]), control theory (e.g., [9]), and RL (e.g., [8, 5])
+also contributes. Sutton introduced multiscale generalizations of TD(λ) and suggested their
+applications to non-Markov problems [43]. Precup and Sutton generalized this to include
+multiple policies and introduced learning of multiscale predictive models, called multi-time
+models [30], from isolated fragments of their execution [48]. Together with Singh, they
+proved the validity of planning at a high level and then executing at a lower level, greedily
+switching between component subpolicies [50]. Parr and Russell formally established the
+relationship between high-level planning over MDPs and planning in SMDPs, and intro-
+duced the special case of Hierarchical Abstract Machines [27, 26]. Dietterich introduced an
+alternate formulation of temporal abstraction, called MaxQ [7].
+   Among the questions that remain, and which would be addressed by this project, are:
+
+   • Multi-time models can be learned in the table-lookup case from arbitrary experience
+     using intra-option learning [49], but large-scale applications require the use of function
+
+                                                 8
+[Visual content - page 8: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 9]
+approximation. How can intra-option learning be generalized to function approxima-
+      tion?
+
+   • What is the overall architecture for learning and choosing among options? How is the
+     set of options organized? Some additional applications would be useful here, perhaps
+     extensions of the reconnaissance example [21] or Stone and Sutton’s RoboCup soccer
+     application [40].
+
+   • Search control. Options may proliferate and add to the branching factor in planning
+     even as they reduce the required search depth (much as in the classical macro-operator
+     “utility” problem [23]). How are the existing options managed so that those most
+     likely to be useful in a given situation are considered first?
+
+   • There are as many options as there are ways of behaving. Which of these should be
+     constructed and learned about? Organizing them around subgoals helps a great deal,
+     but still there are far too many possible subgoals. How can useful subgoals be found
+     and recognized?
+
+   • We have suggested in prior work [49] that models of options could form a basis for
+     categorizing states, that is, for perception and concepts. Can we test and flesh out
+     this idea with some concrete, implemented examples?
+
+
+2.3   Predictive Representations of State
+
+In the preceding subsections we have made the usual assumption in reinforcement learning
+and in much of control theory that the state of the system is readily available even if all of its
+implications for the future are not. This assumption is reasonable for many control, gaming,
+and operations research problems, but not for many other problems, including the target
+problems in artificial intelligence. In vision problems, for example, occluded objects are not
+perceptually available. In everyday activities we have to remember where objects are, what
+steps we have already done, and what we plan to do next, none of which may be immediately
+apparent from sensory input. The concept of state is so essential that we generally do not
+abandon it even if states are not readily available. Instead we use the history of what is
+available to construct an estimate of the state. A variety of methods have been proposed for
+state estimation and representation, including a predictive approach [17, 32, 13] that relates
+in many ways to the temporal abstraction ideas discussed above, and which we propose to
+investigate further.
+    The standard way of addressing the hidden state problem is to study partially observable
+Markov decision processes (POMDPs), in which the state of the underlying MDP is not
+visible but must be inferred from a (typically) smaller set of observations stochastically
+
+                                                9
+[Visual content - page 9: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 10]
+related to the states. (POMDPs are the generalization of hidden Markov models (HMMs)
+to decision processes.) The problem with such generative approaches is that they are
+strongly dependent on a good model of the system dynamics. Most uses of POMDPs
+assume a perfect dynamics model and attempt only to estimate state. There are algorithms
+for simultaneously estimating state and dynamics (e.g., [3]), analogous to the Baum-Welch
+algorithm for HMMs [1], but these are only effective at tuning parameters that are already
+approximately correct. If important aspects of the dynamics are genuinely unknown, then
+these methods are rarely effective (e.g., [38]).
+    In practice, history-based approaches, such as kth-order Markov models, are often much
+more effective. Here, the state representation is a relatively simple record of the stream of
+past actions and observations. It might record the occurrence of a specific subsequence,
+or that one event has occurred more recently than another. Such representations are far
+more closely linked to the data than are POMDP representations. One way of saying this is
+that POMDP learning algorithms encounter many local minima and saddle points because
+all their states are equipotential. History-based systems immediately break symmetry, and
+their direct learning procedure makes them relatively simple. McCallum [20] has shown in
+a number of examples that sophisticated history-based methods can be effective in large
+problems, and are often more practical than POMDP methods even in small ones.
+     The predictive approach to state representation (which we propose to investigate further)
+is like the POMDP approach in that it updates the state representation recursively rather
+than directly computing it from data. This enables it to attain generality and compactness
+at least equal to that of the POMDP approach [17]. However, the predictive approach
+is also like the history-based approach in that its representations are grounded in data.
+Whereas a history-based representation looks to the past and records what did happen, a
+predictive representation looks to the future and represents what will happen. In particular,
+a predictive state representation is a vector of predictions for a specially selected set of
+action–observation sequences. For example, the correct prediction for the sequence a1 o1 a2 o2
+is the probability that the next two observations are o1 and o2 , given that the next two
+actions are a1 and a2 . Each sequence is a kind of experiment that could be performed to
+tell us something about the system. If we knew the predictions (outcome probabilities) of
+all possible sequences, then we would know everything there was to know about the system.
+The trick is to find a small set of sequences from whose predictions alone the predictions
+of all other tests can be computed. These predictions are a sufficient statistic and, in this
+sense, a good representation of the state of the system. In essence, a state is represented
+by the opportunities it affords for future action–observation sequences.
+   Previous work has established the existence of linear predictive state representations,
+proved their efficiency (compactness) and power vis-a-vis POMDPs [17, 13] and HMMs [13],
+and proposed offline and online learning algorithms [17, 13]. One reason for interest in pre-
+
+                                             10
+[Visual content - page 10: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 11]
+dictive state representations is that their structures—the predictions—are directly related
+to observable quantities and thus may be easier to learn than, for example, POMDP repre-
+sentations. Nevertheless, little is known about the convergence properties of the proposed
+learning algorithms. We plan to investigate the following questions:
+
+   • What conditions assure the convergence and stability of learning methods for linear
+     predictive state representations?
+
+   • Are linear predictive state representations sufficient, or is a more general form needed
+     in practice?
+
+   • How can tests that form a sufficient statistic be incrementally found from interaction
+     with an unknown system?
+
+   • In a sufficiently complex problem, can tests be identified and predicted that are
+     functionally analogous to commonsense objects and concepts, such as a chair or
+     thing-that-can-be-sat-upon, or, for a mobile robot, thing-that-can-recharge-my-battery?
+
+   • How can the idea of a test be generalized to an option, so that the general planning
+     machinery for options as SMDP actions can be applied to reason with predictive state
+     representations?
+
+   • Can the degree of knowledge about a system be characterized generally and formally
+     in terms of (something like) the residual entropy of the observations for all possible
+     action selection policies?
+
+
+2.4   Research Plan and Goals
+
+The research issues discussed in the previous subsections have in common a focus on how
+the basic abilities of an intelligent agent fit together. Markov decision processes provide
+a definition of the overall problem—stochastic optimal sequential decision making—that is
+relevant to an immense range of applications. Dynamic programming provides a general
+planning method, and RL extends its capabilities. Temporal abstraction concerns apply-
+ing these same learning and planning methods when the world’s dynamics are modeled at
+multiple, higher levels. We ask how much human knowledge can be fit into a form, such
+as options, to which we can apply these methods. Finally, in the immediately preceding
+subsection, we consider working all the way down to raw observations, removing the as-
+sumption that the state of the world is immediately perceptible. To what extent can basic
+intelligent abilities—knowing, learning, planning—be understood entirely in terms of the
+objective data of actions, observations, and rewards?
+
+
+                                             11
+[Visual content - page 11: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 12]
+Of course, finding answers to these general questions is an ambitious goal and is not
+necessary for the success of the project. Addressing each of the smaller questions listed at the
+end of each subsection should produce incremental progress that will itself be immediately
+useful.
+   The primary objective of the project will be to develop and test new algorithms and
+other technology for RL. The new algorithms will be assessed in four ways:
+
+   • by targeted computational experiments (simulations),
+   • by mathematical analysis (theory),
+   • by physically realized demonstrations (robotics), and
+   • by solving instances of real-world problems (applications).
+
+    As in much of artificial intelligence, computational experiments will be the primary
+modus operandi. In RL these experiments are often referred to as simulations because they
+reproduce the agent, the environment, and their interaction in software. Each experiment is
+usually targeted on answering a specific question by assessing performance on a particular
+aspect of the overall RL problem. The experiments are designed to highlight the targeted
+aspect and minimize the effects of other aspects. Computational experiments of this sort
+will make up about 40% of the laboratory’s total effort.
+   Mathematical analysis, such as proofs of convergence and stability, will make up about
+15% of the overall effort.
+    The discipline of physically realizing the agent is useful to ensure that no hidden as-
+sumptions have crept into the simulation studies. The emphasis here will be on the learning
+and decision making problems that an animal might face in a naturalistic context. Two
+small mobile robots are proposed, such as the Magellan Pro manufactured by Real World
+Interfaces. These can move relatively quickly in an unstructured environment using sonar
+and infrared sensors, and are easily equipped with vision if desired. These will be used
+to physically demonstrate the ideas of RL, predictive perceptual representations, and goal-
+directed world models. Every idea demonstrated with the robots will first be explored and
+tested in simulation. The robotics work is expected to account for about 25% of the total
+effort.
+    Finally, it is useful to devote part of the laboratory’s effort to the development of short-
+term applications using standard RL methods. These applications might be, for example, in
+control problems relevant to the petroleum industry, in human-computer interaction, or in a
+high-performance gaming application. Among the benefits will the development of more RL
+software that can be used in an “off the shelf” manner, without extensive redesign for each
+
+                                              12
+[Visual content - page 12: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 13]
+use. Applications work will also contribute to the development of a generally applicable
+“RL toolkit” that covers more of the issues that are often avoided in theoretical work and
+simulations, such as continuous actions, average reward formulations, and large state spaces.
+Applications will be used in part as a way to train students in their early years—giving them
+a specific problem to cut their teeth on before addressing more abstract research questions.
+Applications work is expected to account for about 20% of the laboratory’s total effort.
+
+
+3    Connections to Current Albertan Research
+
+The University of Alberta is well suited to advancing research on RL because of its strengths
+in artificial intelligence, particularly in machine learning and game playing.
+    The Alberta Ingenuity Center for Machine Learning (AICML) has recently been estab-
+lished at the University of Alberta. This center would work in close cooperation with the
+proposed RL laboratory, sharing interests and administrative resources. Center research on
+supervised learning, led by Professors Russ Greiner and Robert Holte, dovetails nicely with
+RL research. As discussed in Section 1.1, reinforcement learning methods are consumers
+of supervised learning methods—they use them for function approximation and generaliza-
+tion. As superior supervised learning methods are developed, they can often be used to aid
+RL methods. Conversely, the expectation of using them in RL can guide the development
+of appropriate supervised learning methods.
+    Professor Dale Schuurmans is joining the University of Alberta on July 1 as a Tier II
+Canadian Research Chair and is ideally suited to contribute to the proposed research. He
+has published extensively in RL, machine learning, and artificial intelligence, and has a long-
+standing interest in the general problem of forming predictive models of complex systems.
+His participation will strengthen, in particular, the theoretical side of the proposed research.
+    The University of Alberta’s research in game-playing, led by Professors Jonathan Scha-
+effer and Martin Müller, is arguably the best in the world. Reinforcement learning methods
+such as TD(λ) are currently being explored within this group as a way of automatically
+constructing evaluation functions. Research Assistant Markus Enzenberger, in particular,
+has done extensive tests applying TD(λ) to learning the evaluation function in the game
+of Go. Associate Professor Michael Buro has also conducted research on automatic con-
+struction of evaluation functions. There is great interest in learning methods for evaluation
+functions because constructing them by hand is often one of the most difficult and time-
+consuming parts of addressing a new domain. A major interest of the gaming group is in
+real-time strategy games. Many of the tasks facing the computerized participants in these
+games are stochastic, sequential decision-making problems like those for which RL is de-
+signed. Given these common interests, we expect substantial beneficial interaction between
+
+                                              13
+[Visual content - page 13: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 14]
+the game-playing group and the proposed reinforcement learning group.
+    In particular, Professors Robert Holte and Jonathan Schaeffer are leading a subgroup
+working on application of machine learning to a variation of poker. This is a classic example
+of a problem of imperfect information (because the other players’ cards are hidden). This
+group has already tried some RL methods on this problem, and more would certainly be
+explored as part of the proposed research.
+    Moreover, Holte has substantial prior experience with using abstraction to guide path
+planning. He was the dissertation advisor of Chris Drummond [8] on techniques which speed
+up RL by automatically extracting reusable fragments of the value function learned in one
+context and adapting and combining them to novel contexts. Holte has also published
+extensively on using abstraction to speed up path planning in traditional planning and
+single-agent search settings [10, 11].
+    Professor Hong Zhang leads the robotics research effort at the University of Alberta.
+His background and experience will be critical in making practical, or even possible, the
+relatively small-scale robotics work envisaged as part of the RL laboratory. Zhang has also
+led the University of Alberta’s participation in RoboCup soccer competitions. It is common
+in these competitions to use RL to help with the development of the robot soccer players
+and teams. This would be another natural area for collaboration with the proposed RL
+laboratory.
+    Assistant Professor Vadim Bulitko has evinced a significant interest in advanced RL as
+an approach to planning and decision-making. His viewpoint is expected to enhance the
+activities of the proposed laboratory.
+    Finally, recall that the proposed research’s larger goals concern linking the relatively
+low-level learning and planning processes of conventional RL to the higher-level reasoning
+and representational ideas of symbolic artificial intelligence. In trying to span the gulf from
+“signals to symbols,” or even to define what this might mean, or how success might be rec-
+ognized, it is important to have expertise in symbolic artificial intelligence. In this way, the
+University of Alberta’s broader strengths in artificial intelligence, such as Professor Randy
+Goebel in knowledge representation, Professor Walter Bischof in computer vision, Professor
+Francis Jeffry Pelletier in logical methods, and Professor Renée Elio in cognitive science, are
+expected to play an important role in the proposed research, at least by providing standards
+of performance, constructive criticism, and inside knowledge of alternative approaches.
+    Farther afield, it is likely that useful collaborations will occur in application areas out-
+side of artificial intelligence. In Computing Science, Associate Professor Nelson Amaral
+is working on compiler optimization techniques and has interests in ways of making the
+optimizations sensitive to actual executions, for example, to how often each branch of a
+
+
+                                              14
+[Visual content - page 14: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 15]
+conditional is taken. It may be practical to use RL methods to decide on such adaptive
+optimizations. In the Chemical and Materials Engineering department, Assistant Professor
+Edward S. Meadows has expressed interest in applying RL to optimal process-control prob-
+lems. He has access to process-control laboratory facilities that could provide experimental
+testbeds analogous to the proposed robotics work. Finally, there may be RL applications
+of interest to University of Albertan researchers in human-computer interaction.
+
+
+References
+  [1] Baum, L. E., Petrie, T., Soules, G., and Weiss, N. (1970). A maximization technique occurring
+      in the statistical analysis of probabilistic functions of Markov chains. Annals of Mathematical
+      Statistics, 41, 164–171.
+  [2] Bertsekas, D. P., and Tsitsiklis, J. N. (1996). Neural Dynamic Programming. Athena Scientific,
+      Belmont, MA.
+  [3] Chrisman, L. (1992). Reinforcement learning with perceptual aliasing: The perceptual dis-
+      tinctions approach. Proceedings of the Tenth National Conference on Artificial Intelligence
+      (pp. 183–188). San Jose, California: AAAI Press.
+  [4] Crites, R. H., and Barto, A. G. (1996) Improving elevator performance using reinforcement
+      learning. In Advances in Neural Information Processing Systems 8, Cambridge, MA. MIT
+      Press.
+  [5] Dayan, P., Hinton, G. E. (1993). Feudal reinforcement learning. Advances in Neural Informa-
+      tion Processing Systems 5:271–278. San Mateo, CA: Morgan Kaufmann.
+  [6] de Kleer, J., Brown, J. S. (1984). A qualitative physics based on confluences. Artificial Intel-
+      ligence 24(1–3):7–83.
+  [7] Dietterich, T. G. (2000). Hierarchical reinforcement learning with the MAXQ value function
+      decomposition. Journal of Artificial Intelligence Research 13:227-303.
+  [8] Drummond, C. (1999). A Symbol’s Role In Learning Low Level Control Functions. Ph.D.
+      dissertation, Computer Science Dept., University of Ottawa.
+  [9] Grossman, R. L., Nerode, A., Ravn, A. P., Rischel, H. (1993). Hybrid Systems. Springer-
+      Verlag, New York.
+ [10] Holte, R. C., Mkadmi, T., Zimmer, R. M., and MacDonald, A. J. (1996). Speeding Up Problem-
+      Solving by Abstraction: A Graph-Oriented Approach. Artificial Intelligence 85:321-361.
+ [11] Holte, R. C., and Hernadvolgyi, I. T. (1999). A Space-Time Tradeoff for Memory-based
+      Heuristics. Proceedings of the Sixteenth National Conference on Artificial Intelligence (pp.
+      704–709). AAAI Press.
+ [12] Jaakkola, T., Jordan, M. I., and Singh, S. P. (1994). On the convergence of stochastic iterative
+      dynamic programming algorithms. Neural Computation, 6:1185–1201.
+
+
+                                                 15
+[Visual content - page 15: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 16]
+[13] Jaeger, H. (2000). Observable operator models for discrete stochastic time series. Neural
+     Computation, 12, 1371–1398.
+[14] Klopf, A. H. (1972). Brain function and adaptive systems—A heterostatic theory. Techni-
+     cal Report AFCRL-72-0164, Air Force Cambridge Research Laboratories, Bedford, MA. A
+     summary appears in Proceedings of the International Conference on Systems, Man, and Cy-
+     bernetics, 1974, IEEE Systems, Man, and Cybernetics Society, Dallas, TX.
+[15] Konda, V. R., Tsitsiklis, J. N. (2000). Actor-critic algorithms. NIPS-12. MIT Press.
+[16] Laird, J. E., Rosenbloom, P. S., Newell, A. (1986). Chunking in SOAR: The anatomy of a
+     general learning mechanism. Machine Learning 1:11–46.
+[17] Littman, M. L., Sutton, R. S., Singh, S. (2002). Predictive representations of state. Advances
+     in Neural Information Processing Systems 14. MIT Press.
+[18] Mahadevan, S. (1996). Average reward reinforcement learning: foundations, algorithms, and
+     empirical results. Machine Learning 22:159–196.
+[19] Mahadevan, S., Marchalleck, N., Das, T., and Gosavi, A. (1997). Self-improving factory
+     simulation using continuous-time average-reward reinforcement learning. In Machine Learning:
+     Proceedings of the Fourteenth International Conference.
+[20] McCallum, A. K. (1995). Reinforcement learning with selective perception and hidden state.
+     Doctoral dissertation, Department of Computer Science, University of Rochester.
+[21] McGovern, A., Precup, D., Ravindran, B., Singh, S., Sutton, R. S. (1998). Hierarchical optimal
+     control of MDPs. Proceedings of the Tenth Yale Workshop on Adaptive and Learning Systems,
+     pp. 186-191.
+[22] Minsky, M. L. (1954). Theory of Neural-Analog Reinforcement Systems and its Application to
+     the Brain-Model Problem. PhD thesis, Princeton University.
+[23] Minton, S. (1988). Learning Search Control Knowledge: An Explanation-based Approach.
+     Kluwer Academic.
+[24] Neuneier, R. (1997). Enhancing Q-learning for optimal asset allocation. In Advances in Neural
+     Information Processing Systems 10.
+[25] Nie, J., and Haykin, S. A Q-learning based dynamic channel assignment technique for mobile
+     communication systems. IEEE Transactions on Vehicular Technology.
+[26] Parr, R. (1998). Hierarchical Control and Learning for Markov Decision Processes. Ph.D.
+     Dissertation, Department of Computer Science, University of California at Berkeley.
+[27] Parr, R., Russell, S. (1998). Reinforcement learning with hierarchies of machines. Advances in
+     Neural Information Processing Systems 10, pp. 1043–1049. MIT Press, Cambridge, MA.
+[28] Perkins, T. J., and Precup, D. (2003). A convergent form of approximate policy iteration.
+     Advances in Neural Information Processing Systems 15, edited by Suzanna Becker, Sebastian
+     Thrun, and Klaus Obermayer.
+
+
+                                               16
+[Visual content - page 16: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 17]
+[29] Precup, D. (2000). Temporal Abstraction in Reinforcement Learning. Ph.D. Dissertation,
+     Department of Computer Science, University of Massachusetts, Amherst.
+[30] Precup, D., Sutton, R. S. (1998). Multi-time models for temporally abstract planning. Ad-
+     vances in Neural Information Processing Systems 10, MIT Press.
+[31] Precup, D., Sutton, R. S., Dasgupta, S. (2001). Off-policy temporal-difference learning with
+     function approximation. Proceedings of the 18th International Conference on Machine Learn-
+     ing.
+[32] Rivest, R. L., and Schapire, R. E. (1994). Diversity-based inference of finite automata. Journal
+     of the ACM, 41, 555–589.
+[33] Rumelhart, D. E., Hinton, G. E., and Williams, R. J. (1986). Learning internal representations
+     by error propagation. In D. E. Rumelhart and J. L. McClelland (eds.), Parallel Distributed Pro-
+     cessing: Explorations in the Microstructure of Cognition, vol. I, Foundations. Bradford/MIT
+     Press, Cambridge, MA.
+[34] Russell, S., and Norvig, P. (1995). Artificial Intelligence: A Modern Approach. Prentice-Hall,
+     Englewood Cliffs, NJ.
+[35] Sacerdoti, E. D. (1974). Planning in a hierarchy of abstraction spaces. Artificial Intelligence
+     5:115–135.
+[36] Samuel, A. L. (1959). Some studies in machine learning using the game of checkers. IBM
+     Journal on Research and Development, pages 210–229, 1959. Reprinted in E. A. Feigenbaum
+     and J. Feldman, editors, Computers and Thought, McGraw-Hill, New York, 1963.
+[37] Schultz, W., Dayan, P., and Montague, P. R. (1997). A neural substrate of prediction and
+     reward. Science, 275:1593–1598.
+[38] Shatkay, H., and Kaelbling, L. P. (1997). Learning topological maps with weak local odometric
+     information. Proceedings of Fifteenth International Joint Conference on Artificial Intelligence
+     (IJCAI-97) (pp. 920–929).
+[39] Singh, S., and Bertsekas, D. (1997). Reinforcement learning for dynamic channel allocation
+     in cellular telephone systems. In Advances in Neural Information Processing Systems 9. MIT
+     Press.
+[40] Stone, P., Sutton, R. S. (2001). Scaling reinforcement learning toward RoboCup soccer. Pro-
+     ceedings of the 18th International Conference on Machine Learning.
+[41] Sutton, R. S. (1984). Temporal Credit Assignment in Reinforcement Learning. PhD thesis,
+     University of Massachusetts, Amherst, MA.
+[42] Sutton, R. S. (1988). Learning to predict by the method of temporal differences. Machine
+     Learning, 3:9–44.
+[43] Sutton, R. S. (1995). TD models: Modeling the world at a mixture of time scales. In A. Priedi-
+     tis and S. Russell (eds.), Proceedings of the Twelfth International Conference on Machine
+     Learning, pp. 531–539. Morgan Kaufmann, San Francisco.
+
+
+                                                17
+[Visual content - page 17: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 18]
+[44] Sutton, R. S. (1996). Generalization in reinforcement learning: Successful examples using
+     sparse coarse coding. In D. S. Touretzky, M. C. Mozer and M. E. Hasselmo (eds.), Advances
+     in Neural Information Processing Systems: Proceedings of the 1995 Conference, pp. 1038–1044.
+     MIT Press, Cambridge, MA.
+[45] Sutton, R. S., and Barto, A. G. (1981). Toward a modern theory of adaptive networks:
+     Expectation and prediction. Psychological Review, 88:135–170.
+[46] Sutton, R. S., and Barto, A. G. (1998). Reinforcement Learning: An Introduction. MIT Press,
+     Cambridge, MA.
+[47] Sutton, R. S., McAllester, D., Singh, S., Mansour, Y. (2000). Policy gradient methods for
+     reinforcement learning with function approximation. NIPS-12, pp. 1057-1063. MIT Press.
+[48] Sutton, R. S., Precup, D., Singh, S. (1998). Intra-option learning about temporally abstract
+     actions. Proceedings of the 15th International Conference on Machine Learning, pp. 556-564.
+     Morgan Kaufmann.
+[49] Sutton, R. S., Precup, D., and Singh, S. (1999). Between MDPs and semi-MDPs: A framework
+     for temporal abstraction in reinforcement learning. Artificial Intelligence 112:181–211.
+[50] Sutton, R. S., Singh, S., Precup, D., Ravindran, B. (1999). Improved switching among tem-
+     porally abstract actions. Advances in Neural Information Processing Systems 11, MIT Press.
+[51] Tesauro, G. J. (1995). Temporal difference learning and TD-Gammon. Communications of
+     the ACM, 38:58–68.
+[52] Tsitsiklis, J. N., and Van Roy, B. (1997a). An analysis of temporal-difference learning with
+     function approximation. IEEE Transactions on Automatic Control, 42:674–690.
+[53] Watkins, C. J. C. H. (1989). Learning from Delayed Rewards. PhD thesis, Cambridge Univer-
+     sity, Cambridge, England.
+
+
+                                              18
+[Visual content - page 18: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 19]
+A    Some of the more active research efforts in reinforcement
+     learning around the world
+Institution                     Faculty Member       Group Name or research focus
+                                Andrew Barto
+University of Massachusetts                          Autonomous Learning Laboratory
+                                Sridhar Mahadevan
+Carnegie-Mellon University      Andrew Moore         Autonomous Machine Learning Lab
+Mass. Institute of Technology   Leslie Kaelbling     Adaptive Intelligent Mobile Robotics
+                                Dimitri Bertsekas
+Mass. Institute of Technology                        Neurodynamic Programming
+                                John Tsitsiklis
+Univ. of California, Berkeley   Stuart Russell       Center for Intelligent Systems
+McGill University               Doina Precup         Reasoning and Learning Laboratory
+                                Minoru Asada
+                                Koh Hosoda
+Osada University                                     Emergent Robotics Area
+                                Shoichi Noda
+                                Yasutake Takahashi
+ATR Int’l Laboratory, Kyoto     Kenji Doya           Metalearning and Neuromodulation
+Dortmund University             Martin Riedmiller    Adaptive Systems Group
+University College, London      Peter Dayan          Gatsby Computational Neuroscience
+University of New South Wales   Bernhard Hengst      Artificial Intelligence Research Group
+                                Daphne Koller
+Stanford University                                  probabilistic models, learning
+                                Andrew Ng
+University of Michigan          Satinder Singh       reinforcement learning
+Oregon State University         Thomas Dietterich    machine learning
+Colorado State University       Charles Anderson     neural networks, reinf. learning
+Tokyo Institute of Technology   Hajime Kimura        reinforcement learning
+Duke University                 Ron Parr             reinforcement learning
+
+
+                                           19
+[Visual content - page 19: coloured chart, diagram or picture. See the original file for the visual itself.]

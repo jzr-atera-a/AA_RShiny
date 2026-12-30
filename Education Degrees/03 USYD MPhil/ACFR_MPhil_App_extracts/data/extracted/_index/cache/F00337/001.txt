@@ -1,0 +1,841 @@
+[Document properties] Title: Maximum-likelihood estimation for multivariate spatial linear coregionalization models
+
+[Page 1]
+ENVIRONMETRICS
+Environmetrics 2007; 18: 125–139
+Published online 18 September 2006 in Wiley InterScience
+(www.interscience.wiley.com) DOI: 10.1002/env.807
+
+
+                Maximum-likelihood estimation for multivariate
+                    spatial linear coregionalization models
+
+                                                  Hao Zhang*,y
+                  Department of Statistics, Washington State University, Pullman, WA 99164-3144, USA
+
+
+                                                    SUMMARY
+A multivariate spatial linear coregionalization model is considered that incorporates the Matérn class of
+covariograms. An EM algorithm is developed for maximum-likelihood estimation that has a few desirable
+properties and is capable of handling high-dimensional data. Most estimates in the EM algorithm are updated
+through closed form expressions and these estimates automatically satisfy necessary constraints. The model and
+algorithm are illustrated through a real example. Copyright # 2006 John Wiley & Sons, Ltd.
+
+key words: cokriging; EM algorithm; linear coregionalization model; multivariate covariogram; spatial
+           correlation
+
+
+                                            1. INTRODUCTION
+
+Multiple spatial variables are often observed in many studies in environmental, agricultural, and
+ecological sciences. The observed values of these spatial variables are referred to as multivariate spatial
+data, which often possess two kinds of spatial correlation: spatial autocorrelation that exists between
+observations of an individual variable at different locations, and spatial cross-correlation that describes
+the correlation between two different variables measures at either the same or different locations. It is
+an important problem to model both kinds of spatial correlation. By appropriately accounting for and
+modeling the spatial correlation, efﬁcient estimation, and better prediction can be achieved. For
+example, cokriging is a technique for linear prediction of one variable by making use of observed
+values of other variables, and can result in more precise prediction than the kriging methods that utilize
+only the spatial auto-correlation of this particular variable being predicted.
+   Cross correlation has been modeled through a multivariate covariogram and a cross-variogram
+(Wackernagel, 1998; Chilés and Delﬁner, 1999), and also through pseudo cross variogram (Myers,
+1991; Ver Hoef and Barry, 1998). If the objective of the analysis of multivariate spatial data is
+prediction, one can use either multivariate covariogram, multivariate variogram, or multivariate pseudo
+variogram although these methods may yield different prediction results. Wackernagel (1998)
+
+
+*Correspondence to: H. Zhang, Department of Statistics, Washington State University, Pullman, WA 99164-3144, USA.
+y
+ E-mail: zhanghao@wsu.edu
+
+
+                                                                                            Received 27 April 2006
+Copyright # 2006 John Wiley & Sons, Ltd.                                                    Accepted 29 June 2006
+
+[Page 2]
+126                                              H. ZHANG
+
+
+discussed cokriging using either multivariate covariogram and variogram, while Ver Hoef and
+Barry (1998) discussed cokriging by employing the multivariate pseudo variogram. However, if the
+objective is on estimation—for example, estimation of some mean parameters, multivariate
+covariogram in general is employed. Therefore, modeling the multivariate covariogram has its own
+interest.
+   A number of models for the multivariate covariogram exists (see, e.g., Wackernagel, 1998; Chilés
+and Delﬁner, 1999), among which the linear coregionalization model (LCM) is perhaps the most
+general one. For LCM, Goulard and Voltz (1992) studied least squares estimators for some of the model
+parameters using the empirical multivariate variogram, under the assumption that some other
+parameters in the model are known. Maximum likelihood estimates can be hard to ﬁnd for two reasons,
+one being the potential high dimension of parameter space, and the other being the constraints on the
+parameters that are necessary for a valid covariogram. MLE must satisfy these constraints in order for
+the resulting multivariate covariogram to be a valid one. We will discuss more on this in Section 2.
+   The purpose of the paper is to develop an EM algorithm for the maximum-likelihood estimation for
+the parameters in the LCM. The EM algorithm (Dempster et al., 1977) is an iterative method for ﬁnding
+a maximum-likelihood estimate (MLE) when the data consist of missing or unobservable values. Our
+version of the EM algorithm for the LCM has a few desirable properties. First, in each iteration, most
+estimates are updated in closed form. Second, the estimates in each iteration automatically satisfy the
+necessary constraints for a valid multivariate covariogram. Finally, it leads to maximum likelihood
+estimates of the parameters. Due to their desirable properties, maximum-likelihood estimates are
+preferred when they are computable.
+   In this work, we also extend the LCM by incorporating the Matérn covariogram into the model. The
+Matérn class of covariograms has received much attention in recent years because it has a parameter
+that controls how smooth the process is. These smoothness parameters in general are estimated
+unsatisfactorily by least-squares based methods, as in the univariate case (Stein, 1999). The reason is
+that these parameters determine how smooth the processes are and hence have more to do with the
+covariogram or variogram at small lags than at large lags. Consequently, likelihood-based methods are
+better at estimating the behavior of covariogram near the origin. In the next two sections, we will
+introduce the LCM and the EM algorithm. We will provide explicit expressions for the EM algorithm in
+Section 3 and 4, we illustrate the model and the EM algorithm through a real example in an
+environmental study. Some discussion is provided in the ﬁnal section.
+
+
+               2. LINEAR COREGIONALIZATION MODEL AND ESTIMATION
+
+We start with a review of basic concepts about a multivariate second-order stationary process. Let
+YðsÞ ¼ ðY1 ðsÞÞ; . . . ; Yp ðsÞÞ0 ; s 2 Rd be a p-variate stochastic process, where Yi(s) represents the value
+of the ith variable at location s. The process is said to be second-order stationary if for all s; h 2 Rd and
+i; j ¼ 1; . . . ; p;
+
+                              E½Yi ðsÞ ¼ mi ; Cov½Yi ðsÞ; Yj ðs þ hÞ ¼ Cij ðhÞ                           (1)
+
+  The functions Cij() are called the direct covariograms if i ¼ j and the cross-covariograms if i 6¼ j. The
+matrix-valued function C(h) ¼ (Cij(h)) is called the multivariate covariogram, which must be positive
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                       Environmetrics 2007; 18: 125–139
+                                                                                               DOI: 10.1002/env
+
+[Page 3]
+MULTIVARIATE SPATIAL MODEL                                            127
+
+deﬁnite in the sense that for any spatial locations s1 ; . . . ; sn and any vectors ai 2 Rp ; i ¼ 1; . . . ; n;
+                                               !
+                                  X                X n
+                                        0
+                             Var      ai Yðsi Þ ¼         a0i Cðsi  sj Þaj  0
+                                       i                  i; j¼1
+
+   Because of this constraint, it is a difﬁcult problem to specify a valid multivariate covariogram that is
+not too complex to be estimated and yet capable of modeling a wide range of spatial correlations. Only
+a few multivariate covariogram models have been proposed and used in analyzing real multivariate
+spatial data.
+   The simplest model is the proportional correlation model (Chilés and Delﬁner, 1999):
+                                        CðhÞ ¼ VrðhÞ; h 2 Rd
+where V is a p  p positive deﬁnite matrix and r(h) is a correlation function (also called a correlogram).
+The proportional covariogram is also called the intrinsic covariogram (Wackernagel, 1998,
+Chapter 23). The proportional model can be used to build the multivariate nested covariogram
+(Wackernagel, 1998, Chapter 26):
+                                                            X
+                                                            K
+                                           CðhÞ ¼ V0 þ             Vk rk ðhÞ                                  (2)
+                                                            k¼1
+
+where for each k, Vk is a positive semi-deﬁnite matrix and rk(h) is a correlogram that depends on some
+additional one or two parameters. Wackernagel (1998) provided some examples of application of this
+model in which rk(h) are either exponential or spherical.
+   This covariogram corresponds to the linear coregionalization model (Chilés and Delﬁner, 1999,
+Subsection 5.6.5; Wackernagel, 1998, Chapter 26):
+                                                              X
+                                                              K
+                                            YðsÞ ¼ mðsÞ þ            Xk ðsÞ                                   (3)
+                                                               k¼0
+
+where X0(s) is a stationary but uncorrelated p-variate process with mean 0, that is,
+                             EX0 ðsÞ ¼ 0; CovðX0 ðsÞ; X0 ðs þ hÞÞ ¼ V0 1fh6¼0g
+Xk(s) is a p-variate stationary process with mean 0 and a multivariate covariogram Vkrk(h),
+k ¼ 1; . . . ; K. In addition, the (1 þ K) processes are uncorrelated in the sense that for any k 6¼ j,
+                                           CovðXk ðsÞ; X j ð~sÞÞ ¼ 0; 8s; ~s
+   In this work, we consider rk(h) ¼ r(h;ck) to be a Matérn correlation function that depends on the
+parameter ck ¼ (nk,fk)0 , where
+                                               1=2     n  1=2          
+                                        1       2n khk          2n khk
+                           rðh; cÞ ¼ n1                    Kn                                    (4)
+                                    2 GðnÞ          f               f
+and Kn is the modiﬁed Bessel function of order n as discussed by Abramowitz and Stegun (1967). The
+parameter nk controls the smoothness of the process Xk(s). The larger nk is, the smoother the process
+becomes. Therefore the components X k ðsÞ; K ¼ 1; . . . ; k; which have different smoothness
+parameters, are capable of representing different scales of variation.
+   Goulard and Voltz (1992) developed an algorithm for estimating Vk in the linear coregionalization
+model when the correlograms rk are known. Hence, their method does not estimate the correlogram
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                          Environmetrics 2007; 18: 125–139
+                                                                                                  DOI: 10.1002/env
+
+[Page 4]
+128                                               H. ZHANG
+
+
+parameters such as nk and ck ; k ¼ 1; . . . ; K. That method is an extension of the least squares
+ﬁtting of variogram in the univariate case. It ﬁrst calls for non-parametric estimation of the
+direct variograms and
+                    P cross-variograms   gij at some lags h1; . . . ; hN and then minimizes through an
+iterative procedure   N
+                          trðð ^ j Þ  ðhj ÞÞ2 , where U(h) is the variogram matrix whose (i, j)th
+                              ðh
+                      j¼1
+element is
+
+                         g ij ðhÞ ¼ ð1=2ÞCov½Yi ðs þ hÞ  Yi ðsÞ; Yj ðs þ hÞ  Yj ðsÞ                      (5)
+
+     ^ j Þ is the empirical variogram matrix. The minimization is subject to the constraint that the
+and ðh
+estimates of the matrices Vk are all positive semi-deﬁnite.
+   There are some limitations of least-squares based method such as that in Goulard and Voltz
+(1992) for the LCM in this paper. First, since the parameter nk reﬂect the smoothness properties of
+the component Xk(s), the behavior of the variogram near the origin is more important to the
+estimation of nk and consequently variogram at large distance lags has little information about the
+nk. Therefore, estimation of nk based on empirical variogram is very inefﬁcient. Second, this
+algorithm does not apply to the completely heterotopic case, that is, different variables are observed
+at completely different locations and there is no sampling location where more than one variable is
+observed. This is because the empirical cross-variograms deﬁned in Equation (5) cannot be
+computed in this case. It may work in the partially heterotopic case though this algorithm only
+calculates the cross-variograms at isotopic locations where all variables are observed and hence
+reduces the efﬁciency of estimation. Deﬁnitions of heterotopy and isotopy can be found in
+Wackernagel (1998, p 159).
+   An alternative to the least-squares estimation is the maximum-likelihood estimation if the process is
+Gaussian. Mardia and Marshall (1984) described the Fisher scoring algorithm for the maximum-
+likelihood estimation for a univariate Gaussian stationary process, which can be extended
+straightforwardly to multivariate processes. However, the large number of parameters and the
+constraints on the parameters can make the implementation problematic. For example, each Vk has
+p( p þ 1)/2 parameters that are constrained to make Vk positive semi-deﬁnite. Estimates of these
+parameters ought to satisfy this constraint. In the next section, we introduce the EM algorithm for
+maximum-likelihood estimation, which overcomes these difﬁculties.
+   A version of EM algorithm has been developed by Zhu et al. (2005) for a multivariate spatio-
+temporal generalized linear mixed models, in which the random effects or latent variables follow an
+LCM with exponential covariograms. Our implementation of the EM algorithm in this work differs
+from that in Zhu et al. (2005) in that we provide explicit expression in closed form for the estimate
+of Vk, k ¼ 0; . . . ; K in each iteration, while these estimates are given by constrained maximization in
+Zhu et al. (2005).
+
+
+                                3. THE EM ALGORITHM FOR LCM
+
+The EM algorithm is applied when there are missing values or latent variables. In the LCM (3),
+the processes fX k ðsÞg; k ¼ 1; . . . ; K are unobservable, and therefore the EM algorithm can be
+applied. We ﬁrst introduce the following notations before introducing the EM algorithm. Recall
+that Y(s) ¼ (Y1(s); . . . ; Yp(s))0 is a p-variate process. Let s1; . . . ; sn be the sampling locations
+where at least one of the p variables is observed and Y be the vector of all observations.
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                        Environmetrics 2007; 18: 125–139
+                                                                                                DOI: 10.1002/env
+
+[Page 5]
+MULTIVARIATE SPATIAL MODEL                                                            129
+
+Hence Y consists of all those Yi(sj) that are observed. Let Xki(s) be the ith element of Xk(s) and write
+
+                                          m ¼ ðm1 ; . . . ; mp Þ0 ¼ EðYðsÞÞ
+
+                           X ki ¼ ðXki ðs1 ÞÞ; . . . ; Xki ðsn ÞÞ0 ; Xk ¼ ðX0k1 ; . . . ; X 0kp Þ0
+
+                                                  X ¼ ðX 02 ; . . . ; X 0p Þ0
+
+                               Y i ¼ ðY i ðsn Þ; . . . ; Yi ðsn ÞÞ; Y  ¼ ðY 01 ; . . . ; Y 0p Þ0
+
+                         Rk ðck Þ ¼ ðrk ðsi  sj ; ck ÞÞni; j¼1 ; Sk ðck Þ ¼ Vk  Rk ðck Þ
+where  denotes the Kronecker product.
+   Note that we do not require that at each of the locations si, all p variables Y1 (si); . . . ;Yp(si) are
+observable. Hence the observed vector Y may be a subset of Y. The complete-data log likelihood is,
+apart from an additive constant,
+                                                             !0                                  !
+                        1           1        XK
+                                                                  1
+                                                                             XK
+                                                                      
+    log Lðu; Y ; XÞ ¼  logðS0 Þ       Y       Xk  m  1 S0 Y                Xk  m  1
+                        2           2        k¼1                             k¼1
+                 K                                  
+              1X
+                   log jSk ðck jÞ þ X 0k S1
+                                           k ðck ÞX k                                                                           (6)
+              2 k¼1
+
+where u ¼ ðl; V0 ; Vk ; ck ; k ¼ 1; . . . ; KÞ denotes all parameters in the LCM (3). The EM iterates as
+follows. At each iteration, there are two steps, the E-step and the M-step. The E-steps ﬁnd the
+conditional expectation of the complete-data log likelihood. Speciﬁcally, given the estimate u(m) in the
+mth iteration, compute the conditional expectation of the complete-data log likelihood
+
+                                  Qðu j uðmÞ ; YÞ ¼ EuðmÞ ½log Lðu; Y  ; XÞ j Y 
+where the conditional expectation is evaluated under the parameter u ¼ u(m). At the M-step,
+Qðu j uðmÞ ; YÞ is maximized with respect to u and the new estimate is
+
+                                         uðmþ1Þ ¼ ArgMax Qðu j uðmÞ ; YÞ
+
+   We now show that the maximization can be carried out mostly in closed-form. In view of
+Equation (6), Qðu j uðmÞ ; YÞ is a sum or (1 þ K) terms, each of which depends on a different subset of
+parameters. Hence maximizing Qðu j uðmÞ ; YÞ can be broken down into several separate small
+                                           ðmþ1Þ      ðmþ1Þ
+maximization problems. Speciﬁcally, Vk           and ck     ; k  1 maximize
+                                              h                      i
+                                       EuðmÞ logjSk j þ X0k S1k Xk                                (7)
+
+which, because of log jSk j ¼ n logjVk j þ p logjRk ðck Þj and S1   1   1
+                                                                k ¼ Vk  Rk ðck Þ can be written as
+
+                                                               X
+                                                               p
+                       n logjVk j  p logjRk ðck Þj                  yij;k EuðmÞ ½X0ki R1
+                                                                                          k ðck ÞX kj j Y                      (8)
+                                                               i;j¼1
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                            Environmetrics 2007; 18: 125–139
+                                                                                                                    DOI: 10.1002/env
+
+[Page 6]
+130                                                     H. ZHANG
+
+
+where yij;k is the (i,j)th element of V1k . From the well-known property of matrix derivative (see, e.g.,
+Schott, 1997, p333), we have
+                                                                     
+                               @ logjVk j @ logV1             @V1
+                                         ¼          k
+                                                         ¼ tr Vk   k
+                                                                          ¼ dij s ij;k
+                                  @yij;k       @yij;k            @yij;k
+where dij is 2 if i 6¼ j and 1 otherwise. It follows immediately that the derivative of (8) with respect to
+yij;k is
+
+                                     dij ðns ij;k  EuðmÞ ½X0ki R1
+                                                                 k ðck ÞX kj j Y Þ
+
+
+  Hence, for any ﬁxed ck, (8) as a function of Vk (or equivalently of V1
+                                                                       k ) is maximized at
+      ðmÞ
+Vk ¼ Vk ðck Þ whose (i,j)th (i,j ¼1 ; . . . ;p) element is
+
+                        s ij;k ðck Þ ¼ ð1=nÞEuðmÞ ½X 0ki R1
+                                                          k ðck ÞX kj j Y; k ¼ 1; . . . ; K                            (9)
+
+                                                               ðmÞ                            ðmÞ
+   Note that the double sum in (8) equals ntrðV1                    1
+                                               k Vk ðck ÞÞ. When Vk ¼ Vk ðck Þ, this trace equals p
+and (8) becomes
+                                                
+                                        ðmÞ     
+                                 n logVk ðck Þ  p logjRk ðck Þj  np
+
+   Therefore, in the EM algorithm, estimates for ck and Vk ðk ¼ 1; . . . ; KÞ are updated by
+                             ðmþ1Þ                              ðmÞ
+                           ck        ¼ ArgMinðn log jVk ðck Þj þ p logjRk ðck ÞjÞ                                      (10)
+
+                                                ðmþ1Þ           ðmÞ    ðmþ1Þ
+                                               Vk           ¼ Vk ðck            Þ                                      (11)
+                                                              ðmþ1Þ
+   Next we give the closed-form solution for V0                       and mðmþ1Þ , which minimizes
+                                               X
+                                               K                                    X
+                                                                                    K
+                logðjS0 jÞ þ EuðmÞ ½ðY              Xk  l  1Þ0 S1  
+                                                                    0 ðY                 X k  l  1ÞjY 
+                                                k¼1                                 k¼1
+                                     P
+                                     K
+   which equals, because Y             X k ¼ lðmÞ  1 þ X 0 given u ¼ uðmÞ ,
+                                     k¼1
+              logðjS0 jÞ þ EuðmÞ ½ðl   ðmÞ
+                                              1 þ X0  l  1Þ0 S1
+                                                                 0 ðl
+                                                                      ðmÞ
+                                                                           1 þ X0  l  1ÞjY                         (12)
+
+   Let Z ¼ lðmÞ  1 þ X 0 and hðlÞ ¼ ðZ  l  1Þ0 S1
+                                                   0 ðZ  l  1Þ. Then
+
+                                @hðlÞ
+                                             ¼ 2ðZ  l  1Þ0 S1
+                                                              0 @l0 ðZ  m  1Þ
+                                                                 @
+                                 @l0
+                                             ¼ 2ðZ  l  1Þ0 S1
+                                                              0 ðI  1Þ
+                                             ¼ 2ðZ  l  1Þ0 ðV1
+                                                               0  1Þ
+
+   The new estimate mðmþ1Þ must satisfy
+                                                                      
+                                                            @hðlÞ
+                                                EuðmÞ             jY       ¼0
+                                                             @l0
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                    Environmetrics 2007; 18: 125–139
+                                                                                                            DOI: 10.1002/env
+
+[Page 7]
+MULTIVARIATE SPATIAL MODEL                                                      131
+
+which is, after transpose,
+                        0
+                ðV1                                 1   0                   1
+                  0  1Þ ½EuðmÞ ðZ j YÞ  l  1 ¼ ðV0  1 ÞEuðmÞ ðZ j YÞ  ðV0 lÞn ¼ 0
+
+   Hence the solution is
+
+                         lðmþ1Þ ¼ ðI  10 ÞEuðmÞ ðZ j YÞ=n ¼ lðmÞ þ ðI  10 ÞEuðmÞ ðX0 j YÞ=n                                        (13)
+
+   Componentwisely, Equation (13) is
+                                       ðmþ1Þ              ðmÞ
+                                     mi            ¼ mi         þ EuðmÞ ð10 X0i j Y Þ=n; i ¼ 1; . . . ; p
+
+   Now, write hi ¼ EuðmÞ ð10 X 0i j Y Þ=n. Similar to the establishment of (9), we can show that
+                                      ðmþ1Þ
+                                    s ij;0          ¼ ð1=nÞEuðmÞ ½ðX 0i  hi 1Þ0 ðX0j  hj 1ÞjY 
+                                                                                                                                     (14)
+                                                    ¼ ð1=nÞEuðmÞ ðX00i X 0j j YÞ  hi hj
+
+   The EM algorithm therefore iterates according to Equations (10), (11), (13), and (14). It is
+stopped when the difference between the new estimates and old estimates is within a prespeciﬁed
+range. The estimates are updated by expressions of closed form except that for ck ðk ¼ 1; . . . ; KÞ.
+However, ck usually is scalar or a vector of dimension 2. Hence the maximization in (10) is not too
+cumbersome.
+                                                               ðmþ1Þ
+   It is worthwhile to note that the matrix estimates Vk             ðk ¼ 0; . . . ; KÞ are not only given
+in closed form but also semi-positive deﬁnite. It is one of the major advantages of the EM
+algorithm implemented in this way. We also note that because all variables are Gaussian,
+the conditional expectations in Equation (9), (13), and (14) can be calculated explicitly, as shown
+next.
+   We now provide explicit expressions for these conditional expectations to facilitate the
+implementation of the EM algorithm, and put the proof in the Appendix. For simplicity, we focus
+                                     
+on the isotopic case here so that Y ¼ Y—that is, all the p variables are observed at each of the n
+locations. We will brieﬂy discuss the heterotopic case at the end of this section. Given the estimate u(m)
+at the mth iteration, let G(m) denote the inverse of the covariance matrix
+
+                                                                ðmÞ
+                                                                                X
+                                                                                K
+                                                                                       ðmÞ         ðmÞ
+                                          VarðYÞ ¼ V0  In þ                          Vk      Rk ðck Þ
+                                                                             k¼1
+                                                               ðmÞ        ðmÞ p                 ðmÞ
+and partition G   (m)
+                         into block matrices G                        ¼ ðGij Þi;j¼1 where each Gij is n  n. Deﬁne
+
+                                                         Y ðmÞ ¼ GðmÞ ðY  lðmÞ  1n Þ                                               (15)
+
+                                             ðmÞ
+                                                         X
+                                                         p
+                                                                 ðmÞ            ðmÞ
+                                          Yi        ¼           Gij ðY j  mj 1n Þ; i ¼ 1; . . . ; p
+                                                         j¼1
+
+                          ðmÞ0                 0 0
+   Then Y ðmÞ ¼ ðY1              ; . . . ; Y ðmÞ
+                                             p Þ . We arrange Y
+                                                                (m)
+                                                                    into an n  p matrix YðmÞ
+                                                                                          ma whose ith column is
+ ðmÞ
+Yi ; i ¼ 1; . . . ; p.
+   Deﬁne for k ¼ 1; . . . ;K the function of ck
+                                                   ðmÞ                    ðmÞ                    ðmÞ
+                                             Wk ðck Þ ¼ Rk ðck ÞR1
+                                                                 k ðck ÞRk ðck Þ
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                                  Environmetrics 2007; 18: 125–139
+                                                                                                                          DOI: 10.1002/env
+
+[Page 8]
+132                                                                   H. ZHANG
+
+
+         ðmÞ                                                                                           ðmÞ         ðmÞ                     ðmÞ
+and let Bm   ðck Þ be a p  p matrix whose (i,j)th element is trðWk ðck ÞGij . Then the matrix Vk
+whose (i,j)th element is deﬁned by Equation (9) can be calculated as follows as will be shown in the
+Appendix.
+                                                      0
+                                                                                                                       
+               ðmÞ                       ðmÞ              ðmÞ                       ðmÞ           ðmÞ       ðmÞ
+           Vk ðck Þ ¼ ð1=nÞVk YðmÞ         ðmÞ
+                               ma Wk ðck ÞYma Vk                                          þ ð1=nÞVk tr Rk ðck ÞR1
+                                                                                                                k ðck Þ
+                                                                                                                                          (16)
+                                         ðmÞ    ðmÞ             ðmÞ
+                        ð1=nÞVk Bk ðck ÞVk ;                               k1
+
+                     ðmÞ           ðmÞ
+   We note that Vk and Vk ðck Þ denote different matrices: The former is the estimate of Vk while the
+                                     ðmÞ
+later is a function of both ck and Vk .
+   In summary, the EM can be implemented as follows:
+   Step 1. Start with some initial value u(0); set m ¼ 0;
+                                                      ðmþ1Þ    ðmþ1Þ    ðmþ1Þ
+   Step 2. Given u(m), calculate uðmþ1Þ ¼ ðmðmþ1Þ ; V0      ; Vk     ; ck     ; k  1Þ0 by
+                                                                                            ðmÞ    0
+                                                lðmþ1Þ ¼ lðmÞ þ ð1=nÞV0 YðmÞ
+                                                                         ma 1                                                             (17)
+
+                           ðmþ1Þ          ðmÞ                   ðmÞ             0           ðmÞ              ðmÞ   ðmÞ   ðmÞ
+                      V0           ¼ V0 þ ð1=nÞV0 YðmÞ ðmÞ
+                                                   ma Yma V0  ð1=nÞV0 B0 V0
+                                                          ðmÞ         0                   ðmÞ
+                                      ð1=nÞ2 V0 YðmÞ  0 ðmÞ
+                                                  ma 11 Yma V0                                                                            (18)
+
+                             ðmþ1Þ                                        ðmÞ
+                           ck        ¼ ArgMinðn log j Vk ðck Þj þ p logjRk ðck ÞjÞ; k  1                                                 (19)
+
+                                                      ðmþ1Þ               ðmÞ       ðmþ1Þ
+                                                  Vk            ¼ Vk ðck                    Þ; k  1                                      (20)
+         ðmÞ                                                                                             ðmÞ
+where B0 is a p  p matrix whose    (i,j)th element
+                                               2    is the trace of Gij .
+   Step 3. Repeat Step 2 until uðmþ1Þ  uðmÞ  < d for some prespeciﬁed small number d.
+   Explicit expressions for the conditional expectation can be still given in the heterotopic case. For
+example, consider the conditional expectation in Equation (9), which equals
+
+                                               EuðmÞ fEuðmÞ ½X 0ki R1             
+                                                                    k ðck ÞX kj j Y  j Yg
+
+   The last expression can be explicitly calculated by observing that EuðmÞ ½X 0ki R1            
+                                                                                    k ðck ÞX kj jY  is the
+conditional expectation considered in the isotopic case and that the unobserved components of Y have
+a normal distribution conditional on Y.
+
+
+                                                          4. PREDICTION
+
+Prediction of the variables at unsampled sites is often a major objective of a study. Following the
+notations in the previous section, we consider the minimum mean-square error (MMSE) prediction of
+YðsÞ ¼ ðY1 ðsÞ; . . . ; Yp ðsÞÞ0 at an unsampled location s. The predictor is E(Y(s) j Y), where the
+conditional expectation is evaluated at the parameter estimates found through the EM algorithm in the
+previous section. This leads to the so-called plug-in prediction. In this section, we assume model
+parameters are known and evaluate E(Y(s) j Y).
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                                       Environmetrics 2007; 18: 125–139
+                                                                                                                               DOI: 10.1002/env
+
+[Page 9]
+MULTIVARIATE SPATIAL MODEL                                             133
+
+   Due to the additive structure of LCM, we have
+                                                           X
+                                                           K
+                                     EðYðsÞ j YÞ ¼ l þ           EðXk ðsÞ j YÞ
+                                                           k¼0
+
+    However, E(Xk(s)jY) ¼ 0 due to independence. Hence we only need to provide explicit expressions
+for E(Xk(s)jY), k ¼ 1; . . . ; K. We will ﬁrst consider the isotopic case, that is, all the p variables Yi(sj) are
+all observed at each sampling site sj, j ¼ 1; . . . ; n. The heterotopic case will be considered later. Because
+Xk(s) and Y are jointly normal, the conditional expectation equals
+                                 EðX k ðsÞ j YÞ ¼ CovðXk ðsÞ; YÞGðY  l  1Þ
+  where G denotes
+           P      the inverse of the covariance matrix of Y, as in the previous section. Because
+Y ¼ l  1 þ Kk¼0 Xk and Xk(s) and Xj are independent for any j 6¼ k, we have
+                                 CovðX k ðsÞ; YÞ ¼ CovðX k ðsÞXk Þ ¼ Vk  rk0
+where r0k ¼ ðrk ðsj  s; ck Þ; j ¼ 1; . . . ; pÞ. The second equality of the above equation follows the
+obvious fact that EðXki ðsÞ; Xkj ð~sÞÞ ¼ s ij;k rk ð~s  sÞ, where sij,k denotes the (i,j)th element of Vk as in the
+previous section. Hence, the MMSE prediction of Xk is
+                             EðX k ðsÞ j YÞ ¼ ðVk  r0k ÞGðY  l  1Þ ¼ Vk Mrk                                 (21)
+where M is a p  n matrix whose (i,j)th element is the ((i  1)n þ j)th element of the vector
+GðY  l  1Þ. In other words, if we partition GðY  l  1Þ into p blocks of length n, the ith block is the
+ith row of M.
+   The prediction variance is
+                      VarðX k ðsÞ j YÞ ¼ VarðX k ðsÞÞ  CovðX k ðsÞ; YÞGCovðY; X k ðsÞÞ                        (22)
+                                                         
+                                           ¼ Vk  Vk  rk0 GðVk  rk Þ                                         (23)
+
+   Extension to the heterotopic case is straightforward by observing the following
+                                     EðXk ðsÞ j YÞ ¼ EfEðX k ðsÞ j Y  Þ j Yg
+where, as deﬁned in the previous section, Y denotes the vector of all variables, observable or not, at all
+sampling sites. We already know that EðXk ðsÞ j Y  Þ ¼ Vk  r0k GðY   l  1Þ. Hence
+                               EðX k ðsÞ j YÞ ¼ ðVk  r0k ÞGðEðY  j YÞ  l  1Þ                               (24)
+
+   There is a nice interpretation to Equation (24). If some Yi(sj) is not observed at a sampling site sj, then
+predict it using the observed Y. We then have values for all Y i ðsj Þ ði ¼ 1; . . . ; p; j ¼ 1; . . . ; nÞ, which
+are either actually observed or estimated. We then use this value and Equation (21) to predict Xk(s).
+   Prediction variance in the heterotopic case can also be calculated by observing the following
+       VarðX k ðsÞ j YÞ   ¼ EfVarðXk ðsÞ j Y  Þ j Yg þ VarfEðXk ðsÞ j Y  Þ j Yg
+                                                                                                               (25)
+                          ¼ Vk  ðVk  r0k ÞGðVk  rk Þ þ ðVk  r0k ÞGVarðY  j YÞGðVk  rk Þ
+The conditional variance Var(Y j Y)) can be given because Y and Y are Gaussian. It will depend which
+and where the variables Yi(sj) are not observed.
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                           Environmetrics 2007; 18: 125–139
+                                                                                                   DOI: 10.1002/env
+
+[Page 10]
+134                                                            H. ZHANG
+
+
+                                                        5. EXAMPLE
+
+In this section, we illustrate the EM algorithm for LCM by analyzing a bivariate spatial sample. The
+Ozark Highlands of the USA have large areas of intensive poultry production. Poultry litter is applied to
+permanent pastures of the region and often serves as the sole nutrient source of forage growth. The litter
+is routinely applied at a rate to meet forage N requirements. Sauer and Meek (2003) studied the spatial
+variation of plant-available phosphorus in pastures at a site located in Eastern Benton County,
+Arkansas, USA, where a few variables of soil properties, including phosphorus, N, and C, were
+measured on soil samples. This site was divided into 96 grids, each of which is 30 m long and 30 m
+wide. Soil samples were taken and measured from each of the grids. In this work, we analyze two
+variables N and C from the study, which are highly correlated. Both variables have skewed
+distributions. We apply the log transformation to both variables. Figure 1 shows the scatter plot of the
+transformed variables, and clearly reveals the high correlation between the two variables.
+    Empirical variograms for both variables log(N) and log(C) reveal a relatively strong nugget effect
+for each of the two variables. Therefore the model should include the measurement error term as in
+model (3). Another practical issue in formulating the model is the number of Matérn components in the
+model. It is a difﬁcult problem to determine the number of components due to the lack of rigorous
+theoretical results. In this work, we use a model with one Matérn component, hereafter referred to as
+Model 1, and a model with 2 Matérn components, referred to as Model 2. We choose a preferable model
+by comparing the likelihoods and predictive performance of the two models.
+                          −1.4
+                          −1.6
+                 Log(N)
+
+                          −1.8
+                          −2.0
+                          −2.2
+
+
+                                          0.2            0.4            0.6           0.8            1.0
+
+                                                                     Log(C)
+
+                                 Figure 1. Scatter plot of log-transformed N against log-transformed C
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                      Environmetrics 2007; 18: 125–139
+                                                                                                              DOI: 10.1002/env
+
+[Page 11]
+MULTIVARIATE SPATIAL MODEL                                            135
+
+                        Table 1.   Summary of drop-one prediction for the two models
+
+                                     Model 1                                               Model 2
+
+                          log(N)                    log(C)                     log(N)                     log(C)
+
+MPE                     1.87848                    0.48729                  1.87786                    0.48642
+MSPE                     0.02373                    0.02832                   0.02374                    0.02824
+
+
+   For Model 1, we discretize n for n ¼ 0.25, 0.5, 1.0, 1.5, 2.0, 2.5, and 3.0. There are two reasons for
+the discretization. First, precise estimation for n may be hard to obtain as some numerical studies show
+(e.g., Stein, 1999, p220) that the data may not have sufﬁcient information about the parameter n. In
+general, data that collected at locations close to each other have more information about the smoothness
+parameter. Second, the discretization accelerates the convergence. For all practical purposes, the
+discretization should provide sufﬁcient approximation. Applying the EM algorithm described in
+Section 3, we obtain the maximum likelihood estimates ^n1 ¼ 2:5, c      ^ 1 ¼ 31:06 and
+                                                                                
+                       ^        0:13156 0:13150         ^       0:02228 0:01717
+                       V0 ¼                           ; V1 ¼
+                                0:13150 0:14531                 0:01717 0:02343
+ The estimates for the means of log(N) and log(C) are 1.8793 and 0.4966, respectively. The maximum
+ log likelihood is 174.9.
+    For Model 2, we again discretize the parameters n and take the values n ¼ (n1; n2) from
+ the     set    fðn1 ; n2 Þ : n1 < n2 ; n1 ; n2 ¼ 0:25; 0:5; 1:0; 2:0; 2:5; 3:0g.   The   MLEs    are
+^n1 ¼ 1; ^n2 ¼ 3; c ^ 1 ¼ 6:01; c  ^ 2 ¼ 36:19, and
+                                                                                           
+      V^0 ¼ 0:07168 0:07034 ; V            ^1 ¼ 0:06855 0:06677 ; V      ^2 ¼ 0:01276 0:00865
+               0:07034 0:07884                     0:06677 0:07486              0:00865 0:01357
+The estimates for the means of log(N) and log(C) are 1.8778 and 0.4962, respectively. The maximum
+log likelihood for this model is 175.7, which is slightly higher than that for Model 1. Considering that
+Model 2 has 5 more parameters than Model 1, the slightly higher log likelihood indicates that the Model
+2 is perhaps not worthwhile.
+   Next we compare the predictive performance of the two models. We calculate the drop-one
+predictions so that at each of the 96 locations, say sj, we predict Yðsj Þ ¼ ðY1 ðsj Þ; Y2 ðsj ÞÞ0 using
+observations at all locations but sj. We calculate Pn         the plug-in predictions using both models and
+construct the mean    prediction  error  (MPE)           ðY   ðs       ^
+                                                                 j Þ  Yi ðsj ÞÞ=n and the mean-squared prediction
+                Pn                                   j¼1    i
+error (MSPE).           fY ðs
+                          i j Þ  ^
+                                  Y  ðs
+                                    i j Þg 2
+                                             =n; i ¼  1 for    logðNÞ     and i ¼ 2 for log(C). Table 1 provides
+                    j¼1
+summaries of drop-one predictions.
+   The two models yield quite close predictive results while the second model provides a slightly
+smaller mean-squared prediction error. Hence model 1 is a parsimonious model with comparable
+performance to the second model, and is adopted in this work.
+   Next we generate a prediction surface for each variable, log(N) and log(C) by making predictions at
+471 ﬁne grid points. The predicted surfaces and contour plots are shown in Figure 2. These plots allow
+us to see the spatial variation of each of the two variables, log(N) and log(C), as well as how the two
+variables are spatially correlated with each other. For example, both variables have higher values near
+the center of the site while they both have lower values at the lower-right or the southeast corner.
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                          Environmetrics 2007; 18: 125–139
+                                                                                                  DOI: 10.1002/env
+
+[Page 12]
+136                                                     H. ZHANG
+
+
+Figure 2. Perspective plot (left column) and contour plot for the prediction surface for variables log(N) (up row) and log(C)
+                                                       (lower row)
+
+
+                                     6. SUMMARY AND DISCUSSION
+
+In this paper we developed an EM algorithm for the LCM, which can be implemented
+straightforwardly. Estimates for all parameters except those in the correlograms are updated in
+closed form. Therefore, this EM algorithm is capable of handling high-dimensional data. An increase in
+the dimension of the multivariate process does not cause a signiﬁcant burden on computation.
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                  Environmetrics 2007; 18: 125–139
+                                                                                                          DOI: 10.1002/env
+
+[Page 13]
+MULTIVARIATE SPATIAL MODEL                                      137
+
+   In the LCM, we assumed that the components have Matérn covariograms. Zhang (2004) showed that
+for a univariate stationary process observed in a ﬁxed spatial domain, not all parameters in the Matérn
+covariogram are consistently estimable. His techniques can be extended to the univariate LCM (i.e.,
+p ¼ 1) to show that not all parameters in the model are consistently estimable. In particular, the
+variances of the each component are not consistently estimable. There is no inﬁll asymptotic results
+available for a multivariate spatial Gaussian process. However, we believe that inconsistency still exists
+in the multivariate case though we cannot justify that in this paper. For a given ﬁnite sample, the
+inconsistency usually translates into a large variance of estimator. More speciﬁcally, if a parameter
+cannot be estimated consistently under the inﬁll asymptotic framework, its estimator usually has a large
+variance for a given ﬁnite sample.
+   This inconsistency problem only exists under the inﬁll asymptotic framework. Under the increasing
+domain asymptotic framework in which the distance between any two spatial sampling locations is
+bounded from 0, all parameters are consistently estimable under regularity conditions. Recently, Zhang
+and Zimmerman (2005) compared the two asymptotic frameworks and concluded that for those
+parameters that can be estimated consistently, asymptotic results corresponding to the two frameworks
+approximate about equally well the ﬁnite sample distributions of the maximum-likelihood estimators
+of these parameters. However, for those parameters that cannot be estimated consistently under the
+inﬁll asymptotic framework, the inﬁll asymptotic approximation is preferable. Their results were
+established for univariate Gaussian process having an exponential covariogram. It will be a very
+interesting and harder problem to compare the two asymptotic frameworks for a multivariate
+process.
+
+                                           ACKNOWLEDGEMENTS
+
+This work is partially supported by the National Science Foundation, DMS-0405782. The author thanks Dr Tom
+Sauer and Dr David Meek for providing data in the example, and a referee for helpful comments.
+
+
+                                               APPENDIX
+
+We provide proofs for Equations (16)–(18). For any k ¼ 0; . . . ;K; Xk;Y have a joint multivariate normal
+                                                  ðmÞ          ðmÞ
+distribution and CovðXk ; YÞ ¼ CovðXk ; Xk Þ ¼ Vk  Rk ðck Þ, where hereinafter covariances and
+expectations are evaluated under u ¼ uðmÞ, and R0 ðc0 Þ is the constant n  n identify matrix. It follows
+the well-known properties of multivariate normal distribution that the conditional expectation and
+conditional covariance matrix of Xk given Y are
+                                                    ðmÞ          ðmÞ
+                                      EðX k j YÞ ¼ Vk      Rk ðck ÞY ðmÞ                             ð26Þ
+                                                                                
+                               ðmÞ          ðmÞ    ðmÞ      ðmÞ       ðmÞ      ðmÞ
+             VarðXk j YÞ ¼ Vk         Rk ðck Þ  Vk  Rk ðck Þ GðmÞ Vk  Rk ðck Þ                    ð27Þ
+
+where Y(m) is given by Equation (15), and G(m) is the inverse of Var(Y). To prove Equation (17), it
+sufﬁces to show, from Equation (13), that
+
+                                                               ðmÞ     0
+                                      ðIp  1Þ0 EðX 0 j Y Þ ¼ V0 Y ðmÞ
+                                                                   ma 1n
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                    Environmetrics 2007; 18: 125–139
+                                                                                            DOI: 10.1002/env
+
+[Page 14]
+138                                                        H. ZHANG
+
+
+                                                 ðmÞ
+   From Equation (26), EðX 0 j YÞ ¼ ðV0  In ÞY ðmÞ . It follows that
+                                                                    ðmÞ                      ðmÞ
+                        ðIp  1Þ0 EðX0 j YÞ ¼ ðIp  1Þ0 ðV0  In ÞYsðmÞ ¼ ðV0  1Þ0 Y ðmÞ
+
+   It is straightforward to show
+                                               ðmÞ                         ðmÞ     0
+                                            ðV0  10 ÞY ðmÞ ¼ V0 Y ðmÞ
+                                                                   ma 1n
+
+                                                  P       ðmÞ        ðmÞ
+  Indeed, the ith element of the left-hand side is pj¼1 s ij;0 10n Y j , which equals to that of the right-
+hand side. Equation (17) is now proved.
+  To prove Equation (16), we apply the well-known fact that E(X0 AX) ¼ E(X0 )AE(X) þ tr(AVar(X)).
+Then the conditional covariance in Equation (9) equals
+                   ð1=nÞEðX 0ki j YÞR1                                              1
+                                     k ðcÞEðX ki j YÞ þ ð1=nÞtrfCovðX ki ; X ki j YÞRk ðcÞg                                  ð28Þ
+
+From Equation (26)
+                                                                           
+                                                         ðmÞ            ðmÞ
+                                     EuðmÞ ðX ki j YÞ ¼ Vk ½i;   Rk ðck Þ Y ðmÞ
+                                                                                                                             ð29Þ
+                                                                    ðmÞ          ðmÞ
+                                                       ¼ Rk ðck ÞY ðmÞ
+                                                                   ma Vk ½; i
+
+It follows that the ﬁrst term in Equation (28) equals the (i, j)th element of
+                                                     ðmÞ       0     ðmÞ               ðmÞ
+                                           ð1=nÞVk Y ðmÞ        ðmÞ
+                                                     ma Wk ðcÞY ma Vk
+
+From Equation (27), the conditional covariance
+                                                                                      
+                            ðmÞ       ðmÞ      ðmÞ             ðmÞ          ðmÞ      ðmÞ
+    CovðXki ; X kj j YÞ ¼ s ij;k Rk ðck Þ  Vk ½i;   Rk ðck Þ GðmÞ Vk ½; j  Rk ðck Þ
+                            ðmÞ       ðmÞ
+                                            Xp X p
+                                                     ðmÞ       ðmÞ        ðmÞ ðmÞ
+                                                                                                                             ð30Þ
+                        ¼ s ij;k Rk ðck Þ         s is;k Rk ðck Gst Rk ðck s tj;k
+                                                       s¼1 t¼1
+
+Then the trace in Equation (28) equals
+
+                  ðmÞ          ðmÞ
+                                                     p X
+                                                     X p
+                                                                    ðmÞ          ðmÞ           ðmÞ              ðmÞ
+                s ij;k trðRk ðck ÞR1
+                                   k ðck ÞÞ                       s is;k trðRk ðck ÞGst Rk ðck R1
+                                                                                                 k ðcÞÞs tj;k
+                                                     s¼1 t¼1
+
+Equation (17) now follows. Equation(18) can be established similarly.
+
+
+                                                       REFERENCES
+
+Abramowitz M, Stegun I. 1967. Handbook of Mathematical Functions. U.S. Government Printing Ofﬁce: Washington, DC.
+Chilés JP, Delﬁner P. 1999. Geostatistics: Modeling Spatial Uncertainty. John Wiley: New York.
+Dempster AP, Laird NM, Rubin DB. 1977. Maximum likelihood estimation from incomplete data via the em algorithm (with
+  discussion). Journal of the Royal Statistical Society B 39: 1–38.
+Goulard M, Voltz M. 1992. Linear coregionalization model: tools for estimation and choice of multivariate variograms.
+  Mathematical Geology 24: 269–286.
+Mardia KV, Marshall RJ. 1984. Maximum likelihood estimation of models for residual covariance in spatial statistics. Biometrika
+  71: 135–146.
+Myers DE. 1991. Pseudo-cross variograms, positive-deﬁniteness, and cokriging. Mathematical Geology 23: 805–816.
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                           Environmetrics 2007; 18: 125–139
+                                                                                                                   DOI: 10.1002/env
+
+[Page 15]
+MULTIVARIATE SPATIAL MODEL                                                     139
+
+Sauer T, Meek DW. 2003. Spatial variation of plant available phosphorus in pastures with contrasting management. Soil Science
+  and Social American Journal 67: 826–836.
+Schott JR. 1997. Matrix Analysis for Statistics. John Wiley & Sons, Inc.: New York.
+Stein ML. 1999. Interpolation of Spatial Data: Some Theory for Kriging. Springer: New York.
+Ver Hoef JM, Barry RP. 1998. Constructing and ﬁtting models for cokriging and multivariable spatial prediction. Journal of
+  Statistical Planning and Inference 69: 275–294.
+Wackernagel H. 1998. Multivariate Geostatistics: An Introduction with Applications. Springer-Verlag Inc.: New York.
+Zhang H. 2004. Inconsistent estimation and asymptotically equivalent interpolations in model-based geostatistics. Journal of the
+  American Statistical Association 99: 250–261.
+Zhang H, Zimmerman DL. 2005. Towards reconciling two asymptotic frameworks in spatial statistics. Biometrika 92: 921–936.
+Zhu J, Eickhoff JE, Yan P. 2005. Generalized linear latent variable models for repeated measures of spatially correlated
+  multivariate data. Biometrics 61: 674–683.
+
+
+Copyright # 2006 John Wiley & Sons, Ltd.                                                    Environmetrics 2007; 18: 125–139
+                                                                                                            DOI: 10.1002/env

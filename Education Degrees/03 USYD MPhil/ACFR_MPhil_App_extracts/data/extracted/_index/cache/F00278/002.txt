@@ -1,0 +1,1180 @@
+[Page 21]
+There are broadly two types of approaches to speed up learning of artificial
+systems. One approach is to constrain the task in various ways to simplify learning.
+The issue with this approach is that it is highly problem dependent and relies on
+an a priori understanding of the characteristics of the task. Alternatively, one can
+speed up learning by extracting more useful information from available experience.
+This effect can be achieved by carefully modeling the observations. In a practical
+application, one would typically combine these two approaches. In the following, we
+are concerned solely with the second approach: How can we learn as fast as possible,
+given only very limited prior understanding of a task?
+     In the sequel, we will generalize the assumptions made in the previous section
+and assume that the transition dynamics f in equation (1) are a priori unknown and
+that we perceive noisy immediate rewards10 . The objective is to find an optimal
+policy leading the system from an initial state to the goal state requiring only a
+small number of interactions with the real system. This constraint also implies that
+Monte Carlo sampling, and therefore classical model-free RL algorithms, are often
+infeasible. Hence, it seems worth building a dynamics model since model-based
+methods often make better use of available information as described by Bertsekas
+and Tsitsiklis (1996), p. 378. As discussed by Rasmussen and Deisenroth (2008),
+probabilistic models appropriately quantify knowledge, alleviate model bias, and
+can lead to very data-efficient solutions.
+     In the sequel, we will build a probabilistic model of the transition dynamics and
+incorporate it into the GPDP algorithm. We distinguish between training the model
+offline or online. Training the model offline, that is, prior to the entire planning
+algorithm in which an optimal policy is determined, requires either a good cover of
+the state space or sufficiently good prior knowledge of the task, such that we can
+restrict the state space to a dynamically relevant part. We followed this approach
+in our previous work, (Deisenroth et al., 2008b). In this article, we will take a
+more general approach and train the dynamics model online. With “online” we
+mean that dynamics model and value function models are being built alternately.
+Solely based on gathered experience, the idea is to explore a relevant region of the
+state space automatically while using only general prior assumptions. Solving the
+described problem within a generalized dynamic programming framework demands
+treatments of the exploration-exploitation tradeoff, online dynamics learning, and
+one-step ahead predictions. We will address all these issues in this section.
+     To perform a particular task, we will adapt GPDP (Algorithm 2) such that only
+a relevant part of the state space will be explored. Figure 7 gives an impression how
+such a solution can be found. Starting from an initial state, training inputs for the
+involved GP models are placed only in a relevant part of the state space (shaded
+area). The algorithm finds a solution leading the system through this relevant region
+to the goal state. GP models of the transition dynamics and the value functions will
+be built on the fly. The resulting algorithm replaces GPDP in line 1 of Algorithm 3.
+The policy learning part is not affected. By utilizing Bayesian active learning, we
+will determine a set of optimal future experiments (interactions with the real system)
+to use data efficiently.
+  10
+    In this section, we aim at maximizing rewards instead of minimizing cost. Although both
+approaches are equivalent in their original form, we prefer rewards in this online setting as they
+can be intuitively combined with information-based rewards.
+
+
+                                                                                               17
+[Visual content - page 21: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 22]
+4 ONLINE LEARNING
+
+
+                            training set                                              goal state
+            initial state
+
+                                                final path
+                                                                    relevant region
+
+
+Figure 7: Starting from an initial state, the algorithm iteratively finds a solution to
+the RL problem without searching the entire state space, but by placing the training
+set in relevant regions (shaded area) of the state space only.
+
+4.1       Learning the Dynamics
+We attempt to model short-term transition dynamics based on interactions with
+the real dynamic system. We assume that the dynamics evolve smoothly over time.
+Moreover, we implicitly assume time-invariant (stationary) dynamics. We utilize a
+Gaussian process model, the dynamics GP, to describe the dynamics f ∼ GP f . For
+each output dimension i we train a separate GP model
+
+                                           xik+1 − xik ∼ GP(mf , kf ) .
+
+This model implies that the output dimensions are conditionally independent given
+the inputs. Note that the correlation between the state variables is implicitly con-
+sidered when we observe pairs of states and successor states. The training inputs to
+the dynamics GP are state-action pairs, the targets are the differences between the
+successor state and the state in which the action was applied. For any test input
+input (x∗ , u∗ ) the predictive distribution of f (x∗ , u∗ ) is Gaussian distributed with
+mean vector µ∗ and covariance matrix Σ∗ . The posterior dynamics GP reveals the
+remaining uncertainty about the underlying latent function f . For a deterministic
+system, where the noise term w in equation (1) is considered measurement noise, the
+uncertainty about the latent transition function f tends to zero in the limit of infinite
+data, and the dynamics GP converges to the deterministic transition function, such
+that GP f ≡ f . For a stochastic system, the noise term w in the system equation (1)
+is process noise. In this case, we obtain a dynamics model GP f of the underlying
+stochastic transition function f that contains two sources of uncertainty. First, as in
+the deterministic case, the uncertainty about the underlying system function itself,
+and second the uncertainty induced by the process noise. In the limit of infinite
+data the first source of uncertainty tends to zero whereas stochasticity due to the
+process noise w is always present. This means that only the uncertainty about the
+model vanishes.
+    In practice, a deterministic GP model contains only one source of uncertainty
+as the additive measurement noise can be subtracted from the total uncertainty
+(measurement noise plus uncertainty about latent function). In the stochastic case,
+the process noise can never be subtracted as it is part of the transition dynamics.
+    In the following, we solely consider the case of unknown deterministic transi-
+tion dynamics with additive measurement noise. Stochastic dynamics with additive
+process noise can be treated analogously.11
+ 11
+      This is not true for classic dynamic programming.
+
+
+18
+[Visual content - page 22: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 23]
+4.2 One-Step ahead Predictions
+
+
+4.2     One-Step ahead Predictions
+Let us revisit the GPDP algorithm (Algorithm 2). In a general RL setting, the
+deterministic transition dynamics f are no longer known, but rather modeled by
+the dynamics GP. Assume for a moment that this model is known. The only place
+where the dynamics come into play is when the Q∗ -values are determined. Here, the
+expected value of V ∗ at a successor state distribution (line 7 of Algorithm 2),
+                                         ZZ
+   EV,f [Vk+1 (xk+1 )|xi , uj , GP f ] =    V (f (xi , uj ))p(V |f )p(f (xi , uj )) df dV (11)
+
+has to be computed for any state-action pair (xi , uj ) ∈ X × U. Both the system
+function f and the value function V ∗ are latent and modeled by GP f and GP v ,
+respectively. Explicitly incorporating the uncertainty of the dynamics model in
+equation (11) is important in the context of robust and adaptive control as discussed
+by Murray-Smith and Sbarbaro (2002). In a Bayesian way, we take the uncertainties
+about both latent functions into account by averaging over f and V ∗ . Hence, we have
+to predict the value of V ∗ for uncertain inputs f (xi , uj ). We use the Bayesian Monte
+Carlo method described by Rasmussen and Ghahramani (2003) and O’Hagan (1991).
+In short, the mean and variance of the predictive distribution of V ∗ (f (xi , uj )) can
+be computed analytically. The mean is given by
+                        Z
+                            mv (f (xi , uj ))p(f (xi , uj )) df = β > l ,           (12)
+
+with β := (K + σw2 I)−1 y and where
+                         Z
+                    li = kv (xi , f (xi , uj ))p(f (xi , uj )) df (xi , uj )
+
+is an expectation of kv (xi , f (xi , uj )) with respect to f (xi , uj ). Here, y are the
+training targets for GP v . Further details including the final expression for kv being
+the SE covariance function and the corresponding expressions for the predictive
+variance are given in the paper by Girard et al. (2003) and in Appendix A.
+    Table 1 summarizes four cases of how to solve the integral in equation (11)
+for deterministic dynamics depending on which functions are known. All unknown
+functions are assumed to be modeled by GPs. To improve readability, we omit
+the indices i and j in x and u, respectively. In the first case, we assume that
+the value function V ∗ and the dynamics f are deterministic and known. That is,
+p(x0 |x, u) = δ(x0 = f (x, u)) is a Dirac delta, and the solution to (11) is simply
+given by V ∗ (f (x, u)). In the second case, we consider a known value function, but
+unknown dynamics f . The dynamics are modeled by GP f , and we obtain Gaussian
+
+
+                          Table 1: Solutions to integral (11).
+                               known det. f              GP f
+                    known V ∗ V ∗ (f (x, u))     V ∗ (f (x, u))p(f ) df
+                                               R
+
+                       GP v         mv (f (x, u))               β>l
+
+                                                                                           19
+[Visual content - page 23: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 24]
+4 ONLINE LEARNING
+
+
+predictions p(f (x, u)) since x0 = f (x, u) is Gaussian distributed for any input pair
+(x, u). Mean and variance are given by equations (6) and (7), respectively. In combi-
+nation with nonlinear value functions, the integral in equation (11) is only in special
+cases analytically solvable, even if the value function is exactly known. In the third
+case, we assume that the dynamics are deterministic and known, but the value func-
+tion is unknown and modeled by GP v . This case corresponds to the standard GPDP
+setting (Algorithm 2) we have proposed in previous work, (Deisenroth et al., 2008a).
+The expectation with respect to x0 vanishes. However, the expectation has to be
+taken with respect to the value function V ∗ to average over the uncertainty of the
+value function model. Hence, the solution of equation (11) is given by mv (f (x, u)),
+the evaluation of the mean function of GP v at f (x, u). In the fourth case, neither
+the value function nor the dynamics are exactly known but modeled by GP v and
+GP f , respectively. Therefore, we have to average over both the uncertainty about
+the value function and the uncertainty about the dynamics. Due to these sources
+of uncertainty, solving the integral (11) corresponds to Gaussian process prediction
+with uncertain inputs f (x, u). The solution is given by equation (12).
+
+4.3     Bayesian Active Learning
+It remains to discuss two open problems: How can we learn the transition dynamics
+online and how do we attack the exploration-exploitation dilemma? We utilize
+Bayesian active learning (optimal design) to answer both questions.
+    Active learning can be seen as a strategy for optimal data selection to make
+learning more efficient. In our case, training data are selected according to a utility
+function. The utility function often rates outcomes or information gain of an exper-
+iment. Before running an actual experiment, these quantities are uncertain. Hence,
+in Bayesian active learning, the expected utility is considered by averaging over pos-
+sible outcomes.12 Information-based criteria as proposed by MacKay (1992), Krause
+et al. (2008), and Pfingsten (2006), for example, or their combination with expected
+outcomes as discussed by Verdinelli and Kadane (1992) and Chaloner and Verdinelli
+(1995) are commonly used to define utility functions. Solely maximizing an expected
+information gain tends to select states far away from the current state set. MacKay
+(1992) calls this phenomenon the “Achilles’ heel” of these methods if the hypotheses
+space is inappropriate.
+    To find an optimal policy guiding the system from an initial state to the goal
+state, we will incorporate Bayesian active learning into GPDP such that only a rele-
+vant part of the state space will be explored. GP models of the transition dynamics
+and the value functions will be built on the fly. A priori it is unclear, which parts
+of the state space are relevant. Hence, “relevance” is rated by a utility function
+within a Bayesian active learning framework in which the posterior distributions of
+the value function model GP v will play a central role. This novel online algorithm
+largely exploits information, which is already computed within GPDP. The combi-
+nation of active learning and GPDP will be called ALGPDP in the sequel. Instead
+of a globally, sufficiently accurate value function model, ALGPDP aims to find a lo-
+cally appropriate value function model in the vicinity of most promising trajectories
+  12
+    Note that the utility function in this context does not necessarily depend on the RL reward
+function.
+
+
+20
+[Visual content - page 24: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 25]
+4.4 ALGPDP
+
+
+Algorithm 4 Online Learning with GPDP
+ 1: train GP f around initial states XN                            . initialize dynamics model
+ 2: VN (XN ) = gterm (XN ) + wg
+      ∗
+                                                                                    . terminal cost
+ 3: VN∗ ( · ) ∼ GP v                                                          . GP model for VN∗
+ 4: for k = N − 1 to 0 do                                              . DP recursion (in time)
+ 5:      determine Xk through Bayesian active learning
+ 6:      update GP f                                                      . GP transition model
+ 7:      for all xi ∈ Xk do                                              . for all support states
+ 8:           for all uj ∈ U do                                         . for all support actions
+ 9:                Q∗k (xi , uj ) = g(xi , uj ) + wg + γ E[Vk+1
+                                                             ∗
+                                                                (xk+1 )|xi , uj , GP f ]
+10:           end for
+11:           Q∗k (xi , · ) ∼ GP q                                             . GP model for Q∗k
+12:           πk (xi ) ∈ arg maxu∈Rnu Qk (xi , u)
+                ∗                              ∗
+
+13:           Vk∗ (xi ) = Q∗k xi , πk∗ (xi )
+14:      end for
+15:      Vk∗ ( · ) ∼ GP v                                                      . GP model for Vk∗
+16: end for
+17: return GP v , X , π ∗ (X0 ) := π0∗ (X0 )
+
+
+from the initial states to the goal state.
+    In RL, the natural setting is that the final objective is to gain both information
+and high reward. Therefore, we combine the desiderata of expected information gain
+and expected total rewards to find promising states in the state space that model
+the value functions well. In a parametric setting, such a utility function has been
+discussed by Verdinelli and Kadane (1992). We will discuss a non-parametric case
+in this article.
+
+
+4.4     ALGPDP
+Algorithm 4 describes the entire ALGPDP algorithm. In contrast to GPDP in
+Algorithm 2, the sets X , are time-variant. Therefore, we will denote them by Xk ,
+k = N, . . . , 0, in the following, where N is the length of the optimization horizon.
+ALGPDP starts from a small set of initial input locations XN . Using Bayesian active
+learning (line 5), new locations (states) are added to the current set Xk at any time
+step k. The sets Xk serve as training input locations for both the dynamics GP
+and the value function GP. At each time step, the dynamics model GP f is updated
+(line 6) to incorporate most recent information. Furthermore, the GP models of
+the dynamics f and the value functions V ∗ and Q∗ are updated. Table 2 gives an
+overview of the respective training sets, where xi ∈ Xk and uj ∈ U. Here, x0 denotes
+an observed successor state of the state-action pair (x, u).
+
+
+4.5     Augmentation of the Training Sets
+ALGPDP starts from a small set of initial input locations XN . In the following,
+we define criteria and describe the procedure according to which the training input
+locations Xk , k = N − 1, . . . , 0, are found. Let us assume that in each iteration of
+
+                                                                                                21
+[Visual content - page 25: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 26]
+4 ONLINE LEARNING
+
+
+Algorithm 4, l new states are added to the current input locations Xk . Note that Xk
+are the training inputs of the value function GP. The new states are added (line 5
+in Algorithm 4) right after training GP v .
+
+4.5.1    Utility Function
+Consider a given set X̃ of possible input locations, which could be added. For
+efficiency reasons, only the best candidates shall be added to Xk . In reinforcement
+learning, we naturally expect from a “good” state x̃ ∈ X̃ to gain both information
+about the latent value function and high reward. Hence, we choose a utility function
+U that captures both objectives to rate the quality of candidate states. We aim to
+find the most promising state x̃∗ that maximizes the utility function. Due to the
+probabilistic value function GP model, we consider the expected utility requiring
+Bayesian averaging. In the context of GPDP, we define the expected utility as
+                                                     β
+                   U (x̃) := ρ EV [Vk∗ (x̃)|Xk ] +     log varV [Vk∗ (x̃)|Xk ]
+                                                                               
+                                                                                                (13)
+                                                     2
+with weighting factors ρ, β. We explicitly conditioned on the given input locations
+Xk on which the current value function has been trained. This utility requires that
+we have a notion of the distribution of Vk∗ (x̃). Fortunately, the predictive mean and
+variance
+
+                                                      v yv ,
+                     EV [Vk∗ (x̃)|Xk ] = kv (x̃, Xk )K−1
+                                                                    v kv (Xk , x̃)
+                   varV [Vk∗ (x̃)|Xk ] = kv (x̃, x̃) − kv (x̃, Xk )K−1
+
+of Vk∗ (x̃) are directly given by the equations (6) and (7), respectively. The utility (13)
+expresses, how much total reward is expected from x̃ (first term) and how surprising
+Vk∗ (x̃) is expected to be given the current training inputs Xk of the GP model for
+Vk∗ (second term). As described by Chaloner and Verdinelli (1995), the second term
+can be derived from the expected Shannon information (entropy) of the predictive
+distribution Vk∗ (x̃) or the Kullback-Leibler divergence between the predictive distri-
+bution of Vk∗ (x̃)|Xk and Vk∗ (Xk ). The parameters ρ and β weight expected reward
+and expected information gain. A large (positive) value of ρ favors high expected
+reward, whereas a large value (positive) β favors gaining information based on the
+predicted variance.13 Aiming at high expected rewards exploits current knowledge
+represented and provided by the probabilistic value function model. Gaining infor-
+mation means to explore places with few training points. By adding states with
+expected high rewards and high information gain we lead state trajectories from the
+  13
+    A negative value of β will lead to conservative solutions that avoid solutions with high variance
+(“pessimism in the face of uncertainty” in contrast to “optimism in the face of uncertainty”).
+
+
+             Table 2: Training sets of GP models involved in Algorithm 4.
+
+                                       GP f            GP v        GP q
+                 training inputs      (xi , ui )        xi          uj 
+                                      x0i − xi         Q xi , u Q xi , uj
+                                                         ∗       ∗
+                                                               
+                 training targets                  max
+                                                   u∈Ru
+                                                     n
+
+
+22
+[Visual content - page 26: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 27]
+4.5 Augmentation of the Training Sets
+
+
+initial point to the goal state. Therefore, the parameters ρ, β in equation (13) can
+be considered to be parameters that control the exploration-exploitation tradeoff.
+
+4.5.2    Adding Multiple States
+Instead of finding only a single promising state x̃∗ , we are interested in the best
+l states x̃∗j , j = 1, . . . , l, of the candidate set X̃ = {x̃i : i = 1, . . . , L}. A naı̈ve
+approach is to select all states independently of each other by just taking the best l
+values of the expected utility (13) when plugging in X̃ . However, we can incorporate
+cross-information between the candidate states. This approach accounts for the fact
+that states very close to one another often do not contribute much more information
+than a single state. To avoid combinatorial explosion in the selection of the best set
+of l states, we add states sequentially.
+    We greedily choose the first state x̃∗1 ∈ X̃ maximizing the expected utility (13).
+Then, the covariance matrix is augmented according to
+
+                                                Kv        kv (Xk , x̃∗ )
+                                                                         
+                                  Kv :=                                                  (14)
+                                           kv (x̃∗ , Xk ) kv (x̃∗ , x̃∗ )
+
+with x̃∗ = x̃∗1 and kv being the covariance function of GP v . Now, Kv incorporates
+information about how Vk∗ (Xk ) and Vk∗ (x̃∗1 ) covary. The updated covariance matrix
+is used to evaluate the expected utility (13), which means to update the predictive
+variance of Vk∗ (x̃2 ) conditioned on Xk and x̃∗1 . Therefore, we explicitly consider
+cross-covariance information between Vk∗ (x̃∗1 ) and Vk∗ (x̃2 ). The predictive mean of
+Vk∗ (x̃2 ), the first term in equation (13), does not change. Executing this procedure
+l times, determines promising states l states x̃∗1,...,l ∈ X̃ . A state x̃i+1 depends on its
+expected total reward and its expected information gain conditioned on Xk ∪ x̃∗≤i .
+To define the set Xk−1 , we could use the locations x̃∗i , i = 1, . . . , l, directly. This
+approach will cause problems as the states x̃∗i are solely based on simulation. If the
+value function model GP v or the transition model GP f were totally wrong, it would
+be possible to add states, which are never dynamically reachable. Hence, we are
+seeking input locations by interacting with the real system.
+     Thus far, we have discussed how to find promising locations x̃∗i from a set X̃ of
+candidates. However, we do not yet know how this set is defined. Moreover, it is
+not clear yet, how to define the training sets for GP f and GP v (see Table 2) and
+how to augment the locations Xk to obtain Xk−1 using the information provided by
+the promising states x̃∗i , which are determined through simulation. We will discuss
+these issues in the following paragraphs. Note that the locations Xk serve as training
+inputs for both the dynamics GP and the value function GP.
+
+4.5.3    Set of Candidate States
+Although it is possible to choose candidate states X̃ randomly, such selections would
+be highly inefficient and irregular. Therefore, we take a different approach and
+exploit the dynamics model for one-step ahead predictions in any recursion within
+ALGPDP (Algorithm 4), which does not lead us to completely unexplored regions
+of the state space. Using the dynamics GP, the predicted means of the successor
+states of the set Xk (applying the set of actions U in each of them) are chosen as
+
+                                                                                           23
+[Visual content - page 27: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 28]
+4 ONLINE LEARNING
+
+
+candidates X̃ . In line 9 of Algorithm 4, these states are denoted by xk+1 . Therefore,
+their predicted state distributions are already known from previous computations.
+
+4.5.4      Training Dynamics and Value Function Models
+In order to train the dynamics model around the initial state (line 1 of Algorithm 4),
+we observe short trajectories of states starting from the initial state. As we do not
+have a notion of a good strategy, we may apply actions randomly. The state-action
+         i , ui ) along the observed trajectories define the training inputs for the
+pairs (xinit  init
+
+dynamics GP, the corresponding successor states f (xiniti , ui ) define the training
+                                                              init
+
+targets, which can be noisy. We define the set XN := {xiniti }i as the training input
+locations of the initial dynamics GP.
+    Starting from XN , we employ Bayesian active learning to augment this set of
+locations in each iteration of ALGPDP. Assume in the following that the set of
+input locations Xk is known. We determine the input locations Xk−1 to be employed
+in the subsequent step of ALGPDP according to the following steps:
+
+     1. Determine X̃ , that is, the predicted means of the successor states when starting
+        from Xk and applying U, X̃ := Ef [f (Xk , U)]. The dynamics GP determines
+        the distribution of the successor states using equations (6) and (7).
+
+     2. Bayesian active learning determines the most promising predicted states x̃∗i ∈
+        X̃ , i = 1, . . . , l.
+
+     3. Determine l tuples (x0i , u0i ) ∈ Xk such that Ef [f (x0i , u0i )] = x̃∗i ∈ X̃ . These
+        tuples can be determined by a table look-up since the sets Xk and U are finite.
+
+     4. We interact with the real system and apply action u0i in state x0i and observe
+        f (x0i , u0i ). We define Xk−1 := Xk ∪ {f (x0i , u0i ) : i = 1, . . . , l}.
+
+Note that we do not augment Xk with the predicted states x̃∗i , which optimize the
+utility function (13). Rather, we interact with the real system and apply action u0i
+in state xi , such that the mean of the successor state is predicted to be x̃∗i . We
+augment Xk with the corresponding observation. Particularly, in the early stages of
+learning, where not many observations are available, the prediction does not nec-
+essarily correspond to the observation. However, the probabilistic dynamics model
+recognizes and accounts for any discrepancy between the real observations and the
+predicted means in the next update.
+    In line 15 of Algorithm 4, we update the value function model GP v . The training
+inputs are the set of states Xk and the goal state14 . Initially at time step N , the
+value function equals the terminal reward function gterm from equation (2), which
+depends on the state only. In general, the corresponding training targets are defined
+as the maximum of the Q∗ -function evaluated at the locations Xk and the goal state.
+The goal state serves as additional training input in the value function model and
+makes learning more stable and faster since it provides some information about the
+solution of the task. However, we do not think that this information requires strong
+prior assumptions: If the rewards are not externally given, the reward function has
+ 14
+      Riedmiller (2005) calls the inclusion of the goal state “hint-to-goal heuristic”.
+
+
+24
+[Visual content - page 28: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 29]
+4.6 Computational and Memory Requirements of ALGPDP
+
+
+to be evaluated internally. Note that the maximum immediate reward tells us, where
+the goal state is.
+    The utility function (13) is solely optimized for a deterministic set X̃ , which
+effectively consists of predicted means of successor states. Instead, it is possible to
+define the utility as a function of the successor state distribution. This will require
+to determine the predictive distribution of V ∗ with uncertain inputs. Mean and
+variance can be computed analytically and the corresponding expressions for an SE
+kernel are given in Appendix A. However, when updating the matrix (14), one has to
+compute the cross-covariances between V ∗ (x̃) and V ∗ (X̃k ), which is computationally
+more involved than computing the corresponding expression for deterministic inputs
+(which basically is an n-fold evaluation of the kernel). However, computation of the
+cross-covariance is also analytically tractable. Although a definition of the expected
+utility based on distributions p(x̃) will be a clean Bayesian treatment, we do not
+explicitly discuss this case in this article.
+
+
+4.6        Computational and Memory Requirements of ALGPDP
+Let us consider the case of unknown (deterministic or stochastic) dynamics first,
+which are trained offline. Apart from training the dynamics GP once, which scales
+cubically in the number of training points, we have to solve the integral in equa-
+tion (11). Computing a full distribution over the integral can be reformulated as a
+standard GP prediction, which is quadratic in the number of training points X .15
+However, if we utilize the mean only, the additional computations are O(|X |2 |U|)
+per time step.
+    Compared to the case of unknown deterministic transition dynamics, there is
+no additional computational burden for unknown stochastic dynamics. Moreover,
+no more memory is required to perform necessary computations. DP for stochastic
+dynamics is often very cumbersome and hardly applicable without approximations
+because of the O(|UDP ||XDP |2 ) memory required to store a full transition matrix.
+Moreover, the computational complexity of DP for a stochastic problem is also
+O(|UDP ||XDP |2 ).
+    Now, let us consider the case of ALGPDP, which trains the transition dynam-
+ics and value function models online. The extended covariance matrix in equa-
+tion (14) can be inverted in O(n2 ), where n2 is the number of entries of the pre-
+vious Kv . Hence, the computational cost of Bayesian                 active state selection is
+O(|U|(l|Xk | + (l − l)|Xk |)) ∈ O |U||Xk |l(l + |Xk |) . The dynamics GP can be
+             2       2
+                                                               
+retrained in O((|Xk | + l)3 ) since the updated covariance matrix Kf has to be in-
+verted. The total computational complexity of ALGPDP at time step k is therefore
+O(|U|(l|Xk |2 + (l2 − l)|Xk |) + (|Xk | + l)3 + |Xk |3 (1 + |U|) + |U|3 |Xk |) ∈ O(|U|(l|Xk |(l +
+|Xk |)) + |Xk |3 (1 + |U|) + |U|3 |Xk |), which includes training GP f , GP v , GP q , and the
+evaluation of integral (11) for all successor states of the states Xk when applying U.
+Note that Xk ( Xk−1 = Xk ∪ {x̃∗≤l } and that standard GPDP in an optimal control
+setting as discussed in Section 3 utilizes the full set X0 at any time step. Hence,
+ALGPDP can lead to a remarkable speedup of GPDP.
+
+  15
+       The support points X are considered time-invariant if we train the dynamics offline.
+
+
+                                                                                              25
+[Visual content - page 29: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 30]
+4 ONLINE LEARNING
+
+
+4.7     Evaluations
+We consider the under-actuated pendulum task, which has been introduced in Sec-
+tion 3.3. Instead of minimizing the expected cumulative cost, we now aim to maxi-
+mize the expected cumulative reward.16 We will consider the saturating immediate
+reward function
+
+               g(x) := −1 + exp − 21 d(x)2 /a2 ∈ [−1, 0] , a = 61 m ,
+                                              
+                                                                             (15)
+
+where
+                           d(x)2 = 2 l2 − 2 l2 cos(ϕ) ,     l = 1m,
+is the squared distance between the tip of the pendulum and the goal state. Note
+that the immediate reward (15) solely depends on the angle. In particular, it does
+not depend on the angular velocity or the control variables. This reward function
+requires the learning algorithm to discover automatically that a low angular velocity
+around the goal state is crucial to solve the task. The reward function (15) saturates
+for angles that deviate more than 17◦ ≈ 0.3 rad from the goal position.
+    We maximize the (undiscounted) expected long-term reward over a horizon of
+2 s and assume that the dynamics are a priori unknown if not stated elsewhere. The
+exploration/exploitation parameters in the utility function (13) are set to ρ := 1, β :
+= 2.17 The initial state is chosen as [−π, 0]> , the goal state is the origin [0, 0]> .
+The policy is modeled by a single GP instead of two GPs between we can switch to
+account for discontinuities in the policy. In a general learning approach, we cannot
+assume that specific prior knowledge is available that describes a properties of a
+good solution.
+
+4.7.1    Swing-up
+To learn the transition dynamics around the initial state (line 1 of Algorithm 4),
+we observe two trajectories of length 2 s, measured and controlled every 200 ms.
+Initially, we apply actions randomly due to the lack of a good control strategy. The
+resulting set XN consists of 20 states.
+    To perform the swing up, we use a total of 150 states including the 20 states in
+XN along the initial random trajectories. This means, we augment Xk by l = 13
+states at each time step to define Xk−1 . As in Section 3.3, we compared the solution
+learned by ALGPDP to the optimal DP solution. Figure 8 shows that a typical
+solution provided by ALGPDP is close to the quality of the solution of the optimal
+DP solution. The left panel shows that the angle trajectories are close to each other.
+Therefore the immediate rewards do not differ much either, which is shown in the
+right panel. Remember that the reward function (15) is independent of the angular
+velocity and the control signal. For this particular trajectory, the cumulative reward
+of ALGPDP is approximately 7% lower than the cumulative reward of the optimal
+dynamic programming solution. Note that due to the reward function (15), only a
+very small range of angles actually causes rewards significantly deviating from -1.
+  16
+     Both objectives are regarded equivalent since a negative reward is the corresponding positive
+cost.
+  17
+     We did not thoroughly investigate many other parameter settings. However, we observed that
+the algorithms also work for different values of ρ and β reasonably well.
+
+
+26
+[Visual content - page 30: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 31]
+4.7 Evaluations
+
+
+              0
+                         5
+                                                                     −0.2
+
+
+                                                 immediate rewards
+                   2.5
+                                                                     −0.4
+                                                                                                                   ALGPDP
+
+π/2                               −π/2                                                                             DP
+                                                                     −0.6
+
+
+                                                                     −0.8
+
+
+                         ALGPDP                                       −1
+                         DP                                             0           1    2               3     4            5
+              −π                                                                             time in s
+
+
+Figure 8: Trajectories of the angle and immediate rewards when applying optimal
+policies. The left panel is a polar plot of the angle trajectories (in radians) when
+applying the optimal DP controller (red, dashed) and the approximate ALGPDP
+controller (blue, solid). The radius of any graph increases linearly in time: at
+time step zero (initial state [−π, 0]> ), the trajectories start in the origin of the
+figure. Every time step, the radius becomes larger and moves toward the boundary
+of the polar plot, which it finally reaches at the last time step after 5 seconds of
+simulating the system. Both trajectories are close to each other. The goal state is
+the upright position, 0 rad. Both controllers move the pendulum rapidly to the goal
+state in the upright position although the optimal DP controller is slightly faster.
+The right panel shows the corresponding immediate rewards over time. Initially, the
+rewards are identical. After 1.8 s they deviate because the DP controller brought the
+pendulum quicker into the region with higher reward. After 2.2 s both trajectories
+are in a high-reward zone and do no longer differ noticeably.
+
+Please keep in mind that the optimal DP solution is cumbersome to determine and
+requires much prior knowledge, computation time, and memory.
+    Figure 9 shows a typical evolution of the mean of the probabilistic value function
+model throughout the iterations of ALGPDP. Starting from the initial random tra-
+jectories, input locations are added by using Bayesian active learning. It can be seen
+that initially the inclusion of new states is based on exploration. The final value
+function model (lower right plot) is trained with a higher concentration of states
+around the goal state, which is due to the fact that states in this region are very fa-
+vorable according to the utility function (13). After finding the high-reward region,
+the algorithm still explores further until the gap between expected information gain
+and low reward can no longer be bridged.
+    ALGPDP can perform the swing up reliably for a size of X0 of 75–300 states,
+which corresponds to a total experience (interaction with the system) of less than a
+minute. The computation times on a standard computer with a 2.4 GHz processor
+and 2 GB RAM is given in Table 3 for different sizes of X0 . The effective use of data
+
+
+      Table 3: Real computation times of ALGPDP on a standard computer.
+                 |X0 | = 75 |X0 | = 150 |X0 | = 225 |X0 | = 300
+                         126 s           256 s                              429 s       689 s
+
+                                                                                                                        27
+[Visual content - page 31: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 32]
+4 ONLINE LEARNING
+
+
+                                                                        0                                                                             0
+                           6                                                                             6
+
+                           4                                            −0.2                             4
+                                                                                                                                                      −0.5
+      ang.vel. in rad/s
+
+
+                                                                                    ang.vel. in rad/s
+                           2                                                                             2
+                                                                        −0.4
+                           0                                                                             0                                            −1
+                                                                        −0.6
+                          −2                                                                            −2
+                                                                                                                                                      −1.5
+                          −4                                            −0.8                            −4
+
+                          −6                                                                            −6
+                                                                        −1                                                                            −2
+                              −3   −2   −1        0         1   2   3                                       −3   −2   −1        0         1   2   3
+                                             angle in rad                                                                  angle in rad
+
+
+                          6                                             0
+                                                                                                        6                                             0
+
+                          4                                             −1                              4                                             −2
+ ang.vel. in rad/s
+
+
+                          2                                                    ang.vel. in rad/s        2
+                                                                                                                                                      −4
+                                                                        −2
+                          0                                                                             0
+                                                                                                                                                      −6
+                      −2                                                −3
+                                                                                                    −2
+                                                                                                                                                      −8
+                      −4                                                −4                          −4
+
+                      −6                                                                                                                              −10
+                                                                                                    −6
+                           −3      −2   −1        0         1   2   3                                    −3      −2   −1        0         1   2   3
+                                             angle in rad                                                                  angle in rad
+
+
+Figure 9: Means of value function GP after 0, 2, 5, 10 steps of ALGPDP. The
+GP models of the value function were trained on the input locations marked by
+the white dots. The upper left panel shows the initial value function model, which
+was learned with only two input locations: the initial state (left border) and the
+goal state (center), both in white. The cyan squares are the input locations of the
+first dynamics model, that is, the random trajectories when starting from the initial
+state. Note that in all panels the cyan squares are not used to train the current
+value function model, but rather added to the set of states, which serves as training
+inputs of the next iteration. The upper right panel displays the mean of the value
+function after 2 iterations of ALGPDP. The value function is still very flat in the
+area close to the white dots. Bayesian active learning selects promising locations to
+fill the relevant part of the state space. Due to its flatness, the expected total reward
+is not decisive to maximize the utility function. Thus, variance information comes
+into play and selects locations, where the value function model is very uncertain.
+Hence, it can happen that the cyan squares are added in uncertain regions in which
+the expected reward is somewhat lower than elsewhere. The lower left panel shows
+the mean of the value function GP after 5 iterations. In this plot, it can already be
+seen that the recently added states (cyan squares) slowly “move” toward the goal
+state (white dot in the center), which is the point with highest expected reward.
+The lower right panel shows the value function model after the last iteration and
+the full set of 250 input locations. The last states were added close to the goal state,
+and exploration focuses on high-reward regions close to the goal state. Close to the
+input locations, which are considered to be the relevant part of the state space, the
+value function model is sufficiently accurate.
+
+
+28
+[Visual content - page 32: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 33]
+4.7 Evaluations
+
+
+Algorithm 5 Neural Fitted Q Iteration
+ 1: init: P−1                                                  . initialize training pattern
+ 2: Q∗−1 = MLP(P−1 )                                            . train initial Q∗ -function
+ 3: for k = 0 to N do
+ 4:    Pk = generate Pattern                                           . collect new data
+ 5:    Q∗k = Rprop train(P−1 , . . . , Pk )                   . update Q∗ -function model
+ 6: end for
+ 7: return Q∗ := Q∗N                                     . return final Q∗ -function model
+
+
+is mainly due to the involved probabilistic models for the dynamics and the value
+functions. In contrast, Doya (2000) solved the task using experience of between
+400 s and 7, 000 s meaning that ALGPDP can learn very quickly.
+
+4.7.2   Comparison to Neural Fitted Q Iteration
+Riedmiller (2005) introduced the Neural Fitted Q Iteration (NFQ) as a model-free
+RL algorithm, which models the Q∗ -function by a multi-layer perceptron (MLP).
+An MLP is a deterministic, non-parametric and is therefore well-suited to nonlinear
+function approximation if the parametric form of the latent function is a priori un-
+known. However, in contrast to GPs, MLPs usually do not provide confidence about
+the function model itself. The entire NFQ algorithm is described in Algorithm 5.
+In the kth iteration, the Q∗k -function model is trained based on the entire set of
+transition experiences, P−1 , . . . , Pk . The training inputs to the MLP that models
+Q∗k are state-action pairs (x, u), the training targets are the values
+
+                       Q∗k (x, u) = g(x, u) + max
+                                               0
+                                                  γ Q∗k−1 (x0 , u0 ) ,
+                                                 u
+
+where x0 is the observed successor state of the state-action pair (x, u) (following
+an ε-greedy policy). Using the Rprop-algorithm by Riedmiller and Braun (1993),
+the Q∗ -function model is updated offline (line 5 of Algorithm 5) to increase data
+efficiency, which is not given in case of online Q∗ -function updates as described
+by Riedmiller (2000). NFQ collects transition experiences from interactions with
+the real system, stores them, and reconsiders them for updating the Q∗ -function
+approximator. Riedmiller’s NFQ is a general, state-of-the-art RL algorithm and a
+particular implementation of the Fitted Q Iteration by Ernst et al. (2005).
+    We compare the ALGPDP results from Section 4.7.1 to NFQ with 11 discrete,
+equidistant actions ranging from −5 Nm to 5 Nm.18 Both algorithms have to solve
+the swing-up task from scratch, that is, using only very general prior knowledge.
+The MLP that models the Q∗ -function consists of two layers with 20 and 12 units,
+respectively. The length of an epoch that generates the training pattern Pk is 20 time
+steps, that is, 8 s. The Q∗ -function model requires N = 64 iterations to converge.
+Hence, the final training set consists of 1280 elements, which corresponds to a total
+experience of approximately 256 s. Note that this NFQ setting aims to find a policy,
+which is very close to optimal. The reward function used in NFQ is similar to the
+ALGPDP reward function (15) and does not penalize angular velocity or applied
+  18
+    Roland Hafner and Martin Riedmiller kindly carried the corresponding NFQ experiments out
+and made the results available.
+
+
+                                                                                         29
+[Visual content - page 33: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 34]
+4 ONLINE LEARNING
+
+
+            ALGPDP    0
+            DP                                                      0
+
+
+                                                        ang.vel.
+            NFQ                  5                                                               ALGPDP
+                                                                   −2                            DP
+                                                                                                 NFQ
+                           2.5                                     −4
+
+                                                                    0    1   2      3    4   5
+ π/2                                  −π/2                          5
+
+                                                                                                 ALGPDP
+
+
+                                                        action
+                                                                    0                            DP
+                                                                                                 NFQ
+
+                                                                   −5
+                                                                     0   1    2     3    4   5
+                      −π                                                     time in s
+
+            (a) Angle trajectories.                    (b) Angular velocities and applied actions.
+
+Figure 10: State and action trajectories for DP, ALGPDP, and NFQ controllers.
+The trajectories resulting from the NFQ controller are close to the optimal ones
+determined by the DP controller and slightly outperform the ALGPDP controller.
+Angles and angular velocities follow the same trend, whereas the applied actions
+noticeably differ in the stabilization phase.
+
+
+action but solely the distance from a goal. The immediate rewards range from -
+0.1 to 0. If the pendulum is in a defined goal region, maximum reward is gained.
+A maximum reward region simplifies learning although the reward region in this
+particular case is very small. In contrast to Bayesian active learning in ALGPDP,
+NFQ uses an ε-greedy policy to explore the state space.
+    The optimal actions determined by NFQ quickly bring the pendulum into the
+upright position and stabilize it there as shown in Figure 10(a). Compared to
+ALGPDP (reward -10.25), NFQ (reward -9.6619 ) is even closer to the optimal DP
+solution (reward -9.60).
+    With the above setting, the computation time of NFQ on a 2.4 GHz processor is
+about 1560 s and higher than the computation times of ALGPDP, which are given in
+Table 3 for different sizes of X0 . Using fewer iterations in NFQ and, therefore, fewer
+data, still leads to a controller that can solve the swing-up task. For instance, using
+only 18 (instead of 64) iterations results in a cumulative reward of about -10.1,
+a solution which corresponds to the quality of the one determined by ALGPDP,
+which yields a reward of -10.25. The size of the entire NFQ data set decreases to
+360 elements, while the required interaction time reduces to 72 s, which is also in
+the ballpark of the ALGPDP solution requiring less than a minute of interactions.
+This efficiency is due to the fact that ALGPDP exploits the probabilistic models
+of the value function and the transition dynamics to explore relevant regions of the
+state space.
+    Although the settings of ALGPDP and NFQ were not exactly identical in our
+evaluations, both algorithms yielded similar results for small data sets. Furthermore,
+both ALGPDP and NFQ are remarkably more data efficient than the comparable
+solution to the pendulum swing-up by Doya (2000).
+  19
+       We applied the reward function (15) to the NFQ trajectory.
+
+
+30
+[Visual content - page 34: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 35]
+4.8 Discussion
+
+
+4.8    Discussion
+The proposed Bayesian approach of active state selection avoids extreme designs
+by solely considering states that can be dynamically reached within one time step.
+Furthermore, it combines an information-based criterion and expected high rewards,
+the natural choice in RL, to explore the state space. All required mean and variance
+information (apart from the update of the covariance matrix in equation (14)) are
+directly given by the Gaussian process models of the system dynamics, the state-
+value function V ∗ , and the state-action value function Q∗ . All required Bayesian
+averaging can be done analytically by exploiting properties of GP models.
+    We sequentially add new states based on the information provided by the value
+function GP model. In order to explore the relevant part of the state space, it
+is necessary to add states every time step. However, already in the setting we
+discussed in this section, there are states, which do not contribute much to the
+accuracy of the value function GP (or the dynamics GP). It will be helpful to
+consider sparse approximations, some of which are discussed in Quiñonero-Candela
+and Rasmussen (2005) to compactly represent the data set. Incorporation of these
+sparse methods will not be difficult, but remains to future work. In particular, the
+FITC approximation by Snelson and Ghahramani (2006) will be of high interest.
+Sparse approximations will also be unavoidable if the data sets become remarkably
+larger. This fact is due to the scaling properties of Gaussian process training.
+    The value function and policy models in ALGPDP depend on the initial trajecto-
+ries, which are random in our case. Nevertheless, different initializations always led
+the pendulum to the goal state hinting at the robustness of the method. However,
+problem-specific prior knowledge can easily be incorporated to improve the models.
+For example, Ko et al. (2007a) evaluate a method of combining idealized ODEs de-
+scribing the system dynamics with GP models for the observations originating from
+the real system.
+    The dynamics GP model can be considered an efficient machine learning ap-
+proach to non-parametric system identification, which models the general input-
+output behavior. All involved parameters are implicitly determined. A drawback of
+this method is that using a non-parametric model does usually not yield an inter-
+pretable relationship to a mechanical or physical meaning.
+    If some parameters in system identification cannot be determined with certainty,
+classic robust control (minimax/H∞ -control) aims to minimize the worst-case error.
+This methodology often leads to suboptimal and conservative solutions. Possibly, a
+fully probabilistic Gaussian process model of the system dynamics can be used for
+robust control as follows. As the GP model reflects uncertainty about the underlying
+function, it implicitly covers all transition dynamics that explain observed data. By
+averaging over all these models, we appropriately treat uncertainties and determine
+a robust controller.
+    Treatment of noisy measurements in the dynamics learning part is another issue
+to be dealt with in future. So far, we assumed that we measure the state directly
+without being squashed through a measurement function. Incorporation of measure-
+ment maps demands filter techniques combining predictions and measurements to
+determine an updated posterior distribution of the hidden state, which is no longer
+directly accessible. First results in filtering for Gaussian process models are already
+given by Ko et al. (2007b) and Ko and Fox (2008), where GP dynamics and observa-
+
+                                                                                    31
+[Visual content - page 35: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 36]
+5 CONCLUSIONS
+
+
+tion models are incorporated in the unscented Kalman filter, (Julier and Uhlmann,
+2004), and the extended Kalman filter.
+    The proposed ALGPDP algorithm is related to adaptive control and optimal de-
+sign. Similar ideas have been proposed for instance by Murray-Smith and Sbarbaro
+(2002) and Krause et al. (2008).
+    A major shortcoming of ALGPDP is that it cannot directly be applied to a
+dynamic system: If we interact with a real dynamic system such as a robot, it is
+often not possible to experience arbitrary state transitions. A possible adaptation
+to real-world problems is to experience most promising trajectories following the
+current policy. This approach can basically combine ideas from this article and the
+paper by Rasmussen and Deisenroth (2008).
+
+
+4.9    Summary
+We have introduced a data-efficient model-based Bayesian algorithm for learning
+control in continuous state and action spaces. GP models of the transition dynam-
+ics and the value functions are trained online. We utilize Bayesian active learning
+to explore the state space and to update the training sets of the current GP models
+on the fly. The considered utility function rates states according to expected infor-
+mation gain and expected total reward, which seems a natural setting in RL. Our
+algorithm uses data efficiently, which is important when interacting with the system
+is expensive.
+
+
+5     Conclusions
+Probabilistic models in artificial learning algorithms can speed up learning notice-
+ably as they quantify uncertainty in experience-based knowledge and alleviate model
+bias. Hence, they are promising to design data-efficient learning algorithms.
+     In this article, we introduced Gaussian process dynamic programming (GPDP),
+a value-function based RL algorithm for continuous-valued state and action spaces.
+GPDP iteratively models the latent value functions with flexible, non-parametric,
+probabilistic Gaussian processes. In the context of a classic optimal control prob-
+lem, the under-actuated pendulum swing up, we have shown that GPDP yields a
+near-optimal solution. However, in this setting, we still required problem-specific
+knowledge.
+     To design a general, fast learning algorithm, we extended GPDP, such that a
+probabilistic dynamics model can be learned online if the transition dynamics are a
+priori unknown. Furthermore, Bayesian active learning guides exploration and ex-
+ploitation by sequentially finding states with high expected reward and information
+gain. This flexibility comes with the price of not modeling the final policy globally,
+but only locally sufficiently accurate. However, this methodology is useful when only
+little knowledge about the task and only limited interactions with the real system
+are available.
+     We provided experimental evidence that our online algorithm works well on a
+pendulum swing-up task. The methodology is quite general, relying on GP models,
+not adapted especially to the pendulum problem. A fairly limited number of points
+
+32
+[Visual content - page 36: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 37]
+are selected by the active learning algorithm, which enables learning a policy that is
+very close to the ones found by Neural Fitted Q Iteration, a state-of-the-art model-
+free reinforcement learning algorithm, and dynamic programming, which uses a very
+fine discretization with millions of states.
+    We believe that our algorithm combines aspects, which are crucial to solving more
+challenging RL problems, such as active online learning and flexible non-parametric
+modeling. In particular, efficiency in terms of the necessary amount of interaction
+with the system will often be a limiting factor when applying RL in practice.
+
+
+Acknowledgements
+We are very grateful to Roland Hafner and Martin Riedmiller for performing the
+Neural Fitted Q Iteration experiments and for valuable discussions. We thank the
+anonymous reviewers for instructive comments and suggestions. MPD acknowledges
+support by the German Research Foundation (DFG) through grant RA 1030/1-3 to
+CER.
+
+
+A     Gaussian Process Prediction with Uncertain
+      Inputs
+In the following, we re-state results from Rasmussen and Ghahramani (2003), O’Hagan
+(1991), Girard et al. (2003), and Kuss (2006) of how to predict with Gaussian pro-
+cesses when the test input is uncertain.
+    Consider the problem of predicting a function value h(x∗ ) for an uncertain test
+input x∗ , where h ∼ GP with a squared exponential kernel kh and x∗ ∼ N (µ, Σ).
+This problem corresponds to seeking the distribution
+                                    Z
+                            p(h) = p(h(x∗ )|x∗ )p(x∗ ) dx∗ .                    (16)
+
+Let the predictive distribution p(h(x∗ )|x∗ ) be given by the standard GP predictive
+mean and variance, equations (6) and (7), respectively. For the squared exponential
+kernel (8), we can compute mean ν and variance ψ 2 of the predictive distribution (16)
+in close form. We approximate the exact predictive distribution with a Gaussian,
+which possesses the same mean and variance (moment matching). The mean ν is
+given by
+
+                ν = Eh [Ex∗ [h(x∗ )]] = Ex∗ [Eh [h(x∗ )]] = Ex∗ [mh (x∗ )]
+                                        Z
+                                      = mh (x∗ )p(x∗ ) dx∗ = β > l
+
+with β := (K + σε2 I)−1 y and where
+               Z
+           li = kh (xi , x∗ )p(x∗ ) dx∗
+                                 1
+              = α2 |ΣΛ−1 + I|− 2 exp − 21 (xi − µ)> (Σ + Λ)−1 (xi − µ)
+                                                                             
+
+
+                                                                                   33
+
+[Page 38]
+REFERENCES
+
+
+is an expectation of kh (xi , x∗ ) with respect to x∗ . Here, Λ = diag([`21 , . . . , `2nx ])
+and `k , k = 1, . . . , nx , are the characteristic length-scales. Note that the predictive
+mean depends explicitly on the mean and covariance of the uncertain input x∗ . The
+variance of p(h(x∗ )) is denoted by ψ 2 and given by
+
+                    ψ 2 = Ex∗ [mh (x∗ )2 ] + Ex∗ [σh2 (x∗ )] − Ex∗ [mh (x∗ )]2
+                        = β > Lβ + α2 − tr (K + σε2 I)−1 L − ν 2
+                                                                
+
+with
+                kh (xi , µ)kh (xj , µ)
+        Lij =                            exp (zij − µ)> (Σ + 21 Λ)−1 ΣΛ−1 (zij − µ)
+                                                                                      
+                                  1
+                  |2ΣΛ−1 + I|     2
+
+
+and zij := 21 (xi + xj ). Again, the predictive variance depends explicitly on the mean
+and the covariance matrix of the uncertain input x∗ .
+
+
+References
+Atkeson, C. G., 1994. Using Local Trajectory Optimizers to Speed up Global Opti-
+  mization in Dynamic Programming. In: Hanson, J. E., Moody, S. J., Lippmann,
+  R. P. (Eds.), Advances in Neural Information Processing Systems 6. Morgan Kauf-
+  mann, pp. 503–521.
+Atkeson, C. G., Santamarı́a, J. C., 1997. A Comparison of Direct and Model-
+  Based Reinforcement Learning. In: Proceedings of the International Conference
+  on Robotics and Automation.
+Atkeson, C. G., Schaal, S., July 1997. Robot Learning from Demonstration. In:
+  Fisher Jr., D. H. (Ed.), Proceedings of the 14th International Conference on Ma-
+  chine Learning. Morgan Kaufmann, Nashville, TN, USA, pp. 12–20.
+Bellman, R. E., 1957. Dynamic Programming. Princeton University Press, Prince-
+  ton, NJ, USA.
+Bertsekas, D. P., 2005. Dynamic Programming and Optimal Control, 3rd Edition.
+  Vol. 1 of Optimization and Computation Series. Athena Scientific, Belmont, MA,
+  USA.
+Bertsekas, D. P., 2007. Dynamic Programming and Optimal Control, 3rd Edition.
+  Vol. 2 of Optimization and Computation Series. Athena Scientific, Belmont, MA,
+  USA.
+Bertsekas, D. P., Tsitsiklis, J. N., 1996. Neuro-Dynamic Programming. Optimization
+  and Computation. Athena Scientific, Belmont, MA, USA.
+Bryson, A. E., Ho, Y.-C., 1975. Applied Optimal Control: Optimization, Estimation,
+  and Control. Hemisphere, New York City, NY, USA.
+Chaloner, K., Verdinelli, I., 1995. Bayesian Experimental Design: A Review. Statis-
+ tical Science 10, 273–304.
+
+34
+
+[Page 39]
+References
+
+
+Deisenroth, M. P., Peters, J., Rasmussen, C. E., June 2008a. Approximate Dynamic
+  Programming with Gaussian Processes. In: Proceedings of the 2008 American
+  Control Conference. Seattle, WA, USA, pp. 4480–4485.
+
+Deisenroth, M. P., Rasmussen, C. E., Peters, J., April 2008b. Model-Based Rein-
+  forcement Learning with Continuous States and Actions. In: Proceedings of the
+  16th European Symposium on Artificial Neural Networks. Bruges, Belgium, pp.
+  19–24.
+
+Doya, K., January 2000. Reinforcement Learning in Continuous Time and Space.
+  Neural Computation 12 (1), 219–245.
+
+Engel, Y., Mannor, S., Meir, R., August 2003. Bayes Meets Bellman: The Gaussian
+  Process Approach to Temporal Difference Learning. In: Proceedings of the 20th
+  International Conference on Machine Learning. Vol. 20. Washington, DC, USA,
+  pp. 154–161.
+
+Engel, Y., Mannor, S., Meir, R., August 2005. Reinforcement Learning with Gaus-
+  sian Processes. In: Proceedings of the 22nd International Conference on Machine
+  Learning. Vol. 22. Bonn, Germany, pp. 201–208.
+
+Ernst, D., Geurts, P., Wehenkel, L., 2005. Tree-Based Batch Mode Reinforcement
+  Learning. Journal of Machine Learning Research 6, 503–556.
+
+Ghavamzadeh, M., Engel, Y., 2007. Bayesian Policy Gradient Algorithms. In:
+ Schölkopf, B., Platt, J. C., Hoffman, T. (Eds.), Advances in Neural Information
+ Processing Systems 19. The MIT Press, Cambridge, MA, USA, pp. 457–464.
+
+Girard, A., Rasmussen, C. E., Quiñonero Candela, J., Murray-Smith, R., 2003.
+  Gaussian Process Priors with Uncertain Inputs—Application to Multiple-Step
+  Ahead Time Series Forecasting. In: Becker, S., Thrun, S., Obermayer, K. (Eds.),
+  Advances in Neural Information Processing Systems 15. The MIT Press, Cam-
+  bridge, MA, USA, pp. 529–536.
+
+Gordon, G. J., 1995. Stable Function Approximation in Dynamic Programming. In:
+ Prieditis, A., Russell, S. (Eds.), Proceedings of the 12th International Conference
+ on Machine Learning. Morgan Kaufmann, San Francisco, CA, USA, pp. 261–268.
+
+Howard, R. A., 1960. Dynamic Programming and Markov Processes. The MIT Press,
+  Cambridge, MA, USA.
+
+Jacobs, R. A., Jordan, M. I., Nowlan, S. J., Hinton, G. E., 1991. Adaptive Mixtures
+  of Local Experts. Neural Computation 3, 79–87.
+
+Julier, S. J., Uhlmann, J. K., March 2004. Unscented Filtering and Nonlinear Esti-
+  mation. IEEE Review 92 (3), 401–422.
+
+Kalman, R. E., 1960. A New Approach to Linear Filtering and Prediction Problems.
+ Transactions of the ASME — Journal of Basic Engineering 82 (Series D), 35–45.
+
+                                                                                 35
+
+[Page 40]
+REFERENCES
+
+
+Ko, J., Fox, D., September 2008. GP-BayesFilters: Bayesian Filtering Using Gaus-
+ sian Process Prediction and Observation Models. In: Proceedings of the 2008
+ IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS).
+ Nice, France, pp. 3471–3476.
+
+Ko, J., Klein, D. J., Fox, D., Haehnel, D., April 2007a. Gaussian Processes and
+ Reinforcement Learning for Identification and Control of an Autonomous Blimp.
+ In: Proceedings of the International Conference on Robotics and Automation.
+ Rome, Italy, pp. 742–747.
+
+Ko, J., Klein, D. J., Fox, D., Haehnel, D., October 2007b. GP-UKF: Unscented
+ Kalman Filters with Gaussian Process Prediction and Observation Models. In:
+ Proceedings of the 2007 IEEE/RSJ International Conference on Intelligent Robots
+ and Systems. San Diego, CA, USA, pp. 1901–1907.
+
+Kocijan, J., Murray-Smith, R., Rasmussen, C. E., Likar, B., September 2003. Pre-
+ dictive Control with Gaussian Process Models. In: Zajc, B., Tkalčič, M. (Eds.),
+ Proceedings of IEEE Region 8 Eurocon 2003: Computer as a Tool. Piscataway,
+ NJ, USA, pp. 352–356.
+
+Krause, A., Singh, A., Guestrin, C., February 2008. Near-Optimal Sensor Place-
+  ments in Gaussian Processes: Theory, Efficient Algorithms and Empirical Studies.
+  Journal of Machine Learning Research 9, 235–284.
+
+Kuss, M., February 2006. Gaussian Process Models for Robust Regression, Classifi-
+ cation, and Reinforcement Learning. Ph.D. thesis, Technische Universität Darm-
+ stadt, Germany.
+
+MacKay, D. J. C., 1992. Information-Based Objective Functions for Active Data
+ Selection. Neural Computation 4, 590–604.
+
+MacKay, D. J. C., 1999. Comparison of Approximate Methods for Handling Hyper-
+ parameters. Neural Computation 11 (5), 1035–1068.
+
+MacKay, D. J. C., 2003. Information Theory, Inference, and Learning Algorithms.
+ Cambridge University Press, The Edinburgh Building, Cambridge CB2 2RU, UK.
+
+Martinez-Cantin, R., de Freitas, N., Doucet, A., Castellanos, J., June 2007. Ac-
+ tive Policy Learning for Robot Planning and Exploration under Uncertainty. In:
+ Proceedings of Robotics: Science and Systems III. Atlanta, GA, USA.
+
+Matheron, G., 1973. The Intrinsic Random Functions and Their Applications. Ad-
+ vances in Applied Probability 5, 439–468.
+
+Minka, T. P., January 2001. A Family of Algorithms for Approximate Bayesian
+ Inference. Ph.D. thesis, Massachusetts Institute of Technology, Cambridge, MA,
+ USA.
+
+Murray-Smith, R., Sbarbaro, D., July 2002. Nonlinear Adaptive Control Using Non-
+ Parametric Gaussian Process Prior Models. In: Proceedings of the 15th IFAC
+ World Congress. Vol. 15. Academic Press, Barcelona, Spain.
+
+36

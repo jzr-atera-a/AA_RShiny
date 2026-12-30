@@ -1,0 +1,1029 @@
+{
+ "course": "M06",
+ "overview": {
+  "lead": "Una microcomputadora es una CPU que lee instrucciones de la memoria y conversa con el mundo por puertos, todo unido por tres buses.",
+  "paras": [
+   "Cómo se organiza una computadora (CPU, buses, memoria, E/S) usando como ejemplo los procesadores clásicos de 8 bits.",
+   "**En la tesis CPM.** La Etapa 1 de la tesis (sistema PIC con la placa BK300) se apoya en este módulo: el PIC es una microcomputadora completa en un chip."
+  ],
+  "outcomes": [
+   "Describir los buses de direcciones, datos y control.",
+   "Explicar el ciclo de búsqueda y ejecución.",
+   "Comparar Z80, 8085 y 6800."
+  ],
+  "themes": [
+   "Arquitectura de un microcomputador",
+   "Arquitectura de un microprocesador",
+   "Microprocesadores de 8 bits: Z80, 8085, 6800 y 6802"
+  ],
+  "headline": [
+   {
+    "value": "4",
+    "label": "semanas"
+   },
+   {
+    "value": "3",
+    "label": "temas de estudio"
+   },
+   {
+    "value": "3 de 6",
+    "label": "bloque: Microcomputadoras"
+   },
+   {
+    "value": "3",
+    "label": "fórmulas en LaTeX"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Ruta de estudio del módulo",
+    "items": [
+     {
+      "label": "Tema 1",
+      "text": "Arquitectura de un microcomputador"
+     },
+     {
+      "label": "Tema 2",
+      "text": "Arquitectura interna de un microprocesador"
+     },
+     {
+      "label": "Tema 3",
+      "text": "Microprocesadores de 8 bits: Z80, 8085, 6800 y 6802"
+     }
+    ]
+   }
+  ],
+  "etapas": [
+   "Etapa 1 · Sistema PIC (PIC16F877A, BK300)"
+  ]
+ },
+ "tabs": [
+  {
+   "id": "microcomputador",
+   "kind": "unit",
+   "n": 1,
+   "title": "Arquitectura de un microcomputador",
+   "tagline": "CPU, memoria y E/S unidas por tres buses.",
+   "topics": [
+    "Modelo de von Neumann",
+    "Bus de direcciones",
+    "Bus de datos",
+    "Bus de control",
+    "Mapa de memoria",
+    "E/S mapeada"
+   ],
+   "lead": "Un **microcomputador** tiene tres partes: la **CPU**, la **memoria** y la **entrada/salida**, conectadas por el **bus de direcciones** (dónde), el **bus de datos** (qué) y el **bus de control** (cuándo y cómo).",
+   "sections": [
+    {
+     "h": "Von Neumann",
+     "p": [
+      "Programa y datos comparten la misma memoria y el mismo bus. La CPU repite el ciclo **buscar–decodificar–ejecutar**: lee una instrucción de la dirección que indica el contador de programa, la decodifica, la ejecuta y avanza."
+     ]
+    },
+    {
+     "h": "Los tres buses",
+     "p": [
+      "Direcciones: unidireccional, de la CPU hacia memoria y E/S; 16 líneas en el Z80 (64 KB). Datos: bidireccional; 8 líneas en el Z80. Control: lectura (RD'), escritura (WR'), petición de memoria (MREQ') o de E/S (IORQ'), reset, interrupciones."
+     ]
+    },
+    {
+     "h": "Mapa de memoria",
+     "p": [
+      "Diagrama de qué hay en cada dirección: ROM en la parte baja (arranque), RAM arriba, y en algunos sistemas periféricos mapeados en memoria. El Z80 también tiene un espacio de E/S aparte de 256 puertos (IN, OUT)."
+     ]
+    },
+    {
+     "h": "Harvard",
+     "p": [
+      "Memorias y buses separados para programa y datos: permite buscar la siguiente instrucción mientras se ejecuta la actual. La usan los PIC (instrucciones de 14 bits, datos de 8) y los DSP."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "CPU",
+     "def": "Unidad central: ALU, registros y unidad de control."
+    },
+    {
+     "term": "Bus",
+     "def": "Conjunto de líneas compartidas."
+    },
+    {
+     "term": "E/S aislada",
+     "def": "Espacio de puertos separado del de memoria (IN/OUT en el Z80)."
+    },
+    {
+     "term": "Arquitectura Harvard",
+     "def": "Buses separados para programa y datos."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Espacio direccionable",
+     "expr": "2ⁿ (n líneas de dirección)",
+     "note": null
+    },
+    {
+     "name": "Z80",
+     "expr": "2¹⁶ = 65 536 direcciones = 64 KB;  256 puertos de E/S",
+     "note": null
+    },
+    {
+     "name": "Ancho de banda del bus",
+     "expr": "B = (bits por transferencia × f) / ciclos por transferencia",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "Mapa de un sistema mínimo",
+    "setup": "Z80 con EPROM de 8 KB, RAM de 32 KB y un PIO.",
+    "steps": [
+     "EPROM: 0000h–1FFFh (arranque).",
+     "RAM: 8000h–FFFFh (A15 = 1).",
+     "PIO: puertos 00h–03h (espacio de E/S)."
+    ],
+    "result": "Un mapa limpio: A15 separa ROM y RAM y el PIO vive en el espacio de E/S."
+   },
+   "visuals": [
+    {
+     "type": "hub",
+     "title": "El microcomputador",
+     "centre": "Buses",
+     "items": [
+      {
+       "label": "CPU",
+       "text": "Ejecuta instrucciones"
+      },
+      {
+       "label": "ROM",
+       "text": "Programa de arranque"
+      },
+      {
+       "label": "RAM",
+       "text": "Datos y pila"
+      },
+      {
+       "label": "E/S",
+       "text": "Puertos y periféricos"
+      },
+      {
+       "label": "Reloj y reset",
+       "text": "Ritmo y arranque"
+      }
+     ]
+    },
+    {
+     "type": "versus",
+     "title": "Von Neumann frente a Harvard",
+     "mid": "vs",
+     "left": {
+      "title": "Von Neumann (Z80, 8086)",
+      "items": [
+       "Una memoria para todo",
+       "Un solo bus",
+       "Más simple"
+      ]
+     },
+     "right": {
+      "title": "Harvard (PIC, DSP)",
+      "items": [
+       "Memorias separadas",
+       "Búsqueda y ejecución en paralelo",
+       "Palabras de distinto ancho"
+      ]
+     }
+    }
+   ],
+   "takeaways": [
+    "Direcciones: dónde; datos: qué; control: cuándo.",
+    "El Z80 arranca en 0000h.",
+    "PIC = Harvard; Z80 = von Neumann."
+   ],
+   "check": [
+    {
+     "q": "¿Cuánta memoria direcciona un bus de 20 líneas?",
+     "a": "2²⁰ = **1 MB** (como el 8086)."
+    },
+    {
+     "q": "¿Qué bus es bidireccional?",
+     "a": "El de datos."
+    },
+    {
+     "q": "¿Qué señal del Z80 indica un acceso a E/S?",
+     "a": "IORQ'."
+    }
+   ]
+  },
+  {
+   "id": "microprocesador",
+   "kind": "unit",
+   "n": 2,
+   "title": "Arquitectura interna de un microprocesador",
+   "tagline": "Registros, ALU, unidad de control y el ciclo de instrucción.",
+   "topics": [
+    "Registros",
+    "ALU y banderas",
+    "Unidad de control",
+    "Contador de programa",
+    "Apuntador de pila",
+    "Ciclos de máquina"
+   ],
+   "lead": "Por dentro, un microprocesador tiene **registros** (memoria muy rápida), una **ALU** que opera y fija **banderas**, y una **unidad de control** que decodifica cada instrucción y genera las señales del bus en el orden correcto.",
+   "sections": [
+    {
+     "h": "Registros",
+     "p": [
+      "Acumulador (A): destino de casi todas las operaciones de la ALU. Registros generales (B, C, D, E, H, L en el Z80). Contador de programa (PC): dirección de la siguiente instrucción. Apuntador de pila (SP): tope de la pila en RAM. Registro de instrucciones (IR)."
+     ]
+    },
+    {
+     "h": "ALU y banderas",
+     "p": [
+      "Suma, resta, AND, OR, XOR, corrimientos. Después de cada operación actualiza las banderas: S (signo), Z (cero), H (medio acarreo), P/V (paridad o desbordamiento), N (resta) y C (acarreo). Los saltos condicionales leen esas banderas."
+     ]
+    },
+    {
+     "h": "Ciclo de instrucción",
+     "p": [
+      "Una instrucción se ejecuta en uno o más **ciclos de máquina** (M1 búsqueda del código, lectura o escritura de memoria, E/S), cada uno de 3 a 6 **estados T** (ciclos de reloj). En el Z80, NOP tarda 4 T; LD A,(nn), 13 T."
+     ]
+    },
+    {
+     "h": "La pila",
+     "p": [
+      "Zona de RAM que crece hacia abajo. CALL guarda el PC en la pila y salta; RET lo recupera. PUSH y POP guardan y recuperan registros: así funcionan subrutinas e interrupciones."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Acumulador",
+     "def": "Registro principal de la ALU."
+    },
+    {
+     "term": "Banderas",
+     "def": "Bits que describen el resultado de la última operación."
+    },
+    {
+     "term": "Estado T",
+     "def": "Un ciclo de reloj."
+    },
+    {
+     "term": "Pila (stack)",
+     "def": "Memoria LIFO para direcciones de regreso y registros."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tiempo de una instrucción",
+     "expr": "t = (estados T) / f_reloj",
+     "note": null
+    },
+    {
+     "name": "Z80 a 4 MHz",
+     "expr": "1 T = 250 ns;  NOP = 4 T = 1 µs",
+     "note": null
+    },
+    {
+     "name": "Pila",
+     "expr": "PUSH: SP ← SP − 2;  POP: SP ← SP + 2",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "¿Cuánto tarda un lazo de retardo?",
+    "setup": "Z80 a 4 MHz: `DEC B` (4 T) y `JR NZ` (12 T si salta).",
+    "steps": [
+     "Cada vuelta = 16 T = 4 µs.",
+     "Con B = 250: 250 × 4 µs ≈ 1 ms."
+    ],
+    "result": "Un lazo de 250 vueltas da ≈ 1 ms; dos lazos anidados dan hasta 65 ms."
+   },
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Ciclo buscar–decodificar–ejecutar",
+     "nodes": [
+      {
+       "id": "pc",
+       "label": "PC",
+       "text": "Dirección",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "mem",
+       "label": "Memoria",
+       "text": "Código de operación",
+       "col": 2
+      },
+      {
+       "id": "ir",
+       "label": "IR + decodificador",
+       "text": "Qué hacer",
+       "col": 3
+      },
+      {
+       "id": "alu",
+       "label": "ALU / registros",
+       "text": "Ejecutar",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "pc",
+       "to": "mem",
+       "label": "bus de direcciones"
+      },
+      {
+       "from": "mem",
+       "to": "ir",
+       "label": "bus de datos"
+      },
+      {
+       "from": "ir",
+       "to": "alu",
+       "label": "señales de control"
+      }
+     ],
+     "reading": [
+      "Al terminar, el PC apunta a la siguiente instrucción y el ciclo se repite."
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Banderas del registro F del Z80",
+     "columns": [
+      "Bit",
+      "Bandera",
+      "Significa"
+     ],
+     "rows": [
+      [
+       "7",
+       "S",
+       "Resultado negativo"
+      ],
+      [
+       "6",
+       "Z",
+       "Resultado cero"
+      ],
+      [
+       "4",
+       "H",
+       "Acarreo del bit 3 al 4 (BCD)"
+      ],
+      [
+       "2",
+       "P/V",
+       "Paridad o desbordamiento"
+      ],
+      [
+       "1",
+       "N",
+       "La última operación fue resta"
+      ],
+      [
+       "0",
+       "C",
+       "Acarreo o préstamo"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "PC: siguiente instrucción; SP: tope de pila.",
+    "Las banderas deciden los saltos condicionales.",
+    "Tiempo = estados T / frecuencia."
+   ],
+   "check": [
+    {
+     "q": "¿Qué registro guarda la dirección de regreso de un CALL?",
+     "a": "La pila, apuntada por SP."
+    },
+    {
+     "q": "¿Cuánto dura 1 estado T a 2 MHz?",
+     "a": "**500 ns**."
+    },
+    {
+     "q": "¿Qué bandera se activa si A − A?",
+     "a": "Z (cero)."
+    }
+   ]
+  },
+  {
+   "id": "ocho_bits",
+   "kind": "unit",
+   "n": 3,
+   "title": "Microprocesadores de 8 bits: Z80, 8085, 6800 y 6802",
+   "tagline": "Los procesadores que llevaron la computación a todos.",
+   "topics": [
+    "Intel 8080 y 8085",
+    "Zilog Z80",
+    "Motorola 6800 y 6802",
+    "Comparación",
+    "Herencia"
+   ],
+   "lead": "Entre 1974 y 1976 aparecieron los procesadores de 8 bits que definieron la industria: **8080/8085** de Intel, **Z80** de Zilog (compatible con el 8080 y con más instrucciones) y **6800/6802** de Motorola.",
+   "sections": [
+    {
+     "h": "Intel 8085 (1976)",
+     "p": [
+      "Mejora del 8080 con una sola fuente de 5 V y reloj integrado; bus de datos multiplexado con las direcciones bajas (AD0–AD7, se separan con un latch 74LS373 y la señal ALE). Cinco interrupciones (TRAP, RST 7.5, 6.5, 5.5, INTR) e instrucciones SIM y RIM para E/S serie."
+     ]
+    },
+    {
+     "h": "Zilog Z80 (1976)",
+     "p": [
+      "Compatible con el código del 8080; agrega registros alternos (AF', BC', DE', HL'), registros índice IX e IY, instrucciones de bloque (LDIR, CPIR), manipulación de bits y tres modos de interrupción (IM 0, 1, 2). Trae refresco de DRAM. Fue el corazón de la TRS-80, la ZX Spectrum, CP/M y miles de sistemas industriales; Zilog dejó de fabricarlo en 2024."
+     ]
+    },
+    {
+     "h": "Motorola 6800 y 6802 (1974–1977)",
+     "p": [
+      "Arquitectura distinta: dos acumuladores (A y B), registro índice X de 16 bits y **E/S mapeada en memoria** (no tiene IN/OUT). El 6802 integra el reloj y 128 bytes de RAM."
+     ]
+    },
+    {
+     "h": "Herencia",
+     "p": [
+      "Del 8080/8085 nació el 8086 y la familia x86 (Módulo XI); del 6800, el 6809, el 68HC11 y los microcontroladores de Motorola/Freescale. El Z80 sigue vivo en el Z180 y el eZ80."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Compatibilidad binaria",
+     "def": "El Z80 ejecuta los programas del 8080 sin cambios."
+    },
+    {
+     "term": "Bus multiplexado",
+     "def": "Las mismas patas llevan dirección y luego datos (8085)."
+    },
+    {
+     "term": "Registros alternos",
+     "def": "Segundo juego de registros del Z80 para interrupciones rápidas (EXX)."
+    },
+    {
+     "term": "E/S mapeada en memoria",
+     "def": "Los periféricos ocupan direcciones de memoria (6800)."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Espacio direccionable",
+     "expr": "64 KB en los tres (bus de direcciones de 16 bits)",
+     "note": null
+    },
+    {
+     "name": "Puertos del Z80 y 8085",
+     "expr": "256 (dirección de E/S de 8 bits)",
+     "note": null
+    }
+   ],
+   "example": {
+    "title": "¿Por qué el curso enseña el Z80?",
+    "setup": "Comparación práctica.",
+    "steps": [
+     "Su conjunto de instrucciones es el más completo de los tres.",
+     "No necesita latch de direcciones (bus no multiplexado).",
+     "Sus periféricos (PIO, CTC, SIO, DMA) se encadenan para interrupciones vectorizadas."
+    ],
+    "result": "El Z80 permite armar un sistema didáctico completo con pocos chips."
+   },
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Tres procesadores de 8 bits",
+     "columns": [
+      "",
+      "8085",
+      "Z80",
+      "6800"
+     ],
+     "rows": [
+      [
+       "Año",
+       "1976",
+       "1976",
+       "1974"
+      ],
+      [
+       "Fabricante",
+       "Intel",
+       "Zilog",
+       "Motorola"
+      ],
+      [
+       "Reloj típico",
+       "3–6 MHz",
+       "2.5–8 MHz",
+       "1–2 MHz"
+      ],
+      [
+       "Bus de datos/direcciones",
+       "Multiplexado",
+       "Separado",
+       "Separado"
+      ],
+      [
+       "E/S",
+       "IN/OUT, 256 puertos",
+       "IN/OUT, 256 puertos",
+       "Mapeada en memoria"
+      ],
+      [
+       "Registros",
+       "A, B–L, SP, PC",
+       "+ alternos, IX, IY, I, R",
+       "A, B, X, SP, PC"
+      ],
+      [
+       "Interrupciones",
+       "5",
+       "NMI + INT (3 modos)",
+       "NMI, IRQ"
+      ]
+     ]
+    },
+    {
+     "type": "timeline",
+     "title": "De los 8 bits a los microcontroladores",
+     "phases": [
+      {
+       "label": "8008 / 8080",
+       "start": 0,
+       "end": 2,
+       "items": [
+        "Intel, 1972–1974"
+       ]
+      },
+      {
+       "label": "6800",
+       "start": 2,
+       "end": 3,
+       "items": [
+        "Motorola, 1974"
+       ]
+      },
+      {
+       "label": "8085 y Z80",
+       "start": 3,
+       "end": 5,
+       "items": [
+        "1976"
+       ]
+      },
+      {
+       "label": "8086",
+       "start": 5,
+       "end": 7,
+       "items": [
+        "16 bits, 1978"
+       ]
+      },
+      {
+       "label": "8051 y PIC",
+       "start": 7,
+       "end": 10,
+       "items": [
+        "Microcontroladores, 1980 en adelante"
+       ]
+      }
+     ],
+     "axis_label": "1972 → 1990",
+     "ticks": []
+    }
+   ],
+   "takeaways": [
+    "Z80 = 8080 mejorado y compatible.",
+    "8085: bus multiplexado con ALE.",
+    "6800: E/S mapeada en memoria."
+   ],
+   "check": [
+    {
+     "q": "¿Qué microprocesador tiene registros índice IX e IY?",
+     "a": "El Z80."
+    },
+    {
+     "q": "¿Para qué sirve ALE en el 8085?",
+     "a": "Para capturar en un latch la parte baja de la dirección del bus multiplexado."
+    },
+    {
+     "q": "¿El 6800 tiene instrucciones IN y OUT?",
+     "a": "No: usa E/S mapeada en memoria."
+    }
+   ]
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Un microcomputador de 8 bits por dentro",
+   "tagline": "Los buses y bloques del Módulo VI.",
+   "flow": {
+    "title": "Un microcomputador de 8 bits por dentro",
+    "lanes": [
+     {
+      "id": "cpu",
+      "label": "CPU"
+     },
+     {
+      "id": "bus",
+      "label": "Buses"
+     },
+     {
+      "id": "mem",
+      "label": "Memoria"
+     },
+     {
+      "id": "io",
+      "label": "E/S"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "pc",
+      "label": "Contador de programa",
+      "sub": "PC",
+      "kind": "controller",
+      "lane": "cpu",
+      "row": 1
+     },
+     {
+      "id": "uc",
+      "label": "Unidad de control",
+      "sub": "Decodifica",
+      "kind": "controller",
+      "lane": "cpu",
+      "row": 2
+     },
+     {
+      "id": "alu",
+      "label": "ALU + banderas",
+      "sub": "Opera",
+      "kind": "process",
+      "lane": "cpu",
+      "row": 3
+     },
+     {
+      "id": "dir",
+      "label": "Bus de direcciones",
+      "sub": "16 bits",
+      "kind": "data",
+      "lane": "bus",
+      "row": 1
+     },
+     {
+      "id": "dat",
+      "label": "Bus de datos",
+      "sub": "8 bits",
+      "kind": "data",
+      "lane": "bus",
+      "row": 2
+     },
+     {
+      "id": "ctl",
+      "label": "Bus de control",
+      "sub": "RD', WR', MREQ', IORQ'",
+      "kind": "data",
+      "lane": "bus",
+      "row": 3
+     },
+     {
+      "id": "rom",
+      "label": "EPROM",
+      "sub": "Monitor",
+      "kind": "store",
+      "lane": "mem",
+      "row": 1
+     },
+     {
+      "id": "ram",
+      "label": "RAM",
+      "sub": "Datos y pila",
+      "kind": "store",
+      "lane": "mem",
+      "row": 2
+     },
+     {
+      "id": "pio",
+      "label": "PIO / puertos",
+      "sub": "Mundo exterior",
+      "kind": "actuator",
+      "lane": "io",
+      "row": 1
+     }
+    ],
+    "edges": [
+     {
+      "from": "pc",
+      "to": "dir",
+      "label": "dirección",
+      "style": "data"
+     },
+     {
+      "from": "dir",
+      "to": "rom",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "rom",
+      "to": "dat",
+      "label": "código",
+      "style": "data"
+     },
+     {
+      "from": "dat",
+      "to": "uc",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "uc",
+      "to": "alu",
+      "label": "ejecuta",
+      "style": "control"
+     },
+     {
+      "from": "uc",
+      "to": "ctl",
+      "label": "",
+      "style": "control"
+     },
+     {
+      "from": "ctl",
+      "to": "ram",
+      "label": "WR'",
+      "style": "control"
+     },
+     {
+      "from": "alu",
+      "to": "dat",
+      "label": "resultado",
+      "style": "data"
+     },
+     {
+      "from": "dat",
+      "to": "ram",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "ctl",
+      "to": "pio",
+      "label": "IORQ'",
+      "style": "control"
+     },
+     {
+      "from": "dat",
+      "to": "pio",
+      "label": "",
+      "style": "data"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Buscar",
+      "why": "El PC pone la dirección en el bus y la EPROM entrega el código.",
+      "nodes": [
+       "pc",
+       "dir",
+       "rom",
+       "dat"
+      ],
+      "edges": [
+       "pc>dir",
+       "dir>rom",
+       "rom>dat"
+      ]
+     },
+     {
+      "title": "Decodificar",
+      "why": "La unidad de control interpreta el código.",
+      "nodes": [
+       "dat",
+       "uc"
+      ],
+      "edges": [
+       "dat>uc"
+      ]
+     },
+     {
+      "title": "Ejecutar",
+      "why": "La ALU opera y fija banderas.",
+      "nodes": [
+       "uc",
+       "alu"
+      ],
+      "edges": [
+       "uc>alu"
+      ]
+     },
+     {
+      "title": "Guardar",
+      "why": "El resultado viaja por el bus de datos a la RAM.",
+      "nodes": [
+       "alu",
+       "dat",
+       "ram",
+       "ctl"
+      ],
+      "edges": [
+       "alu>dat",
+       "dat>ram",
+       "uc>ctl",
+       "ctl>ram"
+      ]
+     },
+     {
+      "title": "Hablar con el exterior",
+      "why": "Con IORQ' el dato va a un puerto.",
+      "nodes": [
+       "ctl",
+       "pio",
+       "dat"
+      ],
+      "edges": [
+       "ctl>pio",
+       "dat>pio"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "Un mapa de memoria simple",
+     "b": "Que una sola línea de dirección separe ROM y RAM facilita el diseño."
+    },
+    {
+     "t": "El reset define el arranque",
+     "b": "Siempre hay ROM en la dirección del reset."
+    },
+    {
+     "t": "Medir en estados T",
+     "b": "El tiempo de cada instrucción se calcula exacto."
+    }
+   ],
+   "refs": [
+    "Zaks, R. (1985) *Programación del Z80*. Madrid: Ediciones Anaya Multimedia. ISBN 84-7614-043-6.",
+    "Zilog, Inc. (2016) *Z80 CPU User Manual* (UM008011-0816). San José, CA: Zilog.",
+    "Brey, B. B. (1995) *Los microprocesadores Intel: 8086/8088, 80186, 80286, 80386 y 80486. Arquitectura, programación e interfaces*. 3.ª ed. México: Prentice Hall Hispanoamericana. ISBN 968-880-481-9.",
+    "Mano, M. M. y Kime, C. R. (2005) *Fundamentos de diseño lógico y de computadoras*. 3.ª ed. Madrid: Pearson Prentice Hall. ISBN 978-84-205-4399-4."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Conceptos y fórmulas",
+   "title": "Conceptos y fórmulas de Microcomputadoras y Microprocesadores",
+   "tagline": "3 fórmulas en LaTeX.",
+   "lead": "La CPU repite buscar–decodificar–ejecutar sobre una memoria compartida, comunicándose por los buses de direcciones, datos y control.",
+   "cards": [
+    {
+     "t": "Espacio",
+     "b": "$2^{16} = 65\\,536$ direcciones en el Z80."
+    },
+    {
+     "t": "Estado T",
+     "b": "$T = 1/f$; a 4 MHz, 250 ns."
+    },
+    {
+     "t": "Pila",
+     "b": "LIFO; crece hacia direcciones menores."
+    },
+    {
+     "t": "Banderas",
+     "b": "S, Z, H, P/V, N, C."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tiempo de instrucción",
+     "tex": "t = \\frac{N_T}{f_{clk}}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Espacio direccionable",
+     "tex": "M = 2^{n}\\ \\text{bytes}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Retardo de lazo",
+     "tex": "t = N\\,(T_{DEC} + T_{JR})/f",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [],
+   "example": null,
+   "pitfalls": [
+    "Confundir el espacio de E/S con el de memoria en el Z80.",
+    "Olvidar que JR NZ tarda menos cuando no salta (7 T)."
+   ],
+   "takeaways": [
+    "El reset pone PC = 0000h en el Z80."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simulador de Microcomputadoras y Microprocesadores",
+   "tagline": "Mueve los controles: la gráfica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "flags",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluación",
+   "title": "Autoevaluación: Microcomputadoras y Microprocesadores",
+   "tagline": "5 preguntas con explicación y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "El bus que indica dónde leer o escribir es el de:",
+     "options": [
+      "direcciones",
+      "datos",
+      "control",
+      "alimentación"
+     ],
+     "answer": 0,
+     "why": "Lleva la dirección."
+    },
+    {
+     "q": "¿En qué dirección empieza a ejecutar el Z80 tras el reset?",
+     "options": [
+      "0000h",
+      "FFFFh",
+      "0100h",
+      "8000h"
+     ],
+     "answer": 0,
+     "why": "PC = 0000h."
+    },
+    {
+     "q": "¿Qué procesador tiene bus de datos multiplexado con direcciones?",
+     "options": [
+      "8085",
+      "Z80",
+      "6800",
+      "6802"
+     ],
+     "answer": 0,
+     "why": "AD0–AD7 y ALE."
+    },
+    {
+     "q": "A 4 MHz, una instrucción de 4 estados T dura:",
+     "options": [
+      "1 µs",
+      "4 µs",
+      "250 ns",
+      "16 µs"
+     ],
+     "answer": 0,
+     "why": "4 × 250 ns."
+    },
+    {
+     "q": "La arquitectura con memorias separadas para programa y datos es:",
+     "options": [
+      "Harvard",
+      "von Neumann",
+      "RISC",
+      "CISC"
+     ],
+     "answer": 0,
+     "why": "La usan los PIC."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Describe el ciclo de una instrucción LD A,(8000h) en el Z80.",
+     "points": [
+      "Búsqueda del código (M1)",
+      "Lectura de los dos bytes de dirección",
+      "Lectura de memoria en 8000h",
+      "El dato queda en A"
+     ]
+    }
+   ]
+  }
+ ]
+}

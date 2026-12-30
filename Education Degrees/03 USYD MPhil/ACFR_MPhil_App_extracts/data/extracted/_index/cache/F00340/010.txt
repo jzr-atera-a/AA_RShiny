@@ -1,0 +1,1153 @@
+[Page 181]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.4 PAC-Bayesian Analysis                                                                                163
+
+
+    We might wish to make a conditional statement like
+            pD {RL (fD ) ≤ r + gap(fD , D, δ)|R̂L (fD ) = r} ≥ 1 − δ,       (7.28)
+where r is a small value, but such a statement cannot be inferred directly from
+the PAC bound. This is because the gap might be heavily anti-correlated with
+R̂L (fD ) so that the gap is large when the empirical risk is small.
+    PAC bounds are sometimes used to carry out model selection—given a learn-
+ing machine which depends on a (discrete or continuous) parameter vector θ,
+one can seek to minimize the generalization bound as a function of θ. However,
+this procedure may not be well-justified if the generalization bounds are loose.
+Let the slack denote the difference between the value of the bound and the
+generalization error. The danger of choosing θ to minimize the bound is that
+if the slack depends on θ then the value of θ that minimizes the bound may be
+very different from the value of θ that minimizes the generalization error. See
+Seeger [2003, sec. 2.2.4] for further discussion.
+
+
+7.4.2    PAC-Bayesian Analysis
+We now consider a Bayesian set up, with a prior distribution p(w) over the pa-
+rameters w, and a “posterior” distribution q(w). (Strictly speaking the analysis
+does not require q(w) to be the posterior distribution, just some other distribu-
+tion, but in practice we will consider q to be an (approximate) posterior distri-
+bution.) We also limit our discussion to binary classification with labels {−1, 1},
+although more general cases can be considered, see Seeger [2003, sec. 3.2.2].
+
+R  The predictive distribution for f∗ at a test point x∗ given q(w) is q(f∗ |x∗ ) =
+  q(f∗ |w, x∗ )q(w)dw, and the predictive classifier outputs sgn(q(f∗ |x∗ ) − 1/2).      predictive classifier
+The Gibbs classifier has also been studied in learning theory; given a test point            Gibbs classifier
+x∗ one draws a sample w̃ from q(w) and predicts the label using sgn(f (x∗ ; w̃)).
+The main reason for introducing the Gibbs classifier here is that the PAC-
+Bayesian theorems given below apply to Gibbs classifiers.
+   For a given parameter vector w giving rise to a classifier c(x; w), the ex-
+pected risk and empirical risk are given by
+             Z                                      n
+                                                 1X
+ RL (w) =      L(y, c(x; w)) dµ(x, y), R̂L (w) =       L(yi , c(xi ; w)). (7.29)
+                                                 n i=1
+
+As the Gibbs classifier draws samples from q(w) we consider the averaged risks
+               Z                                 Z
+     RL (q) =     RL (w)q(w) dw,       R̂L (q) =   R̂L (w)q(w) dw.      (7.30)
+
+
+Theorem 7.1 (McAllester’s PAC-Bayesian theorem) For any probability mea-                       McAllester’s
+sures p and q over w and for any bounded loss function L for which L(y, c(x)) ∈       PAC-Bayesian theorem
+[0, 1] for any classifier c and input x we have
+                            s
+       n                      KL(q||p) + log 1δ + log n + 2    o
+   pD RL (q) ≤ R̂L (q) +                                    ∀ q ≥ 1 − δ. (7.31)
+                                        2n − 1
+                                                                              
+
+[Page 182]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+164                                                                           Theoretical Perspectives
+
+
+                       The proof can be found in McAllester [2003]. The Kullback-Leibler (KL) diver-
+                       gence KL(q||p) is defined in section A.5. An example of a loss function which
+                       obeys the conditions of the theorem is the 0/1 loss.
+                          For the special case of 0/1 loss, Seeger [2002] gives the following tighter
+                       bound.
+
+Seeger’s PAC-          Theorem 7.2 (Seeger’s PAC-Bayesian theorem) For any distribution over X ×
+Bayesian theorem       {−1, +1} and for any probability measures p and q over w the following bound
+                       holds for i.i.d. samples drawn from the data distribution
+                            n                           1               n+1       o
+                          pD KLBer (R̂L (q)||RL (q)) ≤ (KL(q||p) + log       ) ∀ q ≥ 1 − δ. (7.32)
+                                                        n                 δ
+                                                                                                    
+                       Here KLBer (·||·) is the KL divergence between two Bernoulli distributions (de-
+                       fined in eq. (A.22)). Thus the theorem bounds (with high probability) the KL
+                       divergence between R̂L (q) and RL (q).
+                           The PAC-Bayesian theorems above refer to a Gibbs classifier. If we are
+                       interested in the predictive classifier sgn(q(f∗ |x∗ ) − 1/2) then Seeger [2002]
+                       shows that if q(f∗ |x∗ ) is symmetric about its mean then the expected risk
+                       of the predictive classifier is less than twice the expected risk of the Gibbs
+                       classifier. However, this result is based on a simple bounding argument and in
+                       practice one would expect that the predictive classifier will usually give better
+                       performance than the Gibbs classifier. Recent work by Meir and Zhang [2003]
+                       provides some PAC bounds directly for Bayesian algorithms (like the predictive
+                       classifier) whose predictions are made on the basis of a data-dependent posterior
+                       distribution.
+
+
+                       7.4.3     PAC-Bayesian Analysis of GP Classification
+                       To apply this bound to the Gaussian process case we need to compute the
+                       KL divergence KL(q||p) between the posterior distribution q(w) and the prior
+                       distribution p(w). Although this could be considered w.r.t. the weight vector
+                       w in the eigenfunction expansion, in fact it turns out to be more convenient
+                       to consider the latent function value f (x) at every possible point in the input
+                       space X as the parameter. We divide this (possibly infinite) vector into two
+                       parts, (1) the values corresponding to the training points x1 , . . . , xn , denoted
+                       f , and (2) those at the remaining points in x-space (the test points) f∗ .
+                           The key observation is that all methods we have described for dealing with
+                       GP classification problems produce a posterior approximation q(f |y) which is
+                       defined at the training points. (This is an approximation for Laplace’s method
+                       and for EP; MCMC methods sample from the exact posterior.) This posterior
+                       over f is then extended to the test points by setting q(f , f∗ |y) = q(f |y)p(f∗ |f ).
+                       Of course for the prior distribution we have a similar decomposition p(f , f∗ ) =
+
+[Page 183]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.5 Comparison with Other Supervised Learning Methods                                             165
+
+
+p(f )p(f∗ |f ). Thus the KL divergence is given by
+
+                                                     q(f |y)p(f∗ |f )
+                             Z
+                 KL(q||p) =     q(f |y)p(f∗ |f ) log                  df df∗
+                                                      p(f )p(f∗ |f )
+                                                                               (7.33)
+                                            q(f |y)
+                             Z
+                          =     q(f |y) log          df ,
+                                              p(f )
+
+as shown e.g. in Seeger [2002]. Notice that this has reduced a rather scary
+infinite-dimensional integration to a more manageable n-dimensional integra-
+tion; in the case that q(f |y) is Gaussian (as for the Laplace and EP approxima-
+tions), this KL divergence can be computed using eq. (A.23). For the Laplace
+approximation with p(f ) = N (0, K) and q(f |y) = N (f̂ , A−1 ) this gives
+
+  KL(q||p) = 21 log |K| + 12 log |A| + 21 tr A−1 (K −1 − A) + 12 f̂ > K −1 f̂ . (7.34)
+                                                             
+
+
+Seeger [2002] has evaluated the quality of the bound produced by the PAC-
+Bayesian method for a Laplace GPC on the task of discriminating handwritten
+2s and 3s from the MNIST handwritten digits database.7 He reserved a test set
+of 1000 examples and used training sets of size 500, 1000, 2000, 5000 and 9000.
+The classifications were replicated ten times using draws of the training sets
+from a pool of 12089 examples. We quote example results for n = 5000 where
+the training error was 0.0187 ± 0.0016, the test error was 0.0195 ± 0.0011 and
+the PAC-Bayesian bound on the generalization error (evaluated for δ = 0.01)
+was 0.076 ± 0.002. (The ± figures denote a 95% confidence interval.) The
+classification results are for the Gibbs classifier; for the predictive classifier the
+test error rate was 0.0171 ± 0.0016. Thus the generalization error is around 2%,
+while the PAC bound is 7.6%. Many PAC bounds struggle to predict error rates
+below 100%(!), so this is an impressive and highly non-trivial result. Further
+details and experiments can be found in Seeger [2002].
+
+
+7.5      Comparison with Other Supervised Learn-
+         ing Methods
+The focus of this book is on Gaussian process methods for supervised learning.
+However, there are many other techniques available for supervised learning such
+as linear regression, logistic regression, decision trees, neural networks, support
+vector machines, kernel smoothers, k-nearest neighbour classifiers, etc., and we
+need to consider the relative strengths and weaknesses of these approaches.
+    Supervised learning is an inductive process—given a finite training set we
+wish to infer a function f that makes predictions for all possible input values.
+The additional assumptions made by the learning algorithm are known as its
+inductive bias (see e.g. Mitchell [1997, p. 43]). Sometimes these assumptions            inductive bias
+are explicit, but for other algorithms (e.g. for decision tree induction) they can
+be rather more implicit.
+   7 See http://yann.lecun.com/exdb/mnist.
+
+[Page 184]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+166                                                                          Theoretical Perspectives
+
+
+                          However, for all their variety, supervised learning algorithms are based on
+                       the idea that similar input patterns will usually give rise to similar outputs (or
+                       output distributions), and it is the precise notion of similarity that differentiates
+                       the algorithms. For example some algorithms may do feature selection and
+                       decide that there are input dimensions that are irrelevant to the predictive task.
+                       Some algorithms may construct new features out of those provided and measure
+                       similarity in this derived space. As we have seen, many regression techniques
+                       can be seen as linear smoothers (see section 2.6) and these techniques vary in
+                       the definition of the weight function that is used.
+                           One important distinction between different learning algorithms is how they
+                       relate to the question of universal consistency (see section 7.2.1). For example
+                       a linear regression model will be inconsistent if the function that minimizes the
+                       risk cannot be represented by a linear function of the inputs. In general a model
+                       with a finite-dimensional parameter vector will not be universally consistent.
+                       Examples of such models are linear regression and logistic regression with a
+                       finite-dimensional feature vector, and neural networks with a fixed number of
+                       hidden units. In contrast to these parametric models we have non-parametric
+                       models (such as k-nearest neighbour classifiers, kernel smoothers and Gaussian
+                       processes and SVMs with nondegenerate kernels) which do not compress the
+                       training data into a finite-dimensional parameter vector. An intermediate po-
+                       sition is taken by semi-parametric models such as neural networks where the
+                       number of hidden units k is allowed to increase as n increases. In this case uni-
+                       versal consistency results can be obtained [Devroye et al., 1996, ch. 30] under
+                       certain technical conditions and growth rates on k.
+                          Although universal consistency is a “good thing”, it does not necessarily
+                       mean that we should only consider procedures that have this property; for
+                       example if on a specific problem we knew that a linear regression model was
+                       consistent for that problem then it would be very natural to use it.
+neural networks            In the 1980’s there was a large surge in interest in artificial neural networks
+                       (ANNs), which are feedforward networks consisting of an input layer, followed
+                       by one or more layers of non-linear transformations of weighted combinations of
+                       the activity from previous layers, and an output layer. One reason for this surge
+                       of interest was the use of the backpropagation algorithm for training ANNs.
+                       Initial excitement centered around that fact that training non-linear networks
+                       was possible, but later the focus came onto the generalization performance of
+                       ANNs, and how to deal with questions such as how many layers of hidden
+                       units to use, how many units there should be in each layer, and what type of
+                       non-linearities should be used, etc.
+                           For a particular ANN the search for a good set of weights for a given training
+                       set is complicated by the fact that there can be local optima in the optimization
+                       problem; this can cause significant difficulties in practice. In contrast for Gaus-
+                       sian process regression and classification the posterior for the latent variables
+                       is convex.
+Bayesian neural           One approach to the problems raised above was to put ANNs in a Bayesian
+networks               framework, as developed by MacKay [1992a] and Neal [1996]. This gives rise
+
+[Page 185]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.5 Comparison with Other Supervised Learning Methods                                                167
+
+
+to posterior distributions over weights for a given architecture, and the use of
+the marginal likelihood (see section 5.2) for model comparison and selection.
+In contrast to Gaussian process regression the marginal likelihood for a given
+ANN model is not analytically tractable, and thus approximation techniques
+such as the Laplace approximation [MacKay, 1992a] and Markov chain Monte
+Carlo methods [Neal, 1996] have to be used. Neal’s observation [1996] that
+certain ANNs with one hidden layer converge to a Gaussian process prior over
+functions (see section 4.2.3) led us to consider GPs as alternatives to ANNs.
+    MacKay [2003, sec. 45.7] raises an interesting question whether in moving
+from neural networks to Gaussian processes we have “thrown the baby out with
+the bathwater?”. This question arises from his statements that “neural networks
+were meant to be intelligent models that discovered features and patterns in
+data”, while “Gaussian processes are simply smoothing devices”. Our answer
+to this question is that GPs give us a computationally attractive method for
+dealing with the smoothing problem for a given kernel, and that issues of feature
+discovery etc. can be addressed through methods to select the kernel function
+(see chapter 5 for more details on how to do this). Note that using a distance
+function r2 (x, x0 ) = (x − x0 )> M (x − x0 ) with M having a low-rank form M =
+ΛΛ> + Ψ as in eq. (4.22), features are described by the columns of Λ. However,
+some of the non-convexity of the neural network optimization problem now
+returns, as optimizing the marginal likelihood in terms of the parameters of M
+may well have local optima.
+    As we have seen from chapters 2 and 3 linear regression and logistic regres-       linear and logistic
+sion with Gaussian priors on the parameters are a natural starting point for                   regression
+the development of Gaussian process regression and Gaussian process classifi-
+cation. However, we need to enhance the flexibility of these models, and the
+use of non-degenerate kernels opens up the possibility of universal consistency.
+    Kernel smoothers and classifiers have been described in sections 2.6 and        kernel smoothers and
+7.2.1. At a high level there are similarities between GP prediction and these                  classifiers
+methods as a kernel is placed on every training example and the prediction is
+obtained through a weighted sum of the kernel functions, but the details of
+the prediction and the underlying logic differ. Note that the GP prediction
+view gives us much more, e.g. error bars on the predictions and the use of the
+marginal likelihood to set parameters in the kernel (see section 5.2). On the
+other hand the computational problem that needs to be solved to carry out GP
+prediction is more demanding than that for simple kernel-based methods.
+    Kernel smoothers and classifiers are non-parametric methods, and consis-
+tency can often be obtained under conditions where the width h of the kernel
+tends to zero while nhD → ∞. The equivalent kernel analysis of GP regression
+(section 7.1) shows that there are quite close connections between the kernel
+regression method and GPR, but note that the equivalent kernel automatically
+reduces its width as n grows; in contrast the decay of h has to be imposed for
+kernel regression. Also, for some kernel smoothing and classification algorithms
+the width of the kernel is increased in areas of low observation density; for ex-
+ample this would occur in algorithms that consider the k nearest neighbours of
+a test point. Again notice from the equivalent kernel analysis that the width
+
+[Page 186]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+168                                                                                   Theoretical Perspectives
+
+
+                           of the equivalent kernel is larger in regions of low density, although the exact
+                           dependence on the density will depend on the kernel used.
+regularization networks,      The similarities and differences between GP prediction and regularization
+splines, SVMs and          networks, splines, SVMs and RVMs have been discussed in chapter 6.
+RVMs
+
+                      ∗ 7.6         Appendix: Learning Curve for the Ornstein-
+                                    Uhlenbeck Process
+                           We now consider the calculation of the learning curve for the OU covariance
+                           function k(r) = exp(−α|r|) on the interval [0, 1], assuming that the training x’s
+                           are drawn from the uniform distribution U (0, 1). Our treatment is based on
+                           Williams and Vivarelli [2000].8 We first calculate E g (X) for a fixed design, and
+                           then integrate over possible designs to obtain E g (n).
+                               In the absence of noise the OU process is Markovian (as discussed in Ap-
+                           pendix B and exercise 4.5.1). We consider the interval [0, 1] with points x1 <
+                           x2 . . . < xn−1 < xn placed on this interval. Also let x0 = 0 and xn+1 = 1. Due
+                           to the Markovian nature of the process the prediction at a test point x depends
+                           only on the function values of the training points immediately to the left and
+                           right of x. Thus in the i-th interval (counting from 0) the bounding points are
+                           xi and xi+1 . Let this interval have length δi .
+                              Using eq. (7.24) we have
+                                                     Z 1             n Z xi+1
+                                                                     X
+                                            g             2
+                                           E (X) =       σf (x) dx =          σf2 (x) dx,                  (7.35)
+                                                          0                i=0   xi
+
+                           where σf2 (x) is the predictive variance at input x. Using the Markovian property
+                           we have in interval i (for i = 1, . . . , n − 1) that σf2 (x) = k(0) − k(x)> K −1 k(x)
+                           where K is the 2 × 2 Gram matrix
+                                                                                  
+                                                                      k(0) k(δi )
+                                                         K =                                               (7.36)
+                                                                      k(δi ) k(0)
+                           and k(x) is the corresponding vector of length 2. Thus
+                                                                                
+                                                          1      k(0)    −k(δi )
+                                                 K −1 =                            ,                       (7.37)
+                                                         ∆i     −k(δi )   k(0)
+
+                           where ∆i = k 2 (0) − k 2 (δi ) and
+                                             1
+                           σf2 (x) = k(0)−      [k(0)(k 2 (xi+1 −x)+k 2 (x−xi ))−2k(δi )k(x−xi )k(xi+1 −x)].
+                                             ∆i
+                                                                                                      (7.38)
+                           Thus              Z xi+1
+                                                                          2
+                                                    σf2 (x)dx = δi k(0) −     (I1 (δi ) − I2 (δi ))   (7.39)
+                                              xi                          ∆ i
+                             8 CW thanks Manfred Opper for pointing out that the upper bound developed in Williams
+
+                           and Vivarelli [2000] is exact for the noise-free OU process.
+
+[Page 187]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+7.7 Exercises                                                                                 169
+
+
+where
+                     Z δ                                Z δ
+     I1 (δ) = k(0)         k 2 (z)dz,   I2 (δ) = k(δ)         k(z)k(δ − z)dz.   (7.40)
+                      0                                  0
+
+
+    For k(r) = exp(−α|r|) these equations reduce to I1 (δ) = (1 − e−2αδ )/(2α),
+I2 (δ) = δe−2αδ and ∆ = 1 − e−2αδ . Thus
+                      Z xi+1
+                                                  1   2δi e−2αδi
+                               σf2 (x)dx = δi −     +            .              (7.41)
+                          xi                      α 1 − e−2αδi
+
+   This calculation is not correct in the first and last intervals where only x1
+and xn are relevant (respectively). For the 0th interval we have that σf2 (x) =
+k(0) − k 2 (x1 − x)/k(0) and thus
+                  Z x1                          Z x1
+                                             1
+                       σf2 (x) = δ0 k(0) −           k 2 (x1 − x)dx       (7.42)
+                   0                       k(0) 0
+                                        1
+                               = δ0 −     (1 − e−2αδ0 ),                  (7.43)
+                                       2α
+                                R1
+and a similar result holds for xn σf2 (x).
+   Putting this all together we obtain
+                                                    n−1
+                                                    X 2δi e−2αδi
+                           n   1 −2αδ0
+        E g (X) = 1 −        +  (e     + e−2αδn ) +                .            (7.44)
+                           α 2α                     i=1
+                                                        1 − e−2αδi
+
+     Choosing a regular grid so that δ0 = δn = 1/2n and δi = 1/n for i =
+1, . . . , n − 1 it is straightforward to show (see exercise 7.7.4) that E g scales as
+O(n−1 ), in agreement with the general Sacks-Ylvisaker result [Ritter, 2000, p.
+103] when it is recalled that the OU process obeys Sacks-Ylvisaker conditions
+of order 0. A similar calculation is given in Plaskota [1996, sec. 3.8.2] for the
+Wiener process on [0, 1] (note that this is also Markovian, but non-stationary).
+    We have now worked out the generalization error for a fixed design X.
+However to compute E g (n) we need to average E g (X) over draws of X from the
+uniform distribution. The theory of order statistics David [1970, eq. 2.3.4] tells
+us that p(δ) = n(1 − δ)n−1 for all the δi , i = 0, . . . , n. Taking the expectation of
+  g
+E
+R (X)               R the problem of evaluating the one-dimensional integrals
+        then turns into
+  e−2αδ p(δ)dδ and δe−2αδ (1 − e−2αδ )−1 p(δ)dδ. Exercise 7.7.5 asks you to
+compute these integrals numerically.
+
+
+7.7      Exercises
+   1. Consider a spline regularizer with Sf (s) = c−1 |s|−2m . (As we noted in
+      section 6.3 this is not strictly a power spectrum as the spline is an im-
+      proper prior, but it can be used as a power spectrum in eq. (7.9) for the
+
+[Page 188]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+170                                                                         Theoretical Perspectives
+
+
+                             purposes of this analysis.) The equivalent kernel corresponding to this
+                             spline is given by
+                                                              exp(2πis · x)
+                                                           Z
+                                                   h(x) =                   ds,               (7.45)
+                                                               1 + γ|s|2m
+                             where γ = cσn2 /ρ. By changing variables in the integration to |t| =
+                             γ 1/2m |s| show that the width of h(x) scales as n−1/2m .
+
+                          2. Equation 7.45 gives the form of the equivalent kernel for a spline regular-
+                             izer. Show that h(0) is only finite if 2m > D. (Hint: transform the inte-
+                             gration to polar coordinates.) This observation was made by P. Whittle
+                             in the discussion of Silverman [1985], and shows the need for the condition
+                             2m > D for spline smoothing.
+
+                          3. Computer exercise: Space n + 1 points out evenly along the interval
+                             (−1/2, 1/2). (Take n to be even so that one of the sample points falls at 0.)
+                             Calculate the weight function (see section 2.6) corresponding to Gaussian
+                             process regression with a particular covariance function and noise level,
+                             and plot this for the point x = 0. Now compute the equivalent kernel cor-
+                             responding to the covariance function (see, e.g. the examples in section
+                             7.1.1), plot this on the same axes and compare results. Hint 1: Recall
+                             that the equivalent kernel is defined in terms of integration (see eq. (7.7))
+                             so that there will be a scaling factor of 1/(n + 1). Hint 2: If you wish to
+                             use large n (say > 1000), use the ngrid method described in section 2.6.
+
+                          4. Consider E g (X) as given in eq. (7.44) and choose a regular grid design X
+                             so that δ0 = δn = 1/2n and δi = 1/n for i = 1, . . . , n−1. Show that E g (X)
+                             scales as O(n−1 ) asymptotically. Hint: when expanding 1 − exp(−2αδi ),
+                             be sure to extend the expansion to sufficient order.
+
+                          5. Compute numerically the expectation of E g (X) eq. (7.44) over random
+                             designs for the OU process example discussed in section 7.6. Make use
+                             of the fact [David, 1970, eq. 2.3.4] that p(δ) = n(1 − δ)n−1 for all the δi ,
+                             i = 0, . . . , n. Investigate the scaling behaviour of E g (n) w.r.t. n.
+
+[Page 189]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+Chapter 8
+
+Approximation Methods for
+Large Datasets
+
+As we have seen in the preceding chapters a significant problem with Gaus-
+sian process prediction is that it typically scales as O(n3 ). For large problems
+(e.g. n > 10, 000) both storing the Gram matrix and solving the associated
+linear systems are prohibitive on modern workstations (although this boundary
+can be pushed further by using high-performance computers).
+    An extensive range of proposals have been suggested to deal with this prob-
+lem. Below we divide these into five parts: in section 8.1 we consider reduced-
+rank approximations to the Gram matrix; in section 8.2 a general strategy for
+greedy approximations is described; in section 8.3 we discuss various methods
+for approximating the GP regression problem for fixed hyperparameters; in sec-
+tion 8.4 we describe various methods for approximating the GP classification
+problem for fixed hyperparameters; and in section 8.5 we describe methods to
+approximate the marginal likelihood and its derivatives. Many (although not
+all) of these methods use a subset of size m < n of the training examples.
+
+
+8.1       Reduced-rank Approximations of the Gram
+          Matrix
+In the GP regression problem we need to invert the matrix K + σn2 I (or at least
+to solve a linear system (K + σn2 I)v = y for v). If the matrix K has rank q (so
+that it can be represented in the form K = QQ> where Q is an n × q matrix)
+then this matrix inversion can be speeded up using the matrix inversion lemma
+eq. (A.9) as (QQ> + σn2 In )−1 = σn−2 In − σn−2 Q(σn2 Iq + Q> Q)−1 Q> . Notice that
+the inversion of an n × n matrix has now been transformed to the inversion of
+a q × q matrix.1
+    1 For numerical reasons this is not the best way to solve such a linear system but it does
+
+illustrate the savings that can be obtained with reduced-rank representations.
+
+[Page 190]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+172                                                         Approximation Methods for Large Datasets
+
+
+                             In the case that the kernel is derived from an explicit feature expansion with
+                         N features, then the Gram matrix will have rank min(n, N ) so that exploitation
+                         of this structure will be beneficial if n > N . Even if the kernel is non-degenerate
+                         it may happen that it has a fast-decaying eigenspectrum (see e.g. section 4.3.1)
+                         so that a reduced-rank approximation will be accurate.
+                             If K is not of rank < n, we can still consider reduced-rank approximations to
+                         K. The optimal reduced-rank approximation of K w.r.t. the Frobenius norm
+                         (see eq. (A.16)) is Uq Λq Uq> , where Λq is the diagonal matrix of the leading
+                         q eigenvalues of K and Uq is the matrix of the corresponding orthonormal
+                         eigenvectors [Golub and Van Loan, 1989, Theorem 8.1.9]. Unfortunately, this
+                         is of limited interest in practice as computing the eigendecomposition is an
+                         O(n3 ) operation. However, it does suggest that if we can more cheaply obtain
+                         an approximate eigendecomposition then this may give rise to a useful reduced-
+                         rank approximation to K.
+                             We now consider selecting a subset I of the n datapoints; set I has size
+                         m < n. The remaining n − m datapoints form the set R. (As a mnemonic, I is
+                         for the included datapoints and R is for the remaining points.) We sometimes
+                         call the included set the active set. Without loss of generality we assume that
+                         the datapoints are ordered so that set I comes first. Thus K can be partitioned
+                         as                                                     
+                                                          Kmm        Km(n−m)
+                                               K =                                 .                (8.1)
+                                                        K(n−m)m K(n−m)(n−m)
+                         The top m × n block will also be referred to as Kmn and its transpose as Knm .
+                            In section 4.3.2 we saw how to approximate the eigenfunctions of a kernel
+                         using the Nyström method. We can now apply the same idea to approximating
+                         the eigenvalues/vectors of K. We compute the eigenvectors and eigenvalues of
+                                                    (m)            (m) m
+                         Kmm and denote them {λi }m      i=1 and {ui  }i=1 . These are extended to all n
+                         points using eq. (4.44) to give
+                                        (n) n (m)
+                                      λ̃i     λ ,
+                                              ,                                      i = 1, . . . , m   (8.2)
+                                            m i
+                                            r
+                                        (n)   m 1         (m)
+                                      ũi ,          Knm ui ,                        i = 1, . . . , m   (8.3)
+                                              n λ(m)
+                                                        i
+
+                                                  (n)                          (n)
+                         where the scaling of ũi has been chosen so that |ũi | ' 1. In general we have
+                                                                                  Pp to(n)
+                         a choice of how many of the approximate eigenvalues/vectors       include in our
+                                                                                              (n)  (n)
+                         approximation of K; choosing the first p we get K̃ = i=1 λ̃i ũi (ũi )> .
+                         Below we will set p = m to obtain
+                                                                      −1
+                                                            K̃ = Knm Kmm Kmn                            (8.4)
+
+Nyström approximation   using equations 8.2 and 8.3, which we call the Nyström approximation to K.
+                         Computation of K̃ takes time O(m2 n) as the eigendecomposition of Kmm is
+                                                              (n)
+                         O(m3 ) and the computation of each ũi is O(mn). Fowlkes et al. [2001] have
+                         applied the Nyström method to approximate the top few eigenvectors in a
+                         computer vision problem where the matrices in question are larger than 106 ×106
+                         in size.
+
+[Page 191]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.1 Reduced-rank Approximations of the Gram Matrix                                            173
+
+
+     The Nyström approximation has been applied above to approximate the
+elements √  of K. However, using the approximation for the ith eigenfunction
+                    (m)       (m)
+φ̃i (x) = ( m/λi )km (x)> ui , where km (x) = (k(x, x1 ), . . . , k(x, xm ))> (a
+                                                                    (m)
+restatement of eq. (4.44) using the current notation) and λi ' λi /m it is
+easy to see that in general we obtain an approximation for the kernel k(x, x0 ) =
+P   N                 0
+    i=1 λi φi (x)φi (x ) as
+                           m   (m)
+                           X λ
+            k̃(x, x0 ) =         i
+                                       φ̃i (x)φ̃i (x0 )                       (8.5)
+                           i=1
+                                 m
+                            m    (m)
+                           X   λi    m           (m) (m)
+                     =                   k (x)> ui (ui )> km (x0 )
+                                    (m) 2 m
+                                                                              (8.6)
+                           i=1
+                                m (λi )
+                                −1
+                     = km (x)> Kmm km (x0 ).                                  (8.7)
+Clearly eq. (8.4) is obtained by evaluating eq. (8.7) for all pairs of datapoints
+in the training set.
+    By multiplying out eq. (8.4) using Kmn = [Kmm Km(n−m) ] it is easy to
+show that Kmm = K̃mm , Km(n−m) = K̃m(n−m) , K(n−m)m = K̃(n−m)m , but
+                                   −1
+that K̃(n−m)(n−m) = K(n−m)m Kmm       Km(n−m) . The difference
+K(n−m)(n−m) − K̃(n−m)(n−m) is in fact the Schur complement of Kmm [Golub
+and Van Loan, 1989, p. 103]. It is easy to see that K(n−m)(n−m) − K̃(n−m)(n−m)
+                                                                   > >
+is positive semi-definite; if a vector f is partitioned as f > = (fm , fn−m ) and f
+has a Gaussian distribution with zero mean and covariance K then fn−m |fm
+has the Schur complement as its covariance matrix, see eq. (A.6).
+    The Nyström approximation was derived in the above fashion by Williams
+and Seeger [2001] for application to kernel machines. An alternative view which
+gives rise to the same approximation is due to Smola and Schölkopf [2000] (and
+also Schölkopf and Smola [2002, sec. 10.2]). Here the starting point is that we
+wish to approximate the kernel centered on point xi as a linear combination of
+kernels from the active set, so that
+                                   X
+                       k(xi , x) '   cij k(xj , x) , k̂(xi , x)             (8.8)
+                                        j∈I
+
+for some coefficients {cij } that are to be determined so as to optimize the
+approximation. A reasonable criterion to minimize is
+                             n
+                             X
+                 E(C) =              kk(xi , x) − k̂(xi , x)k2H               (8.9)
+                             i=1
+                           = tr K − 2 tr(CKmn ) + tr(CKmm C > ),            (8.10)
+where the coefficients are arranged into a n × m matrix C. Minimizing E(C)
+                                −1
+w.r.t. C gives Copt = Knm Kmm      ; thus we obtain the approximation K̂ =
+       −1
+Knm Kmm Kmn in agreement with eq. (8.4). Also, it can be shown that E(Copt ) =
+tr(K − K̂).
+    Smola and Schölkopf [2000] suggest a greedy algorithm to choose points to
+include into the active set so as to minimize the error criterion. As it takes
+
+[Page 192]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+174                                                    Approximation Methods for Large Datasets
+
+
+                       O(mn) operations to evaluate the change in E due to including one new dat-
+                       apoint (see exercise 8.7.2) it is infeasible to consider all members of set R for
+                       inclusion on each iteration; instead Smola and Schölkopf [2000] suggest find-
+                       ing the best point to include from a randomly chosen subset of set R on each
+                       iteration.
+                           Recent work by Drineas and Mahoney [2005] analyzes a similar algorithm
+                       to the Nyström approximation, except that they use biased sampling with re-
+                                                                              2
+                       placement (choosing column i of K with probability ∝ kii ) and a pseudoinverse
+                       of the inner m × m matrix. For this algorithm they are able to provide prob-
+                       abilistic bounds on the quality of the approximation. Earlier work by Frieze
+                       et al. [1998] had developed an approximation to the singular value decomposi-
+                       tion (SVD) of a rectangular matrix using a weighted random subsampling of its
+                       rows and columns, and probabilistic error bounds. However, this is rather differ-
+                       ent from the Nyström approximation; see Drineas and Mahoney [2005, sec. 5.2]
+                       for details.
+                           Fine and Scheinberg [2002] suggest an alternative low-rank approximation
+                       to K using the incomplete Cholesky factorization (see Golub and Van Loan
+                       [1989, sec. 10.3.2]). The idea here is that when computing the Cholesky de-
+                       composition of K pivots below a certain threshold are skipped.2 If the number
+                       of pivots greater than the threshold is k the incomplete Cholesky factorization
+                       takes time O(nk 2 ).
+
+
+                       8.2      Greedy Approximation
+                       Many of the methods described below use an active set of training points of size
+                       m selected from the training set of size n > m. We assume that it is impossible
+                       to search for the optimal subset of size m due to combinatorics. The points
+                       in the active set could be selected randomly, but in general we might expect
+                       better performance if the points are selected greedily w.r.t. some criterion. In
+                       the statistics literature greedy approaches are also known as forward selection
+                       strategies.
+                          A general recipe for greedy approximation is given in Algorithm 8.1. The
+                       algorithm starts with the active set I being empty, and the set R containing the
+                       indices of all training examples. On each iteration one index is selected from R
+                       and added to I. This is achieved by evaluating some criterion ∆ and selecting
+                       the data point that optimizes this criterion. For some algorithms it can be too
+                       expensive to evaluate ∆ on all points in R, so some working set J ⊂ R can be
+                       chosen instead, usually at random from R.
+                          Greedy selection methods have been used with the subset of regressors (SR),
+                       subset of datapoints (SD) and the projected process (PP) methods described
+                       below.
+                          2 As a technical detail, symmetric permutations of the rows and columns are required to
+
+                       stabilize the computations.
+
+[Page 193]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.3 Approximations for GPR with Fixed Hyperparameters                                         175
+
+
+      input: m, desired size of active set
+ 2: Initialization I = ∅, R = {1, . . . , n}
+    for j := 1 . . . m do
+ 4:   Create working set J ⊆ R
+      Compute ∆j for all j ∈ J
+ 6:   i = argmaxj∈J ∆j
+      Update model to include data from example i
+ 8:   I ← I ∪ {i}, R ← R\{i}
+    end for
+10: return: I
+Algorithm 8.1: General framework for greedy subset selection. ∆j is the criterion
+function evaluated on data point j.
+
+
+8.3       Approximations for GPR with Fixed Hy-
+          perparameters
+We present six approximation schemes for GPR below, namely the subset of
+regressors (SR), the Nyström method, the subset of datapoints (SD), the pro-
+jected process (PP) approximation, the Bayesian committee machine (BCM)
+and the iterative solution of linear systems. Section 8.3.7 provides a summary
+of these methods and a comparison of their performance on the SARCOS data
+which was introduced in section 2.5.
+
+
+8.3.1      Subset of Regressors
+Silverman [1985, sec. 6.1] showed that the mean GP predictor can be ob-
+tained
+Pn       from a finite-dimensional generalized linear regression model f (x∗ ) =
+                                              −1
+   i=1 i k(x∗ , xi ) with a prior α ∼ N (0, K
+        α                                        ). To see this we use the mean
+prediction for linear regression model in feature space given by eq. (2.11),
+i.e. f¯(x∗ ) = σn−2 φ(x∗ )> A−1 Φy with A = Σ−1       −2    >
+                                               p + σn ΦΦ . Setting φ(x∗ ) =
+k(x∗ ), Φ = Φ> = K and Σ−1    p = K we obtain
+
+
+                       f¯(x∗ ) = σn−2 k> (x∗ )[σn−2 K(K + σn2 I)]−1 Ky          (8.11)
+                                     >
+                                =k       (x∗ )(K + σn2 I)−1 y,                  (8.12)
+
+in agreement with eq. (2.25). Note, however, that the predictive (co)variance
+of this model is different from full GPR.
+    A simple approximation to this model is to consider only a subset of regres-
+sors, so that
+                       m
+                       X
+                                                                        −1
+         fSR (x∗ ) =         αi k(x∗ , xi ),      with      αm ∼ N (0, Kmm ).   (8.13)
+                       i=1
+
+[Page 194]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+176                                                    Approximation Methods for Large Datasets
+
+
+                         Again using eq. (2.11) we obtain
+                                   f¯SR (x∗ ) = km (x∗ )> (Kmn Knm + σn2 Kmm )−1 Kmn y,              (8.14)
+                                V[fSR (x∗ )] =   σn2 km (x∗ )> (Kmn Knm + σn2 Kmm )−1 km (x∗ ).      (8.15)
+                         Thus the posterior mean for αm is given by
+                                             ᾱm = (Kmn Knm + σn2 Kmm )−1 Kmn y.                     (8.16)
+                         This method has been proposed, for example, in Wahba [1990, chapter 7], and
+                         in Poggio and Girosi [1990, eq. 25] via the regularization framework. The name
+                         “subset of regressors” (SR) was suggested to us by G. Wahba. The computa-
+                         tions for equations 8.14 and 8.15 take time O(m2 n) to carry out the necessary
+                         matrix computations. After this the prediction of the mean for a new test point
+                         takes time O(m), and the predictive variance takes O(m2 ).
+SR marginal likelihood       Under the subset of regressors model we have f ∼ N (0, K̃) where K̃ is
+                         defined as in eq. (8.4). Thus the log marginal likelihood under this model is
+                                               1                    1                       n
+                           log pSR (y|X) = − log |K̃ + σn2 In | − y> (K̃ + σn2 In )−1 y − log(2π). (8.17)
+                                               2                    2                       2
+                         Notice that the covariance function defined by the SR model has the form
+                                              −1
+                         k̃(x, x0 ) = k(x)> Kmm  k(x0 ), which is exactly the same as that from the Nyström
+                         approximation for the covariance function eq. (8.7). In fact if the covariance
+                         function k(x, x0 ) in the predictive mean and variance equations 2.25 and 2.26
+                         is replaced systematically with k̃(x, x0 ) we obtain equations 8.14 and 8.15, as
+                         shown in Appendix 8.6.
+                             If the kernel function decays to zero for |x| → ∞ for fixed x0 , then k̃(x, x)
+                         will be near zero when x is distant from points in the set I. This will be the case
+                         even when the kernel is stationary so that k(x, x) is independent of x. Thus
+                         we might expect that using the approximate kernel will give poor predictions,
+                         especially underestimates of the predictive variance, when x is far from points
+                         in the set I.
+                             An interesting idea suggested by Rasmussen and Quiñonero-Candela [2005]
+                         to mitigate this problem is to define the SR model with m + 1 basis func-
+                                      the extra basis function is centered on the test point x∗ , so that
+                         tions, where P
+                                        m
+                         ySR∗ (x∗ ) = i=1 αi k(x∗ , xi ) + α∗ k(x∗ , x∗ ). This model can then be used to
+                         make predictions, and it can be implemented efficiently using the partitioned
+                         matrix inverse equations A.11 and A.12. The effect of the extra basis function
+                         centered on x∗ is to maintain predictive variance at the test point.
+                             So far we have not said how the subset I should be chosen. One sim-
+                         ple method is to choose it randomly from X, another is to run clustering on
+                         {xi }ni=1 to obtain centres. Alternatively, a number of greedy forward selection
+                         algorithms for I have been proposed. Luo and Wahba [1997] choose the next
+                         kernel so as to minimize the residual sum of squares (RSS) |y − Knm αm |2 after
+                         optimizing αm . Smola and Bartlett [2001] take a similar approach, but choose
+                         as their criterion the quadratic form
+                                  1
+                                     |y − Knm ᾱm |2 + ᾱ>            >       2
+                                                         m Kmm ᾱm = y (K̃ + σn In )
+                                                                                    −1
+                                                                                       y,            (8.18)
+                                 σn2
+
+[Page 195]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.3 Approximations for GPR with Fixed Hyperparameters                                               177
+
+
+where the right hand side follows using eq. (8.16) and the matrix inversion
+lemma. Alternatively, Quiñonero-Candela [2004] suggests using the approxi-
+mate log marginal likelihood log pSR (y|X) (see eq. (8.17)) as the selection cri-
+terion. In fact the quadratic term from eq. (8.18) is one of the terms comprising
+log pSR (y|X).
+    For all these suggestions the complexity of evaluating the criterion on a new
+example is O(mn), by making use of partitioned matrix equations. Thus it is
+likely to be too expensive to consider all points in R on each iteration, and we
+are likely to want to consider a smaller working set, as described in Algorithm
+8.1.
+    Note that the SR model is obtained by selecting some subset of the data-
+points of size m in a random or greedy manner. The relevance vector machine
+(RVM) described in section 6.6 has a similar flavour in that it automatically        comparison with RVM
+selects (in a greedy fashion) which datapoints to use in its expansion. However,
+note one important difference which is that the RVM uses a diagonal prior on
+                                                           −1
+the α’s, while for the SR method we have αm ∼ N (0, Kmm        ).
+
+
+8.3.2    The Nyström Method
+Williams and Seeger [2001] suggested approximating the GPR equations by
+replacing the matrix K by K̃ in the mean and variance prediction equations
+2.25 and 2.26, and called this the Nyström method for approximate GPR. Notice
+that in this proposal the covariance function k is not systematically replaced
+by k̃, it is only occurrences of the matrix K that are replaced. As for the
+SR model the time complexity is O(m2 n) to carry out the necessary matrix
+computations, and then O(n) for the predictive mean of a test point and O(mn)
+for the predictive variance.
+    Experimental evidence in Williams et al. [2002] suggests that for large m
+the SR and Nyström methods have similar performance, but for small m the
+Nyström method can be quite poor. Also the fact that k is not systematically
+replaced by k̃ means that embarrassments can occur like the approximated
+predictive variance being negative. For these reasons we do not recommend the
+Nyström method over the SR method. However, the Nyström method can be
+effective when λm+1 , the (m + 1)th eigenvalue of K, is much smaller than σn2 .
+
+
+8.3.3    Subset of Datapoints
+The subset of regressors method described above approximated the form of the
+predictive distribution, and particularly the predictive mean. Another simple
+approximation to the full-sample GP predictor is to keep the GP predictor,
+but only on a smaller subset of size m of the data. Although this is clearly
+wasteful of data, it can make sense if the predictions obtained with m points
+are sufficiently accurate for our needs.
+    Clearly it can make sense to select which points are taken into the active set
+I, and typically this is achieved by greedy algorithms. However, one has to be
+
+[Page 196]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+178                                                   Approximation Methods for Large Datasets
+
+
+                       wary of the amount of computation that is needed, especially if one considers
+                       each member of R at each iteration.
+                           Lawrence et al. [2003] suggest choosing as the next point (or site) for in-
+                       clusion into the active set the one that maximizes the differential entropy score
+                       ∆j , H[p(fj )] − H[pnew (fj )], where H[p(fj )] is the entropy of the Gaus-
+                       sian at site j ∈ R (which is a function of the variance at site j as the poste-
+                       rior is Gaussian, see eq. (A.20)), and H[pnew (fj )] is the entropy at this site
+                       once the observation at site j has been included. Let the posterior variance
+                       of fj before inclusion be vj . As p(fj |yI , yj ) ∝ p(fj |yI )N (yj |fj , σ 2 ) we have
+                       (vjnew )−1 = vj−1 + σ −2 . Using the fact that the entropy of a Gaussian with
+                       variance v is log(2πev)/2 we obtain
+
+                                                     ∆j = 12 log(1 + vj /σ 2 ).                        (8.19)
+
+                       ∆j is a monotonic function of vj so that it is maximized by choosing the site with
+                       the largest variance. Lawrence et al. [2003] call their method the informative
+IVM                    vector machine (IVM)
+                           If coded naı̈vely the complexity of computing the variance at all sites in R
+                       on a single iteration is O(m3 + (n − m)m2 ) as we need to evaluate eq. (2.26) at
+                       each site (and the matrix inversion of Kmm + σn2 I can be done once in O(m3 )
+                       then stored). However, as we are incrementally growing the matrices Kmm
+                       and Km(n−m) in fact the cost is O(mn) per inclusion, leading to an overall
+                       complexity of O(m2 n) when using a subset of size m. For example, once a site
+                       has been chosen for inclusion the matrix Kmm + σn2 I is grown by including an
+                       extra row and column. The inverse of this expanded matrix can be found using
+                       eq. (A.12) although it would be better practice numerically to use a Cholesky
+                       decomposition approach as described in Lawrence et al. [2003]. The scheme
+                       evaluates ∆j over all j ∈ R at each step to choose the inclusion site. This
+                       makes sense when m is small, but as it gets larger it can make sense to select
+                       candidate inclusion sites from a subset of R. Lawrence et al. [2003] call this the
+                       randomized greedy selection method and give further ideas on how to choose
+                       the subset.
+                           The differential entropy score ∆j is not the only criterion that can be used for
+                       site selection. For example the information gain criterion KL(pnew (fj )||p(fj ))
+                       can also be used (see Seeger et al., 2003). The use of greedy selection heuristics
+                       here is similar to the problem of active learning, see e.g. MacKay [1992c].
+
+
+                       8.3.4     Projected Process Approximation
+                       The SR method has the unattractive feature that it is based on a degenerate
+                       GP, the finite-dimensional model given in eq. (8.13). The SD method is a non-
+                       degenerate process model but it only makes use of m datapoints. The projected
+                       process (PP) approximation is also a non-degenerate process model but it can
+                       make use of all n datapoints. We call it a projected process approximation
+                       as it represents only m < n latent function values, but computes a likelihood
+                       involving all n datapoints by projecting up the m latent points to n dimensions.
+[Visual content - page 196: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 197]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.3 Approximations for GPR with Fixed Hyperparameters                                          179
+
+
+    One problem with the basic GPR algorithm is the fact that the likelihood
+term requires us to have f -values for the n training points. However, say we only
+represent m of these values explicitly, and denote these as fm . Then the remain-
+ing f -values in R denoted fn−m have a conditional distribution p(fn−m |fm ), the
+                                                       −1
+mean of which is given by E[fn−m |fm ] = K(n−m)m Kmm       fm .3 Say we replace the
+true likelihood term for the points in R by N (yn−m |E[fn−m |fm ], σn2 I). Including
+also the likelihood contribution of the points in set I we have
+                                             −1
+                        q(y|fm ) = N (y|Knm Kmm fm , σn2 I),                         (8.20)
+which can also be written as q(y|fm ) = N (y|E[f |fm ], σn2 I). The key feature here
+is that we have absorbed the information in all n points of D into the m points
+in I.
+     The form of q(y|fm ) in eq. (8.20) might seem rather arbitrary, but in fact
+it can be shown that if we consider minimizing KL(q(f |y)||p(f |y)), the KL-
+divergence between the approximating distribution q(f |y) and the true posterior
+p(f |y) over all q distributions of the form q(f |y) ∝ p(f )R(fm ) where R is positive
+and depends on fm only, this is the form we obtain. See Seeger [2003, Lemma 4.1
+and sec. C.2.1] for detailed derivations, and also Csató [2002, sec. 3.3].
+   To make predictions we first have to compute the posterior distribution
+                                     −1
+q(fm |y). Define the shorthand P = Kmm  Kmn so that E[f |fm ] = P > fm . Then
+we have
+                                  1
+              q(y|fm ) ∝ exp − 2 (y − P > fm )> (y − P > fm ) .
+                                                              
+                                                                        (8.21)
+                                 2σn
+                                             > −1
+Combining this with the prior p(fm ) ∝ exp(−fm Kmm fm /2) we obtain
+                        1 > −1         1            1
+                             (Kmm + 2 P P > )fm + 2 y> P > fm ,
+                                                               
+    q(fm |y) ∝ exp − fm                                                              (8.22)
+                        2             σn           σn
+which can be recognized as a Gaussian N (µ, A) with
+                   −1
+  A−1 = σn−2 (σn2 Kmm                   −1
+                      + P P > ) = σn−2 Kmm                      −1
+                                           (σn2 Kmm + Kmn Knm )Kmm , (8.23)
+     µ = σn−2 AP y = Kmm (σn2 Kmm + Kmn Knm )−1 Kmn y.                               (8.24)
+Thus the predictive mean is given by
+                                         −1
+               Eq [f (x∗ )] = km (x∗ )> Kmm µ                                        (8.25)
+                                      >
+                          = km (x∗ )      (σn2 Kmm + Kmn Knm )−1 Kmn y,              (8.26)
+which turns out to be just the same as the predictive mean under the SR
+model, as given in eq. (8.14). However, the predictive variance is different. The
+argument is the same as in eq. (3.23) and yields
+                                            −1
+    Vq [f (x∗ )] = k(x∗ , x∗ ) − km (x∗ )> Kmm km (x∗ )
+                                       −1
+                          + km (x∗ )> Kmm            −1
+                                          cov(fm |y)Kmm km (x∗ )
+                                            −1
+                 = k(x∗ , x∗ ) − km (x∗ )> Kmm km (x∗ )
+                          + σn2 km (x∗ )> (σn2 Kmm + Kmn Knm )−1 km (x∗ ).           (8.27)
+   3 There is no a priori reason why the m points chosen have to be a subset of the n points
+
+in D—they could be disjoint from the training set. However, for our derivations below we
+will consider them to be a subset.
+
+[Page 198]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+180                                                  Approximation Methods for Large Datasets
+
+
+                       Notice that predictive variance is the sum of the predictive variance under the
+                                                                                        −1
+                       SR model (last term in eq. (8.27)) plus k(x∗ , x∗ ) − km (x∗ )> Kmm km (x∗ ) which
+                       is the predictive variance at x∗ given fm . Thus eq. (8.27) is never smaller than
+                       the SR predictive variance and will become close to k(x∗ , x∗ ) when x∗ is far
+                       away from the points in set I.
+                          As for the SR model it takes time O(m2 n) to carry out the necessary matrix
+                       computations. After this the prediction of the mean for a new test point takes
+                       time O(m), and the predictive variance takes O(m2 ).
+                           We have q(y|fm ) = N (y|P > fm , σn2 I) and p(fm ) = N (0, Kmm ). By integrat-
+                       ing out fm we find that y ∼ N (0, K̃ + σn2 In ). Thus the marginal likelihood
+                       for the projected process approximation is the same as that for the SR model
+                       eq. (8.17).
+                           Again the question of how to choose which points go into the set I arises.
+                       Csató and Opper [2002] present a method in which the training examples are
+                       presented sequentially (in an “on-line” fashion). Given the current active set I
+                       one can compute the novelty of a new input point; if this is large, then this point
+                       is added to I, otherwise the point is added to R. To be precise, the novelty of
+                       an input x is computed as k(x, x) − km (x)> Kmm−1
+                                                                          k(x), which can be recognized
+                       as the predictive variance at x given non-noisy observations at the points in I.
+                       If the active set gets larger than some preset maximum size, then points can
+                       be deleted from I, as specified in section 3.3 of Csató and Opper [2002]. Later
+                       work by Csató et al. [2002] replaced the dependence of the algorithm described
+                       above on the input sequence by an expectation-propagation type algorithm (see
+                       section 3.6).
+                          As an alternative method for selecting the active set, Seeger et al. [2003]
+                       suggest using a greedy subset selection method as per Algorithm 8.1. Com-
+                       putation of the information gain criterion after incorporating a new site takes
+                       O(mn) and is thus too expensive to use as a selection criterion. However, an ap-
+                       proximation to the information gain can be computed cheaply (see Seeger et al.
+                       [2003, eq. 3] and Seeger [2003, sec. C.4.2] for further details) and this allows the
+                       greedy subset algorithm to be run on all points in R on each iteration.
+
+
+                       8.3.5     Bayesian Committee Machine
+                       Tresp [2000] introduced the Bayesian committee machine (BCM) as a way of
+                       speeding up Gaussian process regression. Let f∗ be the vector of function val-
+                       ues at the test locations. Under GPR we obtain a predictive Gaussian distri-
+                       bution for p(f∗ |D). For the BCM we split the dataset into p parts D1 , . . . , Dp
+                       where
+                       Qp     Di = (Xi , yi ) and make the approximation that p(y1 , . . . , yp |f∗ , X) '
+                         i=1 p(yi |f∗ , Xi ). Under this approximation we have
+                                                               p                     Qp
+                                                              Y                           p(f∗ |Di )
+                             q(f∗ |D1 , . . . , Dp ) ∝ p(f∗ )     p(yi |f∗ , Xi ) = c i=1
+                                                                                        p−1
+                                                                                                     , (8.28)
+                                                              i=1
+                                                                                       p (f∗ )
+
+                       where c is a normalization constant. Using the fact that the terms in the
+                       numerator and denomination are all Gaussian distributions over f∗ it is easy
+
+[Page 199]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+8.3 Approximations for GPR with Fixed Hyperparameters                                         181
+
+
+to show (see exercise 8.7.1) that the predictive mean and covariance for f∗ are
+given by
+                                             p
+                                             X
+               Eq [f∗ |D] = [covq (f∗ |D)]         [cov(f∗ |Di )]−1 E[f∗ |Di ],   (8.29)
+                                             i=1
+                                                   p
+                     −1
+                                                   X
+                                       −1
+        [covq (f∗ |D)]    =   −(p − 1)K∗∗ +              [cov(f∗ |Di )]−1 ,       (8.30)
+                                                   i=1
+
+where K∗∗ is the covariance matrix evaluated at the test points. Here E[f∗ |Di ]
+and cov(f∗ |Di ) are the mean and covariance of the predictions for f∗ given Di ,
+as given in eqs. (2.23) and (2.24). Note that eq. (8.29) has an interesting form
+in that the predictions from each part of the dataset are weighted by the inverse
+predictive covariance.
+    We are free to choose how to partition the dataset D. This has two aspects,
+the number of partitions and the assignment of data points to the partitions.
+If we wish each partition to have size m, then p = n/m. Tresp [2000] used
+a random assignment of data points to partitions but Schwaighofer and Tresp
+[2003] recommend that clustering the data (e.g. with p-means clustering) can
+lead to improved performance. However, note that compared to the greedy
+schemes used above clustering does not make use of the target y values, only
+the inputs x.
+     Although it is possible to make predictions for any number of test points
+n∗ , this slows the method down as it involves the inversion of n∗ × n∗ matrices.
+Schwaighofer and Tresp [2003] recommend making test predictions on blocks of
+size m so that all matrices are of the same size. In this case the computational
+complexity of BCM is O(pm3 ) = O(m2 n) for predicting m test points, or
+O(mn) per test point.
+    The BCM approach is transductive [Vapnik, 1995] rather than inductive, in
+the sense that the method computes a test-set dependent model making use
+of the test set input locations. Note also that if we wish to make a prediction
+at just one test point, it would be necessary to “hallucinate” some extra test
+points as eq. (8.28) generally becomes a better approximation as the number of
+test points increases.
+
+
+8.3.6    Iterative Solution of Linear Systems
+One straightforward method to speed up GP regression is to note that the lin-
+ear system (K + σn2 I)v = y can be solved by an iterative method, for example
+conjugate gradients (CG). (See Golub and Van Loan [1989, sec. 10.2] for fur-
+ther details on the CG method.) Conjugate gradients gives the exact solution
+(ignoring round-off errors) if run for n iterations, but it will give an approxi-
+mate solution if terminated earlier, say after k iterations, with time complexity
+O(kn2 ). This method has been suggested by Wahba et al. [1995] (in the context
+of numerical weather prediction) and by Gibbs and MacKay [1997] (in the con-
+text of general GP regression). CG methods have also been used in the context
+
+[Page 200]
+C. E. Rasmussen & C. K. I. Williams, Gaussian Processes for Machine Learning, the MIT Press, 2006,
+ISBN 026218253X. c 2006 Massachusetts Institute of Technology. www.GaussianProcess.org/gpml
+
+
+182                                                 Approximation Methods for Large Datasets
+
+
+                         Method     m       SMSE                MSLL                 mean runtime (s)
+                         SD         256     0.0813 ± 0.0198     -1.4291 ± 0.0558                  0.8
+                                    512     0.0532 ± 0.0046     -1.5834 ± 0.0319                  2.1
+                                    1024    0.0398 ± 0.0036     -1.7149 ± 0.0293                  6.5
+                                    2048    0.0290 ± 0.0013     -1.8611 ± 0.0204                 25.0
+                                    4096    0.0200 ± 0.0008     -2.0241 ± 0.0151                100.7
+                         SR         256     0.0351 ± 0.0036     -1.6088 ± 0.0984                 11.0
+                                    512     0.0259 ± 0.0014     -1.8185 ± 0.0357                 27.0
+                                    1024    0.0193 ± 0.0008     -1.9728 ± 0.0207                 79.5
+                                    2048    0.0150 ± 0.0005     -2.1126 ± 0.0185                284.8
+                                    4096    0.0110 ± 0.0004     -2.2474 ± 0.0204                927.6
+                         PP         256     0.0351 ± 0.0036     -1.6940 ± 0.0528                 17.3
+                                    512     0.0259 ± 0.0014     -1.8423 ± 0.0286                 41.4
+                                    1024    0.0193 ± 0.0008     -1.9823 ± 0.0233                 95.1
+                                    2048    0.0150 ± 0.0005     -2.1125 ± 0.0202                354.2
+                                    4096    0.0110 ± 0.0004     -2.2399 ± 0.0160                964.5
+                         BCM        256     0.0314 ± 0.0046     -1.7066 ± 0.0550                506.4
+                                    512     0.0281 ± 0.0055     -1.7807 ± 0.0820                660.5
+                                    1024    0.0180 ± 0.0010     -2.0081 ± 0.0321               1043.2
+                                    2048    0.0136 ± 0.0007     -2.1364 ± 0.0266               1920.7
+
+
+                       Table 8.1: Test results on the inverse dynamics problem for a number of different
+                       methods. Ten repetitions were used, the mean loss is shown ± one standard deviation.
+
+
+                       of Laplace GPC, where linear systems are solved repeatedly to obtain the MAP
+                       solution f̃ (see sections 3.4 and 3.5 for details).
+                          One way that the CG method can be speeded up is by using an approximate
+                       rather than exact matrix-vector multiplication. For example, recent work by
+                       Yang et al. [2005] uses the improved fast Gauss transform for this purpose.
+
+
+                       8.3.7     Comparison of Approximate GPR Methods
+                       Above we have presented six approximation methods for GPR. Of these, we
+                       retain only those methods which scale linearly with n, so the iterative solu-
+                       tion of linear systems must be discounted. Also we discount the Nyström ap-
+                       proximation in preference to the SR method, leaving four alternatives: subset
+                       of regressors (SR), subset of data (SD), projected process (PP) and Bayesian
+                       committee machine (BCM).
+                          Table 8.1 shows results of the four methods on the robot arm inverse dy-
+                       namics problem described in section 2.5 which has D = 21 input variables,
+                       44,484 training examples and 4,449 test examples. As in section 2.5 we used
+                       the squared exponential covariance function with a separate length-scale pa-
+                       rameter for each of the 21 input dimensions.

@@ -1,0 +1,448 @@
+[Page 1]
+Multi-Task Learning of System Dynamics
+                              with Maximum Information Gain
+                                  Jose F. Zubizarreta-Rodriguez and Fabio Ramos
+                     Australian Centre for Field Robotics, School of Information Technologies
+                                        The University of Sydney, Australia
+                                    {f.zubizarreta, f.ramos}@acfr.usyd.edu.au
+
+
+   Abstract— This paper introduces a new approach to adap-         more efficiently. Our search strategy is based on maximizing
+tively learn the dynamics of a robotic system. The methodol-       the information gain [2] between the current model and a
+ogy is based on maximizing the information gain from new           model after adding a new state-action pair observation. This
+observations while modeling the dynamics with a Multiple
+Output Gaussian Process (MOGP). High-dimensional state-            method efficiently selects points from an extremely large data
+action spaces with unknown dependencies between inputs and         set by updating itself in an incremental manner.
+outputs can be highly computationally expensive to learn.             We derive an algorithm in which the dynamics learning
+Gaussian process modeling is a Bayesian technique that natu-       strategy uses a training set containing state-action observa-
+rally overcomes one of the most difficult problems in machine      tions as inputs, and the resultant state in the next time step
+learning known as over-fitting. This makes it very appealing for
+on-line problems where testing multiple hypothesis is difficult.   as outputs. Based on the information gain criteria, state-
+The computational cost of the learning task is reduced by having   action pairs are selected. In an incremental fashion, the
+a smaller dataset of informative training points. Therefore we     algorithm explores the system dynamics using the current
+introduce a learning strategy capable of determining the most      model to reach the desired state-action pairs. However, as
+informative training set for the MOGP. This method can be          the dynamics knowledge is limited and the system stochastic,
+implemented for learning the behavior of dynamic systems
+where due to their complexity and disturbances are infeasible      nearby states might be reached. The strategy adopted incor-
+to be analytically defined. The benefits of our approach are       porates all these observations while the information gain is
+verified in two experiments: learning the dynamics of a cart-      continuously recomputed. The algorithm stops searching for
+pole system in simulation and the dynamics of a robotic blimp.     new observations when a threshold indicating that sufficient
+                                                                   knowledge of the system dynamics is achieved.
+                   I. INTRODUCTION
+                                                                      We performed experiments on a simulated cart pole,
+   On-line learning of system dynamics using non-parametric        a simulated blimp and a real blimp. In the case of the
+Bayesian techniques has significant advantages over tradi-         simulations we employ a theoretical model-based ODE for
+tional parametric modeling for control tasks. By exploring         obtaining the training data. To simulate the stochasticity of
+elements of statistical learning theory, a stochastic dynamic      real dynamic systems we add Gaussian noise. For the case of
+model that accurately predicts the next state given a pre-         the real system, a small sized robotic blimp was used, and the
+vious state-action pair can be obtained where state transi-        vertical state dimensions height and speed were inferred. An
+tion uncertainty and sensor noise are naturally estimated.         experiment comparing the predicted states and the resultant
+Traditional model-based control fully described by ordinary        actual states was performed for evaluating the prediction of
+differential equations (ODE) requires extensive knowledge          states of the trained MOGP.
+of the system and usually assumes stationary system dy-               This paper is organized as follows. In section II we present
+namics. Ignoring environment complexities such as unknown          related work of learning system dynamics using GPs and
+disturbances could lead to a limited model of the robotic          efficient exploration strategies for training. In section III
+system. Conversely, a flexible learning methodology, able          a theoretical description of GP and MOGP modeling is
+to learn complex dynamics from scratch and update itself           presented. In section IV we describe the search strategy for
+to the current dynamic conditions can potentially be more          getting state-action observations by maximizing the informa-
+robust than traditional approaches. However, learning from         tion gain. In section V we present experiments demonstrating
+high-dimensional state-action spaces could be challenging          our approach in both simulation and real dynamic systems.
+specially when the dynamic conditions change.                      Section VI concludes the paper.
+   In this paper we use a Multiple Output Gaussian Process
+(MOGP) as described in [1] in conjunction with a search                              II. RELATED WORK
+action-state strategy to learn complex dynamics. Depending           GPs have been used in learning discrete-time dynamic
+on the exploration of the dependencies between the outputs,        processes in [3]. The authors used the difference between
+the MOGP can require less training data than the conven-           consecutive states, conditioned on the previous state-action
+tional Gaussian Process (GP). As a consequence, on-line            pair, as outputs. Each output dimension is defined as an
+learning of complex robotic system dynamics is performed           independent task with a single output GP. Then a trajectory
+
+[Page 2]
+is defined by a set of consecutive state-action pairs and their                         III. M ETHODOLOGY
+respective state difference. The prediction reliability of the        GP regression can model transitions between consecutive
+GP depends on sampling a reasonable number of trajectories         states s(k) → s(k +1) given an action a(k) while estimating
+for ensuring reliable correlation in the training data. The        prediction uncertainties given a training dataset D. Next,
+method is implemented in a robotic blimp which explores            we briefly describe single GP regression followed by the
+a set of trajectories for yaw control. Since the performance       Multiple Output GP. We then generalize GP regression to
+of this process depends on a large exploration task, it can be     multiple outputs with MOGP to account for dependencies in
+very time consuming. As a consequence, they assume a time          the output dimensions.
+invariant (stationary) model, and do not account for changes
+in the dynamics of the model or in the environment. As the         A. Gaussian Process Regression
+environment always changes, autonomous systems need to                A GP is a non-parametric Bayesian technique that places
+constantly adapt to new circumstances. In [4] the authors          a multivariate Gaussian prior distribution over the space
+propose to model the uncertainty of the environment by a           of functions f (x), mapping inputs to outputs [12]. In a
+continuous interaction with it in a reinforcement learning         supervised learning set up, a GP uses a training dataset
+(RL) approach. [5] proposes a utility function for Bayesian        D = {xi , yi }N                                          D
+                                                                                    i=1 formed by N input locations xi ∈ R
+active learning. Training data is selected according to the        and their respective target values yi ∈ R. After learning
+expected utility for maximizing the information gain.              hyperparameters, the GP is used to compute a new target
+   An efficient exploration approach for adaptive learning al-     value f (x∗ ) at an unobserved location x∗ . A GP can model
+gorithms using sparsification was proposed in [6]. To reduce       complex nonlinear functions and avoids over-fitting as it
+the size of a training dataset, an observation is selected based   naturally encodes the Occam’s Razor principle, balancing
+on a minimum distance threshold, which works properly              data fit with model complexity. The model is represented as
+for uniformed spaced data points. Since a smooth stationary        GP(m(x), k (x, x0 )), where m(x) is the mean function and
+kernel function is used, the algorithm might be suboptimal         k (x, x0 ) is the covariance (kernel) function.
+when modeling highly non-linear functions if not enough               Given the uncertainty in sensor measurements, we model
+training data is used. As the method requires a sequence of        observations as y = f (x) + , where  is a zero mean
+points equally spaced, it can potentially struggle to model        Gaussian noise with variance σn2 . Assuming a zero mean
+regions with high variation in the state-space (output). [7]       function m(x) = 0, the joint Gaussian distribution can be
+describes different sparse approximation methods for GPs           expressed as:
+and propose a unifying framework. The authors suggest
+                                                                                            K(X, X) + σn2 K(X, X∗ )
+                                                                                                                    
+sparse approximations to the GP prior on training and test                  y
+                                                                                 ∼ N 0,                                    (1)
+data, and use conditional independence between training and                 f∗                K(X∗ , X)      K(X∗ , X∗ )
+test data given inducing variables, which leads to simplify        where N (µ, Σ) is a Gaussian distribution with mean µ
+the training data selection.                                       and variance Σ, and K is the covariance matrix calculated
+   Another approach for reducing the size of training datasets     for all input locations X. The predictive distribution at an
+for GPs uses the differential entropy score [8]. The score         unobserved point is obtained by conditioning on the observed
+is used to select training points for an active dataset while      points:
+jointly optimizing the model parameters. An analogue learn-                        (f∗ | X∗ , X, y) = N (µ∗ , Σ∗ )           (2)
+ing task using information gain for path planning of a robot
+in environmental surveillance is proposed in [9]. In this          where
+work a new training data point is selected when there is
+                                                                              µ∗ = K(X∗ , X)[K(X, X) + σn2 I]−1 y                (3)
+information gain with the addition of a new observation.
+An exploration path for the robot is obtained from this              Σ∗ = K(X∗ , X∗ ) − K(X∗ , X)[K(X, X) + σn2 I]−1 . (4)
+method, which selects the most informative locations for the
+surveillance of the environment.                                   Note that the predictive mean µ∗ is a linear combination of
+   Multi-task learning [10] can improve the generalization         N kernel functions, each evaluated on an observed point xi ,
+                                                                                                                     2 −1
+properties of machine learning algorithms by exploring the         µ∗ = ΣN i=1 αi k(xi , x∗ ), with α = [K(X, X) + σn I]  y.
+dependencies between related tasks. In [11], the inverse             The covariance function is a kernel that satisfies the
+dynamics of a robot is evaluated as a multi-task learning          condition of positive-definitiveness. One of the most used
+problem. A robot manipulator is controlled while holding           covariance functions is the square exponential
+different loads defined as contexts. Each context represents                k(x, x) = σf2 exp − 21 (x − x0 )T Λ(x − x0 )
+                                                                                                                        
+                                                                                                                             (5)
+an inverse dynamics function. For achieving higher control
+performance, the authors proposed to use a multi-task GP           Each covariance function has a set of hyperparameters θ =
+for exploiting the inter-task similarities among contexts.         {Λ, σf }. Λ = diag(l1 , . . . , ld ) is the weight matrix with the
+[1] derives a similar approach where multi-task covariance         data-length ln of each input dimension and σf is a scale
+functions for GPs are constructed through kernel convolu-          factor. Each covariance function models noisy observations
+tions. We explore this construction to define valid covariance     with variance σn2 . The final covariance matrix is given by
+functions for the MOGP.                                            K(X, X) + σn2 I.
+
+[Page 3]
+Learning the hyperparameters of a Gaussian process is
+                                                                                       X                    X1      X0           X2
+performed by maximizing the log marginal data likelihood
+                                                                                                                    B
+of the observed training data D,                                                     h~                h1 ~     k1 ~ ~ k2 h2 ~
+                                                                                                                    B
+              θmax = argmax{log(p(y|X, θ))}.                     (6)                   ?                    ?         BN         ?
+                            θ                                                          V                   V1    U1     U2       V2
+The marginal likelihood is expressed as:                                             ?                      @R 
+                                                                                                             @            BBN
+                         1
+       log(p(y|X)) = − yT (K(X, X) + σn2 I)−1 y                             (a)  - y               (b) 1  - y1             y2  2
+                         2                              (7)
+                  1                       n
+                − log|K(X, X) + σn2 I| − log2π.                         Fig. 1: a) Model of the Single Output GP. b) Model of two
+                  2                       2                             dependent outputs
+The computational cost of the inversion of the covariance
+matrix (K(X, X) + σn2 I) is O(n3 ) [12] where n is the
+number of training points. Evaluating a new point test on               and
+the covariance matrix requires a matrix multiplication with             Σ = Λ1 (Λ1 + Λ2 )−1 Λ2 = Λ2 (Λ1 + Λ2 )−1 Λ1 . In the above,
+a vector which has a cost O(n2 ).                                       the hyperparameters are
+B. Modeling Two Dependent Outputs
+   The multiple output formulation for GPs can be obtained                      Θ = {v1 , v2 , w1 , w2 , Λ1 , Λ2 , β1 , β2 , σ1 , σ2 }.
+through process convolutions. We describe the specific case             The covariance matrices K11 , K12 , K21 and K22 can be
+for two outputs, the general multiple output case is straight-                      Y
+                                                                        written as Kij (x) in
+forward from these definitions. Following [1], a single output
+GP can be described as the sum of a process convolution                           Y                               Y
+                                                                                                                                      
+                                                                                  Kij (xi,1 , xj,1 )   ···        Kij (xi,1 , xj,Nj )
+with a smoothing kernel h and a noise term , Figure 1a.                                 ..                               ..
+                                                                          Kij = 
+                                                                                                       ..                             . (8)
+                                                                                                                                      
+The output V is obtained by evaluating the input X through                                .                .               .
+the parametrized smoothing kernel h. In Figure 1b a Multiple                        Y                             Y
+                                                                                   Kij (xi,Ni , xj,1 ) · · ·     Kij (xi,Ni , xj,Nj )
+Output GP is modeling two dependent outputs y1 and y2 . X0
+                                                                          Then, the covariance matrix K is expressed for the com-
+is the shared training data set between the outputs, X1 is a
+                                                                        bined data D as
+training data set that only is used for y1 , and X2 only is used                                           
+for y2 . Each output is defined as the sum of two process                                        K11 K12
+                                                                                           K=                 .                (9)
+convolutions yn = Vn + Un and a noise term n . h1 , h2 ,                                        K21 K22
+k1 and k2 are parametrized smoothing kernels. In        the case         Analogue to equation 7, the log marginal likelihood is
+                                              1 T
+of Gaussian kernels, 1 k (x)  = v 1 exp    − 2 x Λ 1 x , k2 (x) =     expressed as:
+v2 exp − 21 xT Λ2 x and hi (x) = wi exp − 21 xT βi x .
+   The covariance function Kij   Y
+                                    (x, x0 ) represents the auto-                        1             1                 N1 + N2
+                                                                        log(p(y|X)) = − log | K | − yT K−1 y −                   log2π
+covariance (i = j) and models relationships between output                               2             2                    2
+                                                                                                                                   (10)
+points for the same task yi . The cross-covariance (i 6= j)             where yT = [y1,1 · · · y1,N1 y2,1 · · · y2,N2 ].
+models relationships between output points for tasks yi
+                                                                          Similar to equation 2, we have
+and yj . Solving a convolution integral [1] with Gaussian
+smoothing kernels leads to a close form for Kij           Y
+                                                            (x, x0 ).                    (f∗ | x∗ , X, y) = N (µ∗ , Σ∗ )
+The result is analogue to the single output GP where the
+covariance function is fully described by the hyperparameters           where µ∗ and Σ∗ for output i, at point x∗ are given by
+                                                                                  µ∗ = kT K−1 y
+and noise variances σ12 and σ22 as:
+                                                                                  Σ∗ = k − kT K−1 k
+      Y
+     K11 (x, x0 ) = K11U
+                         (x, x0 ) + K11V
+                                         (x, x0 ) + δab σ12               where k = KiiY (0) = vi2 + wi2 + σi2
+              0                0
+     K22 (x, x ) = K22 (x, x ) + K22 (x, x0 ) + δab σ22
+      Y                U               V                                                 Y                      Y
+                                                                                         Ki1 (x∗ , x1,1 ) · · · Ki1 (x∗ , x1,N1 )
+                                                                                                                                 T
+                   Y
+                  K12 (x, x0 ) = K12U
+                                      (x, x0 )                            and     k=       Y                     Y
+                                                                                         Ki2 (x∗ , x2,1 ) · · · Ki2 (x∗ , x2,N2 )
+                           0
+                  K21 (x, x ) = K21 (x, x0 )
+                   Y                U
+                                                                           The computational cost of the inversion of the covariance
+where                                                                   matrix for the MOGP with m tasks is O(m3 n3 ), since we
+                 p
+               π 2 vi2
+                            
+                                1
+                                                                       have a covariance matrix formed by m × m sub-matrices
+         0
+ U
+Kii (x, x ) = p          exp − (x − x0 )T Λi (x − x0 )                  (auto-covariance and cross-covariance) as shown in equa-
+                  |Λi |         4
+                     p                                                tion 9. Evaluating a new point test on the covariance matrix
+ U       0       2π 2 v1 v2         1         0 T        0              requires a matrix multiplication with a vector which has a
+K12 (x, x ) =  p              exp − (x − x ) Σ(x − x )
+                  |Λ1 + Λ2 |        2                                   cost O(m2 n2 ).
+                     p                                    
+                 2π 2 v1 v2         1                                           IV. INFORMATION GAIN STRATEGY
+ U
+K21 (x, x0 ) = p              exp − (x − x0 )T Σ(x − x0 )
+                  |Λ1 + Λ2 |        2
+                 p                                                         In this section we present the information gain strategy to
+                     2
+                                                    
+ V       0     π 2 wi          1      0 T         0                     perform efficient exploration of the state-action space. The
+Kii (x, x ) =  p        exp − (x − x ) βi (x − x )
+                  |βi |        4                                        state-action pairs [st , at ] and their resultant states st+1 =
+
+[Page 4]
+f (st , at ) are denoted as X and y respectively. The Linear         where the Jacobians of fˆ evaluated along the target trajectory
+Quadratic Regulator (LQR) [13] is used to control the                are
+platform and reach a nearby state s0t+1 ∼ st+1 . We briefly
+review the LQR in the next subsection.                                Ât = Ds fˆ(s, a) |s=s∗t ,a=a∗t   B̂t = Da fˆ(s, a) |s=s∗t ,a=a∗t
+
+A. Information gain based on posterior entropy                       with Ds and Da defined as the derivatives with respect to
+                                                                     the state and action dimensions respectively.
+   The information gain strategy adopted is based on the                As in [14], this approximation is sufficient as long as
+Informative Vector Machine in [8]. A greedy algorithm is             the approximate model captures the derivatives of the true
+used to select the next training point that maximizes a              system well. Therefore, it has to at least specify correctly
+differential entropy score:                                          the sign of the elements of the derivatives along with the
+               ∆j , H[p(fj )] − H[pnew (fj )],               (11)    trajectory.
+                                                                        Algorithm 1 presents all the steps of the learning pro-
+where H[p(fj )] is the entropy of the Gaussian process               cedure. The approximate model fˆ(st , at ) is learned by the
+prediction at point xj and H[pnew (fj )] is the entropy at           MOGP producing estimates fˆ∗ | D̄. The gradients for LQR
+this point after observing a new point.                              are obtained from the learned model of the system dynamics.
+   Let the variance at xj be vj before the observation inclu-
+sion. The entropy of a Gaussian distribution with variance           Algorithm 1 Information Gain Learning Strategy
+vj is expressed as
+                                                                     Input
+                   H[p(fj )] = log(2πevj ).                          X, y, Θ
+   Since p(fj |yI , yj ) ∝ p(fj |yI )N (yj |fj , σ 2 ) where yI is   Output
+the set of training output observations thus far, the variance       Θtrained , XI and yI (active set)
+after including the new observation is (vjnew )−1 = vj−1 +           Repeat until information gain is smaller than threshold
+σ −2 . Then the entropy score is                                     1. Optimize Θ based on XI and yI
+                                      vj                           2. For all points in X and y, compute the information
+                       ∆j = log 1 + 2                         (12)   gain score
+                                       σ
+                                                                        • select xj = argmaxxj ∈RD ×R\XI ∆j .
+which is maximized by selecting
+                                                                     3. Use LQR to reach xj
+                     xnew = argmax ∆j .                      (13)       • Repeat LQR actions until close enough to xj
+                              xnew ∈RD                               4. Add xj and yj into XI and yI
+   Note that this is equivalent to selecting observations with       5. Return
+the highest variance as predicted by the GP. This method is
+defined for a single dimensional output y. In the multiple
+output case, we need to evaluate the variance vf,n for each             The computational cost of calculating the variance for this
+output dimension yn . Therefore we select n new observations         strategy on a single iteration for the single GP case is O(n2 )
+per step of the algorithm. This incremental update procedure,        and for the MOGP is O(m2 n2 ) per point.
+where new observations are added, is repeated until the                                   V. EXPERIMENTS
+information gain is smaller than a predefined threshold. The
+threshold defines an acceptable quality for the model and               In this section we test the information gain strategy
+depends on the application.                                          in a blimp (simulated and real) and a cart-pole system.
+                                                                     The MOGP was trained using the proposed strategy and
+B. Linear Quadratic Regulator                                        compared against a random point selection strategy. In all
+  The Linear Quadratic Regulator (LQR) [13] was employed             the experiments, the dynamics are defined in a discrete-
+to control the system to follow target trajectories whose            time and continuous-state environment. In the synthetic data
+dynamics evolve according to a linear model:                         experiments the actions are continuous, whereas in the real
+                                                                     blimp experiment the actions are discrete. For either the
+                   st+1 = At st + Bt at + t                 (14)    single GP and the MOGP models the square exponential
+where st and st+1 represent the state at times t and t + 1           function described in equation 5 is used.
+respectively and at is an action at t. At and Bt are the system      A. Synthetic data: Blimp dynamics
+matrices and t is the system noise. For these models LQR
+provides the optimal control.                                           We simulate the dynamics of a robotic blimp in their
+   When the system dynamics is not linear, LQR can still             vertical components s = [x, ẋ] based on a blimp model
+perform well on linear approximations of the system obtained         described in [3]. The task consists of estimating the vertical
+thorough first order derivatives. This approximation is based        position and speed of a robotic blimp using a two output
+on the Jacobians of the dynamics model:                              MOGP. The system state at time t + 1 is defined as st+1 =
+                                                                     f (st , ut ). A time step δt = 0.2 second is used for creating
+                        st+1 ≈ fˆ(st , at )                  (15)    the learning and testing data sets. As indicated in Figure 1b,
+
+[Page 5]
+(a) Random training points for single GPs     (b) Random training points for MOGP         (c) Information gain strategy training points for
+                                                                                           MOGP
+
+
+ (d) Prediction error with single GPs model   (e) Prediction error with MOGP model using     (f) Prediction error for MOGP model using the
+ using random training points.                random training points.                        information gain strategy.
+
+                    Fig. 2: Training performance of the learning strategy for the simulated blimp dynamics.
+
+
+we trained the MOGP with only the shared input X0 , so               in the single GP case the starting prediction error is different
+the whole input dataset is shared between the height output          since the model does not account for dependencies in output
+yh and the speed output ys . As a performance reference,             variables. The experiment was run 15 times for each model
+we compare the prediction error using MOGP with the                  and their respective variances are shown as the error bars in
+information gain strategy, MOGP with randomly selected               Figures 2d-f.
+points and two single GPs (one for height, one for speed)               For the MOGP trained with the information gain learning
+trained with randomly selected point. Our training data X            strategy we started adding xj points to the training data based
+operating range is: [−5m ≤ h ≤ 5m, −1m/s ≤ s ≤                       on equation 13. Since the predicted variance is different for
+1m/s, −1 ≤ a ≤ 1] with a rate of 5 samples/s. The value              each of d output dimensions of X we obtain new d points in
+of the action a is multiplied by a fixed vertical force of           each iteration. We deliberately retrained the hyperparameters
+magnitude Fm = 10N to accelerate the system.                         after the addition of 4 points, 2 points per each output
+                                                                     dimension.
+   Figure 2 presents the comparison and the selected points.
+The selected points (shown as asterisks) and prediction error           For the case of the single GPs we obtained a slower
+of a single GP regression trained with 56 randomly selected          prediction error reduction compared to MOGP specially for
+points is shown in Figure 2a and Figure 2d respectively. The         the height as shown in Figure 2d. This is the result of
+selected points and prediction error of an MOGP trained              modeling both outputs independently with separate GPs.
+with 56 randomly selected training points is shown in                To achieve the same performance as MOGP, more training
+Figure 2b and Figure 2e, and an MOGP trained with 56                 points would be necessary.
+points selected by our information gain learning strategy               The prediction performance of the MOGP trained with
+is shown in Figure 2c and Figure 2f. In each case we                 information gain required less training points to achieve
+initialize the training data set with the same 4 points shown        higher accuracy than using the randomly selected points as
+as squares in Figures 2a-c, so for each case we had the              shown in Figure 2f. The error limit is equivalent to the
+same starting training data. We evaluate the prediction for          noise level added to the outputs in the simulated data. The
+the single GPs and the MOGPs using for both the same                 faster convergence is achieved by selecting points with higher
+test set X∗ of 4 random points. The prediction error is the          predictive variance with information gain criterion. It can be
+mean square error between the prediction y∗ and the real             observed that the selected points are more spread through
+model. x is the error height measured in meters and xDot             the state-action space as shown in Figure 2c compared to
+is the speed error measured in meters/s. In the case of the          the randomly selected points shown in Figure 2b. The best
+MOGPs Figures 2e and 2f show that they have the same                 performance is achieved by combining the information gain
+height and speed prediction error for their first 4 training         point selection with MOGPs. Next we describe another ex-
+points since initially we had the same training data. However,       periment running on a higher number of output dimensions.
+
+[Page 6]
+(a) Horizontal position error x (cm), and pole angle (theta) in radians.   (b) Horizontal velocity xDot (cm/s) and angular velocity of the system
+                                                                               (thetaDot) in rad/s.
+
+                     Fig. 3: Prediction performance of the learning strategy for simulated cart-pole dynamics.
+
+
+B. Synthetic data: Cart-pole dynamics                                          C. Real data: robotic blimp
+
+   In this task we trained a MOGP for learning the dynamics                       Figure 4a shows the robotic blimp used for learning the
+of a simulated cart-pole. The MOGP has 4 output dimensions                     dynamics of a real system. The blimp is 1.8 meter long and
+y = [x, ẋ, θ, θ̇] and 5 input dimensions X = [x, ẋ, θ, θ̇, a],               has 1 meter diameter with a gondola carrying a monocular
+where: x is the cart postion; ẋ is the cart velocity; θ is                    camera and two propellers actuated by independent motors.
+the pole angle; θ̇ is the pole angular velocity. The state-                    The experiment consisted in letting the blimp to explore
+action range was [−5cm ≤ x ≤ 5cm, −1cm/s ≤ ẋ ≤                                its state-action space using the information gain strategy
+1cm/s, −π ≤ θ ≤ π, −1rad/s ≤ θ̇ ≤ 1rad/s, −1N ≤                                (MOGP-A) and the randomly selected points (MOGP-B).
+a ≤ 1N ] with a rate of 10 samples/s. For the discussion                       We define the state-action boundaries of our blimp system as:
+of the results shown in Figures 3a and 3b we refer to the                      [−1m ≤ h ≤ 1m, −0.6m/s ≤ s ≤ 0.6m/s, −1 ≤ a ≤ 1],
+model trained with the information gain strategy as MOGP-                      where: h is the height of the blimp; ḣ is the vertical velocity;
+A and with equally spaced points as MOGP-B. The plots in                       and a is the action of the propellers. This range represents
+Figure 3 show the mean of 15 experiments run for each of                       physical limits in our experimental set up. The sampling rate
+the trained models.                                                            was 4 samples/s. The vehicle could move in height in a range
+   Initially both models were trained with the same data set                   of 2.2 meters, maximum speed of 0.7 m/s, and motor speed
+of 8 training points. The training plots shown in Figure 3                     ranging from -40 to 40 revolutions per second, scaled to -1
+are additional to those first 8 training points. A test data                   to 1 in the action range.
+set [X∗ , ys ] composed of 10 points was used to evaluate the                     In this experiment the MOGPs were trained by iteratively
+prediction error of the MOGPs. In Figure 3a the horizontal                     adding 10 new data points over 10 iterations. As in the
+cart position x and pole angle θ prediction errors are shown.                  previous experiments, both MOGPs were trained with the
+In Figure 3b the horizontal velocity ẋ of the cart and the                    same initial dataset and have the same initial prediction
+angular velocity θ̇ prediction errors are displayed.                           error. Given the rate of 4 samples per second, and that the
+   In Figure 3a MOGP-A performed better and achieved                           training of the MOGPs took around 0.1 secs with a 2.4 GHz
+higher accuracy compared with MOGP-B in all the predicted                      processor, we could retrain the MOGPs while the blimp was
+state dimensions. The prediction error of x of MOGP-A                          in operation every 2.5 seconds. We used an LQR to control
+decreased significantly compared with MOGP-B, meaning                          the platform and reach the desired state-action point. The
+that the decrease in the variance contribute more to reduce                    matrices At and Bt were computed with the gradient of an
+the prediction error. Referring to θ̇ (thetaDot), shown in Fig-                approximated model.
+ure 3b, the prediction error using MOGP-A obtained higher                         The experiments for each MOGP were run 10 times with
+accuracy after 20 training points compared with MOGP-B.                        the same initial training data for both cases and all iterations.
+Then, the prediction errors for ẋ (xDot) in Figure 3a and θ                   The error bars in both figures represent the variance with
+(theta) were slightly similar but MOGP-A achieved higher                       respect the 10 iterations of the experiments. For testing data
+accuracy for both dimensions. Given that the dynamics of                       we used the same 4 randomly selected points in each iteration
+the cart-pole are not linear, specially referring to the pole                  and computed the respective y∗ . Then we compared y∗ to the
+dynamics, the MOGP trained with the points of higher un-                       actual measurements to obtain the prediction errors.
+certainty outperformed the one with equally spaced training                       Figure 4b shows the mean prediction error for the blimp
+points. This means that a uniform spaced grid would not take                   height; MOGP-A had significant higher accuracy after 30
+into account some high variance points, which might lead to                    training points compared to MOGP-B. Figure 4c shows the
+a more accurate prediction of a non-linear system.                             prediction errors for the blimp vertical velocity; MOGP-A
+
+[Page 7]
+(a) Robotic blimp used in the experiments.   (b) Prediction mean error of height (meters).    (c) Prediction mean error of speed (meters/s).
+
+                                 Fig. 4: Prediction accuracy for the height and speed of the Blimp.
+
+
+after 40 training points had reached a considerable improve-                 As future work we plan to investigate the performance
+ment in accuracy compared with MOGP-B. The iterations                     of the information gain strategy for exploring higher dimen-
+using the information gain strategy were stopped when the                 sional dynamic systems. The information gain strategy would
+the prediction error of MOGP-A for the height reach a                     be reformulated for selecting one single training point that
+threshold of 0.05 cm, this happened around 100 training                   represents the highest entropy decrease independent of the
+points as shown in Figure 4b.                                             number of output dimensions.
+   Even though in some occasions the LQR could not reach
+                                                                                                  ACKNOWLEDGMENTS
+the desired state-action pair given the physical constrains
+of the actuators, it was still getting closer to that particular            This work is supported by Rio Tinto Centre for Mine
+point through a subsequent action. Therefore, the prediction              Automation, the ARC Centre of Excellence programme,
+accuracy of the MOGP with the information gain strategy                   funded by the Australian Research Council (ARC) and the
+still performed better than the MOGP with the randomly                    New South Wales State Government, and the Secretariat of
+selected points as shown in Figures 4b and 4c.                            Public Education, Mexico.
+                                                                                                       R EFERENCES
+      VI. CONCLUSIONS AND FUTURE WORK                                      [1] P. Boyle and M. Fren, “Multiple output gaussian process regression,”
+                                                                               Victoria University of Wellington, Tech. Rep. CS-TR-05/2, April 2005.
+   An integrated method for active learning of system dy-                  [2] D. MacKay, Information Theory, Inference, and Learning Algorithms.
+namics was presented in this paper. This method is based                       Cambridge University Press, 2003.
+                                                                           [3] J. Ko, D. Klein, D. Fox, and D. Haehnel, “Gaussian process and
+on multi-task dynamics learning through a multiple output                      reinforcement learning for identification and control of an autonomous
+Gaussian process in conjunction with an information gain                       blimp,” Proc. of the International Conference on Robotics and Au-
+learning strategy.                                                             tomation (ICRA), 2007.
+                                                                           [4] Y. Liu, Z. Pan, D. Stirling, and F. Naghdy, “Q-learning for navigation
+   The Multi-Task Learning performed by the MOGP was                           control of autonomous blimp,” Australasian Conference on Robotics
+able to achieve higher prediction accuracy with less training                  and Automation (ACRA), December 2009.
+                                                                           [5] M. P. Deisenroth, C. E. Rasmussen, and J. Peters, “Gaussian process
+data than a set of independent Gaussian processes in learning                  dynamic programming,” Neurocomputing, Elseiver, vol. 1, 2009.
+the dynamics of the simulated systems and the real blimp.                  [6] A. Rottmann and W. Burgard, “Adaptive autonomous control using
+This prediction performance was achieved by the ability of                     online value iteration with gaussian processes,” Proc. of the IEEE
+                                                                               International Conference on Robotics and Automation (ICRA), 2009.
+the MOGP to correlate the output dimensions through the                    [7] J. Quionero-Candela and K. Rasmussen, “A unifying view of sparse
+cross covariance functions.                                                    gaussian progress regression,” Journal of Machine Learning Research,
+   We verify our information gain strategy in 3 different ex-                  2005.
+                                                                           [8] N. Lawrence, M. Seeger, and R. Herbrich, “Fast sparse gausian process
+periments where we select the training points that minimize                    methods: The informative vector machine,” in Advances in Neural
+the posterior variance (maximum information gain). Our                         Information Processing Systems 15 (NIPS). MIT Press, 2003.
+learning strategy is more efficient for learning the dynamics              [9] A. Singh, F. Ramos, H. Durrant Whyte, and W. Kaiser, “Modeling
+                                                                               and decision making in spatio-temporal processes for environmental
+of robotic systems and can be used to reduce the amount                        surveillance,” Proc. of the IEEE International Conference on Robotics
+of training data. At each iteration of the algorithm, the                      and Automation (ICRA), 2010.
+prediction error is reduced significantly compared with a                 [10] R. Caruana, “Multitask learning,” Ph.D. dissertation, School of Com-
+                                                                               puter Science, Carnegie Mellon University, 1997.
+random selection procedure as the case of the simulated                   [11] K. Chai, C. Williams, S. Klanke, and S. Vijayakumar, “Multi-task
+and real blimp experiments, and compared with the equally                      gaussian process learning of robot inverse dynamics,” Proc. of NIPS
+spaced points used for the cart-pole problem.                                  21, 2008.
+                                                                          [12] C. E. Rasmussen and C. K. I. Williams, Gaussian Processes for
+   The linear quadratic regulator can be used in practical                     Machine Learning. MIT Press, 2006.
+applications to control the system and obtain state-action                [13] B. D. Anderson and J. B. Moore, Optimal Control Linear Quadratic
+observations as requested by the active information gain pro-                  Methods. Prentice Hall, 1989.
+                                                                          [14] J. Kolter, C. Plagemann, D. Jackson, A. Ng, and S. Thrun, “A
+cedure. It is important to underscore that the reliability of the              probabilistic approach to mixed open-loop and closed-loop control,
+LQR depends on using an approximated model that captures                       with application to extreme autonomous driving,” Proc. of the IEEE
+reasonably well the derivatives of the robotic system.                         International Conference on Robotics and Automation (ICRA), 2010.

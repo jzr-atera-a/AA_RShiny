@@ -1,0 +1,484 @@
+[Page 1]
+Gaussian Process Model Based Predictive Control
+                                                 Juš Kocijan, Roderick Murray-Smith,
+                                                Carl Edward Rasmussen, Agathe Girard
+
+   Abstract— Gaussian process models provide a probabilistic                 like stability, efficient computation, optimisation, constraints
+non-parametric modelling approach for black-box identifica-                  and others. Some recent work in this field can be found in
+tion of non-linear dynamic systems. The Gaussian processes                   [2], [11]. NMPC algorithms are based on various nonlinear
+can highlight areas of the input space where prediction quality
+is poor, due to the lack of data or its complexity, by indicating            models. Often these models are developed as first principles
+the higher variance around the predicted mean. Gaussian                      models, but other approaches, like black-box identification
+process models contain noticeably less coefficients to be opti-              approaches are also popular. Various predictive control
+mised. This paper illustrates possible application of Gaussian               algorithms are based on neural networks model e.g. [16],
+process models within model-based predictive control. The                    fuzzy models e.g. [7] or local model networks e.g. [5].
+extra information provided within Gaussian process model is
+used in predictive control, where optimisation of control signal             The quality of control depends on quality of model. New
+takes the variance information into account. The predictive                  developments in NMPC approaches are coming from re-
+control principle is demonstrated on control of pH process                   solving various issues: from faster optimisation methods
+benchmark.                                                                   to different process model. The contribution of this paper
+                                                                             is to describe a NMPC principle with a Gaussian process
+                      I. INTRODUCTION
+                                                                             model. The Gaussian process model is an example of a
+   Model Predictive Control (MPC) is a common name for                       probabilistic non-parametric model that also provides in-
+computer control algorithms that use an explicit process                     formation about prediction uncertainties which are difficult
+model to predict the future plant response. According to this                to evaluate appropriately in nonlinear parametric models.
+prediction in the chosen period, also known as the prediction                The majority of work on Gaussian processes shown up to
+horizon, the MPC algorithm optimises the manipulated vari-                   now considers modelling of static non-linearities. The use
+able to obtain an optimal future plant response. The input                   of Gaussian processes in modelling dynamic systems is a
+of chosen length, also known as control horizon, is sent into                recent development e.g. [14], [13], [3], [20], [9], [10] and
+the plant and then the entire sequence is repeated again in                  some control algorithms based on such are described in
+the next time period. The popularity of MPC is to a great                    [15], [4].
+extent owed to the ability of MPC algorithms to deal with                       The paper is organised as follows. Dynamic Gaussian
+constraints that are frequently met in control practice and                  process models are described in the next section. The
+are often not well addressed with other approaches. MPC                      control algorithm principle is described in Section III and
+algorithms can handle hard state and rate constraints on in-                 illustrated with the benchmark pH process control in Section
+puts and states that are usually, but not always incorporated                IV. Conclusions are stated at the end of the paper.
+in the algorithms via an optimisation method. Linear model
+based predictive control approaches [12] started appearing
+in the early eighties and are well-established in control
+                                                                              II. MODELLING OF DYNAMIC SYSTEMS WITH
+practice (e.g. overview in [17]). Nonlinear model based
+                                                                                        GAUSSIAN PROCESSES
+predictive control (NMPC) approaches [1] start to appear
+about ten years later and have also found their way into
+control practice (e.g. [18], [22]) though its popularity can                    A Gaussian process is an example of the use of a flexible,
+not be compared to linear model based predictive control.                    probabilistic, non-parametric model with uncertainty predic-
+This fact is very likely connected with difficulty in nonlinear              tions. Its use and properties for modelling are reviewed in
+model construction and with lack of necessary trust in this                  [21].
+model. There were a number of contributions in the field of                     A Gaussian process is a collection of random variables
+nonlinear model based predictive control dealing with issues                 which have a joint multivariate Gaussian distribution. As-
+                                                                             suming a relationship of the form y = f (x) between an
+   J. Kocijan is with Jozef Stefan Institute, Jamova 39, SI-1000 Ljubl-
+jana, Slovenia and Nova Gorica Polytechnic, Nova Gorica, Slovenia            input x and output y, we have y 1 , . . . , y n ∼ N (0, Σ), where
+jus.kocijan@ijs.si                                                           Σpq = Cov(yp , yq ) = C(xp , xq ) gives the covariance
+   R. Murray-Smith is with the Department of Computing Sci-                  between output points corresponding to input points xp and
+ence, University of Glasgow, Glasgow, United Kingdom and Hamil-
+ton Institute, National University of Ireland, Maynooth, Ireland             xq . Thus, the mean µ(x) (usually assumed to be zero)
+rod@dcs.gla.ac.uk                                                            and the covariance function C(xp , xq ) fully specify the
+   C. E. Rasmussen is with ax Planck Institute for Biological Cybernetics,   Gaussian process. Note that the covariance function C(., .)
+Tübingen, Germany carl@tuebingen.mpg.de
+   A. Girard is with the Department of Computing Science, University of      can be any function with the property that it generates a
+Glasgow, Glasgow, United Kingdom agathe@dcs.gla.ac.uk                        positive definite covariance matrix.
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+A common choice is
+                          "    D
+                                                     #                m(x∗ ) =      Ex∗ [µ(x∗ )]
+                              1X
+  C(xp , xq ) = v1 exp −                wd (xdp − xdq )2 + v0 (1)            ≈      k(µ(x∗ )T K−1 y                           (4)
+                              2                                          ∗                 2 ∗                ∗
+                                  d=1                                 v(x ) =       Ex [σ (x )] + varx (µ(x ))
+                                                                                        ∗                ∗
+
+
+                                                                             ≈      σ 2 (µ(x∗ ))
+where Θ = [w1 . . . wD v0 v1 ]T are the ‘hyperparameters’                                 ½      µ 2 2 ∗
+                                                                                                   1 ∂ σ (x )
+of the covariance functions and D the input dimension.                         +    trace Σx∗                 |x∗ =µ(x∗ )
+                                                                                                   2 ∂x∗ ∂x∗T
+Other forms of covariance functions suitable for different                                                                  ¶¾
+applications can be found in [19]. For a given problem,                              ∂µ(x∗ )             ∂µ(x∗ ) T
+                                                                               +               | ∗    ∗
+                                                                                                x =µ(x )         | ∗      ∗
+the parameters are learned (identified) using the data at                               ∂x∗                ∂x∗ x =µ(x )
+hand. After the learning, one can use the w parameters                                                                        (5)
+as indicators of ‘how important’ the corresponding input              For a more detailed derivation see [3]. Equations (4)
+components (dimensions) are: if wd is zero or near zero             and (5) can be applied to calculation of multi-step ahead
+it means that the inputs in dimension d contain little              prediction with propagation of uncertainty.
+information and could possibly be removed.
+                                                                       Gaussian processes can, like neural networks, be used to
+   Consider a set of N D-dimensional input vectors                  model static nonlinearities and can therefore be used for
+X = [x1 , x2 , . . . , xN ] and a vector of output data y =         modelling of dynamic systems if delayed input and output
+[y 1 , y 2 , . . . , y N ]T . Based on the data (X, y), and given   signals are fed back and used as regressors. In such cases
+a new input vector x∗ , we wish to find the predictive              an autoregressive model is considered, such that the current
+distribution of the corresponding output y ∗ . Unlike other         output depends on previous outputs, as well as on previous
+models, there is no model parameter determination as such,          control inputs.
+within a fixed model structure. With this model, most of the
+effort consists in tuning the parameters of the covariance           x(k)    = [ŷ(k − 1), ŷ(k − 2), . . . , ŷ(k − L), u(k − 1),
+function. This is done by maximizing the log-likelihood of                     u(k − 2), . . . , u(k − L)]T
+the parameters, which is computationally relatively demand-          ŷ(k)   = f (x(k)) + ²                                     (6)
+ing since the inverse of the data covariance matrix (N × N )
+has to be calculated at every iteration.                            Where k denotes consecutive number of data sample. Let
+   The described approach can be easily utilised for re-            x denote the state vector composed of the previous outputs
+gression calculation. Based on training set X a covari-             y and inputs u up to a given lag L and ² is white noise.
+ance matrix K of size N × N is determined. As already                  It is worthwhile noting that the derivatives of means and
+mentioned before the aim is to find the distribution of             variances can be calculated in straightforward manner. For
+the corresponding output y ∗ at some new input vector               more details see [20] or [3].
+x∗ = [x1 (N + 1), x2 (N + 1), . . . , xD (N + 1)]T .                   As can be seen from the presented relations the obtained
+                                                                    model describes both the dynamic characteristics of non-
+   For a new test input x∗ , the predictive distribution of the     linear system, and at the same time provides information
+corresponding output is y ∗ |x∗ , (X, y) and is Gaussian, with      about the confidence in these predictions. The Gaussian
+mean and variance                                                   process can highlight areas of the input space where
+                                                                    prediction quality is poor, due to the lack of data, by
+      µ(x∗ )      = k(x∗ )T K −1 y             (2)                  indicating the higher variance around the predicted mean.
+                       ∗         ∗ T −1 ∗
+      σ 2 (x∗ )   = k(x ) − k(x ) K k(x ) + v0 (3)
+                                                                    III. NONLINEAR MODEL PREDICTIVE CONTROL
+where k(x∗ ) = [C(x1 , x∗ ), . . . , C(xN , x∗ )]T is the N × 1        Nonlinear model predictive control as it was applied with
+vector of covariances between the test and training cases           the Gaussian process model can be in general described with
+and k(x∗ ) = C(x∗ , x∗ ) is the covariance between the test         a block diagram, as depicted in Figure 1. The model used
+input and itself.                                                   is fixed, identified off-line, which means that used control
+   For multi-step ahead prediction we have to take account          algorithm is not an adaptive one. The structure of the entire
+of the uncertainty of future predictions which provide the          control loop is therefore less complex as in the case where
+‘inputs’ for estimating further means and uncertainties.            used model changes with time. The following items describe
+   If we now consider a new random input, x∗ ∼                      the basic idea of predictive:
+N (µx∗ , Σx∗ ), Girard et. al. [3], have shown that, within            • Prediction of system output signal y(k+j) is calculated
+a Gaussian approximation and a Taylor expansion µ(x∗ )                    for each discrete sample k for a large horizon in
+and σ 2 (x∗ ) around µx∗ , the predictive distribution is again           future (j = N1 , . . . , N2 ). Predictions are denoted
+Gaussian with mean and variance                                           as ŷ(k + j|k) and represent j-step ahead prediction,
+
+[Page 3]
+n
+                                                                                                             +               which equals to control horizon. In our case control horizon
+w      R e fe re n c e    r                             O p tim is a tio n        u                                      y
+                                                                                       P ro c e ss
+        g e n e ra to r       +     _     +               a lg o rith m                              +
+                                                                                                                             was chosen to be one and to demonstrate constraint on
+                                              _
+                                                                                                                             variance the rest of constraints was not taken into the
+                                                                                                                             account. Nevertheless, all this modifications do not change
+                                                                                                                     +
+                                                  y                          u                           y
+                                                             M o d e l                  M o d e l                _
+                                                                                                                             the generality of solution, but they do affect the numerical
+                                                                                                                             solution itself.
+                                                                                                                                Alternative ways of how NMPC with Gaussian process
+                                                                                                                             models can be realised are as follows.
+             Fig. 1.      Block diagram of model predictive control system
+                                                                                                                                • Different objective function: The objective function
+                                                                                                                                   used (7) is just one of many possible ones. It is well
+                                                                                                                                   known that selection of the objective function has a
+         while N1 and N2 determine lower and upper bound
+                                                                                                                                   major impact on the amount of computation.
+         of prediction horizon. Lower and upper bound of
+                                                                                                                                • Optimisation problem for ∆ U(k) instead of U(k)]:
+         output signal prediction horizon determine coincidence
+                                                                                                                                   This is not just a change of formalism, but also
+         horizon, within which a match between output and
+                                                                                                                                   enables other forms of MPC. One possibility is a DMC
+         reference signal is expected. Output signal prediction
+                                                                                                                                   controller with nonlinear model, e.g. [7] - a frequently
+         is calculated from process model. Predictions are de-
+                                                                                                                                   used principle, that together with appropriate objective
+         pendent also on the control scenario in the future
+                                                                                                                                   function enables problem representation as a least
+         u(k + j|k), j = 0, . . . , Nu − 1, which is intended to be
+                                                                                                                                   squares problem that can be solved in one iteration
+         applied from a moment k onwards.
+                                                                                                                                   in which an explicit solution is found. This is, as in
+       • The reference trajectory is determined r(k + j|k), j =
+                                                                                                                                   the case with other special case simplifications, not a
+         N1 , . . . , N2 , which determines reference process re-
+                                                                                                                                   general case solution.
+         sponse from present value y(k) to the setpoint trajec-
+                                                                                                                                • Soft constraints: Using constraint optimisation algo-
+         tory w(k).
+                                                                                                                                   rithms is very demanding for computation and soft
+       • The vector of future control signals (u(k + j|k), j =
+                                                                                                                                   constrains, namely weights on constrained variables in
+         0, . . . , Nu − 1) is calculated by minimisation of objec-
+                                                                                                                                   objective function, can be used to decrease the amount
+         tive function such that predicted error between r(k +
+                                                                                                                                   of computation. More on this topic can be found in [8],
+         j|k) and ŷ(k + j|k), j = N1 , . . . , N2 . Structuring of
+                                                                                                                                   [23].
+         future control samples can be used in some approaches.
+                                                                                                                                • Linear MPC: It is worth to remark that even though
+       • Only the first element u(k|k) of the optimal control
+                                                                                                                                   this is a constrained nonlinear MPC problem it can be
+         signal vector u(k + j|k), j = 0, . . . , Nu − 1 is applied.
+                                                                                                                                   used in its specialised form as a robust linear MPC.
+    In the next sample a new measured output sample is                                                                          There are several issues of interest for applied NMPC. Let
+    available and the entire described procedure is repeated.                                                                us mention some of them. One of them is efficient numerical
+    This principle is called receding horizon strategy.                                                                      solution. Nonlinear programming optimisation algorithm is
+       A moving-horizon minimisation problem of the special                                                                  very demanding for computation. Various approximations
+    form [12]                                                                                                                and other approaches (e.g. approximation of explicit so-
+                       min [r(k + P ) − ŷ(k + P )]2             (7)                                                         lution) exist to decrease computational load, mainly for
+                                  U(k)
+                                                                                                                             special cases, like linear process models or special objective
+    subject to:                                                                                                              functions.
+                                        var ŷ(k + P ) ≤                         kv                                   (8)       One possibility to decrease the computational load neces-
+                                                                                                                             sary for optimisation is with the incorporation of prediction
+                                              | U(k) | ≤                         kih                                  (9)
+                                                                                                                             derivation (and variance) into optimisation algorithm. When
+                                              | U̇(k) | ≤                        kir                                 (10)    using Gaussian process models the prediction and variance
+                                                      | x(k) |               ≤   ksh                                 (11)    derivation can be calculated in a straightforward manner.
+                                                      | ẋ(k) |              ≤   ksr                                 (12)       Stability of the closed-loop systems is next issue. At
+                                                                                                                             present no stability conditions have been derived for Gaus-
+    is used in our case, where U(k) = [u(k) . . . u(k + P )] is                                                              sian processes as a representative of probabilistic non-
+    input signal, P is the coincidence point (the point where a                                                              parametric models.
+    match between output and reference value is expected) and                                                                   Applied control can not avoid issue of control system
+    inequalities from (8) to (12) represent constraint on output                                                             robustness. This issue has a major impact on the applica-
+    variance kv , input hard constraint kih , input rate constraint                                                          bility of the algorithm in practice. The fact that the process
+    kir , state hard constraint ksh and state rate constraint ksr                                                            model contains the information about the model confidence
+    respectively. The process model is a Gaussian process.                                                                   enables controller to optimise the manipulative variable to
+       The optimisation algorithm, which is constrained non-                                                                 “avoid” regions where the confidence in model is not high
+    linear programming, is solved at each sample time over                                                                   enough. This possibility itself makes the controller robust
+    a prediction horizon of length P , for a series of moves                                                                 if applied properly. MPC robustness in the case of other
+
+[Page 4]
+algorithms is usually not some specially built feature of the                              The chosen identification signal of 400 samples was
+    MPC algorithms, but was more an issue of assessment for                                  generated from a uniform random distribution and rate of
+    particular MPC algorithms.                                                               50 seconds.
+                                                                                               Obtained hyperparameters of the third order Gaussian
+                                      IV. EXAMPLE                                            process model were:
+    A. pH process
+                                                                                              Θ            = [w1 , w2 , w3 , w4 , w5 , w6 , v0 , v1 ]
+       A simplified schematic diagram of the pH neutralization
+    process taken from [6] is given in Figure 2. The process                                               = [−6.0505, −2.0823, −0.4785, −5.3388, −3.4206,
+    consists of an acid stream (Q1 ), buffer stream (Q2 ) and                                                −8.7080, 0.8754, −5.4164]                 (13)
+    base stream (Q3 ) that are mixed in a tank T1 . Prior to
+    mixing, the acid stream enters the tank T2 which introduces                              where hyperparameters from w1 to w3 denote a weight for
+    additional flow dynamics. The acid and base flow rates are                               each output regressor, from w4 to w6 denote a weight for
+    controlled with flow control valves, while the buffer flow                               each input regressor, v0 is estimated noise variance and v1
+    rate is controlled manually with a rotameter. The effluent                               is the estimate of the vertical variance.
+    pH (pH) is the measured variable. Since the pH probe is                                     The region in which the model was obtained can be seen
+    located downstream from the tank T1 , a time delay (Td ) is                              from Figure 3. A very good fit can be observed for the
+    introduced in the pH measurement. In this study, the pH                                  identification input signal which was used for optimization.
+    is controlled by manipulating the base flow rate. A more                                 However, the obtained model contains information mainly
+    detailed description of the process with mathematical model                              in the region below pH=7 as can be concluded from the
+    and necessary parameters is presented in [6].                                            response in Figure 3. The validation signal had lower
+       The dynamic model of the pH neutralization system                                     magnitude and frequency components than the identification
+    shown in Fig. 2 is derived using the conservation equations                              signal. The rationale behind this is that if the identified
+    and equilibrium relations. The model also includes valve                                 model was excited with a richer signal, than it has to
+    and transmitter dynamics as well as hydraulic relationships                              respond well to the signal with less components. The
+    for the tank outlet flows. Modelling assumptions include                                 validation signal was obtained with generator of random
+    perfect mixing, constant density, and complete solubility of                             noise with uniform distribution and rate of 500 seconds.
+    the ions involved. The simulation model of pH process,                                   Response of the model to validation signal and comparison
+    which was used for necessary data generation contains                                    with process response is depicted in Figure 4. Fitting of the
+    therefore various non-linear elements as well as implicitly                              response for validation signal:
+    calculated function which is value of highly non-linear                                     • average absolute test error
+    titration curve.
+                                                                                                                                   AE = 0.1276                                    (14)
+    B. Model identification
+                                                                                                       •   average squared test error
+       Based on responses and iterative cut-and-try procedure a
+    sampling time of 25 seconds was selected. The sampling                                                                         SE = 0.0373                                    (15)
+    time was so large that the dead-time mentioned in the
+    previous section disappeared.
+                                                                                                                                   Model identification
+                                                                                                  11
+
+
+                                                                     Q
+                                                                                                                                                                          proces
+                                                                                                                                                                          GP model
+
+
+Q                                                                                2
+                                                                                                  10                                                                      mean+2*std
+                                                                                                                                                                          mean−2*std
+
+     1                                                                                             9
+
+
+                           Q    1 e                                      Q           3
+                                                                                                   8
+
+
+         h 2   T 2                                                                                 7
+                                                                                             pH
+
+
+                                                                                                   6
+
+
+                     h 1                T 1
+                                                                                                   5
+
+
+                                                            p H
+                                                                                                   4
+
+
+                                                                             Q
+                                                                                                   3
+
+                                                                                         4
+                                                                                                   2
+                                                                                                       0    1000   2000   3000   4000     5000       6000   7000   8000    9000    10000
+                                                                                                                                        Time [sec]
+
+
+               Fig. 2.         The pH neutralization system scheme                           Fig. 3. Response of GP model on excitation signal used for identification
+
+[Page 5]
+Model validation                                                                                                         Standard deviation
+ 7.5                                                                                                                     0.25
+                                                                                                        proces
+                                                                                                        GP model
+                                                                                                        mean+2*std        0.2
+      7
+                                                                                                        mean−2*std
+                                                                                                                         0.15
+ 6.5
+                                                                                                                          0.1
+
+      6
+                                                                                                                         0.05
+
+
+ 5.5                                                                                                                          0
+                                                                                                                                  0           500       1000       1500       2000       2500        3000      3500       4000       4500   5000
+pH
+
+
+                                                                                                                                                                                       Time [sec]
+      5
+
+                                                                                                                          Fig. 6. Non-constrained case: standard deviation corresponding to the
+ 4.5                                                                                                                      previous figure
+
+      4
+
+
+ 3.5
+                                                                                                                             It can be seen from different set-point responses that
+                                                                                                                          the model differs from the process in different regions. It
+      3
+          0          1000           2000          3000        4000           5000         6000          7000      8000
+                                                                                                                          can be clearly seen that the variance increases as output
+                                                            Time [sec]                                                    signal approaches regions which were not populated with
+                                                                                                                          enough identification data. It should be noted however
+ Fig. 4.            Response of GP model on excitation signal used for validation
+                                                                                                                          that variances are sum of variances that correspond to
+                                                                                                                          information about regions where model is more or less to be
+          •       log density error                                                                                       trusted depending upon available identification data and of
+                                                                                                                          output response variances that indicate model quality. When
+                                                         LD = 1.9889                                             (16)     variances increase too much, the response can be optimised
+                                                                                                                          with constrained control. Results can be seen in Figures 7
+ After model validation the model was utilised for control                                                                and 8.
+ design. See [10] for more issues on pH process modelling.                                                                   It can be seen from Figs. 7 and 8 that the closed-loop
+ C. Control                                                                                                               system response avoids region with large variance at the
+                                                                                                                          cost of steady-state error. This could be interpreted also as
+    The control algorithm described above was tested for the                                                              trade-off between designed performance and safety.
+ pH process with simulation. The reference trajectory r is
+ defined so that it approaches the set-point exponentially                                                                                                            V. CONCLUSIONS
+ from the current output value. The coincidence point was                                                                    The principle of Model Predictive Control based on a
+ chosen to be 8 samples and, as already mentioned, the                                                                    Gaussian process model was presented in the paper and
+ control horizon is one sample. The results of unconstrained                                                              illustrated with pH process control example. In the example,
+ control are given in Figures 5 and 6.                                                                                    a constraint on model variance was included. This can be
+
+                           Plant output (full line), set−point (dashed line), 95% confidence interval (grey)                                          Plant output (full line), set−point (dashed line), 95% confidence interval (grey)
+          8                                                                                                                           8
+
+          7                                                                                                                           7
+
+          6                                                                                                                           6
+ pH
+
+
+                                                                                                                           pH
+
+
+          5                                                                                                                           5
+
+          4                                                                                                                           4
+
+          3                                                                                                                           3
+              0      500        1000       1500      2000       2500        3000     3500        4000     4500    5000                    0     500        1000       1500      2000       2500       3000      3500       4000      4500   5000
+                                                             Time [sec]                                                                                                                 Time [sec]
+                                                               Input                                                                                                                      Input
+      16                                                                                                                          16
+
+      15                                                                                                                          15
+
+      14                                                                                                                          14
+
+      13                                                                                                                          13
+Q3
+
+
+                                                                                                                         Q3
+
+
+      12                                                                                                                          12
+
+      11                                                                                                                          11
+
+      10                                                                                                                          10
+
+          9                                                                                                                           9
+              0      500        1000       1500      2000       2500        3000     3500        4000     4500    5000                    0     500        1000       1500      2000       2500       3000      3500       4000      4500   5000
+                                                              Time [sec]                                                                                                                Time [sec]
+
+
+ Fig. 5. Non-constrained case: response of GP model based control (upper                                                  Fig. 7. Constrained case (σmax = 0.15): response of GP model based
+ figure) and control signal (bottom figure)                                                                               control (upper figure) and control signal (bottom figure)
+
+[Page 6]
+Standard deviation
+0.18                                                                                   [3] Girard A., Rasmussen C.E., Quinonero Candela, J. and Murray-Smith
+0.16
+                                                                                           R., Gaussian Process Priors With Uncertain Inputs & Application to
+                                                                                           Multiple-Step Ahead Time Series Forecasting, NIPS 15, Vancouver,
+0.14
+                                                                                           Canada, MIT Press, 2003.
+0.12                                                                                   [4] Gregorčič G., Lightbody G., Internal model control based on a
+ 0.1                                                                                       Gaussian process prior model, Proceedings of ACC’2003, Denver,
+0.08
+                                                                                           CO, 4981-4986, 2003.
+                                                                                       [5] Johansen T.A., Foss B.A., Sorensen A.V., Non-linear predictive
+0.06
+                                                                                           control using local models - applied to a batch fermentation process,
+0.04                                                                                       Control Eng. Practice, 3(3), 389-396, 1995.
+       0   500   1000   1500   2000     2500       3000   3500   4000   4500   5000
+                                      Time [sec]
+                                                                                       [6] Henson M.A., Seborg D.E., Adaptive Nonlinear Control of a pH
+                                                                                           Neutralization Process, IEEE Trans. Control System Technology, Vol.
+                                                                                           2, No. 3, 169-183, 1994.
+ Fig. 8. Constrained case (σmax = 0.15): standard deviation correspond-                [7] Kavšek-Biasizzo K., Škrjanc I., Matko D., Fuzzy predictive control
+ ing to the previous figure                                                                of highly nonlinear pH process, Computers & chemical engineering,
+                                                                                           Vol. 21, Supp. 1997, S613-S618, 1997.
+                                                                                       [8] Kerrigan E.C., Maciejowski J.M., Soft constraints and exact penalty
+                                                                                           functions in model predictive control, Control 2000 Conference,
+ complimented also with other constraints when necessary.                                  Cambridge, 2000.
+ The use of Gaussian process models makes it possible to                               [9] Kocijan J., Girard A., Banko B., Murray-Smith R., Dynamic Systems
+ include information about the trust in the model depending                                Identification with Gaussian Processes, Proceedings of 4th Mathmod,
+                                                                                           Vienna, 776-784, 2003.
+ on the region. Incorporating this information enables a de-                          [10] Kocijan J., Likar B., Banko B., Girard A., Murray-Smith R., Ras-
+ sign of robust controller that will optimise action according                             mussen C.E., A case based comparison of identification with neural
+ to the validity of model. The paper indicates that using                                  network and Gaussian process models, Preprints of IFAC ICONS
+                                                                                           Conference, Faro, 137-142, 2003.
+ Gaussian process models offers an attractive possibility for                         [11] Kouvaritakis B., Cannon M. (Eds.), Nonlinear predictive control,
+ control design that results in a controller with a higher                                 Theory and practice, IEE Control Engineering Series 61, IEE, 2001.
+ level of robustness due to information contained in the                              [12] Maciejowski J.M., Predictive control with constraints, Pearson Edu-
+                                                                                           cation Limited, Harlow, 2002.
+ model. It is necessary to stress that the presented control                          [13] Murray-Smith, R., Girard, A., Gaussian Process priors with ARMA
+ strategy represents only a feasibility test for Gaussian pro-                             noise models, Irish Signals and Systems Conference, Maynooth, 147-
+ cess application for model predictive control and additional                              152, 2001.
+                                                                                      [14] Murray-Smith, R and T. A. Johansen and R. Shorten, On transient
+ efforts are necessary before this approach will be applicable                             dynamics, off-equilibrium behaviour and identification in blended
+ in engineering practice. The principle shown in the paper                                 multiple model structures, European Control Conference, Karlsruhe,
+ is quite general and several modifications that accelerate                                BA-14, 1999.
+                                                                                      [15] Murray-Smith R. and Sbarbaro D., Nonlinear adaptive control us-
+ computation can be used and are planned to be derived in                                  ing nonparametric Gaussian process prior models, In: Proc. IFAC
+ the future.                                                                               Congress, Barcelona, 2002.
+                                                                                      [16] Nørgaard M., Ravn O., Poulsen N.K., Hansen L.K., Neural networks
+                                                                                           for modelling and control of dynamic systems, Springer, London,
+                   VI. ACKNOWLEDGMENTS                                                     2000.
+                                                                                      [17] Qin S.J., Badgwell T.A., An overview of industrial model predictive
+    This work was made possible by EC funded Multi-                                        control technology, In: Kantor J.C., Garcia C.E., Carnahan B. (Eds.)
+ Agent Control Research Training Network HPRN-CT-1999-                                     Fifthe international conference on Chemical process control, AChE
+                                                                                           and CACHE, 232-56, 1997.
+ 00107, and RM-S by EPSRC project GR/M76379/01, and                                   [18] Qin S.J., Badgwell T.A., An overview of nonlinear model predictive
+ Science Foundation Ireland grant 00/PI.1/C067. C. E. Ras-                                 control applications, In: Allgöwer F., Zheng A. (Eds.), Nonlinear
+ mussen was supported by the German Research Council                                       model predictive control, Birkhauser Verlag, 369-392, 2000.
+                                                                                      [19] Rasmussen C.E., Evaluation of Gaussian Processes and other Meth-
+ (DFG) through grant RA 1030/1. J. Kocijan acknowledges                                    ods for Non-Linear Regression, Ph.D. Disertation, Graduate depart-
+ the support of Slovene Ministry of education, science and                                 ment of Computer Science, University of Toronto, Toronto, 1996.
+ sport. The authors are grateful for comments and useful                              [20] Solak, E., Murray-Smith R., Leithead, W.E., Leith, D.J., and Ras-
+                                                                                           mussen, C.E., Derivative observations in Gaussian Process models of
+ suggestions from Daniel Sbarbaro and Gregor Gregorčič.                                  dynamic systems, NIPS 15, Vancouver, Canada, MIT Press, 2003.
+                                                                                      [21] Williams C.K.I., Prediction with Gaussian processes: From linear
+                               R EFERENCES                                                 regression to linear prediction and beyond, In: Learning in Graphical
+                                                                                           Models (Edt.: Jordan, M.I.), Kluwer Academic, Dordrecht, 599-621,
+   [1] Allgöwer F., Badgwell T.A., Qin S.J., Rawlings J.B., Wright S.J.,                  1998.
+       Nonlinear predictive control and moving horizon estimation - an                [22] Young R.E.,Bartusiak R.D., Fontaine, R.W., Evolution of an indus-
+       introductory overview, In: Frank, P.M (Edt.), Advances in control:                  trial nonlinear model predictive controller, Preprints on Chemical
+       highlights of ECC’99, Springer, 391-449, 1999.                                      Process Control - CPC VI, CACHE, Tucson, AZ, 399-401, 2001.
+   [2] Allgöwer F., Zheng A. (Eds.), Nonlinear Model Predictive Control,             [23] Zheng A., Morari M., Stability of model predictive control with
+       Progress in system and control theory, Vol. 26, Birkhäuser Verlag,                 mixed constraints, IEEE Trans. Autom. Control, 40(19), 1818-1823,
+       Basel, 2000.                                                                        1995.

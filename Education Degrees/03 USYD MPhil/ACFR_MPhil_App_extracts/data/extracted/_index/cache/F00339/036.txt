@@ -1,0 +1,952 @@
+[Page 701]
+688   B. PROBABILITY DISTRIBUTIONS
+
+
+            Gamma
+            The Gamma is a probability distribution over a positive random variable τ > 0
+            governed by parameters a and b that are subject to the constraints a > 0 and b > 0
+            to ensure that the distribution can be normalized.
+                                                  1 a a−1 −bτ
+                           Gam(τ |a, b) =           b τ    e                               (B.26)
+                                               Γ(a)
+                                               a
+                                    E[τ ] =                                                (B.27)
+                                                b
+                                                a
+                                  var[τ ] =                                                (B.28)
+                                               b2
+                                               a−1
+                               mode[τ ] =               for α ⩾ 1                          (B.29)
+                                                  b
+                                 E[ln τ ] =    ψ(a) − ln b                                 (B.30)
+                                   H[τ ] =     ln Γ(a) − (a − 1)ψ(a) − ln b + a            (B.31)
+
+            where ψ(·) is the digamma function deﬁned by (B.25). The gamma distribution is
+            the conjugate prior for the precision (inverse variance) of a univariate Gaussian. For
+            a ⩾ 1 the density is everywhere ﬁnite, and the special case of a = 1 is known as the
+            exponential distribution.
+
+
+            Gaussian
+            The Gaussian is the most widely used distribution for continuous variables. It is also
+            known as the normal distribution. In the case of a single variable x ∈ (−∞, ∞) it is
+            governed by two parameters, the mean µ ∈ (−∞, ∞) and the variance σ 2 > 0.
+
+                                                   1                  1
+                           N (x|µ, σ 2 ) =            1 /2
+                                                             exp −        (x − µ)2         (B.32)
+                                              (2πσ 2 )               2σ 2
+                                 E[x] = µ                                                  (B.33)
+                               var[x] = σ 2                                                (B.34)
+                              mode[x] = µ                                                  (B.35)
+                                        1          1
+                                H[x] =     ln σ 2 + (1 + ln(2π)) .                         (B.36)
+                                        2          2
+            The inverse of the variance τ = 1/σ 2 is called the precision, and the square root
+            of the variance σ is called the standard deviation. The conjugate prior for µ is the
+            Gaussian, and the conjugate prior for τ is the gamma distribution. If both µ and τ
+            are unknown, their joint conjugate prior is the Gaussian-gamma distribution.
+                 For a D-dimensional vector x, the Gaussian is governed by a D-dimensional
+            mean vector µ and a D × D covariance matrix Σ that must be symmetric and
+
+[Page 702]
+B. PROBABILITY DISTRIBUTIONS                      689
+
+
+positive-deﬁnite.
+                              1        1          1
+        N (x|µ, Σ) =            D/2 |Σ|1/2
+                                             exp − (x − µ)T Σ−1 (x − µ)           (B.37)
+                          (2π)                    2
+             E[x] =       µ                                                       (B.38)
+           cov[x] =       Σ                                                       (B.39)
+          mode[x] =       µ                                                       (B.40)
+                          1         D
+              H[x] =        ln |Σ| + (1 + ln(2π)) .                               (B.41)
+                          2         2
+The inverse of the covariance matrix Λ = Σ−1 is the precision matrix, which is also
+symmetric and positive deﬁnite. Averages of random variables tend to a Gaussian, by
+the central limit theorem, and the sum of two Gaussian variables is again Gaussian.
+The Gaussian is the distribution that maximizes the entropy for a given variance
+(or covariance). Any linear transformation of a Gaussian random variable is again
+Gaussian. The marginal distribution of a multivariate Gaussian with respect to a
+subset of the variables is itself Gaussian, and similarly the conditional distribution is
+also Gaussian. The conjugate prior for µ is the Gaussian, the conjugate prior for Λ
+is the Wishart, and the conjugate prior for (µ, Λ) is the Gaussian-Wishart.
+     If we have a marginal Gaussian distribution for x and a conditional Gaussian
+distribution for y given x in the form
+                            p(x) = N (x|µ, Λ−1 )                                  (B.42)
+                          p(y|x) = N (y|Ax + b, L−1 )                             (B.43)
+then the marginal distribution of y, and the conditional distribution of x given y, are
+given by
+                      p(y) = N (y|Aµ + b, L−1 + AΛ−1 AT )                         (B.44)
+                    p(x|y) = N (x|Σ{AT L(y − b) + Λµ}, Σ)                         (B.45)
+where
+                                Σ = (Λ + AT LA)−1 .                               (B.46)
+                                                                             −1
+   If we have a joint Gaussian distribution N (x|µ, Σ) with Λ ≡ Σ                 and we
+deﬁne the following partitions
+                                             
+                                xa              µa
+                            x=       ,    µ=                                      (B.47)
+                                xb              µb
+                                                       
+                           Σaa Σab               Λaa Λab
+                  Σ=                  ,   Λ=                                      (B.48)
+                           Σba Σbb               Λba Λbb
+then the conditional distribution p(xa |xb ) is given by
+                      p(xa |xb ) = N (x|µa|b , Λ−1
+                                                aa )                              (B.49)
+                           µa|b    =   µa − Λ−
+                                             aa Λab (xb − µb )
+                                              1
+                                                                                  (B.50)
+
+[Page 703]
+690   B. PROBABILITY DISTRIBUTIONS
+
+
+            and the marginal distribution p(xa ) is given by
+
+                                         p(xa ) = N (xa |µa , Σaa ).                        (B.51)
+
+
+            Gaussian-Gamma
+            This is the conjugate prior distribution for a univariate Gaussian N (x|µ, λ−1 ) in
+            which the mean µ and the precision λ are both unknown and is also called the
+            normal-gamma distribution. It comprises the product of a Gaussian distribution for
+            µ, whose precision is proportional to λ, and a gamma distribution over λ.
+
+                         p(µ, λ|µ0 , β, a, b) = N µ|µo , (βλ)−1 Gam(λ|a, b).                (B.52)
+
+
+            Gaussian-Wishart
+            This is the conjugate prior distribution for a multivariate Gaussian N (x|µ, Λ) in
+            which both the mean µ and the precision Λ are unknown, and is also called the
+            normal-Wishart distribution. It comprises the product of a Gaussian distribution for
+            µ, whose precision is proportional to Λ, and a Wishart distribution over Λ.
+
+                      p(µ, Λ|µ0 , β, W, ν) = N µ|µ0 , (βΛ)−1 W(Λ|W, ν).                     (B.53)
+
+            For the particular case of a scalar x, this is equivalent to the Gaussian-gamma distri-
+            bution.
+
+
+            Multinomial
+                                                      to an K-dimensional binary variable x
+            If we generalize the Bernoulli distribution
+            with components xk ∈ {0, 1} such that k xk = 1, then we obtain the following
+            discrete distribution
+                                                        
+                                                        K
+                                            p(x) =            µxkk                          (B.54)
+                                                        k=1
+                                           E[xk ] = µk                                      (B.55)
+                                         var[xk ] = µk (1 − µk )                            (B.56)
+                                       cov[xj xk ] = Ijk µk                                 (B.57)
+                                                          
+                                                          M
+                                            H[x] = −             µk ln µk                   (B.58)
+                                                           k=1
+
+[Page 704]
+B. PROBABILITY DISTRIBUTIONS                         691
+
+
+                                          matrix. Because p(xk = 1) = µk , the
+where Ijk is the j, k element of the identity
+parameters must satisfy 0 ⩽ µk ⩽ 1 and k µk = 1.
+    The multinomial distribution is a multivariate generalization of the binomial and
+gives the distribution over counts mk for a K-state discrete variable to be in state k
+given a total number of observations N .
+                                                                      
+                                                                        M
+                                                           N
+          Mult(m1 , m2 , . . . , mK |µ, N ) =                                µm
+                                                                              k
+                                                                                k
+                                                                                    (B.59)
+                                                      m1 m2 . . . mM
+                                                                       k=1
+                                  E[mk ] = N µk                                     (B.60)
+                                 var[mk ] = N µk (1 − µk )                          (B.61)
+                              cov[mj mk ] = −N µj µk                                (B.62)
+
+where µ = (µ1 , . . . , µK )T , and the quantity
+                                           
+                                    N                  N!
+                                               =                                    (B.63)
+                             m1 m2 . . . mK      m1 ! . . . mK !
+
+gives the number of ways of taking N identical objects and assigning mk of them to
+bin k for k = 1, . . . , K. The value of µk gives the probability of the random variable
+     state k, and so these parameters are subject to the constraints 0 ⩽ µk ⩽ 1
+taking
+and k µk = 1. The conjugate prior distribution for the parameters {µk } is the
+Dirichlet.
+
+
+Normal
+The normal distribution is simply another name for the Gaussian. In this book, we
+use the term Gaussian throughout, although we retain the conventional use of the
+symbol N to denote this distribution. For consistency, we shall refer to the normal-
+gamma distribution as the Gaussian-gamma distribution, and similarly the normal-
+Wishart is called the Gaussian-Wishart.
+
+
+Student’s t
+This distribution was published by William Gosset in 1908, but his employer, Gui-
+ness Breweries, required him to publish under a pseudonym, so he chose ‘Student’.
+In the univariate form, Student’s t-distribution is obtained by placing a conjugate
+gamma prior over the precision of a univariate Gaussian distribution and then inte-
+grating out the precision variable. It can therefore be viewed as an inﬁnite mixture
+
+[Page 705]
+692   B. PROBABILITY DISTRIBUTIONS
+
+
+            of Gaussians having the same mean but different variances.
+                                            1/2              −ν/2−1/2
+                              Γ(ν/2 + 1/2) λ          λ(x − µ)2
+               St(x|µ, λ, ν) =                     1+                     (B.64)
+                                 Γ(ν/2)      πν           ν
+                       E[x] = µ for ν > 1                                 (B.65)
+                              1 ν
+                     var[x] =           for ν > 2                         (B.66)
+                              λν−2
+                    mode[x] = µ.                                          (B.67)
+
+            Here ν > 0 is called the number of degrees of freedom of the distribution. The
+            particular case of ν = 1 is called the Cauchy distribution.
+                 For a D-dimensional variable x, Student’s t-distribution corresponds to marginal-
+            izing the precision matrix of a multivariate Gaussian with respect to a conjugate
+            Wishart prior and takes the form
+                                                                   −ν/2−D/2
+                                        Γ(ν/2 + D/2) |Λ|1/2      ∆2
+                  St(x|µ, Λ, ν) =                             1+                           (B.68)
+                                            Γ(ν/2)  (νπ)D/2      ν
+                            E[x] =      µ for ν > 1                                        (B.69)
+                                          ν
+                          cov[x] =            Λ−1 for ν > 2                                (B.70)
+                                        ν−2
+                        mode[x] =       µ                                                  (B.71)
+
+            where ∆2 is the squared Mahalanobis distance deﬁned by
+
+                                         ∆2 = (x − µ)T Λ(x − µ).                           (B.72)
+
+            In the limit ν → ∞, the t-distribution reduces to a Gaussian with mean µ and pre-
+            cision Λ. Student’s t-distribution provides a generalization of the Gaussian whose
+            maximum likelihood parameter values are robust to outliers.
+
+
+            Uniform
+            This is a simple distribution for a continuous variable x deﬁned over a ﬁnite interval
+            x ∈ [a, b] where b > a.
+                                                       1
+                                         U(x|a, b) =                                       (B.73)
+                                                     b−a
+                                                     (b + a)
+                                             E[x] =                                        (B.74)
+                                                        2
+                                                     (b − a)2
+                                            var[x] =                                       (B.75)
+                                                        12
+                                             H[x] = ln(b − a).                             (B.76)
+
+            If x has distribution U(x|0, 1), then a + (b − a)x will have distribution U(x|a, b).
+
+[Page 706]
+B. PROBABILITY DISTRIBUTIONS                    693
+
+
+Von Mises
+The von Mises distribution, also known as the circular normal or the circular Gaus-
+sian, is a univariate Gaussian-like periodic distribution for a variable θ ∈ [0, 2π).
+                                            1
+                  p(θ|θ0 , m) =                   exp {m cos(θ − θ0 )}         (B.77)
+                                         2πI0 (m)
+
+where I0 (m) is the zeroth-order Bessel function of the ﬁrst kind. The distribution
+has period 2π so that p(θ + 2π) = p(θ) for all θ. Care must be taken in interpret-
+ing this distribution because simple expectations will be dependent on the (arbitrary)
+choice of origin for the variable θ. The parameter θ0 is analogous to the mean of a
+univariate Gaussian, and the parameter m > 0, known as the concentration param-
+eter, is analogous to the precision (inverse variance). For large m, the von Mises
+distribution is approximately a Gaussian centred on θ0 .
+
+
+Wishart
+The Wishart distribution is the conjugate prior for the precision matrix of a multi-
+variate Gaussian.
+                                                                   
+                                    (ν−D−1)/2          1        −1
+       W(Λ|W, ν) = B(W, ν)|Λ|                 exp − Tr(W Λ)                   (B.78)
+                                                       2
+
+where
+                                                                     −1
+                                                       
+                                                       D
+                                                             ν + 1 − i
+        B(W, ν) ≡ |W|−ν/2             2νD/2 π D(D−1)/4   Γ                  (B.79)
+                                                                 2
+                                                         i=1
+           E[Λ] = νW                                                           (B.80)
+                       
+                       D                     
+                                     ν+1−i
+        E [ln |Λ|] =         ψ                    + D ln 2 + ln |W|            (B.81)
+                                       2
+                       i=1
+                                             (ν − D − 1)              νD
+           H[Λ] = − ln B(W, ν) −                         E [ln |Λ|] +          (B.82)
+                                                  2                    2
+where W is a D × D symmetric, positive deﬁnite matrix, and ψ(·) is the digamma
+function deﬁned by (B.25). The parameter ν is called the number of degrees of
+freedom of the distribution and is restricted to ν > D − 1 to ensure that the Gamma
+function in the normalization factor is well-deﬁned. In one dimension, the Wishart
+reduces to the gamma distribution Gam(λ|a, b) given by (B.26) with parameters
+a = ν/2 and b = 1/2W .
+
+[Page 707]
+Appendix C. Properties of Matrices
+In this appendix, we gather together some useful properties and identities involving
+matrices and determinants. This is not intended to be an introductory tutorial, and
+it is assumed that the reader is already familiar with basic linear algebra. For some
+results, we indicate how to prove them, whereas in more complex cases we leave
+the interested reader to refer to standard textbooks on the subject. In all cases, we
+assume that inverses exist and that matrix dimensions are such that the formulae
+are correctly deﬁned. A comprehensive discussion of linear algebra can be found in
+Golub and Van Loan (1996), and an extensive collection of matrix properties is given
+by Lütkepohl (1996). Matrix derivatives are discussed in Magnus and Neudecker
+(1999).
+
+
+Basic Matrix Identities
+A matrix A has elements Aij where i indexes the rows, and j indexes the columns.
+We use IN to denote the N × N identity matrix (also called the unit matrix), and
+where there is no ambiguity over dimensionality we simply use I. The transpose
+matrix AT has elements (AT )ij = Aji . From the deﬁnition of transpose, we have
+
+                                 (AB)T = BT AT                                 (C.1)
+
+which can be veriﬁed by writing out the indices. The inverse of A, denoted A−1 ,
+satisﬁes
+                             AA−1 = A−1 A = I.                             (C.2)
+Because ABB−1 A−1 = I, we have
+
+                               (AB)−1 = B−1 A−1 .                              (C.3)
+
+Also we have
+                                      −1           T
+                                 AT        = A−1                               (C.4)
+
+
+                                                                                695
+
+[Page 708]
+696   C. PROPERTIES OF MATRICES
+
+
+            which is easily proven by taking the transpose of (C.2) and applying (C.1).
+               A useful identity involving matrix inverses is the following
+
+                         (P−1 + BT R−1 B)−1 BT R−1 = PBT (BPBT + R)−1 .                       (C.5)
+
+            which is easily veriﬁed by right multiplying both sides by (BPBT + R). Suppose
+            that P has dimensionality N × N while R has dimensionality M × M , so that B is
+            M × N . Then if M  N , it will be much cheaper to evaluate the right-hand side of
+            (C.5) than the left-hand side. A special case that sometimes arises is
+
+                                      (I + AB)−1 A = A(I + BA)−1 .                            (C.6)
+
+            Another useful identity involving inverses is the following:
+
+                       (A + BD−1 C)−1 = A−1 − A−1 B(D + CA−1 B)−1 CA−1                        (C.7)
+
+            which is known as the Woodbury identity and which can be veriﬁed by multiplying
+            both sides by (A + BD−1 C). This is useful, for instance, when A is large and
+            diagonal, and hence easy to invert, while B has many rows but few columns (and
+            conversely for C) so that the right-hand side is much cheaper to evaluate than the
+            left-hand side.
+             A set of vectors {a1 , . . . , aN } is said to be linearly independent if the relation
+               n αn an = 0 holds only if all αn = 0. This implies that none of the vectors
+            can be expressed as a linear combination of the remainder. The rank of a matrix is
+            the maximum number of linearly independent rows (or equivalently the maximum
+            number of linearly independent columns).
+
+
+            Traces and Determinants
+            Trace and determinant apply to square matrices. The trace Tr(A) of a matrix A
+            is deﬁned as the sum of the elements on the leading diagonal. By writing out the
+            indices, we see that
+                                          Tr(AB) = Tr(BA).                            (C.8)
+            By applying this formula multiple times to the product of three matrices, we see that
+
+                                   Tr(ABC) = Tr(CAB) = Tr(BCA)                                (C.9)
+
+            which is known as the cyclic property of the trace operator and which clearly extends
+            to the product of any number of matrices. The determinant |A| of an N × N matrix
+            A is deﬁned by                  
+                                    |A| =      (±1)A1i1 A2i2 · · · AN iN                   (C.10)
+            in which the sum is taken over all products consisting of precisely one element from
+            each row and one element from each column, with a coefﬁcient +1 or −1 according
+
+[Page 709]
+C. PROPERTIES OF MATRICES                       697
+
+
+to whether the permutation i1 i2 . . . iN is even or odd, respectively. Note that |I| = 1.
+Thus, for a 2 × 2 matrix, the determinant takes the form
+                                            
+                              a11 a12 
+                     |A| =                  = a11 a22 − a12 a21 .               (C.11)
+                                a21 a22 
+
+    The determinant of a product of two matrices is given by
+
+                                    |AB| = |A||B|                                  (C.12)
+
+as can be shown from (C.10). Also, the determinant of an inverse matrix is given by
+                                      −1 
+                                     A  = 1                                      (C.13)
+                                            |A|
+which can be shown by taking the determinant of (C.2) and applying (C.12).
+   If A and B are matrices of size N × M , then
+                                                   
+                        IN + ABT  = IM + AT B .                        (C.14)
+
+A useful special case is                
+                               IN + abT  = 1 + aT b                              (C.15)
+where a and b are N -dimensional column vectors.
+
+
+Matrix Derivatives
+Sometimes we need to consider derivatives of vectors and matrices with respect to
+scalars. The derivative of a vector a with respect to a scalar x is itself a vector whose
+components are given by              
+                                      ∂a        ∂ai
+                                             =                                      (C.16)
+                                      ∂x i      ∂x
+with an analogous deﬁnition for the derivative of a matrix. Derivatives with respect
+to vectors and matrices can also be deﬁned, for instance
+                                   
+                                     ∂x       ∂x
+                                          =                                   (C.17)
+                                     ∂a i ∂ai
+
+and similarly                              
+                                       ∂a            ∂ai
+                                                 =       .                         (C.18)
+                                       ∂b   ij
+                                                     ∂bj
+    The following is easily proven by writing out the components
+                              ∂         ∂
+                                xT a =    aT x = a.                                (C.19)
+                             ∂x        ∂x
+
+[Page 710]
+698   C. PROPERTIES OF MATRICES
+
+
+            Similarly
+                                         ∂            ∂A         ∂B
+                                            (AB) =        B+A        .                  (C.20)
+                                        ∂x             ∂x        ∂x
+            The derivative of the inverse of a matrix can be expressed as
+                                       ∂             ∂A −1
+                                          A−1 = −A−1    A                               (C.21)
+                                       ∂x            ∂x
+            as can be shown by differentiating the equation A−1 A = I using (C.20) and then
+            right multiplying by A−1 . Also
+                                                               
+                                        ∂                 −1 ∂A
+                                           ln |A| = Tr A                             (C.22)
+                                       ∂x                    ∂x
+
+            which we shall prove later. If we choose x to be one of the elements of A, we have
+                                            ∂
+                                                Tr (AB) = Bji                           (C.23)
+                                           ∂Aij
+
+            as can be seen by writing out the matrices using index notation. We can write this
+            result more compactly in the form
+                                             ∂
+                                               Tr (AB) = BT .                           (C.24)
+                                            ∂A
+            With this notation, we have the following properties
+                                      ∂
+                                         Tr AT B = B                                    (C.25)
+                                     ∂A
+                                           ∂
+                                             Tr(A) = I                                  (C.26)
+                                         ∂A
+                                     ∂
+                                        Tr(ABAT ) = A(B + BT )                          (C.27)
+                                    ∂A
+            which can again be proven by writing out the matrix indices. We also have
+                                            ∂              T
+                                              ln |A| = A−1                              (C.28)
+                                           ∂A
+            which follows from (C.22) and (C.26).
+
+
+            Eigenvector Equation
+            For a square matrix A of size M × M , the eigenvector equation is deﬁned by
+
+                                                Aui = λi ui                             (C.29)
+
+[Page 711]
+C. PROPERTIES OF MATRICES                    699
+
+
+for i = 1, . . . , M , where ui is an eigenvector and λi is the corresponding eigenvalue.
+This can be viewed as a set of M simultaneous homogeneous linear equations, and
+the condition for a solution is that
+                                       |A − λi I| = 0                             (C.30)
+which is known as the characteristic equation. Because this is a polynomial of order
+M in λi , it must have M solutions (though these need not all be distinct). The rank
+of A is equal to the number of nonzero eigenvalues.
+     Of particular interest are symmetric matrices, which arise as covariance ma-
+trices, kernel matrices, and Hessians. Symmetric matrices have the property that
+Aij = Aji , or equivalently AT = A. The inverse of a symmetric matrix is also sym-
+metric, as can be seen by taking the transpose of A−1 A = I and using AA−1 = I
+together with the symmetry of I.
+     In general, the eigenvalues of a matrix are complex numbers, but for symmetric
+matrices the eigenvalues λi are real. This can be seen by ﬁrst left multiplying (C.29)
+by (ui )T , where denotes the complex conjugate, to give
+
+                              (ui ) Aui = λi (ui ) ui .
+                                   T                    T
+                                                                                  (C.31)
+Next we take the complex conjugate of (C.29) and left multiply by uT
+                                                                   i to give
+                                           T 
+                                 uT
+                                  i Aui = λi ui ui .                              (C.32)
+where we have used A = A because we consider only real matrices A. Taking
+the transpose of the second of these equations, and using AT = A, we see that the
+left-hand sides of the two equations are equal, and hence that λi = λi and so λi
+must be real.
+      The eigenvectors ui of a real symmetric matrix can be chosen to be orthonormal
+(i.e., orthogonal and of unit length) so that
+                                        uT
+                                         i uj = Iij                               (C.33)
+where Iij are the elements of the identity matrix I. To show this, we ﬁrst left multiply
+(C.29) by uTj to give
+                                  uTj Aui = λi uj ui
+                                                 T
+                                                                                 (C.34)
+and hence, by exchange of indices, we have
+                                 uT
+                                  i Auj = λj ui uj .
+                                              T
+                                                                                  (C.35)
+We now take the transpose of the second equation and make use of the symmetry
+property AT = A, and then subtract the two equations to give
+
+                                             i uj = 0.
+                                 (λi − λj ) uT                                    (C.36)
+
+                               i uj = 0, and hence ui and uj are orthogonal. If the
+Hence, for λi = λj , we have uT
+two eigenvalues are equal, then any linear combination αui + βuj is also an eigen-
+vector with the same eigenvalue, so we can select one linear combination arbitrarily,
+
+[Page 712]
+700   C. PROPERTIES OF MATRICES
+
+
+            and then choose the second to be orthogonal to the ﬁrst (it can be shown that the de-
+            generate eigenvectors are never linearly dependent). Hence the eigenvectors can be
+            chosen to be orthogonal, and by normalizing can be set to unit length. Because there
+            are M eigenvalues, the corresponding M orthogonal eigenvectors form a complete
+            set and so any M -dimensional vector can be expressed as a linear combination of
+            the eigenvectors.
+                 We can take the eigenvectors ui to be the columns of an M × M matrix U,
+            which from orthonormality satisﬁes
+
+                                                 UT U = I.                                  (C.37)
+
+            Such a matrix is said to be orthogonal. Interestingly, the rows of this matrix are also
+            orthogonal, so that UUT = I. To show this, note that (C.37) implies UT UU−1 =
+            U−1 = UT and so UU−1 = UUT = I. Using (C.12), it also follows that |U| = 1.
+                The eigenvector equation (C.29) can be expressed in terms of U in the form
+
+                                                 AU = UΛ                                    (C.38)
+
+            where Λ is an M × M diagonal matrix whose diagonal elements are given by the
+            eigenvalues λi .
+                 If we consider a column vector x that is transformed by an orthogonal matrix U
+            to give a new vector
+                                                   = Ux
+                                                  x                                      (C.39)
+            then the length of the vector is preserved because
+
+                                             = xT UT Ux = xT x
+                                         T x
+                                         x                                                  (C.40)
+
+            and similarly the angle between any two such vectors is preserved because
+
+                                             = xT UT Uy = xT y.
+                                         T y
+                                         x                                                  (C.41)
+
+            Thus, multiplication by U can be interpreted as a rigid rotation of the coordinate
+            system.
+                From (C.38), it follows that
+
+                                                UT AU = Λ                                   (C.42)
+
+            and because Λ is a diagonal matrix, we say that the matrix A is diagonalized by the
+            matrix U. If we left multiply by U and right multiply by UT , we obtain
+
+                                                A = UΛUT                                    (C.43)
+
+            Taking the inverse of this equation, and using (C.3) together with U−1 = UT , we
+            have
+                                            A−1 = UΛ−1 UT .                           (C.44)
+
+[Page 713]
+C. PROPERTIES OF MATRICES                     701
+
+
+These last two equations can also be written in the form
+
+                                          
+                                          M
+                                 A =              λ i ui uT
+                                                          i                     (C.45)
+                                            i=1
+                                          
+                                          M
+                                            1
+                              A−1     =                ui uT
+                                                           i .                  (C.46)
+                                                  λi
+                                            i=1
+
+If we take the determinant of (C.43), and use (C.12), we obtain
+
+                                            
+                                            M
+                                    |A| =         λi .                          (C.47)
+                                            i=1
+
+Similarly, taking the trace of (C.43), and using the cyclic property (C.8) of the trace
+operator together with UT U = I, we have
+
+                                             
+                                             M
+                                  Tr(A) =           λi .                        (C.48)
+                                              i=1
+
+We leave it as an exercise for the reader to verify (C.22) by making use of the results
+(C.33), (C.45), (C.46), and (C.47).
+     A matrix A is said to be positive deﬁnite, denoted by A  0, if wT Aw > 0 for
+all values of the vector w. Equivalently, a positive deﬁnite matrix has λi > 0 for all
+of its eigenvalues (as can be seen by setting w to each of the eigenvectors in turn,
+and by noting that an arbitrary vector can be expanded as a linear combination of the
+eigenvectors). Note that positive deﬁnite is not the same as all the elements being
+positive. For example, the matrix
+                                               
+                                         1 2
+                                                                                (C.49)
+                                         3 4
+
+has eigenvalues λ1  5.37 and λ2  −0.37. A matrix is said to be positive semidef-
+inite if wT Aw ⩾ 0 holds for all values of w, which is denoted A         0, and is
+equivalent to λi ⩾ 0.
+
+[Page 714]
+Appendix D. Calculus of Variations
+We can think of a function y(x) as being an operator that, for any input value x,
+returns an output value y. In the same way, we can deﬁne a functional F [y] to be
+an operator that takes a function y(x) and returns an output value F . An example of
+a functional is the length of a curve drawn in a two-dimensional plane in which the
+path of the curve is deﬁned in terms of a function. In the context of machine learning,
+a widely used functional is the entropy H[x] for a continuous variable x because, for
+any choice of probability density function p(x), it returns a scalar value representing
+the entropy of x under that density. Thus the entropy of p(x) could equally well have
+been written as H[p].
+     A common problem in conventional calculus is to ﬁnd a value of x that max-
+imizes (or minimizes) a function y(x). Similarly, in the calculus of variations we
+seek a function y(x) that maximizes (or minimizes) a functional F [y]. That is, of all
+possible functions y(x), we wish to ﬁnd the particular function for which the func-
+tional F [y] is a maximum (or minimum). The calculus of variations can be used, for
+instance, to show that the shortest path between two points is a straight line or that
+the maximum entropy distribution is a Gaussian.
+     If we weren’t familiar with the rules of ordinary calculus, we could evaluate a
+conventional derivative dy/ dx by making a small change to the variable x and
+then expanding in powers of , so that
+                                                   dy
+                           y(x + ) = y(x) +             + O( 2 )          (D.1)
+                                                   dx
+and ﬁnally taking the limit → 0. Similarly, for a function of several variables
+y(x1 , . . . , xD ), the corresponding partial derivatives are deﬁned by
+                                                            
+                                                            D
+                                                              ∂y                 2
+      y(x1 + 1 , . . . , xD + D ) = y(x1 , . . . , xD ) +               i + O(       ).   (D.2)
+                                                                  ∂xi
+                                                            i=1
+
+The analogous deﬁnition of a functional derivative arises when we consider how
+much a functional F [y] changes when we make a small change η(x) to the function
+
+
+                                                                                           703
+
+[Page 715]
+704      D. CALCULUS OF VARIATIONS
+
+      Figure D.1   A functional derivative can be deﬁned by
+                   considering how the value of a functional
+                   F [y] changes when the function y(x) is
+                   changed to y(x) + η(x) where η(x) is an
+                   arbitrary function of x.
+                                                                    y(x)
+
+                                                                           y(x) + η(x)
+
+                                                                                                      x
+
+                   y(x), where η(x) is an arbitrary function of x, as illustrated in Figure D.1. We denote
+                   the functional derivative of E[f ] with respect to f (x) by δF/δf (x), and deﬁne it by
+                   the following relation:
+                                                                 
+                                                                       δF
+                               F [y(x) + η(x)] = F [y(x)] +                  η(x) dx + O( 2 ).       (D.3)
+                                                                      δy(x)
+                   This can be seen as a natural extension of (D.2) in which F [y] now depends on a
+                   continuous set of variables, namely the values of y at all points x. Requiring that the
+                   functional be stationary with respect to small variations in the function y(x) gives
+                                                  
+                                                       δE
+                                                             η(x) dx = 0.                           (D.4)
+                                                     δy(x)
+                   Because this must hold for an arbitrary choice of η(x), it follows that the functional
+                   derivative must vanish. To see this, imagine choosing a perturbation η(x) that is zero
+                   everywhere except in the neighbourhood of a point    x, in which case the functional
+                   derivative must be zero at x =   x. However, because this must be true for every
+                   choice of 
+                             x, the functional derivative must vanish for all values of x.
+                        Consider a functional that is deﬁned by an integral over a function G(y, y  , x)
+                   that depends on both y(x) and its derivative y  (x) as well as having a direct depen-
+                   dence on x                         
+                                             F [y] = G (y(x), y  (x), x) dx                        (D.5)
+
+                   where the value of y(x) is assumed to be ﬁxed at the boundary of the region of
+                   integration (which might be at inﬁnity). If we now consider variations in the function
+                   y(x), we obtain
+                                                      
+                                                            ∂G         ∂G
+                     F [y(x) + η(x)] = F [y(x)] +               η(x) +  η  (x) dx + O( 2 ). (D.6)
+                                                             ∂y        ∂y
+                   We now have to cast this in the form (D.3). To do so, we integrate the second term by
+                   parts and make use of the fact that η(x) must vanish at the boundary of the integral
+                   (because y(x) is ﬁxed at the boundary). This gives
+                                                                          
+                                                          ∂G       d ∂G
+                    F [y(x) + η(x)] = F [y(x)] +               −                 η(x) dx + O( 2 ) (D.7)
+                                                           ∂y     dx ∂y 
+
+[Page 716]
+D. CALCULUS OF VARIATIONS                      705
+
+
+             from which we can read off the functional derivative by comparison with (D.3).
+             Requiring that the functional derivative vanishes then gives
+                                                            
+                                            ∂G       d ∂G
+                                                −               =0                    (D.8)
+                                            ∂y      dx ∂y 
+
+             which are known as the Euler-Lagrange equations. For example, if
+
+                                            G = y(x)2 + (y  (x))
+                                                                    2
+                                                                                              (D.9)
+
+             then the Euler-Lagrange equations take the form
+
+                                                        d2 y
+                                               y(x) −        = 0.                            (D.10)
+                                                        dx2
+             This second order differential equation can be solved for y(x) by making use of the
+             boundary conditions on y(x).
+                  Often, we consider functionals deﬁned by integrals whose integrands take the
+             form G(y, x) and that do not depend on the derivatives of y(x). In this case, station-
+             arity simply requires that ∂G/∂y(x) = 0 for all values of x.
+                  If we are optimizing a functional with respect to a probability distribution, then
+             we need to maintain the normalization constraint on the probabilities. This is often
+Appendix E   most conveniently done using a Lagrange multiplier, which then allows an uncon-
+             strained optimization to be performed.
+                  The extension of the above results to a multidimensional variable x is straight-
+             forward. For a more comprehensive discussion of the calculus of variations, see
+             Sagan (1969).
+
+[Page 717]
+Appendix E. Lagrange Multipliers
+Lagrange multipliers, also sometimes called undetermined multipliers, are used to
+ﬁnd the stationary points of a function of several variables subject to one or more
+constraints.
+    Consider the problem of ﬁnding the maximum of a function f (x1 , x2 ) subject to
+a constraint relating x1 and x2 , which we write in the form
+
+                                    g(x1 , x2 ) = 0.                              (E.1)
+
+One approach would be to solve the constraint equation (E.1) and thus express x2 as
+a function of x1 in the form x2 = h(x1 ). This can then be substituted into f (x1 , x2 )
+to give a function of x1 alone of the form f (x1 , h(x1 )). The maximum with respect
+to x1 could then be found by differentiation in the usual way, to give the stationary
+value x1 , with the corresponding value of x2 given by x2 = h(x1 ).
+      One problem with this approach is that it may be difﬁcult to ﬁnd an analytic
+solution of the constraint equation that allows x2 to be expressed as an explicit func-
+tion of x1 . Also, this approach treats x1 and x2 differently and so spoils the natural
+symmetry between these variables.
+      A more elegant, and often simpler, approach is based on the introduction of a
+parameter λ called a Lagrange multiplier. We shall motivate this technique from
+a geometrical perspective. Consider a D-dimensional variable x with components
+x1 , . . . , xD . The constraint equation g(x) = 0 then represents a (D−1)-dimensional
+surface in x-space as indicated in Figure E.1.
+      We ﬁrst note that at any point on the constraint surface the gradient ∇g(x) of
+the constraint function will be orthogonal to the surface. To see this, consider a point
+x that lies on the constraint surface, and consider a nearby point x +  that also lies
+on the surface. If we make a Taylor expansion around x, we have
+
+                            g(x + )  g(x) + T ∇g(x).                           (E.2)
+
+Because both x and x +  lie on the constraint surface, we have g(x) = g(x + ) and
+hence T ∇g(x)  0. In the limit  → 0 we have T ∇g(x) = 0, and because  is
+
+
+                                                                                   707
+
+[Page 718]
+708      E. LAGRANGE MULTIPLIERS
+
+      Figure E.1   A geometrical picture of the technique of La-                               ∇f (x)
+                   grange multipliers in which we seek to maximize a
+                   function f (x), subject to the constraint g(x) = 0.
+                   If x is D dimensional, the constraint g(x) = 0 cor-                       xA
+                   responds to a subspace of dimensionality D − 1,
+                   indicated by the red curve. The problem can
+                   be solved by optimizing the Lagrangian function               ∇g(x)
+                   L(x, λ) = f (x) + λg(x).
+
+
+                                                                                                  g(x) = 0
+
+
+                   then parallel to the constraint surface g(x) = 0, we see that the vector ∇g is normal
+                   to the surface.
+                        Next we seek a point x on the constraint surface such that f (x) is maximized.
+                   Such a point must have the property that the vector ∇f (x) is also orthogonal to the
+                   constraint surface, as illustrated in Figure E.1, because otherwise we could increase
+                   the value of f (x) by moving a short distance along the constraint surface. Thus ∇f
+                   and ∇g are parallel (or anti-parallel) vectors, and so there must exist a parameter λ
+                   such that
+                                                        ∇f + λ∇g = 0                                (E.3)
+                   where λ = 0 is known as a Lagrange multiplier. Note that λ can have either sign.
+                      At this point, it is convenient to introduce the Lagrangian function deﬁned by
+                                                  L(x, λ) ≡ f (x) + λg(x).                           (E.4)
+                   The constrained stationarity condition (E.3) is obtained by setting ∇x L = 0. Fur-
+                   thermore, the condition ∂L/∂λ = 0 leads to the constraint equation g(x) = 0.
+                        Thus to ﬁnd the maximum of a function f (x) subject to the constraint g(x) = 0,
+                   we deﬁne the Lagrangian function given by (E.4) and we then ﬁnd the stationary
+                   point of L(x, λ) with respect to both x and λ. For a D-dimensional vector x, this
+                   gives D + 1 equations that determine both the stationary point x and the value of λ.
+                   If we are only interested in x , then we can eliminate λ from the stationarity equa-
+                   tions without needing to ﬁnd its value (hence the term ‘undetermined multiplier’).
+                        As a simple example, suppose we wish to ﬁnd the stationary point of the function
+                   f (x1 , x2 ) = 1 − x21 − x22 subject to the constraint g(x1 , x2 ) = x1 + x2 − 1 = 0, as
+                   illustrated in Figure E.2. The corresponding Lagrangian function is given by
+                                         L(x, λ) = 1 − x21 − x22 + λ(x1 + x2 − 1).                   (E.5)
+                   The conditions for this Lagrangian to be stationary with respect to x1 , x2 , and λ give
+                   the following coupled equations:
+                                                       −2x1 + λ = 0                                  (E.6)
+                                                       −2x2 + λ = 0                                  (E.7)
+                                                     x1 + x2 − 1 = 0.                                (E.8)
+
+[Page 719]
+E. LAGRANGE MULTIPLIERS                               709
+
+Figure E.2   A simple example of the use of Lagrange multipli-                 x2
+             ers in which the aim is to maximize f (x1 , x2 ) =
+             1 − x21 − x22 subject to the constraint g(x1 , x2 ) = 0
+             where g(x1 , x2 ) = x1 + x2 − 1. The circles show
+             contours of the function f (x1 , x2 ), and the diagonal                         (x1 , x2 )
+             line shows the constraint surface g(x1 , x2 ) = 0.
+
+                                                                                                      x1
+
+                                                                                             g(x1 , x2 ) = 0
+
+
+             Solution of these equations then gives the stationary point as (x1 , x2 ) = ( 12 , 12 ), and
+             the corresponding value for the Lagrange multiplier is λ = 1.
+                  So far, we have considered the problem of maximizing a function subject to an
+             equality constraint of the form g(x) = 0. We now consider the problem of maxi-
+             mizing f (x) subject to an inequality constraint of the form g(x) ⩾ 0, as illustrated
+             in Figure E.3.
+                  There are now two kinds of solution possible, according to whether the con-
+             strained stationary point lies in the region where g(x) > 0, in which case the con-
+             straint is inactive, or whether it lies on the boundary g(x) = 0, in which case the
+             constraint is said to be active. In the former case, the function g(x) plays no role
+             and so the stationary condition is simply ∇f (x) = 0. This again corresponds to
+             a stationary point of the Lagrange function (E.4) but this time with λ = 0. The
+             latter case, where the solution lies on the boundary, is analogous to the equality con-
+             straint discussed previously and corresponds to a stationary point of the Lagrange
+             function (E.4) with λ = 0. Now, however, the sign of the Lagrange multiplier is
+             crucial, because the function f (x) will only be at a maximum if its gradient is ori-
+             ented away from the region g(x) > 0, as illustrated in Figure E.3. We therefore have
+             ∇f (x) = −λ∇g(x) for some value of λ > 0.
+                  For either of these two cases, the product λg(x) = 0. Thus the solution to the
+
+Figure E.3   Illustration of the problem of maximizing                                         ∇f (x)
+             f (x) subject to the inequality constraint
+             g(x) ⩾ 0.
+                                                                                             xA
+
+                                                                               ∇g(x)
+
+                                                                                        xB
+
+                                                                                                  g(x) = 0
+                                                              g(x) > 0
+[Visual content - page 719: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 720]
+710          E. LAGRANGE MULTIPLIERS
+
+
+                   problem of maximizing f (x) subject to g(x) ⩾ 0 is obtained by optimizing the
+                   Lagrange function (E.4) with respect to x and λ subject to the conditions
+
+                                                         g(x) ⩾ 0                                       (E.9)
+                                                            λ ⩾ 0                                      (E.10)
+                                                        λg(x) = 0                                      (E.11)
+
+                   These are known as the Karush-Kuhn-Tucker (KKT) conditions (Karush, 1939; Kuhn
+                   and Tucker, 1951).
+                        Note that if we wish to minimize (rather than maximize) the function f (x) sub-
+                   ject to an inequality constraint g(x) ⩾ 0, then we minimize the Lagrangian function
+                   L(x, λ) = f (x) − λg(x) with respect to x, again subject to λ ⩾ 0.
+                        Finally, it is straightforward to extend the technique of Lagrange multipliers to
+                   the case of multiple equality and inequality constraints. Suppose we wish to maxi-
+                   mize f (x) subject to gj (x) = 0 for j = 1, . . . , J, and hk (x) ⩾ 0 for k = 1, . . . , K.
+                   We then introduce Lagrange multipliers {λj } and {µk }, and then optimize the La-
+                   grangian function given by
+
+                                                                
+                                                                J                    
+                                                                                     K
+                                 L(x, {λj }, {µk }) = f (x) +          λj gj (x) +         µk hk (x)   (E.12)
+                                                                j =1                 k=1
+
+                   subject to µk ⩾ 0 and µk hk (x) = 0 for k = 1, . . . , K. Extensions to constrained
+Appendix D         functional derivatives are similarly straightforward. For a more detailed discussion
+                   of the technique of Lagrange multipliers, see Nocedal and Wright (1999).

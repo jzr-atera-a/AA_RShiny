@@ -1,0 +1,967 @@
+[Page 561]
+546          11. SAMPLING METHODS
+
+Figure 11.12 The Gibbs sampling method requires samples
+to be drawn from the conditional distribution of a variable condi-
+tioned on the remaining variables. For graphical models, this
+conditional distribution is a function only of the states of the
+nodes in the Markov blanket. For an undirected graph this com-
+prises the set of neighbours, as shown on the left, while for a
+directed graph the Markov blanket comprises the parents, the
+children, and the co-parents, as shown on the right.
+
+
+                       inal conditional distributions (conditioned on the parents) deﬁning each node, and
+                       so standard sampling techniques can be employed. In general, the full conditional
+                       distributions will be of a complex form that does not permit the use of standard sam-
+                       pling algorithms. However, if these conditionals are log concave, then sampling can
+                       be done efﬁciently using adaptive rejection sampling (assuming the corresponding
+                       variable is a scalar).
+                            If, at each stage of the Gibbs sampling algorithm, instead of drawing a sample
+                       from the corresponding conditional distribution, we make a point estimate of the
+                       variable given by the maximum of the conditional distribution, then we obtain the
+                       iterated conditional modes (ICM) algorithm discussed in Section 8.3.3. Thus ICM
+                       can be seen as a greedy approximation to Gibbs sampling.
+                            Because the basic Gibbs sampling technique considers one variable at a time,
+                       there are strong dependencies between successive samples. At the opposite extreme,
+                       if we could draw samples directly from the joint distribution (an operation that we
+                       are supposing is intractable), then successive samples would be independent. We can
+                       hope to improve on the simple Gibbs sampler by adopting an intermediate strategy in
+                       which we sample successively from groups of variables rather than individual vari-
+                       ables. This is achieved in the blocking Gibbs sampling algorithm by choosing blocks
+                       of variables, not necessarily disjoint, and then sampling jointly from the variables in
+                       each block in turn, conditioned on the remaining variables (Jensen et al., 1995).
+
+
+             11.4. Slice Sampling
+                       We have seen that one of the difﬁculties with the Metropolis algorithm is the sensi-
+                       tivity to step size. If this is too small, the result is slow decorrelation due to random
+                       walk behaviour, whereas if it is too large the result is inefﬁciency due to a high rejec-
+                       tion rate. The technique of slice sampling (Neal, 2003) provides an adaptive step size
+                       that is automatically adjusted to match the characteristics of the distribution. Again
+                       it requires that we are able to evaluate the unnormalized distribution    p(z).
+                            Consider ﬁrst the univariate case. Slice sampling involves augmenting z with
+                       an additional variable u and then drawing samples from the joint (z, u) space. We
+                       shall see another example of this approach when we discuss hybrid Monte Carlo in
+                       Section 11.5. The goal is to sample uniformly from the area under the distribution
+
+[Page 562]
+11.4. Slice Sampling         547
+
+          p̃(z)                                                          p̃(z)
+
+                  u                                                   zmin        u        zmax
+
+
+                  z (τ )                            z                             z (τ )                     z
+                              (a)                                                             (b)
+
+Figure 11.13 Illustration of slice sampling. (a) For a given value z (τ ) , a value of u is chosen uniformly in
+the region 0 ⩽ u ⩽ e p(z (τ ) ), which then deﬁnes a ‘slice’ through the distribution, shown by the solid horizontal
+lines. (b) Because it is infeasible to sample directly from a slice, a new sample of z is drawn from a region
+zmin ⩽ z ⩽ zmax , which contains the previous value z (τ ) .
+
+
+                           given by
+                                                                    1/Zp       if 0 ⩽ u ⩽ 
+                                                                                          p(z)
+                                                        
+                                                        p(z, u) =                                                (11.51)
+                                                                    0          otherwise
+                                         
+                           where Zp =        
+                                             p(z) dz. The marginal distribution over z is given by
+                                                                    ep(z)
+                                                                              1       
+                                                                                      p(z)
+                                                    
+                                                    p(z, u) du =                 du =      = p(z)                (11.52)
+                                                                     0        Zp       Zp
+
+                           and so we can sample from p(z) by sampling from            p(z, u) and then ignoring the u
+                           values. This can be achieved by alternately sampling z and u. Given the value of z
+                           we evaluate   p(z) and then sample u uniformly in the range 0 ⩽ u ⩽         p(z), which is
+                           straightforward. Then we ﬁx u and sample z uniformly from the ‘slice’ through the
+                           distribution deﬁned by {z :    p(z) > u}. This is illustrated in Figure 11.13(a).
+                                 In practice, it can be difﬁcult to sample directly from a slice through the distribu-
+                           tion and so instead we deﬁne a sampling scheme that leaves the uniform distribution
+                           under  p(z, u) invariant, which can be achieved by ensuring that detailed balance is
+                           satisﬁed. Suppose the current value of z is denoted z (τ ) and that we have obtained
+                           a corresponding sample u. The next value of z is obtained by considering a region
+                           zmin ⩽ z ⩽ zmax that contains z (τ ) . It is in the choice of this region that the adap-
+                           tation to the characteristic length scales of the distribution takes place. We want the
+                           region to encompass as much of the slice as possible so as to allow large moves in z
+                           space while having as little as possible of this region lying outside the slice, because
+                           this makes the sampling less efﬁcient.
+                                 One approach to the choice of region involves starting with a region containing
+                           z (τ ) having some width w and then testing each of the end points to see if they lie
+                           within the slice. If either end point does not, then the region is extended in that
+                           direction by increments of value w until the end point lies outside the region. A
+                           candidate value z  is then chosen uniformly from this region, and if it lies within the
+                           slice, then it forms z (τ +1) . If it lies outside the slice, then the region is shrunk such
+                           that z  forms an end point and such that the region still contains z (τ ) . Then another
+
+[Page 563]
+548   11. SAMPLING METHODS
+
+
+            candidate point is drawn uniformly from this reduced region and so on, until a value
+            of z is found that lies within the slice.
+                 Slice sampling can be applied to multivariate distributions by repeatedly sam-
+            pling each variable in turn, in the manner of Gibbs sampling. This requires that
+            we are able to compute, for each component zi , a function that is proportional to
+            p(zi |z\i ).
+
+
+      11.5. The Hybrid Monte Carlo Algorithm
+
+            As we have already noted, one of the major limitations of the Metropolis algorithm
+            is that it can exhibit random walk behaviour whereby the distance traversed through
+            the state space grows only as the square root of the number of steps. The problem
+            cannot be resolved simply by taking bigger steps as this leads to a high rejection rate.
+                 In this section, we introduce a more sophisticated class of transitions based on an
+            analogy with physical systems and that has the property of being able to make large
+            changes to the system state while keeping the rejection probability small. It is ap-
+            plicable to distributions over continuous variables for which we can readily evaluate
+            the gradient of the log probability with respect to the state variables. We will discuss
+            the dynamical systems framework in Section 11.5.1, and then in Section 11.5.2 we
+            explain how this may be combined with the Metropolis algorithm to yield the pow-
+            erful hybrid Monte Carlo algorithm. A background in physics is not required as this
+            section is self-contained and the key results are all derived from ﬁrst principles.
+
+                11.5.1 Dynamical systems
+                 The dynamical approach to stochastic sampling has its origins in algorithms for
+            simulating the behaviour of physical systems evolving under Hamiltonian dynam-
+            ics. In a Markov chain Monte Carlo simulation, the goal is to sample from a given
+            probability distribution p(z). The framework of Hamiltonian dynamics is exploited
+            by casting the probabilistic simulation in the form of a Hamiltonian system. In order
+            to remain in keeping with the literature in this area, we make use of the relevant
+            dynamical systems terminology where appropriate, which will be deﬁned as we go
+            along.
+                 The dynamics that we consider corresponds to the evolution of the state variable
+            z = {zi } under continuous time, which we denote by τ . Classical dynamics is de-
+            scribed by Newton’s second law of motion in which the acceleration of an object is
+            proportional to the applied force, corresponding to a second-order differential equa-
+            tion over time. We can decompose a second-order equation into two coupled ﬁrst-
+            order equations by introducing intermediate momentum variables r, corresponding
+            to the rate of change of the state variables z, having components
+                                                         dz i
+                                                  ri =                                      (11.53)
+                                                         dτ
+            where the zi can be regarded as position variables in this dynamics perspective. Thus
+
+[Page 564]
+11.5. The Hybrid Monte Carlo Algorithm                    549
+
+
+                       for each position variable there is a corresponding momentum variable, and the joint
+                       space of position and momentum variables is called phase space.
+                            Without loss of generality, we can write the probability distribution p(z) in the
+                       form
+                                                                1
+                                                      p(z) =       exp (−E(z))                       (11.54)
+                                                               Zp
+                       where E(z) is interpreted as the potential energy of the system when in state z. The
+                       system acceleration is the rate of change of momentum and is given by the applied
+                       force, which itself is the negative gradient of the potential energy
+
+                                                             dri    ∂E(z)
+                                                                 =−       .                                 (11.55)
+                                                             dτ      ∂zi
+                           It is convenient to reformulate this dynamical system using the Hamiltonian
+                       framework. To do this, we ﬁrst deﬁne the kinetic energy by
+                                                                    1        1 2
+                                                      K(r) =          r2 =   ri .                         (11.56)
+                                                                    2        2
+                                                                               i
+
+                       The total energy of the system is then the sum of its potential and kinetic energies
+
+                                                        H(z, r) = E(z) + K(r)                               (11.57)
+
+                       where H is the Hamiltonian function. Using (11.53), (11.55), (11.56), and (11.57),
+                       we can now express the dynamics of the system in terms of the Hamiltonian equa-
+Exercise 11.15         tions given by
+                                                             dz i       ∂H
+                                                                      =                                     (11.58)
+                                                             dτ         ∂ri
+                                                             dri          ∂H
+                                                                      = −     .                             (11.59)
+                                                             dτ           ∂zi
+
+
+                   William Hamilton                         His other great achievement was the development of
+                   1805–1865                                quaternions, which generalize the concept of complex
+                                                            numbers by introducing three distinct square roots of
+                    William Rowan Hamilton was an           minus one, which satisfy i2 = j 2 = k2 = ijk = −1.
+                    Irish mathematician and physicist,      It is said that these equations occurred to him while
+                    and child prodigy, who was ap-          walking along the Royal Canal in Dublin with his wife,
+                    pointed Professor of Astronomy at       on 16 October 1843, and he promptly carved the
+                    Trinity College, Dublin, in 1827, be-   equations into the side of Broome bridge. Although
+                    fore he had even graduated. One         there is no longer any evidence of the carving, there is
+of Hamilton’s most important contributions was a new        now a stone plaque on the bridge commemorating the
+formulation of dynamics, which played a signiﬁcant          discovery and displaying the quaternion equations.
+role in the later development of quantum mechanics.
+[Visual content - page 564: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 565]
+550   11. SAMPLING METHODS
+
+
+            During the evolution of this dynamical system, the value of the Hamiltonian H is
+            constant, as is easily seen by differentiation
+
+                                dH                ∂H dz i ∂H dri
+                                       =                  +
+                                dτ                 ∂zi dτ   ∂ri dτ
+                                             i
+                                                  ∂H ∂H     ∂H ∂H
+                                       =                   −               = 0.            (11.60)
+                                                   ∂zi ∂ri   ∂ri ∂zi
+                                             i
+
+                 A second important property of Hamiltonian dynamical systems, known as Li-
+            ouville’s Theorem, is that they preserve volume in phase space. In other words, if
+            we consider a region within the space of variables (z, r), then as this region evolves
+            under the equations of Hamiltonian dynamics, its shape may change but its volume
+            will not. This can be seen by noting that the ﬂow ﬁeld (rate of change of location in
+            phase space) is given by                        
+                                                      dz dr
+                                             V=          ,                                 (11.61)
+                                                      dτ dτ
+            and that the divergence of this ﬁeld vanishes
+                                                   ∂ dz i    ∂ dri
+                              div V =                      +
+                                                   ∂zi dτ    ∂ri dτ
+                                             i
+                                                       ∂ ∂H      ∂ ∂H
+                                       =           −           +            = 0.           (11.62)
+                                                       ∂zi ∂ri   ∂ri ∂zi
+                                             i
+
+               Now consider the joint distribution over phase space whose total energy is the
+            Hamiltonian, i.e., the distribution given by
+                                                    1
+                                       p(z, r) =      exp(−H(z, r)).                       (11.63)
+                                                   ZH
+            Using the two results of conservation of volume and conservation of H, it follows
+            that the Hamiltonian dynamics will leave p(z, r) invariant. This can be seen by
+            considering a small region of phase space over which H is approximately constant.
+            If we follow the evolution of the Hamiltonian equations for a ﬁnite time, then the
+            volume of this region will remain unchanged as will the value of H in this region, and
+            hence the probability density, which is a function only of H, will also be unchanged.
+                 Although H is invariant, the values of z and r will vary, and so by integrating
+            the Hamiltonian dynamics over a ﬁnite time duration it becomes possible to make
+            large changes to z in a systematic way that avoids random walk behaviour.
+                 Evolution under the Hamiltonian dynamics will not, however, sample ergodi-
+            cally from p(z, r) because the value of H is constant. In order to arrive at an ergodic
+            sampling scheme, we can introduce additional moves in phase space that change
+            the value of H while also leaving the distribution p(z, r) invariant. The simplest
+            way to achieve this is to replace the value of r with one drawn from its distribution
+            conditioned on z. This can be regarded as a Gibbs sampling step, and hence from
+
+[Page 566]
+11.5. The Hybrid Monte Carlo Algorithm                 551
+
+
+                 Section 11.3 we see that this also leaves the desired distribution invariant. Noting
+                 that z and r are independent in the distribution p(z, r), we see that the conditional
+Exercise 11.16   distribution p(r|z) is a Gaussian from which it is straightforward to sample.
+                      In a practical application of this approach, we have to address the problem of
+                 performing a numerical integration of the Hamiltonian equations. This will neces-
+                 sarily introduce numerical errors and so we should devise a scheme that minimizes
+                 the impact of such errors. In fact, it turns out that integration schemes can be devised
+                 for which Liouville’s theorem still holds exactly. This property will be important in
+                 the hybrid Monte Carlo algorithm, which is discussed in Section 11.5.2. One scheme
+                 for achieving this is called the leapfrog discretization and involves alternately updat-
+                 ing discrete-time approximations    z and  r to the position and momentum variables
+                 using
+                                                             ∂E
+                                  ri (τ + /2) = 
+                                                ri (τ ) −         (
+                                                                    z(τ ))                        (11.64)
+                                                            2 ∂zi
+                                     zi (τ + ) = 
+                                                 zi (τ ) + 
+                                                             ri (τ + /2)                         (11.65)
+                                                                     ∂E
+                                     ri (τ + ) = 
+                                                 ri (τ + /2) −           (
+                                                                            z(τ + )).            (11.66)
+                                                                    2 ∂zi
+                 We see that this takes the form of a half-step update of the momentum variables with
+                 step size /2, followed by a full-step update of the position variables with step size ,
+                 followed by a second half-step update of the momentum variables. If several leapfrog
+                 steps are applied in succession, it can be seen that half-step updates to the momentum
+                 variables can be combined into full-step updates with step size . The successive
+                 updates to position and momentum variables then leapfrog over each other. In order
+                 to advance the dynamics by a time interval τ , we need to take τ / steps. The error
+                 involved in the discretized approximation to the continuous time dynamics will go to
+                 zero, assuming a smooth function E(z), in the limit  → 0. However, for a nonzero
+                  as used in practice, some residual error will remain. We shall see in Section 11.5.2
+                 how the effects of such errors can be eliminated in the hybrid Monte Carlo algorithm.
+                      In summary then, the Hamiltonian dynamical approach involves alternating be-
+                 tween a series of leapfrog updates and a resampling of the momentum variables from
+                 their marginal distribution.
+                      Note that the Hamiltonian dynamics method, unlike the basic Metropolis algo-
+                 rithm, is able to make use of information about the gradient of the log probability
+                 distribution as well as about the distribution itself. An analogous situation is familiar
+                 from the domain of function optimization. In most cases where gradient informa-
+                 tion is available, it is highly advantageous to make use of it. Informally, this follows
+                 from the fact that in a space of dimension D, the additional computational cost of
+                 evaluating a gradient compared with evaluating the function itself will typically be a
+                 ﬁxed factor independent of D, whereas the D-dimensional gradient vector conveys
+                 D pieces of information compared with the one piece of information given by the
+                 function itself.
+
+[Page 567]
+552   11. SAMPLING METHODS
+
+
+                11.5.2 Hybrid Monte Carlo
+                 As we discussed in the previous section, for a nonzero step size , the discretiza-
+            tion of the leapfrog algorithm will introduce errors into the integration of the Hamil-
+            tonian dynamical equations. Hybrid Monte Carlo (Duane et al., 1987; Neal, 1996)
+            combines Hamiltonian dynamics with the Metropolis algorithm and thereby removes
+            any bias associated with the discretization.
+                 Speciﬁcally, the algorithm uses a Markov chain consisting of alternate stochastic
+            updates of the momentum variable r and Hamiltonian dynamical updates using the
+            leapfrog algorithm. After each application of the leapfrog algorithm, the resulting
+            candidate state is accepted or rejected according to the Metropolis criterion based
+            on the value of the Hamiltonian H. Thus if (z, r) is the initial state and (z , r )
+            is the state after the leapfrog integration, then this candidate state is accepted with
+            probability
+                                      min (1, exp{H(z, r) − H(z , r )}) .                  (11.67)
+                 If the leapfrog integration were to simulate the Hamiltonian dynamics perfectly,
+            then every such candidate step would automatically be accepted because the value
+            of H would be unchanged. Due to numerical errors, the value of H may sometimes
+            decrease, and we would like the Metropolis criterion to remove any bias due to this
+            effect and ensure that the resulting samples are indeed drawn from the required dis-
+            tribution. In order for this to be the case, we need to ensure that the update equations
+            corresponding to the leapfrog integration satisfy detailed balance (11.40). This is
+            easily achieved by modifying the leapfrog scheme as follows.
+                 Before the start of each leapfrog integration sequence, we choose at random,
+            with equal probability, whether to integrate forwards in time (using step size ) or
+            backwards in time (using step size −). We ﬁrst note that the leapfrog integration
+            scheme (11.64), (11.65), and (11.66) is time-reversible, so that integration for L steps
+            using step size − will exactly undo the effect of integration for L steps using step
+            size . Next we show that the leapfrog integration preserves phase-space volume
+            exactly. This follows from the fact that each step in the leapfrog scheme updates
+            either a zi variable or an ri variable by an amount that is a function only of the other
+            variable. As shown in Figure 11.14, this has the effect of shearing a region of phase
+            space while not altering its volume.
+                 Finally, we use these results to show that detailed balance holds. Consider a
+            small region R of phase space that, under a sequence of L leapfrog iterations of
+            step size , maps to a region R . Using conservation of volume under the leapfrog
+            iteration, we see that if R has volume δV then so too will R . If we choose an initial
+            point from the distribution (11.63) and then update it using L leapfrog interactions,
+            the probability of the transition going from R to R is given by
+                      1             1
+                        exp(−H(R))δV min {1, exp(−H(R) + H(R ))} .                         (11.68)
+                     ZH             2
+            where the factor of 1/2 arises from the probability of choosing to integrate with a
+            positive step size rather than a negative one. Similarly, the probability of starting in
+
+[Page 568]
+11.5. The Hybrid Monte Carlo Algorithm                 553
+
+
+        ri                                                     ri
+
+
+                                         zi                                                     zi
+
+Figure 11.14 Each step of the leapfrog algorithm (11.64)–(11.66) modiﬁes either a position variable zi or a
+momentum variable ri . Because the change to one variable is a function only of the other, any region in phase
+space will be sheared without change of volume.
+
+
+                      region R and integrating backwards in time to end up in region R is given by
+                                1               1
+                                  exp(−H(R ))δV min {1, exp(−H(R ) + H(R))} .                       (11.69)
+                               ZH               2
+                      It is easily seen that the two probabilities (11.68) and (11.69) are equal, and hence
+Exercise 11.17        detailed balance holds. Note that this proof ignores any overlap between the regions
+                      R and R but is easily generalized to allow for such overlap.
+                           It is not difﬁcult to construct examples for which the leapfrog algorithm returns
+                      to its starting position after a ﬁnite number of iterations. In such cases, the random
+                      replacement of the momentum values before each leapfrog integration will not be
+                      sufﬁcient to ensure ergodicity because the position variables will never be updated.
+                      Such phenomena are easily avoided by choosing the magnitude of the step size at
+                      random from some small interval, before each leapfrog integration.
+                           We can gain some insight into the behaviour of the hybrid Monte Carlo algo-
+                      rithm by considering its application to a multivariate Gaussian. For convenience,
+                      consider a Gaussian distribution p(z) with independent components, for which the
+                      Hamiltonian is given by
+                                                             1 1 2 1 2
+                                                 H(z, r) =           z +          ri .                (11.70)
+                                                             2    σi2 i    2
+                                                               i              i
+
+                      Our conclusions will be equally valid for a Gaussian distribution having correlated
+                      components because the hybrid Monte Carlo algorithm exhibits rotational isotropy.
+                      During the leapfrog integration, each pair of phase-space variables zi , ri evolves in-
+                      dependently. However, the acceptance or rejection of the candidate point is based
+                      on the value of H, which depends on the values of all of the variables. Thus, a
+                      signiﬁcant integration error in any one of the variables could lead to a high prob-
+                      ability of rejection. In order that the discrete leapfrog integration be a reasonably
+[Visual content - page 568: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 569]
+554   11. SAMPLING METHODS
+
+
+            good approximation to the true continuous-time dynamics, it is necessary for the
+            leapfrog integration scale  to be smaller than the shortest length-scale over which
+            the potential is varying signiﬁcantly. This is governed by the smallest value of σi ,
+            which we denote by σmin . Recall that the goal of the leapfrog integration in hybrid
+            Monte Carlo is to move a substantial distance through phase space to a new state
+            that is relatively independent of the initial state and still achieve a high probability of
+            acceptance. In order to achieve this, the leapfrog integration must be continued for a
+            number of iterations of order σmax /σmin .
+                 By contrast, consider the behaviour of a simple Metropolis algorithm with an
+            isotropic Gaussian proposal distribution of variance s2 , considered earlier. In order
+            to avoid high rejection rates, the value of s must be of order σmin . The exploration of
+            state space then proceeds by a random walk and takes of order (σmax /σmin )2 steps
+            to arrive at a roughly independent state.
+
+
+      11.6. Estimating the Partition Function
+            As we have seen, most of the sampling algorithms considered in this chapter re-
+            quire only the functional form of the probability distribution up to a multiplicative
+            constant. Thus if we write
+                                                      1
+                                          pE (z) =      exp(−E(z))                             (11.71)
+                                                     ZE
+            then the value of the normalization constant ZE , also known as the partition func-
+            tion, is not needed in order to draw samples from p(z). However, knowledge of the
+            value of ZE can be useful for Bayesian model comparison since it represents the
+            model evidence (i.e., the probability of the observed data given the model), and so
+            it is of interest to consider how its value might be obtained. We assume that direct
+            evaluation by summing, or integrating, the function exp(−E(z)) over the state space
+            of z is intractable.
+                  For model comparison, it is actually the ratio of the partition functions for two
+            models that is required. Multiplication of this ratio by the ratio of prior probabilities
+            gives the ratio of posterior probabilities, which can then be used for model selection
+            or model averaging.
+                  One way to estimate a ratio of partition functions is to use importance sampling
+            from a distribution with energy function G(z)
+                                          
+                                ZE            exp(−E(z))
+                                      = z
+                                ZG            exp(−G(z))
+                                          z
+                                              exp(−E(z)     + G(z)) exp(−G(z))
+                                      =     z        
+                                                        z exp(−G(z))
+                                      = EG(z) [exp(−E + G)]
+                                          
+                                             exp(−E(z(l) ) + G(z(l) ))                      (11.72)
+                                           l
+
+[Page 570]
+11.6. Estimating the Partition Function                555
+
+
+where {z(l) } are samples drawn from the distribution deﬁned by pG (z). If the dis-
+tribution pG is one for which the partition function can be evaluated analytically, for
+example a Gaussian, then the absolute value of ZE can be obtained.
+     This approach will only yield accurate results if the importance sampling distri-
+bution pG is closely matched to the distribution pE , so that the ratio pE /pG does not
+have wide variations. In practice, suitable analytically speciﬁed importance sampling
+distributions cannot readily be found for the kinds of complex models considered in
+this book.
+     An alternative approach is therefore to use the samples obtained from a Markov
+chain to deﬁne the importance-sampling distribution. If the transition probability for
+the Markov chain is given by T (z, z ), and the sample set is given by z(1) , . . . , z(L) ,
+then the sampling distribution can be written as
+
+                            1                     L
+                              exp (−G(z)) =   T (z(l) , z)                          (11.73)
+                           ZG
+                                                  l=1
+
+which can be used directly in (11.72).
+     Methods for estimating the ratio of two partition functions require for their suc-
+cess that the two corresponding distributions be reasonably closely matched. This is
+especially problematic if we wish to ﬁnd the absolute value of the partition function
+for a complex distribution because it is only for relatively simple distributions that
+the partition function can be evaluated directly, and so attempting to estimate the
+ratio of partition functions directly is unlikely to be successful. This problem can be
+tackled using a technique known as chaining (Neal, 1993; Barber and Bishop, 1997),
+which involves introducing a succession of intermediate distributions p2 , . . . , pM −1
+that interpolate between a simple distribution p1 (z) for which we can evaluate the
+normalization coefﬁcient Z1 and the desired complex distribution pM (z). We then
+have
+                                ZM       Z2 Z3       ZM
+                                     =          ···                              (11.74)
+                                Z1       Z1 Z2      ZM −1
+in which the intermediate ratios can be determined using Monte Carlo methods as
+discussed above. One way to construct such a sequence of intermediate systems
+is to use an energy function containing a continuous parameter 0 ⩽ α ⩽ 1 that
+interpolates between the two distributions
+
+                          Eα (z) = (1 − α)E1 (z) + αEM (z).                         (11.75)
+
+If the intermediate ratios in (11.74) are to be found using Monte Carlo, it may be
+more efﬁcient to use a single Markov chain run than to restart the Markov chain for
+each ratio. In this case, the Markov chain is run initially for the system p1 and then
+after some suitable number of steps moves on to the next distribution in the sequence.
+Note, however, that the system must remain close to the equilibrium distribution at
+each stage.
+
+[Page 571]
+556    11. SAMPLING METHODS
+
+
+Exercises
+            11.1 ( ) www Show that the ﬁnite sample estimator f deﬁned by (11.2) has mean
+                 equal to E[f ] and variance given by (11.3).
+            11.2 ( ) Suppose that z is a random variable with uniform distribution over (0, 1) and
+                 that we transform z using y = h−1 (z) where h(y) is given by (11.6). Show that y
+                 has the distribution p(y).
+            11.3 ( ) Given a random variable z that is uniformly distributed over (0, 1), ﬁnd a trans-
+                 formation y = f (z) such that y has a Cauchy distribution given by (11.8).
+            11.4 ( ) Suppose that z1 and z2 are uniformly distributed over the unit circle, as
+                 shown in Figure 11.3, and that we make the change of variables given by (11.10)
+                 and (11.11). Show that (y1 , y2 ) will be distributed according to (11.12).
+            11.5 ( ) www Let z be a D-dimensional random variable having a Gaussian distribu-
+                 tion with zero mean and unit covariance matrix, and suppose that the positive deﬁnite
+                 symmetric matrix Σ has the Cholesky decomposition Σ = LLT where L is a lower-
+                 triangular matrix (i.e., one with zeros above the leading diagonal). Show that the
+                 variable y = µ + Lz has a Gaussian distribution with mean µ and covariance Σ.
+                 This provides a technique for generating samples from a general multivariate Gaus-
+                 sian using samples from a univariate Gaussian having zero mean and unit variance.
+            11.6 ( ) www In this exercise, we show more carefully that rejection sampling does
+                 indeed draw samples from the desired distribution p(z). Suppose the proposal dis-
+                 tribution is q(z) and show that the probability of a sample value z being accepted is
+                 given by p(z)/kq(z) where  p is any unnormalized distribution that is proportional to
+                 p(z), and the constant k is set to the smallest value that ensures kq(z) ⩾ p(z) for all
+                 values of z. Note that the probability of drawing a value z is given by the probability
+                 of drawing that value from q(z) times the probability of accepting that value given
+                 that it has been drawn. Make use of this, along with the sum and product rules of
+                 probability, to write down the normalized form for the distribution over z, and show
+                 that it equals p(z).
+            11.7 ( ) Suppose that z has a uniform distribution over the interval [0, 1]. Show that the
+                 variable y = b tan z + c has a Cauchy distribution given by (11.16).
+            11.8 ( ) Determine expressions for the coefﬁcients ki in the envelope distribution
+                 (11.17) for adaptive rejection sampling using the requirements of continuity and nor-
+                 malization.
+            11.9 ( ) By making use of the technique discussed in Section 11.1.1 for sampling
+                 from a single exponential distribution, devise an algorithm for sampling from the
+                 piecewise exponential distribution deﬁned by (11.17).
+        11.10 ( ) Show that the simple random walk over the integers deﬁned by (11.34), (11.35),
+              and (11.36) has the property that E[(z (τ ) )2 ] = E[(z (τ −1) )2 ] + 1/2 and hence by
+              induction that E[(z (τ ) )2 ] = τ /2.
+
+[Page 572]
+Exercises        557
+
+Figure 11.15   A probability distribution over two variables z1 z2
+               and z2 that is uniform over the shaded regions
+               and that is zero everywhere else.
+
+
+                                                                                              z1
+
+
+     11.11 ( ) www Show that the Gibbs sampling algorithm, discussed in Section 11.3,
+           satisﬁes detailed balance as deﬁned by (11.40).
+     11.12 ( ) Consider the distribution shown in Figure 11.15. Discuss whether the standard
+           Gibbs sampling procedure for this distribution is ergodic, and therefore whether it
+           would sample correctly from this distribution
+     11.13 ( ) Consider the simple 3-node graph shown in Figure 11.16 in which the observed
+           node x is given by a Gaussian distribution N (x|µ, τ −1 ) with mean µ and precision
+           τ . Suppose that the marginal distributions over the mean and precision are given
+           by N (µ|µ0 , s0 ) and Gam(τ |a, b), where Gam(·|·, ·) denotes a gamma distribution.
+           Write down expressions for the conditional distributions p(µ|x, τ ) and p(τ |x, µ) that
+           would be required in order to apply Gibbs sampling to the posterior distribution
+           p(µ, τ |x).
+     11.14 ( ) Verify that the over-relaxation update (11.50), in which zi has mean µi and
+           variance σi , and where ν has zero mean and unit variance, gives a value zi with
+           mean µi and variance σi2 .
+     11.15 ( ) www Using (11.56) and (11.57), show that the Hamiltonian equation (11.58)
+           is equivalent to (11.53). Similarly, using (11.57) show that (11.59) is equivalent to
+           (11.55).
+     11.16 ( ) By making use of (11.56), (11.57), and (11.63), show that the conditional dis-
+           tribution p(r|z) is a Gaussian.
+
+Figure 11.16   A graph involving an observed Gaussian variable x with    µ                τ
+               prior distributions over its mean µ and precision τ .
+
+
+                                                                                     x
+
+[Page 573]
+558   11. SAMPLING METHODS
+
+
+      11.17 ( ) www Verify that the two probabilities (11.68) and (11.69) are equal, and hence
+            that detailed balance holds for the hybrid Monte Carlo algorithm.
+
+[Page 574]
+12
+                                Continuous
+                                  Latent
+                                 Variables
+
+
+             In Chapter 9, we discussed probabilistic models having discrete latent variables, such
+             as the mixture of Gaussians. We now explore models in which some, or all, of the
+             latent variables are continuous. An important motivation for such models is that
+             many data sets have the property that the data points all lie close to a manifold of
+             much lower dimensionality than that of the original data space. To see why this
+             might arise, consider an artiﬁcial data set constructed by taking one of the off-line
+Appendix A   digits, represented by a 64 × 64 pixel grey-level image, and embedding it in a larger
+             image of size 100×100 by padding with pixels having the value zero (corresponding
+             to white pixels) in which the location and orientation of the digit is varied at random,
+             as illustrated in Figure 12.1. Each of the resulting images is represented by a point in
+             the 100 × 100 = 10, 000-dimensional data space. However, across a data set of such
+             images, there are only three degrees of freedom of variability, corresponding to the
+             vertical and horizontal translations and the rotations. The data points will therefore
+             live on a subspace of the data space whose intrinsic dimensionality is three. Note
+
+
+                                                                                                559
+[Visual content - page 574: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 575]
+560          12. CONTINUOUS LATENT VARIABLES
+
+
+        Figure 12.1   A synthetic data set obtained by taking one of the off-line digit images and creating multi-
+                      ple copies in each of which the digit has undergone a random displacement and rotation
+                      within some larger image ﬁeld. The resulting images each have 100 × 100 = 10, 000
+                      pixels.
+
+
+                      that the manifold will be nonlinear because, for instance, if we translate the digit
+                      past a particular pixel, that pixel value will go from zero (white) to one (black) and
+                      back to zero again, which is clearly a nonlinear function of the digit position. In
+                      this example, the translation and rotation parameters are latent variables because we
+                      observe only the image vectors and are not told which values of the translation or
+                      rotation variables were used to create them.
+                           For real digit image data, there will be a further degree of freedom arising from
+                      scaling. Moreover there will be multiple additional degrees of freedom associated
+                      with more complex deformations due to the variability in an individual’s writing
+                      as well as the differences in writing styles between individuals. Nevertheless, the
+                      number of such degrees of freedom will be small compared to the dimensionality of
+                      the data set.
+Appendix A                 Another example is provided by the oil ﬂow data set, in which (for a given ge-
+                      ometrical conﬁguration of the gas, water, and oil phases) there are only two degrees
+                      of freedom of variability corresponding to the fraction of oil in the pipe and the frac-
+                      tion of water (the fraction of gas then being determined). Although the data space
+                      comprises 12 measurements, a data set of points will lie close to a two-dimensional
+                      manifold embedded within this space. In this case, the manifold comprises several
+                      distinct segments corresponding to different ﬂow regimes, each such segment being
+                      a (noisy) continuous two-dimensional manifold. If our goal is data compression, or
+                      density modelling, then there can be beneﬁts in exploiting this manifold structure.
+                           In practice, the data points will not be conﬁned precisely to a smooth low-
+                      dimensional manifold, and we can interpret the departures of data points from the
+                      manifold as ‘noise’. This leads naturally to a generative view of such models in
+                      which we ﬁrst select a point within the manifold according to some latent variable
+                      distribution and then generate an observed data point by adding noise, drawn from
+                      some conditional distribution of the data variables given the latent variables.
+                           The simplest continuous latent variable model assumes Gaussian distributions
+                      for both the latent and observed variables and makes use of a linear-Gaussian de-
+Section 8.1.4         pendence of the observed variables on the state of the latent variables. This leads
+                      to a probabilistic formulation of the well-known technique of principal component
+                      analysis (PCA), as well as to a related model called factor analysis.
+Section 12.1               In this chapter w will begin with a standard, nonprobabilistic treatment of PCA,
+                      and then we show how PCA arises naturally as the maximum likelihood solution to
+
+[Page 576]
+12.1. Principal Component Analysis              561
+
+       Figure 12.2   Principal component analysis seeks a space                                           u1
+                     of lower dimensionality, known as the princi-
+                     pal subspace and denoted by the magenta x2
+                     line, such that the orthogonal projection of                    xn
+                     the data points (red dots) onto this subspace
+                     maximizes the variance of the projected points
+                     (green dots). An alternative deﬁnition of PCA
+                     is based on minimizing the sum-of-squares                             n
+                                                                                           x
+                     of the projection errors, indicated by the blue
+                     lines.
+
+
+                                                                                                     x1
+
+
+Section 12.2         a particular form of linear-Gaussian latent variable model. This probabilistic refor-
+                     mulation brings many advantages, such as the use of EM for parameter estimation,
+                     principled extensions to mixtures of PCA models, and Bayesian formulations that
+                     allow the number of principal components to be determined automatically from the
+                     data. Finally, we discuss brieﬂy several generalizations of the latent variable concept
+                     that go beyond the linear-Gaussian assumption including non-Gaussian latent vari-
+                     ables, which leads to the framework of independent component analysis, as well as
+Section 12.4         models having a nonlinear relationship between latent and observed variables.
+
+
+               12.1. Principal Component Analysis
+
+                     Principal component analysis, or PCA, is a technique that is widely used for appli-
+                     cations such as dimensionality reduction, lossy data compression, feature extraction,
+                     and data visualization (Jolliffe, 2002). It is also known as the Karhunen-Loève trans-
+                     form.
+                          There are two commonly used deﬁnitions of PCA that give rise to the same
+                     algorithm. PCA can be deﬁned as the orthogonal projection of the data onto a lower
+                     dimensional linear space, known as the principal subspace, such that the variance of
+                     the projected data is maximized (Hotelling, 1933). Equivalently, it can be deﬁned as
+                     the linear projection that minimizes the average projection cost, deﬁned as the mean
+                     squared distance between the data points and their projections (Pearson, 1901). The
+                     process of orthogonal projection is illustrated in Figure 12.2. We consider each of
+                     these deﬁnitions in turn.
+
+                         12.1.1 Maximum variance formulation
+                         Consider a data set of observations {xn } where n = 1, . . . , N , and xn is a
+                     Euclidean variable with dimensionality D. Our goal is to project the data onto a
+                     space having dimensionality M < D while maximizing the variance of the projected
+                     data. For the moment, we shall assume that the value of M is given. Later in this
+
+[Page 577]
+562          12. CONTINUOUS LATENT VARIABLES
+
+
+                   chapter, we shall consider techniques to determine an appropriate value of M from
+                   the data.
+                        To begin with, consider the projection onto a one-dimensional space (M = 1).
+                   We can deﬁne the direction of this space using a D-dimensional vector u1 , which
+                   for convenience (and without loss of generality) we shall choose to be a unit vector
+                   so that uT1 u1 = 1 (note that we are only interested in the direction deﬁned by u1 ,
+                   not in the magnitude of u1 itself). Each data point xn is then projected onto a scalar
+                   value uT1 xn . The mean of the projected data is u1 x where x is the sample set mean
+                                                                     T
+
+                   given by
+                                                            1 
+                                                               N
+                                                       x=          xn                              (12.1)
+                                                           N
+                                                              n=1
+
+                   and the variance of the projected data is given by
+
+                                           1  T
+                                                N
+                                                           2
+                                                        1x
+                                               u1 xn − uT        1 Su1
+                                                              = uT                                (12.2)
+                                           N
+                                               n=1
+
+                   where S is the data covariance matrix deﬁned by
+
+                                                1 
+                                                      N
+                                             S=     (xn − x)(xn − x)T .                           (12.3)
+                                                N
+                                                     n=1
+
+                   We now maximize the projected variance uT 1 Su1 with respect to u1 . Clearly, this has
+                   to be a constrained maximization to prevent u1  → ∞. The appropriate constraint
+                   comes from the normalization condition uT   1 u1 = 1. To enforce this constraint,
+Appendix E         we introduce a Lagrange multiplier that we shall denote by λ1 , and then make an
+                   unconstrained maximization of
+
+                                                 1 Su1 + λ1 1 − u1 u1 .
+                                                uT               T
+                                                                                                  (12.4)
+
+                   By setting the derivative with respect to u1 equal to zero, we see that this quantity
+                   will have a stationary point when
+
+                                                       Su1 = λ1 u1                                (12.5)
+
+                   which says that u1 must be an eigenvector of S. If we left-multiply by uT
+                                                                                           1 and make
+                   use of uT
+                           1 u1 = 1, we see that the variance is given by
+
+
+                                                        1 Su1 = λ1
+                                                       uT                                         (12.6)
+
+                   and so the variance will be a maximum when we set u1 equal to the eigenvector
+                   having the largest eigenvalue λ1 . This eigenvector is known as the ﬁrst principal
+                   component.
+                       We can deﬁne additional principal components in an incremental fashion by
+                   choosing each new direction to be that which maximizes the projected variance
+
+[Page 578]
+12.1. Principal Component Analysis               563
+
+
+                 amongst all possible directions orthogonal to those already considered. If we con-
+                 sider the general case of an M -dimensional projection space, the optimal linear pro-
+                 jection for which the variance of the projected data is maximized is now deﬁned by
+                 the M eigenvectors u1 , . . . , uM of the data covariance matrix S corresponding to the
+Exercise 12.1    M largest eigenvalues λ1 , . . . , λM . This is easily shown using proof by induction.
+                      To summarize, principal component analysis involves evaluating the mean x
+                 and the covariance matrix S of the data set and then ﬁnding the M eigenvectors of S
+                 corresponding to the M largest eigenvalues. Algorithms for ﬁnding eigenvectors and
+                 eigenvalues, as well as additional theorems related to eigenvector decomposition,
+                 can be found in Golub and Van Loan (1996). Note that the computational cost of
+                 computing the full eigenvector decomposition for a matrix of size D × D is O(D3 ).
+                 If we plan to project our data onto the ﬁrst M principal components, then we only
+                 need to ﬁnd the ﬁrst M eigenvalues and eigenvectors. This can be done with more
+                 efﬁcient techniques, such as the power method (Golub and Van Loan, 1996), that
+Section 12.2.2   scale like O(M D2 ), or alternatively we can make use of the EM algorithm.
+
+                     12.1.2 Minimum-error formulation
+                     We now discuss an alternative formulation of PCA based on projection error
+Appendix C       minimization. To do this, we introduce a complete orthonormal set of D-dimensional
+                 basis vectors {ui } where i = 1, . . . , D that satisfy
+
+                                                       i uj = δij .
+                                                      uT                                           (12.7)
+                 Because this basis is complete, each data point can be represented exactly by a linear
+                 combination of the basis vectors
+                                                            
+                                                            D
+                                                    xn =           αni ui                          (12.8)
+                                                             i=1
+
+                 where the coefﬁcients αni will be different for different data points. This simply
+                 corresponds to a rotation of the coordinate system to a new system deﬁned by the
+                 {ui }, and the original D components {xn1 , . . . , xnD } are replaced by an equivalent
+                 set {αn1 , . . . , αnD }. Taking the inner product with uj , and making use of the or-
+                 thonormality property, we obtain αnj = xT     n uj , and so without loss of generality we
+                 can write
+                                                         D
+                                                   xn =        xTn ui ui .                          (12.9)
+                                                          i=1
+                     Our goal, however, is to approximate this data point using a representation in-
+                 volving a restricted number M < D of variables corresponding to a projection onto
+                 a lower-dimensional subspace. The M -dimensional linear subspace can be repre-
+                 sented, without loss of generality, by the ﬁrst M of the basis vectors, and so we
+                 approximate each data point xn by
+                                                    
+                                                    M                 
+                                                                      D
+                                             n =
+                                             x            zni ui +            b i ui              (12.10)
+                                                    i=1              i=M +1
+
+[Page 579]
+564   12. CONTINUOUS LATENT VARIABLES
+
+
+            where the {zni } depend on the particular data point, whereas the {bi } are constants
+            that are the same for all data points. We are free to choose the {ui }, the {zni }, and
+            the {bi } so as to minimize the distortion introduced by the reduction in dimensional-
+            ity. As our distortion measure, we shall use the squared distance between the original
+            data point xn and its approximation x  n , averaged over the data set, so that our goal
+            is to minimize
+                                                 1 
+                                                     N
+                                           J=                  n 2 .
+                                                         xn − x                             (12.11)
+                                                 N
+                                                     n=1
+
+                 Consider ﬁrst of all the minimization with respect to the quantities {zni }. Sub-
+                          n , setting the derivative with respect to znj to zero, and making use of
+            stituting for x
+            the orthonormality conditions, we obtain
+
+                                                          n uj
+                                                   znj = xT                                    (12.12)
+
+            where j = 1, . . . , M . Similarly, setting the derivative of J with respect to bi to zero,
+            and again making use of the orthonormality relations, gives
+
+                                                    bj = xT uj                                 (12.13)
+
+            where j = M +1, . . . , D. If we substitute for zni and bi , and make use of the general
+            expansion (12.9), we obtain
+
+                                                    
+                                                    D
+                                                                          
+                                         n =
+                                    xn − x                     (xn − x)T ui ui                 (12.14)
+                                                   i=M +1
+
+            from which we see that the displacement vector from xn to x         n lies in the space
+            orthogonal to the principal subspace, because it is a linear combination of {ui } for
+            i = M + 1, . . . , D, as illustrated in Figure 12.2. This is to be expected because the
+            projected points x n must lie within the principal subspace, but we can move them
+            freely within that subspace, and so the minimum error is given by the orthogonal
+            projection.
+                 We therefore obtain an expression for the distortion measure J as a function
+            purely of the {ui } in the form
+
+                          1                                             
+                            N D                                           D
+                                                                 2
+                       J=                     xn ui − x ui
+                                               T           T
+                                                                     =             i Sui .
+                                                                                  uT           (12.15)
+                          N
+                                n=1 i=M +1                               i=M +1
+
+                 There remains the task of minimizing J with respect to the {ui }, which must
+            be a constrained minimization otherwise we will obtain the vacuous result ui = 0.
+            The constraints arise from the orthonormality conditions and, as we shall see, the
+            solution will be expressed in terms of the eigenvector expansion of the covariance
+            matrix. Before considering a formal solution, let us try to obtain some intuition about
+            the result by considering the case of a two-dimensional data space D = 2 and a one-
+            dimensional principal subspace M = 1. We have to choose a direction u2 so as to
+
+[Page 580]
+12.1. Principal Component Analysis                565
+
+
+                minimize J = uT 2 Su2 , subject to the normalization constraint u2 u2 = 1. Using a
+                                                                                  T
+
+                Lagrange multiplier λ2 to enforce the constraint, we consider the minimization of
+                                            = uT
+                                           J    2 Su2 + λ2 1 − u2 u2 .
+                                                                T
+                                                                                                  (12.16)
+                Setting the derivative with respect to u2 to zero, we obtain Su2 = λ2 u2 so that u2
+                is an eigenvector of S with eigenvalue λ2 . Thus any eigenvector will deﬁne a sta-
+                tionary point of the distortion measure. To ﬁnd the value of J at the minimum, we
+                back-substitute the solution for u2 into the distortion measure to give J = λ2 . We
+                therefore obtain the minimum value of J by choosing u2 to be the eigenvector corre-
+                sponding to the smaller of the two eigenvalues. Thus we should choose the principal
+                subspace to be aligned with the eigenvector having the larger eigenvalue. This result
+                accords with our intuition that, in order to minimize the average squared projection
+                distance, we should choose the principal component subspace to pass through the
+                mean of the data points and to be aligned with the directions of maximum variance.
+                For the case when the eigenvalues are equal, any choice of principal direction will
+                give rise to the same value of J.
+Exercise 12.2        The general solution to the minimization of J for arbitrary D and arbitrary M <
+                D is obtained by choosing the {ui } to be eigenvectors of the covariance matrix given
+                by
+                                                     Sui = λi ui                               (12.17)
+                where i = 1, . . . , D, and as usual the eigenvectors {ui } are chosen to be orthonor-
+                mal. The corresponding value of the distortion measure is then given by
+                                                            
+                                                            D
+                                                     J=            λi                             (12.18)
+                                                          i=M +1
+
+                which is simply the sum of the eigenvalues of those eigenvectors that are orthogonal
+                to the principal subspace. We therefore obtain the minimum value of J by selecting
+                these eigenvectors to be those having the D − M smallest eigenvalues, and hence
+                the eigenvectors deﬁning the principal subspace are those corresponding to the M
+                largest eigenvalues.
+                     Although we have considered M < D, the PCA analysis still holds if M =
+                D, in which case there is no dimensionality reduction but simply a rotation of the
+                coordinate axes to align with principal components.
+                     Finally, it is worth noting that there exists a closely related linear dimensionality
+                reduction technique called canonical correlation analysis, or CCA (Hotelling, 1936;
+                Bach and Jordan, 2002). Whereas PCA works with a single random variable, CCA
+                considers two (or more) variables and tries to ﬁnd a corresponding pair of linear
+                subspaces that have high cross-correlation, so that each component within one of the
+                subspaces is correlated with a single component from the other subspace. Its solution
+                can be expressed in terms of a generalized eigenvector problem.
+                    12.1.3 Applications of PCA
+                     We can illustrate the use of PCA for data compression by considering the off-
+Appendix A      line digits data set. Because each eigenvector of the covariance matrix is a vector

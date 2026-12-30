@@ -1,0 +1,874 @@
+[Page 341]
+312                                                  Chapter 9.        Inference in First-Order Logic
+
+        inconsistency drive the search process, and generating terms from the Herbrand universe only
+        when it was necessary to do so in order to establish propositional inconsistency. After fur-
+        ther development by other researchers, this idea led J. A. Robinson (no relation) to develop
+        the resolution method (Robinson, 1965). The so-called inverse method developed at about
+        the same time by the Soviet researcher S. Maslov (1964, 1967), based on somewhat differ-
+       ent principles, offers similar computational advantages over propositionalization. Wolfgang
+        Bibel's (1981) connection method can be viewed as an extension of this approach.
+              After the development of resolution, work on first-order inference proceeded in several
+       different directions. In AI, resolution was adopted for question-answering systems by Cordell
+       Green and Bertram Raphael (1968). A somewhat less formal approach was taken by Carl He-
+       witt (1969). His P LANNER language, although never fully implemented, was a precursor to
+       logic programming and included directives for forward and backward chaining and for nega-
+       tion as failure. A subset known as MICRO-PLANNER (Sussman and Winograd, 1970) was
+       implemented and used in the S HRDLU natural language understanding system (Winograd,
+       1972). Early A1 implementations put a good deal of effort into data structures that would al-
+       low efficient retrieval of facts; this work is covered in A1 programming texts (Charniak et al.,
+       1987; Norvig, 1992; Forbus and de Kleer, 1993).
+              By the early 1970s, forward chaining was well established in A1 as an easily under-
+       standable alternative to resolution. It was used in a wide variety of systems, ranging from
+       Nevins's geometry theorem prover (Nevins, 1975) to the R1 expert system for VAX config-
+       uration (McDermott, 1982). A1 applications typically involved large numbers of rules, so
+      it was important to develop efficient rule-matching technology, particularly for incremental
+      updates. The technology for production systems was developed to support such applica-
+      tions. The production system language OPS-5 (Forgy, 1981; Brownston et al., 1985) was
+      used for R l and for the SOAR cognitive architecture (Laird et al., 1987). OPS-5 incorpo-
+      rated the rete match process (Forgy, 1982). S OAR, which generates new rules to cache the
+      results of previous computations, can handle very large rule sets--over 8,000 rules in the case
+      of the TACAIR-SOAR        system for controlling simulated fighter aircraft (Jones et al., 1998).
+      CLIPS (Wygant, 1989) was a C-based production system language developed at NASA that
+      allowed better integration with other software, hardware, and sensor systems and was used
+      for spacecraft automation and several military applications.
+             The area of research known as deductive databases has also contributed a great deal
+      to our understanding of forward inference. It began with a workshop in Toulouse in 1977,
+      organized by Jack Minker, that brought together experts in logical inference and database
+      systems (Gallaire and Minker, 1978). A recent historical survey (Ramakrishnan and Ullman,
+      1995) says, "Deductive [database] systems are an attempt to adapt Prolog, which has a 'small
+      data' view of the world, to a 'large data' world." Thus, it aims to meld relational database
+      technology, which is designed for retrieving large sets of facts, with Prolog-based inference
+      technology, which typically retrieves one fact at a time. Texts on deductive databases include
+      Ullman (1989) and Ceri et al. (1990).
+             Influential work by Chandra and Hare1 (1980) and Ullman (1985) led to the adoption of
+      Datalog as a standard language for deductive databases. "Bottom-up" inference, or forward
+      chaining, also became the standard-partly because it avoids the problems with nontermi-
+
+[Page 342]
+Section 9.6.      Summary                                                                                  313
+
+                 nation and redundant computation that occur with backward chaining and partly because it
+                 has a more natural implementation in terms of the basic relational database operations. The
+                 development of the magic sets technique for rule rewriting by Bancilhon et al. (1986) al-
+                 lowed forward chaining to borrow the advantage of goal-directedness from backward chain-
+                 ing. Equalizing the arms race, tabled logic programming methods (see page 313) borrow the
+                 advantage of dynamic programming from forward chaining.
+                        Much of our understanding of the complexity of logical inference has come from the
+                 deductive database community. Chandra and Merlin (1977)1first showed that matching a
+COMJllNCTlVE
+QUERY            single nonrecursive rule (a conjunctive query in database terminology) can be NP-hard.
+DATACOMPLEXITY   Kuper and Vardi (1993) proposed data complexity-that is, complexity as a function of
+                 database size, viewing rule size as constant-as a suitable measure for query answering.
+                 Gottlob et al. (1999b) discuss the connection between conjunctive queries and constraint
+                 satisfaction, showing how hypertree decomposition can optimize the matching process.
+                        As mentioned earlier, backward chaining for logical inference appeared in Hewitt's
+                  P LANNER language (1969). Logic programming per se evolved independently of this ef-
+SL-RESOLUTION    fort. A restricted form of linear resolution called SL-resolution was developed by Kowalsh
+                  and Kuehner (1971), building on Loveland's model elimination technique (1968); when ap-
+SLD-RESOLUTION    plied to definite clauses, it becomes SLD-resolution, which lends itself to the interpretation
+                  of definite clauses as programs (Kowalski, 1974, 1979a, 1979b). Meanwhile, in 1972, the
+                  French researcher Alain Colmerauer had developed and implemented Prolog for the purpose
+                                                       7
+                  of parsing natural language-Prolog s clauses were intended initially as context-free gram-
+                  mar rules (Roussel, 1975; Colmerauer et al., 1973). Much of the theoretical background
+                  for logic programming was developed by Kowalski, worhng with Colmerauer. The semantic
+                  definition using least fixed points is due to Van Einden and Kowalski (1976). Kowalski (1988)
+                  and Cohen (1988) provide good historical overviews of the origins of Prolog. Foundations
+                  of Logic Programming (Lloyd, 1987) is a theoretical analysis of the underpinnings of Prolog
+                  and other logic programming languages.
+                        Efficient Prolog compilers are generally based on the Warren Abstract Machine (WAM)
+                  model of computation developed by David H. D. Warren (1983). Van Roy (1990) showed
+                  that the application of additional compiler techniques, such as type inference, made Prolog
+                  programs competitive with C programs in terms of speed. The Japanese Fifth Generation
+                  project, a 10-year research effort beginning in 1982, was based completely on Prolog as the
+                  means to develop intelligent systems.
+                        Methods for avoiding unnecessary looping in recursive logic programs were developed
+                  independently by Smith et al. (1986) and Tarnaki and Sato (1986). The latter paper also
+                  included memoization far logic programs, a method developed extensively as tabled logic
+                  programming by David S. Warren. Swift and Warren (1994) show how to extend rhe WAM
+                  to handle tabling, enabling Datalog programs to execute an order of magnitude faster than
+                  forward-chaining deductive database systems.
+                         Early theoretical mork on constraint logic programming was done by Jaffar and Lassez
+                  (1987). Jaffar et al. (1992a) developed the CLP(R) system for handling real-valued con-
+                  straints. Jaffar et al. (1992b) generalized the WAM to produce the CLAM (Constraint Logic
+                  Abstract Machine) for specifying implementations of CLP. Ait-Kaci and Podelslci (1993)
+
+[Page 343]
+314                                                  Chapter 9.        Inference in First-Order Logic
+
+       describe a sophisticated language called LIFE, which combines CLP with functional pro-
+       gramming and with inheritance reasoning. Kohn (1991) describes an ambitious project to
+       use constraint logic programming as the foundation for a real-time control architecture, with
+       applications to fully automatic pilots.
+              There are a number of textbooks on logic programming and Prolog. Logic for Problem
+       Solving (Kowalski, 1979b) is an early text on logic programming in general. Prolog texts in-
+       clude Clocksin and Mellish (1994), Shoham (1994), and Bratko (2001). Marriott and Stuckey
+       (1998) provide excellent coverage of CLP. Until its demise in 2000, the Journal of Logic Pro-
+       gramming was the journal of record; it has now been replaced by Theory and Practice of
+       Logic Programming. Logic programming conferences include the International Conference
+       on Logic Programming (ICLP) and the International Logic Programming Symposium (ILPS).
+              Research into mathematical theorem proving began even before the first complete
+       first-order systems were developed. Herbert Gelernter's Geometry Theorem Prover (Gelern-
+       ter, 1959) used heuristic search methods combined with diagrams for pruning false subgoals
+       and was able to prove some quite intricate results in Euclidean geometry. Since that time,
+       however, there has not been very much interaction between theorem proving and AI.
+              Early work concentrated on completeness. Following Robinson's seminal paper, the
+       demodulation and paramodulation rules for equality reasoning were introduced by Wos et al.
+       (1967) and Wos and Robinson (1968), respectively. These rules were also developed indepen-
+      dently in the context of term rewriting systems (Knuth and Bendix, 1970). The incorporation
+      of equality reasoning into the unification algorithm is due to Gordon Plotkin (1972); it was
+      also a feature of Q LISP (Sacerdoti et al., 1976). Jouannaud and Kirchner (1991) survey equa-
+      tional unification from a term rewriting perspective. Efficient algorithms for standard unifi-
+      cation were developed by Martelli and Montanari (1976) and Paterson and Wegman (1978).
+             In addition to equality reasoning, theorem provers have incorporated a variety of special-
+      purpose decision procedures. Nelson and Oppen (1979) proposed an influential scheme for
+      integrating such procedures into a general reasoning system; other methods include Stickel's
+      (1985) "theory resolution" and Manna and Waldinger's (1986) "special relations."
+             A number of control strategies have been proposed for resolution, beginning with the
+      unit preference strategy (Wos et al., 1964). The set of support strategy was proposed by Wos
+      et al. (1965), to provide a degree of goal-directedness in resolution. Linear resolution first
+      appeared in Loveland (1970). Genesereth and Nilsson (1987, Chapter 5) provide a short but
+      thorough analysis of a wide variety of control strategies.
+             Guard et al. (1969) describe the early S AM theorem prover, which helped to solve an
+      open problem in lattice theory. Wos and Winker (1983) give an overview of the contributions
+      of the A U R A theorem prover toward solving open problems in various areas of mathematics
+      and logic. McCune (1992) follows up on this, recounting the accomplishments of AURA'S
+      successor, OTTER, in solving open problems. Weidenbach (2001) describes SPASS, one of
+      the strongest current theorem provers. A Computational Logic (Boyer and Moore, 1979) is
+      the basic reference on the Boyer-Moore theorem prover. Stickel (1988) covers the Prolog
+      Technology Theorem Prover (PTTP), which combines the advantages of Prolog compilation
+      with the completeness of model elimination (Loveland, 1968). SETHEO (Letz et al., 1992)
+      is another widely used theorem prover based on this approach; it can perform several million
+
+[Page 344]
+Section 9.6.     Summary                                                                                  315
+
+                inferences per second on 2000-model workstations. LEANTAP        (Beckert and Posegga, 1995)
+                is an efficient theorem prover implemented in only 25 lines of Prolog.
+                       Early work in automated program synthesis was done by Simon (1963), Green (1969a),
+                and Manna and Waldinger (1971). The transformational system of Burstall and Darling-
+                ton (1977) used equational reasoning for recursive program synthesis. K ID S (Smith, 1990,
+                1996) is one of the strortgest modem systems; it operates as an expert assistant. Manna and
+                Waldinger (1992) give a tutorial introduction to the current state of the art, with emphasis on
+                their own deductive approach. Automating Software Design (Lowry and McCartney, 1991)
+                collects a number of papers in the area. The use of logic in hardware design is surveyed
+                 by Kern and Greenstreet (1999); Clarke et al. (1999) cover model checking for hardware
+                 verification.
+                       Computability and Logic (Boolos and Jeffrey, 1989) is a good reference on complete-
+                 ness and undecidability. Many early papers in mathematical logic are to be foun~clin From
+                 Frege to Godel: A Source Book in Mathematical Logic (van Heijenoort, 1967). Tlhe journal
+                 of record for the field of pure mathematical logic (as opposed to automated deduction) is
+                 The Journal of Symbolic Logic. Textbooks geared toward automated deduction include the
+                 classic Symbolic Logic and Mechanical Theorem Proving (Chang and Lee, 1973), as well as
+                 more recent works by Wos et al. (1992), Bibel (1993), and Kailfmann et al. (2000). The an-
+                 thology Automation of Reasoning (Siekmann and Wrightson, 1983) includes many important
+                 early papers on automated deduction. Other historical surveys h~avebeen written by Loveland
+                 (1984) and Bundy (1999). The principal journal for the field of theorem proving is the Jour-
+                 nal of Automated Reasoning; the main conference is the annual Conference on Automated
+                 Deduction (CADE). Research in theorem proving is also strongly related to the use of logic in
+                 analyzing programs and programming languages, for which the principal conference is Logic
+                 in Computer Science.
+
+
+                9.1 Prove from first prjlnciples that Universal Instantiation is sound and that Existential
+                Instantiation produces an inferentially equivalent knowledge base.
+
+                9.2 From Likes (Jerry,Icecream) it seems reasonable to infer 3 x Likes ( x ,Ice Cream.).
+EXISTENTIAL
+INTRODU,~TION   Write down a general inference rule, Existential Introduction, that sanctions this inference.
+                State carefully the conditions that must be satisfied by the variables and terms involvIcd.
+
+                '9.3 Suppose a knowledge base contains just one sentence, 3 x AsHzghAs(x,Everest).
+                'Which of the following are legitimate results of applying Existential Instantiation?
+                   a. AsHzghAs(Everest, Everest).
+                   b. AsHighAs (Kilimar~~aro,   Everest).
+                   c. AsHighAs (Kzlimanjaro,Everest) A AsHighAs (BenNevis,Everest)
+                      (after two appli~atio~ns).
+
+[Page 345]
+3 16                                                 Chapter 9.       Inference in First-Order Logic
+
+       9.4 For each pair of atomic sentences, give the most general unifier if it exists:
+          a. P(A, B,B),P(x,y,2).
+          b. Q(Y, G(A,B ) ) ,&(G(X?4 1 Y).
+          c. Older(Father(y),y), Older(Father(x),John).
+          d. Knows(Father(y),y),Knows(x,x).
+
+       9.5 Consider the subsumption lattices shown in Figure 9.2.
+          a. Construct the lattice for the sentence Employs(Mother(John),Father(Richard)).
+          b. Construct the lattice for the sentence Employs(IBM,y) ("Everyone works for I B M ) .
+             Remember to include every kind of query that unifies with the sentence.
+          c. Assume that S TORE indexes each sentence under every node in its subsumption lattice.
+             Explain how F ETCH should work when some of these sentences contain variables; use
+             as examples the sentences in (a) and (b) and the query Employs(x,Father(x)).
+
+       9.6 Suppose we put into a logical database a segment of the U.S. census data listing the age,
+       city of residence, date of birth, and mother of every person, using social security numbers as
+       identifying constants for each person. Thus, George's age is given by Age(443-65- 1282,56).
+       Which of the indexing schemes S 1-S5 following enable an efficient solution for which of the
+       queries Q1-Q4 (assuming normal backward chaining)?
+          0 S1: an index for each atom in each position.
+          Q S2: an index for each first argument.
+         0 S3: an index for each predicate atom.
+         0 S4: an index for each combination of predicate and first argument.
+         0 S5: an index for each combination of predicate and second argument and an index for
+            each first argument (nonstandard).
+         0 Ql: Age(443-44-4321,x)
+         0 Q2: ResidesIn(x,Houston)
+         0 Q3: Mother(x,y)
+         0 Q4: Age(x,34) A ResidesIn(x,TinyTownUSA)
+       9.7 One might suppose that we can avoid the problem of variable conflict in unification
+       during backward chaining by standardizing apart all of the sentences in the knowledge base
+       once and for all. Show that, for some sentences, this approach cannot work. (Hint:Consider
+       a sentence, one part of which unifies with another.)
+
+       9.8 Explain how to write any given 3-SAT problem of arbitrary size using a single first-order
+       definite clause and no more than 30 ground facts.
+
+       9.9 Write down logical representations for the following sentences, suitable for use with
+       Generalized Modus Ponens:
+
+[Page 346]
+Section 9.6.    Summary                                                                                  317
+
+                 a. Horses, cows, and pigs are mammals.
+                 b. An offspring of a horse is a horse.
+                 c. Bluebeard is a horse.
+                 d. Bluebeard is Charlie's parent.
+                 e. Offspring and parent are inverse relations.
+                 f. Every mammal has a parent.
+
+               9.10 In this question we will use the sentences you wrote in Exercise 9.9 to answer a ques-
+               tion using a backward-chaining algorithm.
+                 a. Draw the proof tree generated by an exhaustive backward-chaining algorithm for the
+                    query 3 h Horse (1%), where clauses are matched in the order given.
+                 b. What do you notice about this domain?
+                 c. How many solutions for h actually follow from your sentences?
+                 d. Can you think of a way to find all of them? (Hint: You might want to consult Smith
+                    et al. (1986).)
+
+               9.11 A popular childre11's riddle is "Brothers and sisters have I none, but that man's father
+               is my father's son." Use the rules of the family domain (Chapter 8) to show who that man is.
+               You may apply any of the: inference methods described in this chapter. Why do you think that
+               this riddle is difficult?
+
+               9.12 Trace the execution of the backward chaining algorithm in Figure 9.6 when it is applied
+               to solve the crime problem. Show the sequence of values taken on by the goals variable, and
+               arrange them into a tree.
+
+               9.13 The following Prollog code defines a predicate P:
+
+
+                  a. Showprooftreesandsolutionsforthequeries~(~,    [1,2,3])a n d p ( 2 , [ 1 , ~ , 3 ] ) .
+                  b. What standard list operation does P represent?
+
+
+/WF~9.14 In this exercise, we will look at sorting in Prolog.
+                 a. Write Prolog clauses that define the predicate sorted ( L ) , which is true if and only if
+                    list L is sorted in ascending order.
+                 b. Write a Prolog definition for the predicate perm (L, M ) , which is true if and 113nlyif L
+                    is a permutation of bT.
+                 c. Define sort ( L , M) ( M is a sorted version of L) using perm and sorted.
+                 d. Run sort on longer and longer lists until you lose patience. What is the time complex-
+                    ity of your program?
+                 e. Write a faster sorting algorithm, such as insertion sort or quicksort, in Prolog.
+
+[Page 347]
+318                                                 Chapter 9.        Inference in First-Order Logic
+
+
+p1-   9.15 In this exercise, we will look at the recursive application of rewrite rules, using logic
+      programming. A rewrite rule (or demodulator in OTTER terminology) is an equation with a
+      specified direction. For example, the rewrite rule x+O --+ x suggests replacing any expression
+      that matches x + 0 with the expression x . The application of rewrite rules is a central part
+      of equational reasoning systems. We will use the predicate rewrite (X,Y) to represent
+      rewrite rules. For example, the earlier rewrite rule is written as rewrite (X+O, X). Some
+      terms are primitive and cannot be further simplified; thus, we will write primitive ( 0) to
+      say that 0 is a primitive term.
+         a. Write a definition of a predicate simplify (x,Y), that is true when Y is a simplified
+           version of x-that is, when no further rewrite rules are applicable to any subexpression
+           of Y.
+        b. Write a collection of rules for the simplification of expressions involving arithmetic
+           operators, and apply your simplification algorithm to some sample expressions.
+        c. Write a collection of rewrite rules for symbolic differentiation, and use them along with
+           your simplification rules to differentiate and simplify expressions involving arithmetic
+           expressions, including exponentiation.
+
+      9.16 In this exercise, we will consider the implementation of search algorithms in Prolog.
+      Suppose that successor (x,Y ) is true when state Y is a successor of state x;and that
+      goal (x) is true when x is a goal state. Write a definition for solve (X, P), which means
+      that P is a path (list of states) beginning with X,ending in a goal state, and consisting of a
+      sequence of legal steps as defined by successor. You will find that depth-first search is
+      the easiest way to do this. How easy would it be to add heuristic search control?
+
+      9.17 How can resolution be used to show that a sentence is valid? Unsatisfiable?
+
+      9.18 From "Horses are animals," it follows that "The head of a horse is the head of an
+      animal." Demonstrate that this inference is valid by carrying out the following steps:
+        a. Translate the premise and the conclusion into the language of first-order logic. Use three
+           predicates: HeadOf (h, x ) (meaning "h is the head of x"), Horse(x),and Animal( x ) .
+        b. Negate the conclusion, and convert the premise and the negated conclusion into con-
+           junctive normal form.
+        c. Use resolution to show that the conclusion follows from the premise.
+
+      9.19 Here are two sentences in the language of first-order logic:
+           (A):vx 3 9 (x 2 y)
+           (B):jy v x (x 1 Y)
+        a. Assume that the variables range over all the natural numbers O,1,2,. . . , m and that the
+           ">" predicate means "is greater than or equal to." Under this interpretation, translate
+           (A) and (B) into English.
+        b. Is (A) true under this interpretation?
+
+[Page 348]
+Section 9.6.    Summary                                                                                 319
+
+                 c. Is (B) true under this interpretation?
+                 d. Does (A) logically entail (B)?
+                 e. Does (B) logically entail (A)?
+                 f. Using resolution, try to prove that (A) follows from (B). Do this even if you think that
+                    (B) does not logically entail (A); continue until the proof breaks down and :you cannot
+                    proceed (if it does break down). Show the unifying substitution for each resolution step.
+                    If the proof fails, explain exactly where, how, and why it breaks down.
+                 g. Now try to prove that (B) follows from (A).
+
+               9.20 Resolution can produce nonconstructive proofs for queries with variables, so we had
+               to introduce special mechanisms to extract definite answers. Explain why this issue does not
+               arise with knowledge bases containing only definite clauses.
+
+               9.21 We said in this chapter that resolution cannot be used to generate all logical conse-
+               quences of a set of sentences. Can any algorithm do this?
+
+[Page 349]
+10                 KNOWLEDGE
+                    REPIESENTATION
+
+
+      In which we show how to useJirst-order logic to represent the most important
+      aspects of the real world, such as action, space, time, mental events, and shopping.
+
+
+       The last three chapters described the technology for knowledge-based agents: the syn-
+tax, semantics, and proof theory of propositional and first-order logic, and the implementation
+of agents that use these logics. In this chapter we address the question of what content to put
+into such an agent's knowledge base-how to represent facts about the world.
+       Section 10.1 introduces the idea of a general ontology, which organizes everything in
+the world into a hierarchy of categories. Section 10.2 covers the basic categories of ob-
+jects, substances, and measures. Section 10.3 discusses representations for actions, which are
+central to the construction of knowledge-based agents, and also explains the more general
+notion of events, or space-time chunks. Section 10.4 discusses knowledge about beliefs, and
+Section 10.5 brings all the knowledge together in the context of an Internet shopping environ-
+ment. Sections 10.6 and 10.7 cover specialized reasoning systems for representing uncertain
+and changing knowledge.
+
+
+In "toy" domains, the choice of representation is not that important; it is easy to come up
+with a consistent vocabulary. On the other hand, complex domains such as shopping on
+the Internet or controlling a robot in a changing physical environment require more general
+and flexible representations. This chapter shows how to create these representations, con-
+centrating on general concepts-such as Actions, Time, Physical Objects, and Beliefs-that
+occur in many different domains. Representing these abstract concepts is sometimes called
+ontological engineering-it is related to the knowledge engineering process described in
+Section 8.4, but operates on a grander scale.
+      The prospect of representing everything in the world is daunting. Of course, we won't
+actually write a complete description of everything-that would be far too much for even a
+1000-page textbook-but we will leave placeholders where new knowledge for any domain
+can fit in. For example, we will define what it means to be a physical object, and the details
+
+[Page 350]
+Section 10.1.         Ontological Engineering                                                                      321
+
+
+                i I
+                       Sets Numbers RepvesentationalObjects lntewul             Places     Physicalobjects Processes
+
+
+                    Categories
+                                         /
+                                    Sentences Measurements
+                                                                       I
+                                                                   Moments        Things
+
+
+                                             Times    Weights                Animals Agents      Solid Liquid Gas        I
+                1                                                                Humans
+                        Figure 10.1     The ulpper ontology of the world, showing the topics to be covered ]later in
+                        the chapter. Each arc indicates that the lower concept is a specialization of the upper one.
+
+
+                of different types of objects-robots, televisions, books, or whatever-can be filled in later.
+UPPERONTOLOGY   The general framework of concepts is called an upper ontology, because of the convention
+                of drawing graphs with the general concepts at the top and the more specific concepts below
+                them, as in Figure 10.1.
+                       Before considering the ontology further, we should state one important caveat. We have
+                elected to use first-order logic to discuss the content and organization of knowledge. Certain
+                aspects of the real world are hard to capture in FOL. The principal difficulty is that almost all
+                generalizations have exceptions, or hold only to a degree. For example, although "tomatoes
+                are red" is a useful rule, some tomatoes are green, yellow, or orange. Similar exceptions can
+                be found to almost all the general statements in this chapter. The ability to handle e:rceptions
+                and uncertainty is extremely important, but is orthogonal to the task of understanding the gen-
+                eral ontology. For this reason, we will delay the discussion of exceptions until Section 10.6,
+                and the more general topic of uncertain information until Chapter 13.
+                       Of what use is an upper ontology? Consider again the ontology for circuits in Sec-
+                 tion 8.4. It makes a large number of simplifying assumptions. For example, time is omitted
+                completely. Signals are fixed, and do not propagate. The structure of the circuit remains
+                  constant. If we wanted to make this more general, consider signals at particular times, and
+                iinclude the wire lengths and propagation delays. This would allow us to simulate the timing
+                properties of the circuit, and indeed such simulations are often carried out by circuit design-
+                ers. We could also introduce more interesting classes of gates, for example by descrl~bingthe
+                technology (TTL, MOS, CMOS, and so on) as well as the input/output specification. If we
+                wanted to discuss reliability or diagnosis, we would include the possibility that the structure
+                of the circuit or the properties of the gates might change spontaneously. To account for stray
+                capacitances, we would need to move from a purely topological representation of connectiv-
+                ity to a more realistic description of geometric properties.
+
+[Page 351]
+322                                                                      Chapter      10.       Knowledge Representation
+
+                      If we look at the wumpus world, similar considerations apply. Although we do include
+                time, it has a very simple structure: Nothing happens except when the agent acts, and all
+                changes are instantaneous. A more general ontology, better suited for the real world, would
+                allow for simultaneous changes extended over time. We also used a Pit predicate to say
+                which squares have pits. We could have allowed for different kinds of pits by having several
+                individuals belonging to the class of pits, each having different properties. Similarly, we
+                might want to allow for other animals besides wumpuses. It might not be possible to pin
+                down the exact species from the available percepts, so we would need to build up a wumpus-
+                world biological taxonomy to help the agent predict behavior from scanty clues.
+                      For any special-purpose ontology, it is possible to make changes like these to move
+                toward greater generality. An obvious question then arises: do all these ontologies converge
+                on a general-purpose ontology? After centuries of philosophical and computational investi-
+                gation, the answer is "Possibly." In this section, we will present one version, representing
+                a synthesis of ideas from those centuries. There are two major characteristics of general-
+                purpose ontologies that distinguish them from collections of special-purpose ontologies:
+                       A general-purpose ontology should be applicable in more or less any special-purpose
+                       domain (with the addition of domain-specific axioms). This means that, as far as possi-
+                       ble, no representational issue can be finessed or brushed under the carpet.
+                       In any sufficiently demanding domain, different areas of knowledge must be unified,
+                       because reasoning and problem solving could involve several areas simultaneously. A
+                       robot circuit-repair system, for instance, needs to reason about circuits in terms of elec-
+                       trical connectivity and physical layout, and about time, both for circuit timing analysis
+                       and estimating labor costs. The sentences describing time therefore must be capable
+                       of being combined with those describing spatial layout and must work equally well for
+                       nanoseconds and minutes and for angstroms and meters.
+                After we present the general ontology we use it to describe the Internet shopping domain.
+                This domain is more than adequate to exercise our ontology, and leaves plenty of scope for
+                the reader to do some creative knowledge representation of his or her own. Consider for
+                example that the Internet shopping agent must know about myriad subjects and authors to
+                buy books at Amazon.com, about all sorts of foods to buy groceries at Peapod.com, and
+                about everything one might find at a garage sale to hunt for bargains at ~ b a ~ . c o m . '
+
+10.2         CATEGORIES AND O B J E C T S
+
+CATEGORIES      The organization of objects into categories is a vital part of knowledge representation. Al-
+                though interaction with the world takes place at the level of individual objects, much rea-
+                soning takes place at the level of categories. For example, a shopper might have the goal of
+                buying a basketball, rather than a particular basketball such as BB9. Categories also serve
+                to make predictions about objects once they are classified. One infers the presence of certain
+                   We apologize if, due to circumstances beyond our control, some of these online stores are no longer functioning
+                by the time you read this.
+
+[Page 352]
+Section 10.2.      Categories and Objects                                                                    323
+
+                objects from perceptual input, infers category membership from the perceived properties of
+                the objects, and then uses category information to make predictions about the objects. For
+                example, from its green, mottled skin, large size, and ovoid shape, one can infer that an object
+                is a watermelon; from this, one infers that it would be useful for fruit salad.
+                       There are two chalices for representing categories in first-order logic: predicates and
+                objects. That is, we can use the predicate BasketbalE(b), or we can reify the c,ategory as
+                an object, Basketballs. We could then say Member(b, Basketballs) (which we will abbre-
+                viate as b E Basketballs) to say that b is a member of the category of basketballs. We say
+                 Subset(Basketballs, Balls) (abbreviated as Basketballs c Balls) to say that Basketballs is
+                a subcategory, or subset, of Balls. So you can think of a category as being the set of its mem-
+                bers, or you can think of it as a more complex object that just happens to have the Member
+                and Subset relations defined for it.
+INHERIIANCE            Categories serve to organize and simplify the knowledge base through inheritance. If
+                we say that all instances of the category Food are edible, and if we assert that Fruit is a
+                subclass of Food and Apples is a subclass of Fruit, then we know that every apple is edible.
+                 We say that the individual apples inherit the property of edibility, in this case from their
+                 membership in the Food category.
+TAXONOMY               Subclass relations organize categories into a taxonomy, or taxonomic hierarchy. Tax-
+                 onomies have been used explicitly for centuries in technical fields. For example, systematic
+                 biology aims to provide a taxonomy of all living and extinct species; library science has de-
+                 veloped a taxonomy of all fields of knowledge, encoded as the Dewey Decimal system; and
+                 tax authorities and other government departments have developed extensive taxoriornies of
+                 occupations and commercial products. Taxonomies are also an important aspect of general
+                 commonsense knowledge.
+                       First-order logic makes it easy to state facts about categories, either by relating objects
+                 to categories or by quantifying over their members:
+                      An object is a member of a category. For example:
+                      B B 9 E Basketballs
+                      A category is a subclass of another category. For example:
+                      Basketballs C Balls
+                      All members of a category have some properties. For example:
+                      x E Basketballs + Round(x)
+                      Members of a category can be recognized by some properties. For example:
+                      Orange(x) A Round ( z ) A Diameter(x) = 9.5" A x E Balls + x E Basketballs
+                      A category as a whale has some properties. For example:
+                      Dogs E DomesticatedSpecies
+                :Notice that because Dogs is a category and is a member of DomesticatedSpecies, lthe latter
+                lnust be a category of categories. One can even have categories of categories of categories,
+                but they are not much use.
+                      Although subclass a.nd member relations are the most important ones for categories,
+                we also want to be able to state relations between categories that are not subclasses of each
+                other. For example, if we just say that Males and Females are subclasses of Animlals. then
+
+[Page 353]
+324                                                                Chapter 10.           Knowledge Representation
+
+                   we have not said that a male cannot be a female. We say that two or more categories are
+DISJOINT           disjoint if they have no members in common. And even if we know that males and females
+                   are disjoint, we will not know that an animal that is not a male must be a female, unless
+EXHAUSTIVE
+oECoMPoslTloN      we say that males and females constitute an exhaustive decomposition of the animals. A
+PARTITION          disjoint exhaustive decomposition is known as a partition. The following examples illustrate
+                   these three concepts:
+                           Disjoint ({Animals,Vegetables))
+                          ExhaustiveDecomposition({Americans,Canadians, Mexicans),
+                                                NorthAmericans)
+                          Partition ({Males, Females), Animals) .
+                   (Note that the ExhaustiveDecomposition of NorthAmericans is not a Partition, because
+                   some people have dual citizenship.) The three predicates are defined as follows:
+                          Disjoint ( s ) ++ ('d el, cz cl E s A cz E s A cl # cz + Intersection(cl , cz)= { ))
+                          ExhaustiveDecomposition(s,c)       *     ('di i E c % 3 cz ca E s A i E cz)
+                          Partition(s, c) @ Disjoint ( s ) A ExhaustiveDecomposition(s,C ) .
+                         Categories can also be defined by providing necessary and sufficient conditions for
+                   membership. For example, a bachelor is an unmarried adult male:
+                         x E Bachelors @ Unmarried(x)A x E Adults A x E Males .
+                   As we discuss in the sidebar on natural kinds, strict logical definitions for categories are
+                   neither always possible nor always necessary.
+
+                   Physical composition
+                   The idea that one object can be part of another is a familiar one. One's nose is part of one's
+                   head, Romania is part of Europe, and this chapter is part of this book. We use the general
+                   PartOf relation to say that one thing is part of another. Objects can be grouped into PartOf
+                   hierarchies, reminiscent of the Subset hierarchy:
+                           Part Of (Bucharest,Romania)
+                           PartOf (Romania,EasternEurope)
+                           PartOf (EasternEurope,Europe)
+                           PartOf (Europe, Earth) .
+                   The PartOf relation is transitive and reflexive; that is,
+                          PartOf(z,Y) A PartOf ( y , z ) + partof ( x ,z ) .
+                          Part Of ( x ,x ) .
+                   Therefore, we can conclude PartOf (Bucharest,Earth).
+COMPOSITE OBJECT         Categories of composite objects are often characterized by structural relations among
+                   parts. For example, a biped has two legs attached to a body:
+                          Biped ( a )        3 11,12, b Leg(ll) A Leg(1a) A Body(b) A
+                                              PartOf ( I I , a ) A PartOf ( l z , a) PartOf (b,a) A
+                                            Attached(l1,b) A Attached(l2, b) A
+                                            11 # 12 A ['d l3 Leg(i3) A PartOf (13, a )   * (13 = 11 v 13 = l z ) ] .
+
+[Page 354]
+Section 10.2.       Categories and Objects                                                                     325
+
+                 The notation for "exactly two" is a little awkward; we are forced to say that there are two
+                 legs, that they are not the same, and that if anyone proposes a third leg, it must be the same as
+                 one of the other two. In Section 10.6, we will see how a formalism called description logic
+                 makes it easier to represent constraints like "exactly two."
+                        We can define a Partpartation relation analogous to the Partatzon relation for cate-
+                 gories. (See Exercise 10.6.) An object is composed of the parts in its PartPartition and can
+                 be viewed as deriving some properties from those parts. For example, the mass of a compos-
+                 ite object is the sum of the masses of the parts. Notice that this is not the case with categories,
+                 which have no mass, even though their elements might.
+                        It is also useful to define composite objects with definite parts but no particular struc-
+                  ture. For example, we might want to say, "The apples in this bag weigh two pounds." The
+                  temptation would be to ascribe this weight to the set of apples in the bag, but this would be
+                  a mistake because the set is an abstract mathematical concept that has elements buit does not
+BUNCH             have weight. Instead, we need a new concept, which we will call a bunch. For example, if
+                  the apples are Applel, Apples, and Apples, then
+                        BunchOf({Applel,Apples, Apples))
+                 denotes the composite object with the three apples as parts (not elements). We can then use the
+                 bunch as a normal, albeit unstructured, object. Notice that BzinchOf ( { x } )= x. Fuflhermore,
+                 BunchOf(App1es) is the composite object consisting of all apples-not to be confilsed with
+                 Apples, the category or s~etof all apples.
+                       We can define BunchOf in terms of the PartOf relation. Obviously, each element of
+                 s is part of BunchOf ( s ) :
+                        'dx x E s + PartOf(x,BunchOf i s ) ).
+                 Furthermore, BunchOf (s) is the smallest object satisfying this condition. In other words,
+                 BunchOf(s) must be part of any object that has all the elements of s as parts:
+                        'd y ['dx z E s   * PartOf ( x ,y ) ] + PartOf(Bunch0f ( s ) ,y ) .
+LOGICAL
+MINIMIMION       'These axioms are an example of a general technique called logical minimizatiorn, which
+                  means defining an object as the smallest one satisfying certain conditions.
+
+
+                 Kn both scientific and commonsense theories of the world, objects have height, mass, cost,
+MEASURES         and so on. The values that we assign for these properties are called measures. Ordi-
+                 nary quantitative measures are quite easy to represent. We imagine that the universe in-
+                 cludes abstract "measure objects," such as the length that is the length of this line seg-
+                 ment: I                          We can call
+                                                         *    this length 1.5 inches or 3.81 centimeters. Thus,
+                                                                                                             .
+                 the same length has different names in our language. Logically, this can be done by eombin-
+ UNITSFUNCTION   ing a units function with a number. (An alternative scheme is explored in Exercise 10.8.) If
+                 the line segment is called L1, we can write
+                        Length(L1)= Inches(l.5)= Centzmeters(3.81) .
+                 Conversion between units is done by equating multiples of one unit to another:
+                        Centimeters(2.54 x d ) = Inchesid) .
+
+[Page 355]
+326                                                Chapter 10.        Knowledge Representation
+
+
+       Some categories have strict definitions: an object is a triangle if and only if it is
+       a polygon with three sides. On the other hand, most categories in the real world
+       have no clear-cut definition; these are called natural kind categories. For example,
+       tomatoes tend to be a dull scarlet; roughly spherical; with an indentation at the top
+       where the stem was; about two to four inches in diameter; with a thin but tough
+       skin; and with flesh, seeds, and juice inside. There is, however, variation: some
+      tomatoes are orange, unripe tomatoes are green, some are smaller or larger than
+      average, and cherry tomatoes are uniformly small. Rather than having a complete
+      definition of tomatoes, we have a set of features that serves to identify objects
+      that are clearly typical tomatoes, but might not be able to decide for other objects.
+      (Could there be a tomato that is furry, like a peach?)
+           This poses a problem for a logical agent. The agent cannot be sure that an
+      object it has perceived is a tomato, and even if it were sure, it could not be cer-
+      tain which of the properties of typical tomatoes this one has. This problem is an
+      inevitable consequence of operating in partially observable environments.
+           One useful approach is to separate what is true of all instances of a cate-
+      gory from what is true only of typical instances. So in addition to the category
+       Tomatoes, we will also have the category Typical( Tomatoes). Here, the Typical
+      function maps a category to the subclass that contains only typical instances:
+             Typical ( c ) C_ c .
+      Most knowledge about natural kinds will actually be about their typical instances:
+            x E Typical( Tomatoes) =+ Red(%)A Round(x) .
+      Thus, we can write down useful facts about categories without exact definitions.
+            The difficulty of providing exact definitions for most natural categories was
+      explained in depth by Wittgenstein (1953), in his book Philosophical Znvestiga-
+      tions. He used the example of games to show that members of a category shared
+                               7
+      "family resemblances ' rather than necessary and sufficient characteristics.
+            The utility of the notion of strict definition was also challenged by
+      Quine (1953). He pointed out that even the definition of "bachelor" as an un-
+      married adult male is suspect; one might, for example, question a statement such
+      as "the Pope is a bachelor." While not strictly false, this usage is certainly infe-
+      licitous because it induces unintended inferences on the part of the listener. The
+      tension could perhaps be resolved by distinguishing between logical definitions
+      suitable for internal knowledge representation and the more nuanced criteria for
+      felicitous linguistic usage. The latter may be achieved by "filtering" the assertions
+      derived from the former. It is also possible that failures of linguistic usage serve as
+      feedback for modifying internal definitions, so that filtering becomes unnecessary.
+
+[Page 356]
+Section 10.2.        Categories and Objelcts                                                                    327
+
+                  Similar axioms can be written for pounds and kilograms, seconds and days, and dollars and
+                  cents. Measures can be used to describe objects as follows:
+                         D~arneter(Baslcetball1~)               = Inches(9.5) .
+                                                                ~ )$(19) .
+                         L i ~ t P r i c e ( B a s k e t b a l 1=
+                         d E Days + Duration(d)= Hours(24) .
+                  Note that $ ( I ) is not a dollar bill! One can have two dollar bills, but there is only one object
+                  named $(I). Note also that, while Inches(0) and Centimelers(0) refer to the same zero
+                  length, they are not identical to other zero measures, such as Seconds(0).
+                         Simple, quantitative measures are easy to represent. Other measures present more of a
+                  problem, because they have no agreed scale of values. Exercises have difficulty, desserts have
+                  deliciousness, and poems have beauty, yet numbers cannot be assigned to these qualities. One
+                  might, in a moment of pure accountancy, dismiss such properties as useless for the ]purposeof
+                  logical reasoning; or, still worse, attempt to impose a numerical scale on beauty. This would
+                  be a grave mistake, because it is unnecessary. The most important aspect of measures is not
+                   the particular numerical values, but the fact that measures can be ordered.
+                         Although measures are not numbers, we can still compare them using an ordering sym-
+                   bol such as >. For example, we might well believe that Norvig's exercises are tougher than
+                   Russell's, and that one scores less on tougher exercises:
+                          el E Exercises A ez E Exercises A Wrote(Norvig,e l ) A Wrote(Russel1,ea) =+
+                                  Dz&culty(ell) > Dificulty(e2).
+                          el E Exercises A e2 E Exercises A Dificulty(el) > D i ~ ~ c u l t y ( +    e~)
+                                  ExpectedScore ( e l ) < ExpectedScore ( e 2 ).
+                   This is enough to allow one to decide which exercises to do, even though no numerilcalvalues
+                   for difficulty were ever used. (One does, however, have to discover who wrote which exer-
+                   cises.) These sorts of monotonic relationships among measures form the basis for the field of
+                   qualitative physics, a subfield of A1 that investigates how to reason about physical systems
+                   without plunging into detailed equations and numerical simulations. Qualitative physics is
+                   discussed in the historical notes section.
+
+                  Substances and objects
+                  The real world can be seein as consisting of primitive objects (particles) and composilte objects
+                  built from them. By reasoning at the level of large objects such as apples and cars, we
+                  can overcome the complexity involved in dealing with vast numbers of primitive objects
+                  individually. There is, however, a significant portion of reality that seems to defy any obvious
+ INDIVIDUI~TION   individuation-division into distinct objects. We give this portion the generic name stuff.
+ STUFF            For example, suppose I have some butter and an aardvark in front of me. I can say there
+                  is one aardvark, but there is no obvious number of "butter-objects," because any part of a
+                  butter-object is also a butter-object, at least until we get to very small parts indeed. This is the
+                  major distinction between stuff and things. If we cut an aardvark in half, we do not get two
+                  aardvarks (unfortunately).
+                        The English language distinguishes clearly between stuff and things. We say "an aard-
+                  vark," but, except in pretentious California restaurants, one cannot say "a butter." linguists
+
+[Page 357]
+328                                                                Chapter 10.        Knowledge Representation
+
+ COUNT NOUNS       distinguish between count nouns, such as aardvarks, holes, and theorems, and mass nouns,
+ MASS NOUNS        such as butter, water, and energy. Several competing ontologies claim to handle this distinc-
+                   tion. We will describe just one; the others are covered in the historical notes section.
+                          To represent stuff properly, we begin with the obvious. We will need to have as objects
+                   in our ontology at least the gross "lumps" of stuff we interact with. For example, we might
+                   recognize a lump of butter as the same butter that was left on the table the night before;
+                   we might pick it up, weigh it, sell it, or whatever. In these senses, it is an object just like
+                   the aardvark. Let us call it Butters. We will also define the category Butter. Informally,
+                   its elements will be all those things of which one might say "It's butter," including Butter s.
+                   With some caveats about very small parts that we will omit for now, any part of a butter-object
+                   is also a butter-object:
+                          x E Butter A PartOf ( y ,x) + y E Butter .
+                  We can now say that butter melts at around 30 degrees centigrade:
+                          x E Butter + MeltingPoint(x, Centigrade(30)).
+                  We could go on to say that butter is yellow, is less dense than water, is soft at room tempera-
+                  ture, has a high fat content, and so on. On the other hand, butter has no particular size, shape,
+                  or weight. We can define more specialized categories of butter such as UnsaltedButter,
+                  which is also a kind of stuff. On the other hand, the category PoundOfButter, which in-
+                  cludes as members all butter-objects weighing one pound, is not a substance! If we cut a
+                  pound of butter in half, we do not, alas, get two pounds of butter.
+INTRINSIC                What is actually going on is this: there are some properties that are intrinsic: they
+                  belong to the very substance of the object, rather than to the object as a whole. When you
+                  cut a substance in half, the two pieces retain the same set of intrinsic properties-things
+EXTRINSIC         like density, boiling point, flavor, color, ownership, and so on. On the other hand, extrinsic
+                  properties are the opposite: properties such as weight, length, shape, function, and so on are
+                  not retained under subdivision.
+                         A class of objects that includes in its definition only intrinsic properties is then a sub-
+                  stance, or mass noun; a class that includes any extrinsic properties in its definition is a count
+                  noun. The category Stu8 is the most general substance category, specifying no intrinsic
+                  properties. The category Thing is the most general discrete object category, specifying no
+                  extrinsic properties. All physical objects belong to both categories, so the categories are
+                  coextensive-they refer to the same entities.
+
+10.3           A CTIONS, SITUATIONS,
+                                  AND E V E N T S
+
+
+                  Reasoning about the results of actions is central to the operation of a knowledge-based
+                  agent. Chapter 7 gave examples of propositional sentences describing how actions affect
+                  the wurnpus world-for example, Equation (7.3) on page 227 states how the agent's location
+                  is changed by forward motion. One drawback of propositional logic is the need to have a dif-
+                  ferent copy of the action description for each time at which the action might be executed. This
+                  section describes a representation method that uses first-order logic to avoid that problem.
+
+[Page 358]
+Section 10.3.      Actions, Situations, and Events                                                                   329
+
+                The ontology of situation calculus
+                One obvious way to avoid multiple copies of axioms is simply to quantify over time-to
+                                                              +
+                say, " V t , such-and-such is the result at t 1 of doing the action at t." Instead of dealing
+                with explicit times like t 4 1, we will concentrate in this section on situations,which denote
+SITUATION
+CALCULUS        the states resulting from executing actions. This approach is called situation callculus and
+                involves the following ontology:
+                      As in Chapter 8, actions are logical terms such as F o r w a ~ dand Turn(Right).For now,
+                      we will assume that the environment contains only one agent. (If there is more than
+                      one, an additional argument can be inserted to say which agent is doing the action.)
+SITUATIONS            Situations are logical terms consisting of the initial situation (usually called So)and
+                      all situations that are generated by applying an action to a situation. The function
+                      Result(a,s) (sometimes called Do) names the situation that results when action a is
+                      executed in situation s. Figure 10.2 illustrates this idea.
+FLUENTS               Fluents are functions and predicates that vary from one situation to the next, such as
+                      the location of the agent or the aliveness of the wumpus. The dictionary says a fluent
+                      is something that fllows, like a liquid. In this use, it means flowing or changing across
+                      situations. By convention, the situation is always the last argument of a fluent. For
+                      example, lHoldzng(G1,So)says that the agent is not holding the gold GI in the initial
+                      situation So. Age( Wumpus, So)refers to the wumpus's age in So.
+                      Atemporal or eternal predicates and functions are also allowed. Examples include the
+                      predicate Gold (GI) and the function LeftLeg Of ( Wumpus).
+
+
+                                                               Result(Foiward, So)
+
+
+                                                           Fonvard
+
+
+                     Figure 10.2    In situation calculus, each situation (except S o )is the result of an action.
+
+[Page 359]
+330                                                                      Chapter 10.          Knowledge Representation
+
+                   In addition to single actions, it is also helpful to reason about action sequences. We can
+                   define the results of sequences in terms of the results of individual actions. First, we say that
+                   executing an empty sequence leaves the situation unchanged:
+                          Result ( [ I , s ) = s .
+                   Executing a nonempty sequence is the same as executing the first action and then executing
+                   the rest in the resulting situation:
+                          Result([alseq], s ) = Result (seq, Result ( a , s ) ) .
+                   A situation calculus agent should be able to deduce the outcome of a given sequence of
+PROJECTION         actions; this is the projection task. With a suitable constructive inference algorithm, it should
+PLANNING           also be able toJind a sequence that achieves a desired effect; this is the planning task.
+                            We will use an example from a modified version of the wumpus world where we do
+                   not worry about the agent's orientation and where the agent can Go from one location to an
+                   adjacent one. Suppose the agent is at [ I , 11 and the gold is at [ l 21., The aim is to have the gold
+                   in [ I , 11. The fluent predicates are At ( 0 ,x , s ) and Holding ( 0 ,s). Then the initial knowledge
+                   base might include the following description:
+                                                At(G1, [ I ,21, So)
+                          At(Agent, [I,11, So) /I
+                   This is not quite enough, however, because it doesn't say what isn't true in So. (See page 355
+                   for further discussion of this point.) The complete description is as follows:
+
+
+                   We also need to state that G 1 is gold and that [ I , 11 and [ I ,21 are adjacent:
+                                                                                     , [ I , 11) .
+                          Gold ( G I )/I Adjacent([l,11, [ I , 21) /I Adjacent ( [ 1 21,
+                   One would like to be able to prove that the agent achieves its aim by going to [ I , 21, grabbing
+                   the gold, and returning to [I,11. That is,
+
+
+                   More interesting is the possibility of constructing a plan to get the gold, which is achieved by
+                   answering the query "what sequence of actions results in the gold being at [1,1]?"
+                         3 seq At ( G I ,[ I , 11,Result (seq, So))
+                   Let us see what has to go into the knowledge base for these queries to be answered.
+
+                   Describing actions in situation calculus
+                   In the simplest version of situation calculus, each action is described by two axioms: a possi-
+POSSIBILITYAXIOM   bility axiom that says when it is possible to execute the action, and an effect axiom that says
+EFFECT AXIOM       what happens when a possible action is executed. We will use Poss(a, s ) to mean that it is
+                   possible to execute action a in situation s. The axioms have the following form:
+                         POSSIBILITY AXIOM: Preconditions + Poss(a, s ) .
+                         EFFECT AXIOM: Poss(a, s ) + Changes that result from taking action.
+
+[Page 360]
+Section 10.3.      Actions, Situations, and Events                                                                 331
+
+                We will present these axioms for the modified wumpus world. To shorten our sentences, we
+                will omit universal quantifiers whose scope is the entire sentence. We assume that Ihe variable
+                s ranges over situations, a ranges over actions, o over objects (including agents), gr over gold,
+                and x and y over locations.
+                      The possibility axioms for this world state that an agent can go between adjacent loca-
+                tions, grab a piece of gold in the current location, and release some gold that it is holding:
+                       At(Agent, x , s ) A Adjacent(x, y)            + Poss(Go(x,y),s).
+                       Gold(g)A At(Agent, x , s) f\ At(g, x , s) + Poss(Grab(g),s ) .
+                       Holding ( g , s)                               + Poss (Release(g), s) .
+                The effect axioms state that, if an action is possible, then certain properties (fluents) will hold
+                in the situation that results from executing the action. Going from z to y results in being at y,
+                grabbing the gold results in holding the gold, and releasing the gold results in not holding it:
+                      Poss(Go(x,y ) ,s)       + At(Agent, y , Result(Go(x,y),s ) ).
+                      Poss( Grab(g),s)        + Holding(g, Result(Grab(g),s ) ).
+                      Poss(Release(g), s ) + lHolding(g, Result(Release(g),s ) ).
+                Having stated these axioms, can we prove that our little plan achieves the goal? Unl'ortunately
+                not! At first, everything works fine; G o ( [ l I, ] , [ I , 21) is indeed possible in So and the effect
+                axiom for Go allows us to conclude that the agent reaches [I,%]:
+                       At(Agent, [I,21, Result(Go([l,11,[1?211, So)).
+                Now we consider the Grab(G1)action. We have to show that it is possible in the new
+                situation-that is,
+                          At(G1, [ I , 21, Result(Go(C1,11,[ I ,211, So)).
+                Alas, nothing in the knowledge base justifies such a conclusion. Intuitively, we understand
+                that the agent's Go action should have no effect on the gold's location, so it should still be at
+                [ I , 21, where it was in So. The problem is that the efect axioms say what changes, but don't
+                say what stays the same.
+FRAME PROBLEM            Representing all th~ethings that stay the same is called the frame problem. We must
+                find an efficient solution to the frame problem because, in the real world, almost everything
+                stays the same almost all the time. Each action affects only a tiny fraction of all fluents.
+FRAME AXIOM              One approach is to write explicit frame axioms that do say what stays the same. For
+                example, the agent's movements leave other objects stationary unless they are held:
+                          At(o, x , s ) A (o # Agent) A lHolding(o,s) =+ At(o, x , Result(Go(y,z ) , s ) ).
+                   If there are F fluent predlicates and A actions, then we will need O ( A F )frame axioms. On
+                   the other hand, if each action has at most E effects, where E is typically much less than F ,
+                   then we should be able to represent what happens with a much smaller knowledge base of
+  ~ ~ ~ ~ ~ S Fsize                   A Lis the representational frame problem. The closely related inferential
+                      ~ JO~( A~E~) .$This
+   ROBLEM
+ PINFERENTIALFRAME
+                   frame problem is to project the results of a t-step sequence of actions in time O(Ejt),rather
+                   than time O ( F t ) or O ( A E t ) . We will address each problem in turn. Even then, another
+                   problem remains-that of ensuring that all necessary conditions for an action's success have
+                   been specified. For example, Go fails if the agent dies en route. This is the qualification
+ PR OBLEM
+  QUALIFiCATloN
+                   problem, for which there is no complete solution.

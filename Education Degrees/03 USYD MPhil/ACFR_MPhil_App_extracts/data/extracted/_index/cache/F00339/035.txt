@@ -1,0 +1,914 @@
+[Page 681]
+14.5. Conditional Mixture Models          667
+
+
+                 logistic regression models (Section 14.5.2). In the simplest case, the mixing coefﬁ-
+                 cients are independent of the input variables. If we make a further generalization to
+                 allow the mixing coefﬁcients also to depend on the inputs then we obtain a mixture
+                 of experts model. Finally, if we allow each component in the mixture model to be
+                 itself a mixture of experts model, then we obtain a hierarchical mixture of experts.
+                     14.5.1 Mixtures of linear regression models
+                      One of the many advantages of giving a probabilistic interpretation to the lin-
+                 ear regression model is that it can then be used as a component in more complex
+                 probabilistic models. This can be done, for instance, by viewing the conditional
+                 distribution representing the linear regression model as a node in a directed prob-
+                 abilistic graph. Here we consider a simple example corresponding to a mixture of
+                 linear regression models, which represents a straightforward extension of the Gaus-
+                 sian mixture model discussed in Section 9.2 to the case of conditional Gaussian
+                 distributions.
+                      We therefore consider K linear regression models, each governed by its own
+                 weight parameter wk . In many applications, it will be appropriate to use a common
+                 noise variance, governed by a precision parameter β, for all K components, and this
+                 is the case we consider here. We will once again restrict attention to a single target
+Exercise 14.12   variable t, though the extension to multiple outputs is straightforward. If we denote
+                 the mixing coefﬁcients by πk , then the mixture distribution can be written
+                                                       
+                                                       K
+                                            p(t|θ) =         πk N (t|wkT φ, β −1 )             (14.34)
+                                                       k=1
+
+                 where θ denotes the set of all adaptive parameters in the model, namely W = {wk },
+                 π = {πk }, and β. The log likelihood function for this model, given a data set of
+                 observations {φn , tn }, then takes the form
+                                                       K                             
+                                                N        
+                                  ln p(t|θ) =       ln       πk N (tn |wkT φn , β −1 )      (14.35)
+                                               n=1        k=1
+                                        T
+                 where t = (t1 , . . . , tN ) denotes the vector of target variables.
+                      In order to maximize this likelihood function, we can once again appeal to the
+                 EM algorithm, which will turn out to be a simple extension of the EM algorithm for
+                 unconditional Gaussian mixtures of Section 9.2. We can therefore build on our expe-
+                 rience with the unconditional mixture and introduce a set Z = {zn } of binary latent
+                 variables where znk ∈ {0, 1} in which, for each data point n, all of the elements
+                 k = 1, . . . , K are zero except for a single value of 1 indicating which component
+                 of the mixture was responsible for generating that data point. The joint distribution
+                 over latent and observed variables can be represented by the graphical model shown
+                 in Figure 14.7.
+Exercise 14.13        The complete-data log likelihood function then takes the form
+                                            N 
+                                             K
+                                                                                     
+                           ln p(t, Z|θ) =             znk ln πk N (tn |wkT φn , β −1 ) .       (14.36)
+                                            n=1 k=1
+
+[Page 682]
+668        14. COMBINING MODELS
+
+       Figure 14.7   Probabilistic directed graph representing a mixture of                           zn      φn
+                     linear regression models, deﬁned by (14.35).                      π
+
+
+                                                                                       β
+
+
+                                                                                                      tn
+                                                                                      W                            N
+
+
+                     The EM algorithm begins by ﬁrst choosing an initial value θ old for the model param-
+                     eters. In the E step, these parameter values are then used to evaluate the posterior
+                     probabilities, or responsibilities, of each component k for every data point n given
+                     by
+                                                                   πk N (tn |wkT φn , β −1 )
+                             γnk = E[znk ] = p(k|φn , θ old ) =                          −1 )
+                                                                                               .   (14.37)
+                                                                    j πj N (tn |wj φn , β
+                                                                                 T
+
+
+                     The responsibilities are then used to determine the expectation, with respect to the
+                     posterior distribution p(Z|t, θ old ), of the complete-data log likelihood, which takes
+                     the form
+                                                                   N 
+                                                                    K
+                                                                                                                 
+                      Q(θ, θ   old
+                                     ) = EZ [ln p(t, Z|θ)] =                 γnk ln πk + ln N (tn |wkT φn , β −1 ) .
+                                                                   n=1 k=1
+
+                     In the M step, we maximize the function Q(θ, θ old ) with respect to θ, keeping the
+                                                        respect to the mixing coefﬁcients πk we need
+                     γnk ﬁxed. For the optimization with
+                     to take account of the constraint k πk = 1, which can be done with the aid of a
+Exercise 14.14       Lagrange multiplier, leading to an M-step re-estimation equation for πk in the form
+
+                                                                         1 
+                                                                            N
+                                                                  πk =       γnk .                            (14.38)
+                                                                         N
+                                                                           n=1
+
+                     Note that this has exactly the same form as the corresponding result for a simple
+                     mixture of unconditional Gaussians given by (9.22).
+                          Next consider the maximization with respect to the parameter vector wk of the
+                     k th linear regression model. Substituting for the Gaussian distribution, we see that
+                     the function Q(θ, θ old ), as a function of the parameter vector wk , takes the form
+
+                                                      
+                                                      N
+                                                                       β             2
+                                 Q(θ, θ    old
+                                                 )=         γnk    −     tn − wkT φn       + const            (14.39)
+                                                                       2
+                                                      n=1
+
+                     where the constant term includes the contributions from other weight vectors wj for
+                     j = k. Note that the quantity we are maximizing is similar to the (negative of the)
+                     standard sum-of-squares error (3.12) for a single linear regression model, but with
+                     the inclusion of the responsibilities γnk . This represents a weighted least squares
+
+[Page 683]
+14.5. Conditional Mixture Models        669
+
+
+problem, in which the term corresponding to the nth data point carries a weighting
+coefﬁcient given by βγnk , which could be interpreted as an effective precision for
+each data point. We see that each component linear regression model in the mixture,
+governed by its own parameter vector wk , is ﬁtted separately to the whole data set in
+the M step, but with each data point n weighted by the responsibility γnk that model
+k takes for that data point. Setting the derivative of (14.39) with respect to wk equal
+to zero gives
+                                 N
+                            0=        γnk tn − wkT φn φn                        (14.40)
+                                    n=1
+which we can write in matrix notation as
+                                0 = ΦT Rk (t − Φwk )                           (14.41)
+where Rk = diag(γnk ) is a diagonal matrix of size N × N . Solving for wk , we
+obtain                                    −1 T
+                        wk = ΦT Rk Φ         Φ Rk t.                   (14.42)
+This represents a set of modiﬁed normal equations corresponding to the weighted
+least squares problem, of the same form as (4.99) found in the context of logistic
+regression. Note that after each E step, the matrix Rk will change and so we will
+have to solve the normal equations afresh in the subsequent M step.
+     Finally, we maximize Q(θ, θ old ) with respect to β. Keeping only terms that
+depend on β, the function Q(θ, θ old ) can be written
+                          N 
+                           K
+                                           1        β             2
+         Q(θ, θ old ) =             γnk      ln β −   tn − wkT φn   .          (14.43)
+                                           2        2
+                          n=1 k=1
+
+Setting the derivative with respect to β equal to zero, and rearranging, we obtain the
+M-step equation for β in the form
+
+                              1 
+                                     N     K
+                          1                       2
+                            =      γnk tn − wkT φn .                           (14.44)
+                          β   N
+                                    n=1 k=1
+
+     In Figure 14.8, we illustrate this EM algorithm using the simple example of
+ﬁtting a mixture of two straight lines to a data set having one input variable x and
+one target variable t. The predictive density (14.34) is plotted in Figure 14.9 using
+the converged parameter values obtained from the EM algorithm, corresponding to
+the right-hand plot in Figure 14.8. Also shown in this ﬁgure is the result of ﬁtting
+a single linear regression model, which gives a unimodal predictive density. We see
+that the mixture model gives a much better representation of the data distribution,
+and this is reﬂected in the higher likelihood value. However, the mixture model
+also assigns signiﬁcant probability mass to regions where there is no data because its
+predictive distribution is bimodal for all values of x. This problem can be resolved by
+extending the model to allow the mixture coefﬁcients themselves to be functions of
+x, leading to models such as the mixture density networks discussed in Section 5.6,
+and hierarchical mixture of experts discussed in Section 14.5.3.
+
+[Page 684]
+670           14. COMBINING MODELS
+
+
+  1.5                                     1.5                                      1.5
+    1                                       1                                        1
+  0.5                                     0.5                                      0.5
+    0                                       0                                        0
+ −0.5                                    −0.5                                     −0.5
+  −1                                      −1                                       −1
+ −1.5                                    −1.5                                     −1.5
+        −1   −0.5    0      0.5    1            −1   −0.5    0     0.5      1            −1     −0.5   0   0.5      1
+    1                                       1                                        1
+  0.8                                     0.8                                      0.8
+  0.6                                     0.6                                      0.6
+  0.4                                     0.4                                      0.4
+  0.2                                     0.2                                      0.2
+    0                                       0                                        0
+        −1   −0.5    0      0.5    1            −1   −0.5    0     0.5      1            −1     −0.5   0   0.5      1
+Figure 14.8 Example of a synthetic data set, shown by the green points, having one input variable x and one
+target variable t, together with a mixture of two linear regression models whose mean functions y(x, wk ), where
+k ∈ {1, 2}, are shown by the blue and red lines. The upper three plots show the initial conﬁguration (left), the
+result of running 30 iterations of EM (centre), and the result after 50 iterations of EM (right). Here β was initialized
+to the reciprocal of the true variance of the set of target values. The lower three plots show the corresponding
+responsibilities plotted as a vertical line for each data point in which the length of the blue segment gives the
+posterior probability of the blue line for that data point (and similarly for the red segment).
+
+
+                             14.5.2 Mixtures of logistic models
+                              Because the logistic regression model deﬁnes a conditional distribution for the
+                         target variable, given the input vector, it is straightforward to use it as the component
+                         distribution in a mixture model, thereby giving rise to a richer family of conditional
+                         distributions compared to a single logistic regression model. This example involves
+                         a straightforward combination of ideas encountered in earlier sections of the book
+                         and will help consolidate these for the reader.
+                              The conditional distribution of the target variable, for a probabilistic mixture of
+                         K logistic regression models, is given by
+
+                                                                   
+                                                                   K
+                                                                                          1−t
+                                                     p(t|φ, θ) =         πk ykt [1 − yk ]                        (14.45)
+                                                                   k=1
+
+                         where φ is the feature vector, yk = σ wkT φ is the output of component k, and θ
+                         denotes the adjustable parameters namely {πk } and {wk }.
+                             Now suppose we are given a data set {φn , tn }. The corresponding likelihood
+[Visual content - page 684: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 685]
+14.5. Conditional Mixture Models               671
+
+
+Figure 14.9 The left plot shows the predictive conditional density corresponding to the converged solution in
+Figure 14.8. This gives a log likelihood value of −3.0. A vertical slice through one of these plots at a particular
+value of x represents the corresponding conditional distribution p(t|x), which we see is bimodal. The plot on the
+right shows the predictive density for a single linear regression model ﬁtted to the same data set using maximum
+likelihood. This model has a smaller log likelihood of −27.6.
+
+
+                       function is then given by
+                                                               K                           
+                                                         
+                                                         N                           1−t
+                                                                         tn
+                                             p(t|θ) =                πk ynk [1 − ynk ] n                   (14.46)
+                                                         n=1   k=1
+
+                       where ynk = σ(wkT φn ) and t = (t1 , . . . , tN )T . We can maximize this likelihood
+                       function iteratively by making use of the EM algorithm. This involves introducing
+                       latent variables znk that correspond to a 1-of-K coded binary indicator variable for
+                       each data point n. The complete-data likelihood function is then given by
+                                                         N 
+                                                          K
+                                                                                    1−tn znk
+                                                                         tn
+                                           p(t, Z|θ) =               πk ynk [1 − ynk ]                     (14.47)
+                                                         n=1 k=1
+
+                       where Z is the matrix of latent variables with elements znk . We initialize the EM
+                       algorithm by choosing an initial value θ old for the model parameters. In the E step,
+                       we then use these parameter values to evaluate the posterior probabilities of the com-
+                       ponents k for each data point n, which are given by
+                                                                                         1−t
+                                                                    πk y tn [1 − ynk ] n
+                                γnk = E[znk ] = p(k|φn , θ old ) =  nktn               1−tn .             (14.48)
+                                                                     j πj ynj [1 − ynj ]
+
+                       These responsibilities are then used to ﬁnd the expected complete-data log likelihood
+                       as a function of θ, given by
+                                  Q(θ, θ old ) = EZ [ln p(t, Z|θ)]
+                                         N 
+                                          K
+                                    =              γnk {ln πk + tn ln ynk + (1 − tn ) ln (1 − ynk )} . (14.49)
+                                         n=1 k=1
+[Visual content - page 685: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 686]
+672         14. COMBINING MODELS
+
+
+                  The M step involves maximization of this function with respect to θ, keeping θ old ,
+                  and hence γnk , ﬁxed. Maximization with respect to πk can be done
+                                                                                  in the usual way,
+                  with a Lagrange multiplier to enforce the summation constraint k πk = 1, giving
+                  the familiar result
+                                                          1 
+                                                             N
+                                                   πk =        γnk .                         (14.50)
+                                                         N
+                                                                n=1
+
+                       To determine the {wk }, we note that the Q(θ, θ old ) function comprises a sum
+                  over terms indexed by k each of which depends only on one of the vectors wk , so
+                  that the different vectors are decoupled in the M step of the EM algorithm. In other
+                  words, the different components interact only via the responsibilities, which are ﬁxed
+                  during the M step. Note that the M step does not have a closed-form solution and
+                  must be solved iteratively using, for instance, the iterative reweighted least squares
+Section 4.3.3     (IRLS) algorithm. The gradient and the Hessian for the vector wk are given by
+
+                                              
+                                              N
+                                 ∇k Q =             γnk (tn − ynk )φn                             (14.51)
+                                              n=1
+                                                             
+                                                             N
+                                   Hk    = −∇k ∇k Q =              γnk ynk (1 − ynk )φn φT
+                                                                                         n        (14.52)
+                                                             n=1
+
+                  where ∇k denotes the gradient with respect to wk . For ﬁxed γnk , these are indepen-
+                  dent of {wj } for j = k and so we can solve for each wk separately using the IRLS
+Section 4.3.3     algorithm. Thus the M-step equations for component k correspond simply to ﬁtting
+                  a single logistic regression model to a weighted data set in which data point n carries
+                  a weight γnk . Figure 14.10 shows an example of the mixture of logistic regression
+                  models applied to a simple classiﬁcation problem. The extension of this model to a
+Exercise 14.16    mixture of softmax models for more than two classes is straightforward.
+
+                      14.5.3 Mixtures of experts
+                       In Section 14.5.1, we considered a mixture of linear regression models, and in
+                  Section 14.5.2 we discussed the analogous mixture of linear classiﬁers. Although
+                  these simple mixtures extend the ﬂexibility of linear models to include more com-
+                  plex (e.g., multimodal) predictive distributions, they are still very limited. We can
+                  further increase the capability of such models by allowing the mixing coefﬁcients
+                  themselves to be functions of the input variable, so that
+
+                                                          
+                                                          K
+                                              p(t|x) =          πk (x)pk (t|x).                   (14.53)
+                                                          k=1
+
+                  This is known as a mixture of experts model (Jacobs et al., 1991) in which the mix-
+                  ing coefﬁcients πk (x) are known as gating functions and the individual component
+                  densities pk (t|x) are called experts. The notion behind the terminology is that differ-
+                  ent components can model the distribution in different regions of input space (they
+
+[Page 687]
+14.5. Conditional Mixture Models                  673
+
+
+Figure 14.10 Illustration of a mixture of logistic regression models. The left plot shows data points drawn
+from two classes denoted red and blue, in which the background colour (which varies from pure red to pure blue)
+denotes the true probability of the class label. The centre plot shows the result of ﬁtting a single logistic regression
+model using maximum likelihood, in which the background colour denotes the corresponding probability of the
+class label. Because the colour is a near-uniform purple, we see that the model assigns a probability of around
+0.5 to each of the classes over most of input space. The right plot shows the result of ﬁtting a mixture of two
+logistic regression models, which now gives much higher probability to the correct labels for many of the points
+in the blue class.
+
+
+                        are ‘experts’ at making predictions in their own regions), and the gating functions
+                        determine which components are dominant in which region.
+                             The gating functions πk (x) must satisfy
+                                                                     the usual constraints for mixing co-
+                        efﬁcients, namely 0 ⩽ πk (x) ⩽ 1 and k πk (x) = 1. They can therefore be
+                        represented, for example, by linear softmax models of the form (4.104) and (4.105).
+                        If the experts are also linear (regression or classiﬁcation) models, then the whole
+                        model can be ﬁtted efﬁciently using the EM algorithm, with iterative reweighted
+                        least squares being employed in the M step (Jordan and Jacobs, 1994).
+                             Such a model still has signiﬁcant limitations due to the use of linear models
+                        for the gating and expert functions. A much more ﬂexible model is obtained by
+                        using a multilevel gating function to give the hierarchical mixture of experts, or
+                        HME model (Jordan and Jacobs, 1994). To understand the structure of this model,
+                        imagine a mixture distribution in which each component in the mixture is itself a
+                        mixture distribution. For simple unconditional mixtures, this hierarchical mixture is
+Exercise 14.17          trivially equivalent to a single ﬂat mixture distribution. However, when the mixing
+                        coefﬁcients are input dependent, this hierarchical model becomes nontrivial. The
+                        HME model can also be viewed as a probabilistic version of decision trees discussed
+                        in Section 14.4 and can again be trained efﬁciently by maximum likelihood using an
+Section 4.3.3           EM algorithm with IRLS in the M step. A Bayesian treatment of the HME has been
+                        given by Bishop and Svensén (2003) based on variational inference.
+                             We shall not discuss the HME in detail here. However, it is worth pointing out
+                        the close connection with the mixture density network discussed in Section 5.6. The
+                        principal advantage of the mixtures of experts model is that it can be optimized by
+                        EM in which the M step for each mixture component and gating model involves
+                        a convex optimization (although the overall optimization is nonconvex). By con-
+                        trast, the advantage of the mixture density network approach is that the component
+[Visual content - page 687: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 688]
+674    14. COMBINING MODELS
+
+
+                   densities and the mixing coefﬁcients share the hidden units of the neural network.
+                   Furthermore, in the mixture density network, the splits of the input space are further
+                   relaxed compared to the hierarchical mixture of experts in that they are not only soft,
+                   and not constrained to be axis aligned, but they can also be nonlinear.
+
+
+Exercises
+            14.1 ( ) www Consider a set models of the form p(t|x, zh , θ h , h) in which x is the
+                 input vector, t is the target vector, h indexes the different models, zh is a latent vari-
+                 able for model h, and θ h is the set of parameters for model h. Suppose the models
+                 have prior probabilities p(h) and that we are given a training set X = {x1 , . . . , xN }
+                 and T = {t1 , . . . , tN }. Write down the formulae needed to evaluate the predic-
+                 tive distribution p(t|x, X, T) in which the latent variables and the model index are
+                 marginalized out. Use these formulae to highlight the difference between Bayesian
+                 averaging of different models and the use of latent variables within a single model.
+            14.2 ( ) The expected sum-of-squares error EAV for a simple committee model can
+                 be deﬁned by (14.10), and the expected error of the committee itself is given by
+                 (14.11). Assuming that the individual errors satisfy (14.12) and (14.13), derive the
+                 result (14.14).
+            14.3 ( ) www By making use of Jensen’s inequality (1.115), for the special case of
+                 the convex function f (x) = x2 , show that the average expected sum-of-squares
+                 error EAV of the members of a simple committee model, given by (14.10), and the
+                 expected error ECOM of the committee itself, given by (14.11), satisfy
+                                                       ECOM ⩽ EAV .                                (14.54)
+            14.4 ( ) By making use of Jensen’s in equality (1.115), show that the result (14.54)
+                 derived in the previous exercise hods for any error function E(y), not just sum-of-
+                 squares, provided it is a convex function of y.
+            14.5 ( ) www Consider a committee in which we allow unequal weighting of the
+                 constituent models, so that
+                                                             
+                                                             M
+                                                yCOM (x) =         αm ym (x).                      (14.55)
+                                                             m=1
+
+                   In order to ensure that the predictions yCOM (x) remain within sensible limits, sup-
+                   pose that we require that they be bounded at each value of x by the minimum and
+                   maximum values given by any of the members of the committee, so that
+                                             ymin (x) ⩽ yCOM (x) ⩽ ymax (x).                       (14.56)
+                   Show that a necessary and sufﬁcient condition for this constraint is that the coefﬁ-
+                   cients αm satisfy
+                                                              M
+                                           αm ⩾ 0,                 αm = 1.                      (14.57)
+                                                                   m=1
+
+[Page 689]
+Exercises         675
+
+
+ 14.6 ( ) www By differentiating the error function (14.23) with respect to αm , show
+      that the parameters αm in the AdaBoost algorithm are updated using (14.17) in
+      which m is deﬁned by (14.16).
+ 14.7 ( ) By making a variational minimization of the expected exponential error function
+      given by (14.27) with respect to all possible functions y(x), show that the minimizing
+      function is given by (14.28).
+ 14.8 ( ) Show that the exponential error function (14.20), which is minimized by the
+      AdaBoost algorithm, does not correspond to the log likelihood of any well-behaved
+      probabilistic model. This can be done by showing that the corresponding conditional
+      distribution p(t|x) cannot be correctly normalized.
+ 14.9 ( ) www Show that the sequential minimization of the sum-of-squares error func-
+      tion for an additive model of the form (14.21) in the style of boosting simply involves
+      ﬁtting each new base classiﬁer to the residual errors tn −fm−1 (xn ) from the previous
+      model.
+14.10 ( ) Verify that if we minimize the sum-of-squares error between a set of training
+      values {tn } and a single predictive value t, then the optimal solution for t is given
+      by the mean of the {tn }.
+14.11 ( ) Consider a data set comprising 400 data points from class C1 and 400 data
+      points from class C2 . Suppose that a tree model A splits these into (300, 100) at
+      the ﬁrst leaf node and (100, 300) at the second leaf node, where (n, m) denotes that
+      n points are assigned to C1 and m points are assigned to C2 . Similarly, suppose
+      that a second tree model B splits them into (200, 400) and (200, 0). Evaluate the
+      misclassiﬁcation rates for the two trees and hence show that they are equal. Similarly,
+      evaluate the cross-entropy (14.32) and Gini index (14.33) for the two trees and show
+      that they are both lower for tree B than for tree A.
+14.12 ( ) Extend the results of Section 14.5.1 for a mixture of linear regression models
+      to the case of multiple target values described by a vector t. To do this, make use of
+      the results of Section 3.1.5.
+14.13 ( ) www Verify that the complete-data log likelihood function for the mixture of
+      linear regression models is given by (14.36).
+14.14 ( ) Use the technique of Lagrange multipliers (Appendix E) to show that the M-step
+      re-estimation equation for the mixing coefﬁcients in the mixture of linear regression
+      models trained by maximum likelihood EM is given by (14.38).
+14.15 ( ) www We have already noted that if we use a squared loss function in a regres-
+      sion problem, the corresponding optimal prediction of the target variable for a new
+      input vector is given by the conditional mean of the predictive distribution. Show
+      that the conditional mean for the mixture of linear regression models discussed in
+      Section 14.5.1 is given by a linear combination of the means of each component dis-
+      tribution. Note that if the conditional distribution of the target data is multimodal,
+      the conditional mean can give poor predictions.
+
+[Page 690]
+676   14. COMBINING MODELS
+
+
+      14.16 (     ) Extend the logistic regression mixture model of Section 14.5.2 to a mixture
+            of softmax classiﬁers representing C ⩾ 2 classes. Write down the EM algorithm for
+            determining the parameters of this model through maximum likelihood.
+      14.17 ( ) www         Consider a mixture model for a conditional distribution p(t|x) of the
+            form
+                                                       
+                                                       K
+                                            p(t|x) =         πk ψk (t|x)                   (14.58)
+                                                       k=1
+
+              in which each mixture component ψk (t|x) is itself a mixture model. Show that this
+              two-level hierarchical mixture is equivalent to a conventional single-level mixture
+              model. Now suppose that the mixing coefﬁcients in both levels of such a hierar-
+              chical model are arbitrary functions of x. Again, show that this hierarchical model
+              is again equivalent to a single-level model with x-dependent mixing coefﬁcients.
+              Finally, consider the case in which the mixing coefﬁcients at both levels of the hi-
+              erarchical mixture are constrained to be linear classiﬁcation (logistic or softmax)
+              models. Show that the hierarchical mixture cannot in general be represented by a
+              single-level mixture having linear classiﬁcation models for the mixing coefﬁcients.
+              Hint: to do this it is sufﬁcient to construct a single counter-example, so consider a
+              mixture of two components in which one of those components is itself a mixture of
+              two components, with mixing coefﬁcients given by linear-logistic models. Show that
+              this cannot be represented by a single-level mixture of 3 components having mixing
+              coefﬁcients determined by a linear-softmax model.
+
+[Page 691]
+Appendix A. Data Sets
+In this appendix, we give a brief introduction to the data sets used to illustrate some
+of the algorithms described in this book. Detailed information on ﬁle formats for
+these data sets, as well as the data ﬁles themselves, can be obtained from the book
+web site:
+
+             http://research.microsoft.com/∼cmbishop/PRML
+
+
+Handwritten Digits
+The digits data used in this book is taken from the MNIST data set (LeCun et al.,
+1998), which itself was constructed by modifying a subset of the much larger data
+set produced by NIST (the National Institute of Standards and Technology). It com-
+prises a training set of 60, 000 examples and a test set of 10, 000 examples. Some
+of the data was collected from Census Bureau employees and the rest was collected
+from high-school children, and care was taken to ensure that the test examples were
+written by different individuals to the training examples.
+     The original NIST data had binary (black or white) pixels. To create MNIST,
+these images were size normalized to ﬁt in a 20 × 20 pixel box while preserving their
+aspect ratio. As a consequence of the anti-aliasing used to change the resolution of
+the images, the resulting MNIST digits are grey scale. These images were then
+centred in a 28 × 28 box. Examples of the MNIST digits are shown in Figure A.1.
+     Error rates for classifying the digits range from 12% for a simple linear classi-
+ﬁer, through 0.56% for a carefully designed support vector machine, to 0.4% for a
+convolutional neural network (LeCun et al., 1998).
+
+
+                                                                                  677
+
+[Page 692]
+678      A. DATA SETS
+
+      Figure A.1   One hundred examples of the
+                   MNIST digits chosen at ran-
+                   dom from the training set.
+
+
+                   Oil Flow
+                   This is a synthetic data set that arose out of a project aimed at measuring nonin-
+                   vasively the proportions of oil, water, and gas in North Sea oil transfer pipelines
+                   (Bishop and James, 1993). It is based on the principle of dual-energy gamma densit-
+                   ometry. The ideas is that if a narrow beam of gamma rays is passed through the pipe,
+                   the attenuation in the intensity of the beam provides information about the density of
+                   material along its path. Thus, for instance, the beam will be attenuated more strongly
+                   by oil than by gas.
+                        A single attenuation measurement alone is not sufﬁcient because there are two
+                   degrees of freedom corresponding to the fraction of oil and the fraction of water (the
+                   fraction of gas is redundant because the three fractions must add to one). To address
+                   this, two gamma beams of different energies (in other words different frequencies or
+                   wavelengths) are passed through the pipe along the same path, and the attenuation of
+                   each is measured. Because the absorbtion properties of different materials vary dif-
+                   ferently as a function of energy, measurement of the attenuations at the two energies
+                   provides two independent pieces of information. Given the known absorbtion prop-
+                   erties of oil, water, and gas at the two energies, it is then a simple matter to calculate
+                   the average fractions of oil and water (and hence of gas) measured along the path of
+                   the gamma beams.
+                        There is a further complication, however, associated with the motion of the ma-
+                   terials along the pipe. If the ﬂow velocity is small, then the oil ﬂoats on top of the
+                   water with the gas sitting above the oil. This is known as a laminar or stratiﬁed
+[Visual content - page 692: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 693]
+A. DATA SETS           679
+
+Figure A.2   The three geometrical conﬁgurations of the oil,
+             water, and gas phases used to generate the oil-
+             ﬂow data set. For each conﬁguration, the pro-
+             portions of the three phases can vary.
+
+
+                                                                Stratiﬁed           Annular
+
+                                                                                       Oil
+                                                                                       Water
+                                                                                       Gas
+                                                                                       Mix
+                                                               Homogeneous
+
+
+             ﬂow conﬁguration and is illustrated in Figure A.2. As the ﬂow velocity is increased,
+             more complex geometrical conﬁgurations of the oil, water, and gas can arise. For the
+             purposes of this data set, two speciﬁc idealizations are considered. In the annular
+             conﬁguration the oil, water, and gas form concentric cylinders with the water around
+             the outside and the gas in the centre, whereas in the homogeneous conﬁguration the
+             oil, water and gas are assumed to be intimately mixed as might occur at high ﬂow
+             velocities under turbulent conditions. These conﬁgurations are also illustrated in
+             Figure A.2.
+                  We have seen that a single dual-energy beam gives the oil and water fractions
+             measured along the path length, whereas we are interested in the volume fractions of
+             oil and water. This can be addressed by using multiple dual-energy gamma densit-
+             ometers whose beams pass through different regions of the pipe. For this particular
+             data set, there are six such beams, and their spatial arrangement is shown in Fig-
+             ure A.3. A single observation is therefore represented by a 12-dimensional vector
+             comprising the fractions of oil and water measured along the paths of each of the
+             beams. We are, however, interested in obtaining the overall volume fractions of the
+             three phases in the pipe. This is much like the classical problem of tomographic re-
+             construction, used in medical imaging for example, in which a two-dimensional dis-
+
+Figure A.3   Cross section of the pipe showing the arrangement of the
+             six beam lines, each of which comprises a single dual-
+             energy gamma densitometer. Note that the vertical beams
+             are asymmetrically arranged relative to the central axis
+             (shown by the dotted line).
+[Visual content - page 693: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 694]
+680   A. DATA SETS
+
+
+            tribution is to be reconstructed from an number of one-dimensional averages. Here
+            there are far fewer line measurements than in a typical tomography application. On
+            the other hand the range of geometrical conﬁgurations is much more limited, and so
+            the conﬁguration, as well as the phase fractions, can be predicted with reasonable
+            accuracy from the densitometer data.
+                 For safety reasons, the intensity of the gamma beams is kept relatively weak and
+            so to obtain an accurate measurement of the attenuation, the measured beam intensity
+            is integrated over a speciﬁc time interval. For a ﬁnite integration time, there are
+            random ﬂuctuations in the measured intensity due to the fact that the gamma beams
+            comprise discrete packets of energy called photons. In practice, the integration time
+            is chosen as a compromise between reducing the noise level (which requires a long
+            integration time) and detecting temporal variations in the ﬂow (which requires a short
+            integration time). The oil ﬂow data set is generated using realistic known values for
+            the absorption properties of oil, water, and gas at the two gamma energies used, and
+            with a speciﬁc choice of integration time (10 seconds) chosen as characteristic of a
+            typical practical setup.
+                 Each point in the data set is generated independently using the following steps:
+              1. Choose one of the three phase conﬁgurations at random with equal probability.
+              2. Choose three random numbers f1 , f2 and f3 from the uniform distribution over
+                 (0, 1) and deﬁne
+                                             f1                              f2
+                               foil =                ,       fwater =                .        (A.1)
+                                        f1 + f2 + f3                    f1 + f2 + f3
+                  This treats the three phases on an equal footing and ensures that the volume
+                  fractions add to one.
+              3. For each of the six beam lines, calculate the effective path lengths through oil
+                 and water for the given phase conﬁguration.
+              4. Perturb the path lengths using the Poisson distribution based on the known
+                 beam intensities and integration time to allow for the effect of photon statistics.
+                 Each point in the data set comprises the 12 path length measurements, together
+            with the fractions of oil and water and a binary label describing the phase conﬁgu-
+            ration. The data set is divided into training, validation, and test sets, each of which
+            comprises 1, 000 independent data points. Details of the data format are available
+            from the book web site.
+                 In Bishop and James (1993), statistical machine learning techniques were used
+            to predict the volume fractions and also the geometrical conﬁguration of the phases
+            shown in Figure A.2, from the 12-dimensional vector of measurements. The 12-
+            dimensional observation vectors can also be used to test data visualization algo-
+            rithms.
+                 This data set has a rich and interesting structure, as follows. For any given
+            conﬁguration there are two degrees of freedom corresponding to the fractions of
+
+[Page 695]
+A. DATA SETS              681
+
+
+             oil and water, and so for inﬁnite integration time the data will locally live on a two-
+             dimensional manifold. For a ﬁnite integration time, the individual data points will be
+             perturbed away from the manifold by the photon noise. In the homogeneous phase
+             conﬁguration, the path lengths in oil and water are linearly related to the fractions of
+             oil and water, and so the data points lie close to a linear manifold. For the annular
+             conﬁguration, the relationship between phase fraction and path length is nonlinear
+             and so the manifold will be nonlinear. In the case of the laminar conﬁguration the
+             situation is even more complex because small variations in the phase fractions can
+             cause one of the horizontal phase boundaries to move across one of the horizontal
+             beam lines leading to a discontinuous jump in the 12-dimensional observation space.
+             In this way, the two-dimensional nonlinear manifold for the laminar conﬁguration is
+             broken into six distinct segments. Note also that some of the manifolds for different
+             phase conﬁgurations meet at speciﬁc points, for example if the pipe is ﬁlled entirely
+             with oil, it corresponds to speciﬁc instances of the laminar, annular, and homoge-
+             neous conﬁgurations.
+
+
+             Old Faithful
+             Old Faithful, shown in Figure A.4, is a hydrothermal geyser in Yellowstone National
+             Park in the state of Wyoming, U.S.A., and is a popular tourist attraction. Its name
+             stems from the supposed regularity of its eruptions.
+                  The data set comprises 272 observations, each of which represents a single erup-
+             tion and contains two variables corresponding to the duration in minutes of the erup-
+             tion, and the time until the next eruption, also in minutes. Figure A.5 shows a plot of
+             the time to the next eruption versus the duration of the eruptions. It can be seen that
+             the time to the next eruption varies considerably, although knowledge of the duration
+             of the current eruption allows it to be predicted more accurately. Note that there exist
+             several other data sets relating to the eruptions of Old Faithful.
+
+Figure A.4   The Old Faithful geyser
+             in Yellowstone National
+             Park. c Bruce T. Gourley
+             www.brucegourley.com.
+
+[Page 696]
+682      A. DATA SETS
+
+      Figure A.5   Plot of the time to the next eruption
+                                                          100
+                   in minutes (vertical axis) versus the
+                   duration of the eruption in minutes
+                   (horizontal axis) for the Old Faithful 90
+                   data set.
+
+                                                          80
+
+
+                                                          70
+
+
+                                                          60
+
+
+                                                          50
+
+
+                                                          40
+                                                                1   2       3        4        5        6
+
+
+                   Synthetic Data
+                   Throughout the book, we use two simple synthetic data sets to illustrate many of the
+                   algorithms. The ﬁrst of these is a regression problem, based on the sinusoidal func-
+                   tion, shown in Figure A.6. The input values {xn } are generated uniformly in range
+                   (0, 1), and the corresponding target values {tn } are obtained by ﬁrst computing the
+                   corresponding values of the function sin(2πx), and then adding random noise with
+                   a Gaussian distribution having standard deviation 0.3. Various forms of this data set,
+                   having different numbers of data points, are used in the book.
+                        The second data set is a classiﬁcation problem having two classes, with equal
+                   prior probabilities, and is shown in Figure A.7. The blue class is generated from a
+                   single Gaussian while the red class comes from a mixture of two Gaussians. Be-
+                   cause we know the class priors and the class-conditional densities, it is straightfor-
+                   ward to evaluate and plot the true posterior probabilities as well as the minimum
+                   misclassiﬁcation-rate decision boundary, as shown in Figure A.7.
+
+[Page 697]
+A. DATA SETS              683
+
+
+      1                                                       1
+  t                                                       t
+
+      0                                                       0
+
+
+  −1                                                      −1
+
+
+          0                                  x       1            0                                  x     1
+
+Figure A.6 The left-hand plot shows the synthetic regression data set along with the underlying sinusoidal
+function from which the data points were generated. The right-hand plot shows the true conditional distribution
+p(t|x) from which the labels are generated, in which the green curve denotes the mean, and the shaded region
+spans one standard deviation on each side of the mean.
+
+
+  2
+
+
+  0
+
+
+ −2
+
+          −2                0                    2
+
+Figure A.7 The left plot shows the synthetic classiﬁcation data set with data from the two classes shown in
+red and blue. On the right is a plot of the true posterior probabilities, shown on a colour scale going from pure
+red denoting probability of the red class is 1 to pure blue denoting probability of the red class is 0. Because
+these probabilities are known, the optimal decision boundary for minimizing the misclassiﬁcation rate (which
+corresponds to the contour along which the posterior probabilities for each class equal 0.5) can be evaluated
+and is shown by the green curve. This decision boundary is also plotted on the left-hand ﬁgure.
+[Visual content - page 697: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 698]
+Appendix B. Probability Distributions
+In this appendix, we summarize the main properties of some of the most widely used
+probability distributions, and for each distribution we list some key statistics such as
+the expectation E[x], the variance (or covariance), the mode, and the entropy H[x].
+All of these distributions are members of the exponential family and are widely used
+as building blocks for more sophisticated probabilistic models.
+
+
+Bernoulli
+This is the distribution for a single binary variable x ∈ {0, 1} representing, for
+example, the result of ﬂipping a coin. It is governed by a single continuous parameter
+µ ∈ [0, 1] that represents the probability of x = 1.
+
+                   Bern(x|µ) = µx (1 − µ)1−x                                      (B.1)
+                        E[x] = µ                                                  (B.2)
+                       var[x] = µ(1 − µ)                                          (B.3)
+                                        1 if µ ⩾ 0.5,
+                     mode[x] =                                                    (B.4)
+                                        0 otherwise
+                         H[x] = −µ ln µ − (1 − µ) ln(1 − µ).                      (B.5)
+
+The Bernoulli is a special case of the binomial distribution for the case of a single
+observation. Its conjugate prior for µ is the beta distribution.
+
+
+                                                                                   685
+
+[Page 699]
+686   B. PROBABILITY DISTRIBUTIONS
+
+
+            Beta
+            This is a distribution over a continuous variable µ ∈ [0, 1], which is often used to
+            represent the probability for some binary event. It is governed by two parameters a
+            and b that are constrained by a > 0 and b > 0 to ensure that the distribution can be
+            normalized.
+                                                    Γ(a + b) a−1
+                               Beta(µ|a, b) =                 µ (1 − µ)b−1                   (B.6)
+                                                    Γ(a)Γ(b)
+                                                      a
+                                        E[µ] =                                               (B.7)
+                                                    a+b
+                                                             ab
+                                      var[µ] =             2
+                                                                                             (B.8)
+                                                    (a + b) (a + b + 1)
+                                                      a−1
+                                   mode[µ] =                  .                              (B.9)
+                                                    a+b−2
+            The beta is the conjugate prior for the Bernoulli distribution, for which a and b can
+            be interpreted as the effective prior number of observations of x = 1 and x = 0,
+            respectively. Its density is ﬁnite if a ⩾ 1 and b ⩾ 1, otherwise there is a singularity
+            at µ = 0 and/or µ = 1. For a = b = 1, it reduces to a uniform distribution. The beta
+            distribution is a special case of the K-state Dirichlet distribution for K = 2.
+
+
+            Binomial
+            The binomial distribution gives the probability of observing m occurrences of x = 1
+            in a set of N samples from a Bernoulli distribution, where the probability of observ-
+            ing x = 1 is µ ∈ [0, 1].
+                                                      
+                                                       N m
+                                 Bin(m|N, µ) =              µ (1 − µ)N −m                  (B.10)
+                                                       m
+                                         E[m] = N µ                                        (B.11)
+                                       var[m] = N µ(1 − µ)                                 (B.12)
+                                     mode[m] = (N + 1)µ                                  (B.13)
+
+            where (N + 1)µ denotes the largest integer that is less than or equal to (N + 1)µ,
+            and the quantity             
+                                          N             N!
+                                               =                                          (B.14)
+                                          m        m!(N − m)!
+            denotes the number of ways of choosing m objects out of a total of N identical
+            objects. Here m!, pronounced ‘factorial m’, denotes the product m × (m − 1) ×
+            . . . , ×2 × 1. The particular case of the binomial distribution for N = 1 is known as
+            the Bernoulli distribution, and for large N the binomial distribution is approximately
+            Gaussian. The conjugate prior for µ is the beta distribution.
+
+[Page 700]
+B. PROBABILITY DISTRIBUTIONS                     687
+
+
+Dirichlet
+The Dirichlet is a multivariate distribution over K random variables 0 ⩽ µ k ⩽ 1,
+where k = 1, . . . , K, subject to the constraints
+
+                                                       
+                                                       K
+                            0 ⩽ µk ⩽ 1,                      µk = 1.            (B.15)
+                                                       k=1
+
+Denoting µ = (µ1 , . . . , µK )T and α = (α1 , . . . , αK )T , we have
+
+                                       
+                                       K
+            Dir(µ|α) = C(α)                  µα
+                                              k
+                                                k −1
+                                                                                (B.16)
+                                       k=1
+                              αk
+                 E[µk ] =                                                       (B.17)
+                               
+                               α
+                              αk (α − αk )
+               var[µk ] =                                                       (B.18)
+                                (α
+                               α 2  + 1)
+                                   αj αk
+            cov[µj µk ] =     − 2                                               (B.19)
+                                 (α
+                                α     + 1)
+                              αk − 1
+            mode[µk ] =                                                         (B.20)
+                              −K
+                              α
+              E[ln µk ] =     ψ(αk ) − ψ(α )                                   (B.21)
+                                 
+                                 K
+                 H[µ] = −                                   )} − ln C(α)
+                                       (αk − 1) {ψ(αk ) − ψ(α                   (B.22)
+                                 k=1
+
+where
+                                                 Γ(α )
+                              C(α) =                                            (B.23)
+                                           Γ(α1 ) · · · Γ(αK )
+and
+                                               
+                                               K
+                                        =
+                                        α            αk .                       (B.24)
+                                               k=1
+Here
+                                            d
+                                  ψ(a) ≡      ln Γ(a)                            (B.25)
+                                           da
+is known as the digamma function (Abramowitz and Stegun, 1965). The parameters
+αk are subject to the constraint αk > 0 in order to ensure that the distribution can be
+normalized.
+     The Dirichlet forms the conjugate prior for the multinomial distribution and rep-
+resents a generalization of the beta distribution. In this case, the parameters α k can
+be interpreted as effective numbers of observations of the corresponding values of
+the K-dimensional binary observation vector x. As with the beta distribution, the
+Dirichlet has ﬁnite density everywhere provided αk ⩾ 1 for all k.

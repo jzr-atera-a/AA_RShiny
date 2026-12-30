@@ -1,0 +1,1112 @@
+[Bookmarks / table of contents]
+
+- Introduction
+
+- Background
+
+  - Optimal Control and Reinforcement Learning
+
+  - Gaussian Processes
+
+- Gaussian Process Dynamic Programming
+
+  - Computational and Memory Requirements
+
+  - Policy Learning
+
+  - Evaluations
+
+    - General Setup
+
+    - Value Function and Policy Models
+
+    - Performance Analysis
+
+    - Single GP Policy
+
+  - Discussion
+
+  - Summary
+
+- Online Learning
+
+  - Learning the Dynamics
+
+  - One-Step ahead Predictions
+
+  - Bayesian Active Learning
+
+  - ALGPDP
+
+  - Augmentation of the Training Sets
+
+    - Utility Function
+
+    - Adding Multiple States
+
+    - Set of Candidate States
+
+    - Training Dynamics and Value Function Models
+
+  - Computational and Memory Requirements of ALGPDP
+
+  - Evaluations
+
+    - Swing-up
+
+    - Comparison to Neural Fitted Q Iteration
+
+  - Discussion
+
+  - Summary
+
+- Conclusions
+
+- Gaussian Process Prediction with Uncertain Inputs
+
+[Page 1]
+Gaussian Process Dynamic
+                    Programming
+
+
+                            Marc Peter Deisenroth1
+Department of Engineering, University of Cambridge, United Kingdom
+    Faculty of Informatics, Universität Karlsruhe (TH), Germany
+
+                            Carl Edward Rasmussen
+Department of Engineering, University of Cambridge, United Kingdom
+ Max Planck Institute for Biological Cybernetics, Tübingen, Germany
+
+                                  Jan Peters
+Max Planck Institute for Biological Cybernetics, Tübingen, Germany
+     University of Southern California, Los Angeles, CA, USA
+
+
+                               January 8, 2009
+
+
+                                   Pre-print
+           The original article appears in Neurocomputing, Elsevier
+                       DOI: 10.1016/j.neucom.2008.12.019
+
+
+ 1
+     corresponding author
+
+[Page 2]
+(no text on this page)
+[Visual content - page 2: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 3]
+Contents
+
+
+Contents
+1 Introduction                                                                        1
+
+2 Background                                                                          3
+  2.1 Optimal Control and Reinforcement Learning . . . . . . . . . . . . .            4
+  2.2 Gaussian Processes . . . . . . . . . . . . . . . . . . . . . . . . . . . .      5
+
+3 Gaussian Process Dynamic Programming                                                7
+  3.1 Computational and Memory Requirements . . . . . . . . . . . . . . .             8
+  3.2 Policy Learning . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     8
+  3.3 Evaluations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    10
+      3.3.1 General Setup . . . . . . . . . . . . . . . . . . . . . . . . . . .      11
+      3.3.2 Value Function and Policy Models . . . . . . . . . . . . . . . .         12
+      3.3.3 Performance Analysis . . . . . . . . . . . . . . . . . . . . . . .       13
+      3.3.4 Single GP Policy . . . . . . . . . . . . . . . . . . . . . . . . .       14
+  3.4 Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   15
+  3.5 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      16
+
+4 Online Learning                                                                    16
+  4.1 Learning the Dynamics . . . . . . . . . . . . . . . . . . . . . . . . . .      18
+  4.2 One-Step ahead Predictions . . . . . . . . . . . . . . . . . . . . . . .       19
+  4.3 Bayesian Active Learning . . . . . . . . . . . . . . . . . . . . . . . . .     20
+  4.4 ALGPDP . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       21
+  4.5 Augmentation of the Training Sets . . . . . . . . . . . . . . . . . . .        21
+      4.5.1 Utility Function . . . . . . . . . . . . . . . . . . . . . . . . . .     22
+      4.5.2 Adding Multiple States . . . . . . . . . . . . . . . . . . . . . .       23
+      4.5.3 Set of Candidate States . . . . . . . . . . . . . . . . . . . . .        23
+      4.5.4 Training Dynamics and Value Function Models . . . . . . . .              24
+  4.6 Computational and Memory Requirements of ALGPDP . . . . . . . .                25
+  4.7 Evaluations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    26
+      4.7.1 Swing-up . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       26
+      4.7.2 Comparison to Neural Fitted Q Iteration . . . . . . . . . . . .          29
+  4.8 Discussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   31
+  4.9 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      32
+
+5 Conclusions                                                                        32
+
+A Gaussian Process Prediction with Uncertain Inputs                                  33
+
+
+                                                                                      i
+
+[Page 4]
+CONTENTS
+
+
+ii
+[Visual content - page 4: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 5]
+Abstract
+         Reinforcement learning (RL) and optimal control of systems with contin-
+     uous states and actions require approximation techniques in most interesting
+     cases. In this article, we introduce Gaussian process dynamic programming
+     (GPDP), an approximate value-function based RL algorithm. We consider
+     both a classic optimal control problem, where problem-specific prior knowl-
+     edge is available, and a classic RL problem, where only very general priors
+     can be used. For the classic optimal control problem, GPDP models the
+     unknown value functions with Gaussian processes and generalizes dynamic
+     programming to continuous-valued states and actions. For the RL problem,
+     GPDP starts from a given initial state and explores the state space using
+     Bayesian active learning. To design a fast learner, available data has to be
+     used efficiently. Hence, we propose to learn probabilistic models of the a
+     priori unknown transition dynamics and the value functions on the fly. In
+     both cases, we successfully apply the resulting continuous-valued controllers
+     to the under-actuated pendulum swing up and analyze the performances of
+     the suggested algorithms. It turns out that GPDP uses data very efficiently
+     and can be applied to problems, where classic dynamic programming would
+     be cumbersome.
+
+
+1    Introduction
+Reinforcement learning (RL) is based on the principle of experience-based, goal-
+directed learning. In contrast to supervised learning, where labels are provided
+from an external supervisor, a reinforcement learning algorithm must be able to
+learn from experience collected through interaction with the surrounding world.
+The objective in reinforcement learning is to find a strategy, which optimizes a long-
+term performance measure, such as cumulative reward or cost. RL is similar to the
+field of optimal control although the fields are traditionally separate. In contrast
+to optimal control, reinforcement learning does not necessarily assume problem-
+specific prior knowledge or an intricate understanding of the world. However, if we
+call the RL algorithm “controller” and identify actions with the “control signal”
+we have a one-to-one mapping from reinforcement learning to optimal control if the
+surrounding world is fully known. In a general setting, however, an RL algorithm has
+to explore the world and collect information about it. Since reinforcement learning is
+inherently based on collected experience, it provides an intuitive setup for sequential
+decision-making under uncertainty in autonomous learning.
+    The RL setup requires to automatically extract information and to learn struc-
+ture from collected data. Learning is important when data sets are very complex
+or simply too large to find an underlying structure by hand. The learned struc-
+ture is captured in the form of a statistical model that compactly represents the
+data. Bayesian data analysis aims to make inferences for quantities about which
+we wish to learn by using probabilistic models for quantities we observe. The es-
+sential characteristic of Bayesian methods is their explicit use of probability theory
+for quantifying uncertainty in inferences based on statistical data analysis. Without
+any notion of uncertainty, the RL algorithm would be too confident and claim exact
+knowledge, which it actually does not have. Representation and incorporation of
+
+                                                                                     1
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+1 INTRODUCTION
+
+
+uncertainties in RL is particularly important in the early stages of learning when the
+data set is still very sparse. Algorithms based on over-confident models can fail to
+yield good results due to model bias as reported by Atkeson and Santamarı́a (1997)
+and Atkeson and Schaal (1997). Hence, it is important to quantify current knowl-
+edge appropriately. However, a major drawback of Bayesian methods is that they
+are computationally costly and the posterior distribution is often not analytically
+tractable.
+    Dynamic programming (DP) is a general and efficient method of solving sequen-
+tial optimization problems under uncertainty. Due to the work of Bellman (1957),
+Howard (1960), Kalman (1960), and many others, dynamic programming became
+a standard approach to solve optimal control problems. However, only in case of
+linear systems with quadratic cost and Gaussian noise, exact global solutions are
+known, (Bertsekas, 2005). Similarly, many reinforcement learning algorithms are
+based on dynamic programming techniques comprising value iteration and policy
+iteration methods, details of which are given by Sutton and Barto (1998) and Bert-
+sekas and Tsitsiklis (1996). However, solving a nonlinear optimal control or RL
+problem for continuous-valued states and actions is challenging and requires ap-
+proximation techniques in general.
+    In continuous-valued state and action domains, discretization is commonly used
+for approximations if required computations are no longer analytically tractable.
+However, the number of cells in a discretized space does not only depend on the
+dimensionality and the difficulty of the problem, but also on the time-sampling fre-
+quency. The higher the sampling rate, the smaller the size and the larger the number
+of cells required. Therefore, even low-dimensional problems can be infeasible to solve
+in discretized spaces. Function approximators address discretization problems and
+generalize to continuous-valued domains as described for instance by Bertsekas and
+Tsitsiklis (1996) or Sutton and Barto (1998). The key idea is to model the DP
+value function in a function space rather than representing this function as a ta-
+ble of values at discrete input locations. Parametric function approximators, such
+as polynomials or radial basis function networks often used for this purpose, but
+they are only capable of modeling the unknown function within their correspond-
+ing model classes. A fundamental problem of parametric function approximators
+is that the model class is fixed before having observed any data. Often, it is hard
+to know ahead of time which class of functions will be appropriate. In general, the
+restriction to a wrong class of functions may result in diverging RL algorithms as
+shown by Gordon (1995) and Ormoneit and Sen (2002). Non-parametric regression
+techniques are generally more flexible than parametric models. “Non-parametric”
+does not imply that the model is parameter-free, but that the number and nature
+of the parameters are flexible and not fixed in advance.
+    Gaussian processes (GP) combine both flexible non-parametric modeling and
+tractable Bayesian inference as described by Rasmussen and Williams (2006). The
+basic idea of non-parametric inference is to use data to infer an unknown quan-
+tity based on general prior assumptions. Often, this means using statistical models
+that are infinite dimensional, (Wasserman, 2006). Matheron (1973) and others in-
+troduced Gaussian processes to geostatistics decades ago under the name kriging.
+They became popular in the machine learning community in the 1990s through
+work by Williams and Rasmussen (1996) and the thesis by Rasmussen (1996). Re-
+
+2
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+cently they got introduced to the control community by Murray-Smith and Sbarbaro
+(2002), Murray-Smith et al. (2003) or Kocijan et al. (2003), for instance.
+    Gaussian process regression allows for an appropriate uncertainty treatment in
+RL when approximating unknown functions. For value function and model learn-
+ing the use of GPs in reinforcement learning has for instance been discussed for
+model-free policy iteration by Engel et al. (2003, 2005), for model-based control
+by Rasmussen and Kuss (2004), Murray-Smith and Sbarbaro (2002) , and Ras-
+mussen and Deisenroth (2008), and model-based value iteration by Deisenroth et al.
+(2008a,b). Furthermore, Ghavamzadeh and Engel (2007) discussed GPs in the con-
+text of Actor-Critic methods.
+    In this article, we introduce and analyze the Gaussian process dynamic pro-
+gramming (GPDP) algorithm. GPDP is a value-function-based RL algorithm that
+generalizes dynamic programming to continuous state and action spaces and which
+belongs to the family of fitted value iteration algorithms, (Gordon, 1995). The cen-
+tral idea of GPDP is to utilize non-parametric, Bayesian Gaussian process models
+to describe the value functions in the dynamic programming recursion. We will
+consider both a classic optimal control problem, where much problem-specific prior
+knowledge is available, and a classic RL problem, where only very general assump-
+tions can be made a priori. In particular, the transition dynamics will be unknown.
+To solve the RL problem, we will introduce a novel online algorithm that interleaves
+dynamics learning and value function learning. Moreover, Bayesian active learning
+is used to deal with the exploration-exploitation tradeoff.
+    The structure of this article is as follows. Section 2 briefly introduces optimal
+control, reinforcement learning, and Gaussian processes. In Section 3, Gaussian
+process dynamic programming is introduced in the context of an optimal control
+setting, where the transition dynamics are fully known. Furthermore, it will be
+discussed how a discontinuous, globally optimal policy can be learned if sufficient
+problem-specific knowledge is available. GPDP will be applied to the illustrative
+under-actuated pendulum swing up, a nonlinear optimal control problem introduced
+by Atkeson (1994). In Section 4, we consider a general RL setting, where only very
+general priors are available. We introduce a very data-efficient, fast learning RL
+algorithm, which builds probabilistic models of the transition dynamics and value
+functions on the fly. Bayesian active learning is utilized to efficiently explore the
+state space. We compare this novel algorithm to the Neural Fitted Q Iteration
+by Riedmiller (2005). Section 5 summarizes the article.
+
+
+2    Background
+Throughout this article, we consider discrete-time systems
+
+                               xk+1 = f (xk , uk ) + w ,                          (1)
+
+where x denotes the state, u the control signal (action), and w ∼ N (0, Σw ) a
+Gaussian distributed noise random variable, where Σw is diagonal. Moreover, k is
+a discrete time index. The transition function f mapping a state-action pair to a
+successor state is assumed to evolve smoothly over time.
+
+                                                                                   3
+[Visual content - page 7: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 8]
+2 BACKGROUND
+
+
+2.1         Optimal Control and Reinforcement Learning
+Both optimal control and reinforcement learning aim to find a policy that optimizes
+a long-term performance measure. A policy π is a mapping from a state space nx         R
+                            R
+into a control space nu that assigns a control signal to each state. In many cases,
+the performance measure is defined as the expected cumulative cost over a certain
+                                                R
+time interval. For an initial state x0 ∈ nx and a policy π, the (discounted) expected
+cumulative cost of a finite N -step optimization horizon is
+                                 "                  N −1
+                                                                        #
+                                                    X
+                   V π (x0 ) := E γ N gterm (xN ) +      γ k g(xk , uk ) ,        (2)
+                                                           k=0
+
+    where k indexes discrete time. Here, u := π(x) is the control signal assigned by
+policy π. The function gterm is a control-independent terminal cost that incurs at
+the last time step N . The immediate cost is denoted by g(xk , uk ). The discount
+factor γ ∈ (0, 1] weights future cost. An optimal policy π ∗ for the N -step problem
+minimizes equation (2) for any initial state x0 . The associated state-value function
+V ∗ satisfies Bellman’s equation
+
+                           V ∗ (x) = min g(x, u) + γ Ex0 [ V ∗ (x0 )|x, u]
+                                                                          
+                                                                                       (3)
+                                        u
+
+   for all states x. The successor state for a given state-action pair (x, u) is denoted
+by x0 . The state-action value function Q∗ is defined by
+
+                             Q∗ (x, u) = g(x, u) + γ Ex0 [ V ∗ (x0 )|x, u] ,           (4)
+
+such that V ∗ (x) = minu Q∗ (x, u) for all x. In general, finding an optimal policy
+π ∗ that leads to equation (3) is hard. Assuming time-additive cost and Markovian
+transitions2 , the minimal expected cumulative cost can be calculated by dynamic
+programming. DP determines the optimal state-value function V ∗ by the DP recur-
+sion
+
+                     Vk∗ (x) = min g(x, u) + γ E Vk+1 (x0 )|x, u
+                                                 ∗              
+                                                                                (5)
+                                       u
+
+
+for all states x and k = N − 1, . . . , 0. The state-value function Vk∗ (x) is the minimal
+expected cost over an N − k step optimization horizon starting from state x at time
+step k. Analogously to equation (5), a recursive approximation of Q∗ by Q∗k can be
+defined.
+    The classic dynamic programming algorithm is given in Algorithm 1. For known
+transition dynamics f , a finite set of actions UDP , and a finite set of states XDP ,
+dynamic programming recursively computes the optimal controls π ∗ (XDP ). Starting
+from the terminal time N , DP exploits Bellman’s optimality principle to determine
+the value function V0∗ (XDP ) and the corresponding optimal controls π0∗ (XDP ). The
+value function VN∗ is initialized by the terminal cost gterm . The Q∗ -values are com-
+puted recursively for any state-action pair (xi , uj ) in line 6 of Algorithm 1. For
+deterministic transition dynamics, the expectation over all successor states in line 6
+    2
+        The successor state x0 only depends on the current state-action pair (x, u).
+
+
+4
+[Visual content - page 8: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 9]
+2.2 Gaussian Processes
+
+
+Algorithm 1 classic DP, known transition dynamics f
+ 1: input: f, XDP , UDP
+ 2: VN∗ (XDP ) = gterm (XDP )                                                        . terminal cost
+ 3: for k = N − 1 to 0 do                                                               . recursively
+ 4:      for all xi ∈ XDP do                                                          . for all states
+ 5:         for all uj ∈ UDP do                                                     . for all actions
+ 6:              Q∗k (xi , uj ) = g(xi , uj ) + γ Exk+1 [Vk+1
+                                                           ∗
+                                                              (xk+1 )|xi , uj , f ]
+ 7:         end for
+ 8:         πk∗ (xi ) ∈ arg minu∈UDP Q      k (xi , u)
+                                            ∗
+
+            Vk (xi ) = Qk xi , πk (xi )
+               ∗            ∗      ∗
+                                          
+ 9:
+10:      end for
+11: end for
+12: return π ∗ (XDP ) := π0∗ (XDP )                          . return optimal controls for XDP
+
+
+is not required. The optimal control πk∗ (xi ) of the current recursion step is the min-
+imizing argument of the Q∗ -values for a particular state xi , and the value function
+Vk∗ (xi ) at xi is the corresponding minimum value.
+     In contrast to optimal control, reinforcement learning usually does not assume a
+priori known transition dynamics and cost. Hence, general RL algorithms have to
+treat these quantities as random variables. However, if RL algorithms are applied to
+a fully known Markov decision process (MDP), the RL problem can be considered
+equivalent to optimal control. The DP recursion and, therefore, all related algo-
+rithms can be used to solve this problem. Both reinforcement learning and optimal
+control aim to find a solution to an optimization problem, where the effect of the
+current decision can be delayed. As an example, we can consider a chess game. The
+current move will influence all subsequent situations, moves, and decisions, but only
+at the very end it becomes clear if the match was won or not.
+     For further details on optimal control, dynamic programming, and reinforcement
+learning, we refer to the books by Bryson and Ho (1975), Bertsekas (2005, 2007),
+Bertsekas and Tsitsiklis (1996), and Sutton and Barto (1998).
+
+
+2.2     Gaussian Processes
+In the following, a brief introduction to Gaussian processes will be given based on
+the books by MacKay (2003) and Rasmussen and Williams (2006).
+    Given a data set {X, y} consisting of input vectors xi and corresponding obser-
+vations yi = h(xi ) + ε, ε ∼ N (0, σε2 ), we want to infer a model of the (unknown)
+function h that generated the data. Here, X = [x1 , . . . , xn ] is the matrix of training
+inputs, y = [y1 , . . . , yn ]> is the vector of corresponding training targets (observa-
+tions). Within a Bayesian framework, the inference of h is described by the posterior
+probability
+                                               p(y|h, X)p(h)
+                                  p(h|X, y) =                ,
+                                                  p(y|X)
+where p(y|h, X) is the likelihood and p(h) is a prior on functions assumed by the
+model. The term p(y|X) is called the evidence or the marginal likelihood. When
+modeling with Gaussian processes, we place a Gaussian process prior p(h) directly in
+
+                                                                                                    5
+[Visual content - page 9: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 10]
+2 BACKGROUND
+
+
+the space of functions without the necessity to consider an explicit parameterization
+of the function h. This prior typically reflects assumptions on the smoothness of
+h. Similar to a Gaussian distribution, which is fully specified by a mean vector
+and a covariance matrix, a Gaussian process is specified by a mean function m( · )
+and a covariance function k( · , · ), also called a kernel.3 A GP can be considered
+a distribution over functions. However, regarding a function as an infinitely long
+vector, all necessary computations for inference and prediction can be broken down
+to manipulating well-known Gaussian distributions. We write h ∼ GP(m, k) if the
+latent function h is GP distributed.
+    Given a GP model of the latent function h, we are interested in predicting
+function values for an arbitrary input x∗ . The predictive (marginal) distribution
+of the function value h∗ = h(x∗ ) for a test input x∗ is Gaussian distributed with
+mean and variance given by
+
+                    Eh [h∗ ] = k(x∗ , X)(K + σε2 I)−1 y ,                                     (6)
+                  varh [h∗ ] = k(x∗ , x∗ ) − k(x∗ , X)(K + σε2 I)−1 k(X, x∗ ) ,               (7)
+
+             R
+where K ∈ n×n is the kernel matrix with Kij = k(xi , xj ).
+  A common covariance function k is the squared exponential (SE)
+
+              kSE (x, x0 ) := α2 exp − 21 (x − x0 )> Λ−1 (x − x0 )
+                                                                   
+                                                                                              (8)
+
+with Λ = diag([`21 , . . . , `2nx ]) and `k , k = 1, . . . , nx , being the characteristic length-
+scales. The parameter α2 describes the variability of the latent function h. The pa-
+rameters of the covariance function are the hyperparameters of the GP and collected
+within the vector θ. We optimize them by evidence maximization4 as recommended
+by MacKay (1999). The log-evidence is given by
+                                  Z
+        log p(y|X, θ) = log p(y|h(X), X, θ) p(h(X)|X, θ) dh
+                                                                                              (9)
+                        = − 12 y> (Kθ + σε2 I)−1 y − 12 log |(Kθ + σε2 I)| − n2x log(2π) .
+                          |         {z           }|           {z         }
+                                 data fit term        complexity penalty
+
+Here, h(X) := [h(x1 ), . . . , h(xn )], where n is the number of training points. We made
+the dependency of K on the hyperparameters θ explicit by writing Kθ . Evidence
+maximization yields a model that a) rewards the data-fit and b) rewards simplicity
+of the model. Hence, it automatically implements Occam’s razor.
+    Maximizing the evidence is a nonlinear, unconstrained optimization problem.
+Depending on the data set, this can be hard. However, after optimizing the hyper-
+parameters, the GP model can always explain the data although a global optimum
+has not necessarily been found.
+    Training a Gaussian process requires O(n3 ) operations, where n is the number
+of training examples. The computational complexity is due to the inversion of the
+kernel matrix. After training, the predictive mean (6) requires O(n) operations to
+compute, the predictive variance (7) requires O(n2 ) operations.
+    3
+   We set the mean function to 0 everywhere, if not stated elsewhere.
+    4
+   Rasmussen and Williams (2006) call this marginal likelihood optimization or maximum likeli-
+hood type II estimate.
+
+
+6
+[Visual content - page 10: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 11]
+Algorithm 2 GPDP, known deterministic system dynamics
+ 1: input: f, X , U
+ 2: VN∗ (X ) = gterm (X ) + wg                                                      . terminal cost
+ 3: VN∗ ( · ) ∼ GP v                                                            . GP model for VN∗
+ 4: for k = N − 1 to 0 do                                                              . recursively
+ 5:      for all xi ∈ X do                                                 . for all support states
+ 6:           for all uj ∈ U do                                          . for all support actions
+ 7:                Q∗k (xi , uj ) = g(xi , uj ) + wg + γ EV [Vk+1
+                                                               ∗
+                                                                  (f (xi , uj ))]
+ 8:           end for
+ 9:           Q∗k (xi , · ) ∼ GP q                                              . GP model for Q∗k
+10:           πk (xi ) ∈ arg minu∈Rnu Q
+                ∗
+                                             k (xi , u)
+                                              ∗
+
+11:           Vk (xi ) = Qk xi , πk (xi )
+                 ∗            ∗      ∗
+
+12:      end for
+13:      Vk∗ ( · ) ∼ GP v                                                       . GP model for Vk∗
+14: end for
+15: return GP v , X , π ∗ (X ) := π0∗ (X )
+
+
+3     Gaussian Process Dynamic Programming
+Gaussian process dynamic programming (GPDP) is a generalization of dynamic
+programming/value iteration to continuous state and action spaces using fully prob-
+abilistic Gaussian process models, Deisenroth et al. (2008a).
+    In this section, we consider a discrete-time optimal control problem, where the
+transition function f in equation (1) is exactly known. To determine a solution for
+continuous-valued state and action spaces, Gaussian process dynamic programming
+describes the value functions Vk∗ and Q∗k directly in function space by representing
+them by fully probabilistic Gaussian process models. Gaussian process models for
+this purpose make intuitive sense as they use available data to determine the un-
+derlying structure of the value functions, which is often unknown. Moreover, they
+provide information about the model confidence. Similar to classic DP (see Algo-
+rithm 1), we choose finite sets X of states and U of actions. However, instead of
+representing the state and action spaces, these sets are the support points (training
+inputs) for two value function Gaussian process models
+
+                                      Vk∗ ( · ) ∼ GP v (mv , kv ) ,
+                                   Q∗k (x, · ) ∼ GP q (mq , kq ) ,
+
+respectively. The training targets (observations) are recursively determined by
+GPDP itself. A sketch of the GPDP algorithm for known deterministic transi-
+tion dynamics f is given in Algorithm 2. The advantage of modeling the state-value
+function Vk∗ by GP v is that the GP provides a predictive distribution of Vk∗ (x∗ )
+for any state x∗ through equations (6) and (7). This property is exploited in
+the computation of the Q∗ -value (line 7): Due to the generalization property of
+GP v , we are not restricted to a finite set of successor states when determining
+      ∗
+EV [Vk+1 (f (x, u))]. However, although we consider a deterministic system, we have
+to take an expectation—with respect to the latent function Vk+1    ∗
+                                                                     , which is prob-
+abilistically modeled by GP v . Thus, EV [Vk+1 (f (x, u))] is simply mv (f (x, u)), the
+                                            ∗
+
+
+                                                                                                  7
+[Visual content - page 11: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 12]
+3 GAUSSIAN PROCESS DYNAMIC PROGRAMMING
+
+
+predictive mean of Vk∗ (f (x, u)) given by equation (6). The GP model of Q∗k in line 9
+generalizes the Q∗ -function to continuous-valued action domains. The immediate
+reward g in line 7 is assumed to be measured with additive independent, Gaussian
+noise wg ∼ N (0, σg2 ) with a priori unknown variance σg2 . The GP model for Q∗k takes
+this variance as additional hyperparameter to be optimized. Note that GP q models
+a function of u only since xi is fixed. Therefore, minu Q∗k (xi , u) ≈ minu mq (u), the
+minimum of the mean function of GP q . The minimizing control πk∗ (xi ) in line 10
+is not restricted to the finite set U, but can be selected from the continuous-valued
+                R
+control domain nu since for arbitrary controls a predictive distribution of the corre-
+sponding Q∗ -value is provided by GP q . To minimize Q∗k we have to utilize numerical
+methods.
+    Note that for all xi ∈ X independent GP models for Q∗k (xi , · ) are used rather than
+modeling Q∗k ( · , · ) in joint state-action space. This idea is largely based on three
+observations. First, we are finally only interested in the values Vk∗ (xi ), the minimal
+expected cumulative cost at a support point for the V ∗ -function GP. Therefore, a
+model of Q∗k in joint state-action space is not necessary. Second, a good model of
+Q∗k in joint state-action space requires substantially more training points and makes
+standard GP models computationally very expensive. Third, the Q∗ -function can be
+discontinuous in x as well as in u. We eliminate one possible source of discontinuity
+by treating Q∗k (xi , · ) and Q∗k (xj , · ) independently.
+    Summarizing, the generalization of dynamic programming to continuous actions
+is achieved by the Q∗ -function model, the generalization to continuous states is
+achieved by the V ∗ -function model.
+
+
+3.1    Computational and Memory Requirements
+GPDP as described in Algorithm 2 requires O(|X ||U|3 + |X |3 ) computations per
+time step since training a GP scales cubically in the number of training points, see
+Section 2.2. Classic DP for deterministic settings requires O(|XDP ||UDP |) compu-
+tations: The Q∗ -value for any state-action pair (xi , uj ) has to be computed. Note
+that the sets of states XDP and actions UDP used by DP usually contain substantially
+more elements than their counterparts in GPDP. Thus, GPDP can use data more
+efficiently than discretized DP.
+    In terms of memory requirements, the most demanding part of GPDP is the
+storage of the inverse kernel matrices K−1v and Kq , which contain |X | and |U|
+                                                     −1                    2       2
+
+elements, respectively.
+    In contrast to classic dynamic programming, GPDP is independent of the time-
+sampling frequency since the set X contains support points of the GP value func-
+tion models rather than representations of the state space. Higher time-sampling
+frequency will require an increase in the number and a decrease in the size of cells
+in a classic DP setting, where the state space itself is defined by X .
+
+
+3.2    Policy Learning
+To learn an optimal, continuous-valued policy on the entire state space, we have to
+model the policy based on a finite number of evaluations. We regard the policy as a
+deterministic map from states to actions. Although any function approximator can
+
+8
+[Visual content - page 12: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 13]
+3.2 Policy Learning
+
+
+                             π ∗(X )
+
+            ∗ (X )                               ∗ (X )                 x∗
+           π+                                   π−
+
+               GP +                         GP −                    classifier
+               ∗
+              π+                                  ∗
+                                                 π−
+                    select policy model
+
+                            π ∗(x∗)
+Figure 1: Learning a discontinuous policy by switching between GP models. The
+optimal controls π ∗ (X ) are split into two groups: positive and negative control
+signals. Two GPs are trained independently on either of the subsets to guarantee
+local smoothness. A classifier selects greedily one GP to predict an optimal control
+for a test input x∗ . The resulting policy can be discontinuous along the decision
+boundary.
+
+
+be used for policy modeling purposes, we approximate the policy with a Gaussian
+process, the policy GP.5
+    We interpret the optimal controls π ∗ (X ) (line 15 of Algorithm 2) returned by
+GPDP as noisy measurements of an optimal policy. We assume noisy measurements
+to account for model errors and the noisy immediate cost function g. To generalize
+that finite set of optimal controls to a continuous-valued, globally optimal policy
+π ∗ on the entire state space, we have to solve a regression problem. The training
+inputs for the proposed policy GP are the locations X , that is, the training input
+locations of the value function GP. The training targets are the values π ∗ (X ). If we
+lack problem-specific priors, this general approach is applicable.
+    Let us consider an example, where this problem-specific prior knowledge is avail-
+able and discuss a way of learning a discontinuous optimal policy. Discontinuous
+policies often appear in under-actuated systems. Traditional policy learning meth-
+ods as discussed by Peters and Schaal (2008a,b,c) or standard GP models with
+smoothness-favoring covariance functions, which have been used for instance by Ras-
+mussen and Deisenroth (2008), are inappropriate to model discontinuities.
+    In the following, we assume that there exists a near-optimal policy that is piece-
+wise smooth with possible discontinuities at certain states, where the sign of the
+control signal changes. Due to these considerations, we attempt to model the pol-
+icy π ∗ by switching between two GPs. The main idea of this step is depicted in
+Figure 1. The set of optimal controls π ∗ (X ) returned by GPDP is split into two
+subsets of training targets: controls with positive sign and controls with negative
+   5
+     Other function approximators can be employed as well. We use GPs to stay in the same class
+of function approximators throughout this article.
+
+
+                                                                                             9
+[Visual content - page 13: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 14]
+3 GAUSSIAN PROCESS DYNAMIC PROGRAMMING
+
+
+Algorithm 3 Full RL algorithm
+ 1: (V ∗ , X , π ∗ (X )) = GPDP                                           . learn value function
+ 2: π ∗ = learn policy(X , π ∗ (X ))                                              . learn policy
+
+
+sign. One GP is trained solely on the subset π+      ∗
+                                                       (X ) ⊂ π ∗ (X ) of positive controls
+and the corresponding input locations, the other GP uses the remaining set denoted
+by π− ∗
+        (X ). As the training inputs of either GP model is restricted to a part of the
+entire training set, we call them “locally trained”. We denote the corresponding
+GPs by GP + and GP − , respectively. Note that the values π ∗ (X ) are known from
+the GPDP algorithm. Both GP models play the role of local experts in the region of
+their training sets. After training, it remains to select a single GP model given a test
+input x∗ . In the considered case, this decision is made by a binary (GP) classifier
+that selects the most likely local GP model to predict the optimal control.6 The
+training inputs of the classifier are the states X and the corresponding targets are
+the labels “+” or “−”, depending on the values π ∗ (X ). This classifier plays a simi-
+lar role as the gating network in a mixture-of-experts setting introduced by Jacobs
+et al. (1991). receive the same training inputs since the set π ∗ (X ) is divided into two
+complementary subsets to train the experts. In contrast to the work by Jacobs et al.
+(1991), we greedily choose the GP model with higher class probability to predict the
+optimal control to be applied in a state. We always apply the predicted mean of the
+locally trained GP policy model although we obtain distributions over the policies
+p(π+∗
+      ) and p(π−  ∗
+                    ), respectively. Note that convex combination of the predictions of
+GP + and GP − according to the corresponding class probabilities will not yield the
+desired discontinuous policy. Instead, the policy will be smoothed out along the
+decision boundary.
+    Binary classification maps outcomes of a latent function f into two different
+classes. In GP classification (GPC) a GP prior is placed over f , which is squashed
+through a sigmoid function to obtain a prior over the class labels. In contrast to
+GP regression, the likelihood p(ci |f (xi )) in GPC is not Gaussian. The class label of
+f (xi ) is ci ∈ {−1, +1}. The integral that yields the posterior distribution of the class
+labels for test inputs is not analytically computable. The expectation propagation
+(EP) algorithm approximates the non-Gaussian likelihood to obtain an approximate
+Gaussian posterior. We refer to the work by Minka (2001) or the book by Rasmussen
+and Williams (2006) for further details.
+    Combining GPDP with a policy learning method yields the full RL algorithm (Al-
+gorithm 3) that is dealt with in this article. The algorithm determines a continuous-
+valued (probabilistic) value function model and a continuous-valued policy model.
+
+
+3.3      Evaluations
+We analyze GPDP by applying it to a comprehensible, but still challenging, nonlin-
+ear control problem, the under-actuated pendulum swing up. The algorithms are im-
+plemented using the gpml toolbox from the book by Rasmussen and Williams (2006).
+Additional code will be publicly available at http://mlg.eng.cam.ac.uk/marc/.
+     6
+    It is not required that the classifier is a GP classifier. Other binary classifiers, such as SVMs
+can be utilized as well.
+
+
+10
+[Visual content - page 14: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 15]
+3.3 Evaluations
+
+
+3.3.1    General Setup
+We consider a discrete-time approximation of the continuous-time                  goal position
+pendulum dynamics governed by the ODE
+                           −µϕ̇(t) + mgl sin(ϕ(t)) + u(t)
+                 ϕ̈(t) =                                  ,
+                                       ml2
+where µ = 0.05 kg m2 /s is the coefficient of friction, l = 1 m is the umax
+pendulum length, m = 1 kg is the pendulum mass, and g = 9.81 m/s2
+the gravitational constant. The applied torque is restricted to u ∈
+[−5, 5] Nm and is not sufficient for a direct swing up. The characteristic pendulum
+frequency is approximately 0.5 Hz. Angle and angular velocity are denoted by ϕ
+and ϕ̇, respectively. The control signal is piecewise constant and can be modified
+every 200 ms. Starting from an arbitrary state, the task is to swing the pendulum
+up and to balance it in the inverted position around the goal state [0, 0]> . Atkeson
+and Schaal (1997) show that this task is not trivial. Moreover, discretization can
+become prohibitively expensive despite the low dimensionality as shown by Doya
+(2000). To avoid discretization, we apply GPDP to work directly in function space
+and minimize the undiscounted expected total cost (2) over a horizon of 2 s. We
+choose the saturating immediate cost function g
+
+                     g(x, u) = 1 − exp(−x> diag([1, 0.2]) x) ∈ [0, 1] ,                           (10)
+
+which does not penalize the applied action but only the state. The immediate
+cost (10) is affected by additive Gaussian noise wg with standard deviation σw =
+0.001, which has to be accounted for by GP q and is not a priori known to the
+controller.
+   For both value function models GP v and GP q we choose the covariance function
+
+                            k(xi , xj ) := kSE (xi , xj ) + kn (xi , xj ) ,
+
+where kSE is the SE kernel defined in equation (8). The noise kernel
+
+                                       kn (xi , xj ) := σε2 δij
+
+smooths model errors of previous computations out. Here, δij is the Kronecker
+delta.7 We randomly select 400 states8 as the set of support points X for GP v in
+the state space hypercube [−π, π]> rad × [−7, 7]> rad/s. At the kth iteration, we
+define the prior mean functions mv := k =: mq as constant. This makes states far
+away from the training set X unfavorable. This setup is reasonable as we assume
+that the relevant part of the state space is sufficiently covered with support points
+for the value function GP, GP v .
+    For GP q , a linear grid of 25 actions in the admissible range [5, 5] Nm defines the
+training inputs U of GP q for any particular state x ∈ X . The training targets are
+the Q∗ -values determined in line 7 of Algorithms 2.
+   7
+     In this article, we restrict ourselves to reporting results with the SE kernel for simplicity
+reasons. We also analyzed the results for kq being the Matérn kernel, which gave slightly better
+results.
+   8
+     We successfully tested the algorithm for 200 to 600 data points.
+
+
+                                                                                                   11
+[Visual content - page 15: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 16]
+3 GAUSSIAN PROCESS DYNAMIC PROGRAMMING
+
+
+                      5                                                                  5
+                                                                                                                     8
+                                                                8
+
+                                                                                                                     6
+ ang.vel. in rad/s
+
+
+                                                                    ang.vel. in rad/s
+                                                                6
+                                                                                                                     4
+                      0                                                                  0
+                                                                4
+                                                                                                                     2
+
+
+                                                                2                                                    0
+
+
+                                                                                                                     −2
+                     −5                                                                 −5
+                            −2            0          2                                       −2        0         2
+                                     angle in rad                                                 angle in rad
+
+                          (a) Optimal DP value function.                 (b) Mean of value function model (GPDP).
+
+Figure 2: Optimal and learned value functions. Note that the angle has wrap-around
+boundary conditions.
+
+    We model the discontinuous policy by switching between two GP models as
+described in Section 3.2. Since we assume a locally smooth latent near-optimal
+policy, we use smoothness favoring squared exponential kernels to train the policy
+models GP + and GP − , respectively.9 The prior mean functions for GP + and GP −
+are set to zero everywhere. Although we do not expect that the positive or negative
+policies are in average zero, we want the policy to be conservative “in doubt”. If the
+predictive distribution of the optimal control signal has high variance, a conservative
+policy will not add more energy to the system.
+    As it is assumed that the deterministic transition dynamics f are a priori known,
+the considered learning problem almost corresponds to a classic optimal control
+problem. The only difference is that noisy immediate cost (10) are perceived. To
+evaluate the quality of the learned policy, we compare it against an optimal solution.
+In general, an optimal policy for continuous-valued state and control domains cannot
+be determined. Thus, we rely on classic DP with cumbersome state and control space
+discretization to design the benchmark controller. Here, we used regular grids of
+approximately 6.2 × 105 states and 121 possible control values. We consider this DP
+controller optimal.
+
+3.3.2                      Value Function and Policy Models
+Figure 2(a) shows the optimal value function determined by dynamic programming.
+The axes define the phase space, that is, angle and angular velocity of the pendulum.
+Since the pendulum system is under-actuated, the value function is discontinuous
+around the central diagonal band. The borders are given by states where the ap-
+plicable torque is just strong enough to perform the swing up, which causes little
+total cost. In the neighboring state, the pendulum will fall over independent of the
+torque applied incurring high cumulative cost. The goal state is in the center of the
+figure at [0, 0]> .
+             9
+                     Results with the rational quadratic kernel are similar.
+
+
+12
+[Visual content - page 16: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 17]
+3.3 Evaluations
+
+
+                              5
+
+                                                                         high pos.
+         ang.vel. in rad/s
+                                                                         low pos.
+
+                              0                                          neutral
+
+
+                                                                         low neg.
+
+
+                                                                         high neg.
+                             −5
+                               −3   −2   −1        0         1   2   3
+                                              angle in rad
+
+
+Figure 3: Mean function of policy model. White circles are the inputs for GP − ,
+black crosses are the input locations for GP + . Due to this separation, a GP policy
+model with discontinuities is determined. The colors encode the strength of the
+force to be applied.
+
+    The mean function of the value function model determined by GPDP is given
+in Figure 2(b). Although the mean of the value function model GP v in the origin
+is negative, its shape corresponds to the shape of the optimal value function in
+Figure 2(a). The discontinuous border is smoothed out, though. Apart from the
+small negative region in the model, the values are very close to the values of the
+optimal value function in Figure 2(a).
+    The mean of the resulting learned policy is given in Figure 3. We can model
+the discontinuous borders of the policy due to the selection of the corresponding
+locally trained GP as explained in Section 3.2. The white circles in Figure 3 are the
+training input locations of GP − , the black crosses are the training input locations
+of GP + . The colors in the plot encode the strengths of the mean predicted torques
+to be applied. Although some predicted torques can exceed the admissible range of
+[−5, 5] Nm, we only apply the maximum admissible torque when interacting with
+the pendulum system.
+
+3.3.3   Performance Analysis
+Example trajectories of state and applied controls are given in Figure 4. In the
+considered particular trajectory, the total cost of the GPDP controller is approxi-
+mately 9% higher than the total cost incurring when applying the DP controller.
+The corresponding incurring immediate cost are shown in Figure 5.
+    1,000 initial states [ϕ0 , ϕ̇0 ]> ∈ [−π, π]> rad×[−7, 7]> rad/s are selected randomly
+to analyze the global performance of the learned policy. The normalized root mean
+squared error (NRMSE) is 0.0566 and quantifies the expected error introduced by
+GPDP compared to the cumbersome optimal DP solution. The average total cost
+is about 4.6 units for DP and 5.3 units for GPDP. Both controllers are often very
+similar as for instance shown in Figure 4, but in rare cases the GPDP controller
+causes substantially more total cost when it needs an additional pump to swing the
+pendulum up. However, GPDP always solved the task, the maximum total cost
+
+                                                                                      13
+[Visual content - page 17: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 18]
+3 GAUSSIAN PROCESS DYNAMIC PROGRAMMING
+
+
+                     0
+                                5                               4
+
+
+                                                     ang.vel.
+                                                                2                           GPDP
+                                                                                            DP
+                          2.5                                   0
+
+                                                                0   1   2      3    4   5
+ π/2                                       −π/2
+                                                                5
+
+
+                                                  action
+                                                                                            GPDP
+                                                                0
+                                                                                            DP
+
+                                    GPDP
+                                                           −5
+                                    DP                       0      1   2       3   4   5
+                     −π                                                 time in s
+
+
+Figure 4: Example trajectories for the states and the corresponding applied control
+signals of the under-actuated pendulum swing up for the DP (red, dashed) and
+GPDP (blue, solid) controllers starting from [−π, 0]> . The left panel is a polar plot
+of the angle trajectories (in radians) when applying the optimal DP controller (red,
+dashed) and the GPDP controller (blue, solid). The radius of any graph increases
+linearly with the time step: at time step zero (initial state [−π, 0]> ), the trajectories
+start in the origin of the figure. Every time step, the radius becomes larger and
+moves toward the boundary of the polar plot, which it finally reaches at the last
+time step after 5 seconds. Both trajectories are close to each other. While the GPDP
+controller brings the angle more rapidly to the upright position, the DP controller is
+less aggressive, which is revealed in the angular velocities shown in the right upper
+panel. The corresponding actions are shown in the right lower panel.
+
+
+incurred was 13.6.
+
+
+3.3.4   Single GP Policy
+
+Thus far, we modeled the policy by switching between locally trained GP models.
+This problem-specific approach is only applicable if sufficient prior knowledge about
+a good solution is available. Otherwise, a more general approach is to model the
+policy with a single Gaussian process. The global performance of the single policy
+is close to the performance we reported for the case of switching between two lo-
+cally trained GP models. The NRMSE for the single GP policy is 0.0686 (0.0566
+for switching GPs), whereas the average cost over 5 s is 5.5 (5.3 for switching GPs).
+Although the global performances are almost identical, it can happen that the single
+GP policy performs poorly even when the policy modeled by switching GPs per-
+forms well. In particular, this happens if the state trajectory hits a boundary of
+discontinuity. Such an example is depicted in Figure 6, where the initial state lies
+close to such a boundary.
+
+14
+[Visual content - page 18: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 19]
+3.4 Discussion
+
+
+                           0.9
+                           0.8
+                           0.7
+         immediate costs
+
+
+                           0.6
+                                                                                     GPDP
+                           0.5                                                       DP
+                           0.4
+                           0.3
+                           0.2
+                           0.1
+
+                             0   0.5   1   1.5   2      2.5      3   3.5   4   4.5          5
+                                                     time in s
+
+
+Figure 5: Immediate cost. Initially, both the DP and the GPDP controller cause
+full immediate cost. After about 1.5 s, the DP controller starts incurring less cost,
+whereas the GPDP controller requires another time step to follow. The trajectories
+of both controllers are approximately cost-free after about 2.4 s as the controllers
+stabilize the pendulum in the inverted position.
+
+3.4    Discussion
+Training GP q scales cubically in the number of actions used for training. If the
+action space cannot easily be covered with training points, sub-sampling actions is
+possible to speed up training: Assume that the most relevant part of the Q∗k -function
+(line 7 of Algorithm 2) is the one close to the optimum and choose those M actions
+that yield the lowest expected cost in state xi . These M actions define U and are
+the training inputs of GP q in Algorithm 2. Then, we obtain more training points
+in the part of the action space which results in a good approximation performance
+of the GP model around the optimum of Q∗k . A similar perspective to this kind of
+local function approximation is mentioned by Martinez-Cantin et al. (2007).
+    In line 10 of Algorithm 2, we minimize the mean function of GP q , that is, we
+do not take the variance of GP q into account. Instead of simply minimizing the
+predictive mean function, it is possible to add a fraction of the predictive variance.
+This approach will favor actions that yield little expected predictive cost, but will
+penalize uncertain predictions.
+    The suggested approach for learning a discontinuous policy by using two different
+GPs seems applicable to many dynamic systems and more effective than training
+a single GP with a problem-specific kernel. Although problem-specific kernels may
+perform better, they are difficult to determine. However, selecting the switching
+criterion can vary from case to case. In the considered case, the distinction between
+positive and negative makes sense for intuitive and practical reasons. A point to be
+discussed in future is the scalability to high-dimensional inputs.
+    Finding a globally optimal policy is very difficult in general. Moreover, it requires
+many data points, particularly in higher dimensions. In practical applications, a
+globally optimal policy is not required, but rather a policy that can solve a particular
+task. Thus far, we have placed the support points X for the value function model
+
+                                                                                                15
+[Visual content - page 19: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 20]
+4 ONLINE LEARNING
+
+
+                      5
+                                                                                             0
+                                                                                                        5
+                                                                  high pos.
+ ang.vel. in rad/s
+
+
+                                                                                                  2.5
+                                                                  low pos.
+
+                      0
+                                                                  neutral      π/2                                   −π/2
+
+                                                                  low neg.
+
+                                                                  high neg.
+
+                     −5                                                                            switch policies
+                       −3    −2   −1        0         1   2   3                                    single policy
+                                       angle in rad                                          −π
+
+(a) Learned policy using a single GP. The initial                             (b) Angle trajectories for con-
+state (black cross) is located close to the disconti-                         trollers using switching GPs
+nuity, which has been smoothed by single GP pol-                              (blue) and a single GP (green) to
+icy model. For comparison, see Figure 3, where the                            model the policy.
+discontinuities are modeled by switching between
+two GP models.
+
+Figure 6: The effect of smoothing out discontinuities in the policy is displayed:
+When starting from the state [−0.77, 1]> , which is close to the boundary where the
+pendulum falls over, the discontinuous policy (blue) still can go straight toward the
+target state, whereas the smoothed policy (green) lets the pendulum fall over.
+
+GP v randomly in the state space. We consider this a suboptimal strategy, which
+can be highly data-inefficient. In the next section, we will describe how to combine
+both issues, solving a particular task and using data efficiently.
+
+
+3.5                         Summary
+We introduced Gaussian process dynamic programming (GPDP). Based on noisy
+measurements of the immediate cost, Gaussian processes were used to model value
+functions to generalize dynamic programming to continuous-valued state and control
+domains. Modeling the value functions directly in function space allowed us to
+avoid discretization problems. Moreover, we proposed to learn a continuous-valued
+optimal policy on the entire state space.
+    For a particular problem, in which problem-specific prior knowledge was avail-
+able, we switched between two locally trained Gaussian processes to model discon-
+tinuities in the policy. The application of the concept to a nonlinear problem, the
+under-actuated pendulum swing up, yielded a policy that achieved the task with
+slightly higher cumulative cost than an almost optimal benchmark controller.
+
+
+4                           Online Learning
+A central issue for reinforcement learning algorithms is the speed of learning, that
+is, the number of trials necessary to learn a task. Many learning algorithms require
+a huge number of trials to succeed. In practice, however, the number of actual trials
+is very limited due to time or physical constraints. In the following, we discuss an
+RL algorithm in detail, which aims to speed up learning in a general way.
+
+16
+[Visual content - page 20: coloured chart, diagram or picture. See the original file for the visual itself.]

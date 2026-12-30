@@ -1,0 +1,718 @@
+[Document properties] Title: Title | Author: Author | Subject: Subject
+
+[Bookmarks / table of contents]
+
+- Use of Reinforcement Learning in Two Real Applications
+
+  - Introduction
+
+  - Optimization of EPO Dosages in Patients Undergoing Chronic Renal Failure
+
+    - Description of the Problem
+
+    - Data Collection
+
+    - Experimental Setup
+
+    - Results
+
+  - Optimization of a Marketing Campaign
+
+    - Description of the Problem
+
+    - Data Collection
+
+    - Experimental Setup
+
+    - Results
+
+  - Conclusions
+
+[Page 1]
+é D. Martı́n-Guerrero, Emilio Soria-Olivas, Marcelino Martı́nez-Sober,
+o J. Serrrano-López, Rafael Magdalena-Benedito, and Juan Gómez-Sanchis
+
+ ntelligent Data Analysis Laboratory, Department of Electronic Engineering
+                       University of Valencia, Spain
+                   {jose.d.martin,idal}@uv.es
+
+
+ stract. In this paper, we present two sucessful applications of Reinforcement
+arning (RL) in real life. First, the optimization of anemia management in pa-
+nts undergoing Chronic Renal Failure is presented. The aim is to individualize
+  treatment (Erythropoietin dosages) in order to stabilize patients within a tar-
+ ed range of Hemoglobin (Hb). Results show that the use of RL increases the
+io of patients within the desired range of Hb. Thus, patients’ quality of life is
+ reased, and additionally, Health Care System reduces its expenses in anemia
+ nagement. Second, RL is applied to modify a marketing campaign in order to
+ ximize long-term profits. RL obtains an individualized policy depending on
+stomer characteristics that increases long-term profits at the end of the cam-
+ gn. Results in both problems show the robustness of the obtained policies and
+ggest their use in other real-life problems.
+
+
+oduction
+ ment Learning (RL) has been widely studied theoretically. There are also
+ wn applications, especially in Robotics. However, its use to solve problems
+ obotics is still scarce. This might be due to the need of large databases to
+ningful state/action spaces. However, there are many real problems that can
+terized to be tackled using RL. In this work, we focus on two real applications
+
+mization of anemia management in patients undergoing hemodialysis. This is
+evant problem in Nephrology, in which we focus on obtaining the optimal
+ ropoietin (EPO) dosages that should be administered for an adequate long-
+anemia management.
+mization of a marketing campaign. In this case, we used data from a marketing
+ aign to suggest modifications based on RL to the company policy in order to
+mize long-term profits.
+ganization of the paper is as follows. Section 2 is devoted to the problem of
+ion of anemia management. Section 3 focuses on the problem of optimiza-
+marketing campaign. Finally, Section 4 gives some concluding remarks and
+ns for future work.
+rk has been partially supported by the research projects ARVIV/2007/094, CSD2007-
+nd TIN2007-61006.
+
+ al. (Eds.): EWRL 2008, LNAI 5323, pp. 191–204, 2008.
+ Verlag Berlin Heidelberg 2008
+
+[Page 2]
+cription of the Problem
+ s a nearly universal sequel in an End-Stage Renal Disease (ESRD) patient.
+ advent of EPO, ESRD patients faced severe anemia and cardiovascular com-
+ , or the requirement for multiple transfusions. The addition of this expensive
+  e already burdensome cost of the Medicare ESRD program involves consid-
+penses for the Health Care System (HCS). It is crucial to make a good use of
+ by means of personalized dosages and number of administrations. This will
+  an adequate pharmacotherapy as well as a reasonable cost of the treatment.
+ a treatment has two stages: correction and maintenance. In the correction
+ Erithropoyetic Stimulating Factor (ESF) is used since it is recommended to
+ he Hemoglobin (Hb) level within 4–8 weeks. In the maintenance stage, and
+g on the patient’s response, some changes may be done either in dosages or
+umber of administrations. It is important to point out that there is an important
+de effects associated with ESFs if Hb levels are too high or they increase too
+  e side effects are basically related to trombo embolisms and vascular prob-
+ Oftentimes, the relationship between the drug dose and the patient’s response
+  x. To facilitate drug administration, practitioners attempt to use protocols.
+  ocols are developed from average responses to treatment in populations of
+Nevertheless, achieving a desired therapeutic response on an individual basis
+cated by the differences within the population.
+ alysis Outcomes Quality Initiative of the National Kidney Foundation recom-
+Hb maintained within the narrow range of 11 − 12 g/dl [2], although nowadays
+accepted recommendation by nephrologists and pharmacists is to maintain Hb
+  and 13 g/dl [3]. In this study, our target is to maintain Hb levels within 11.5
+g/dl. This narrower range allows to increase the sensitivity of alert criteria.
+ l attempts at the automation of the EPO delivery have already been reported
+ parametric identification in a Bayesian framework [4], on a fuzzy rule-based
+ rategy [5], and on Artificial Neural Networks (ANNs) [6,7]. All these works
+  on approximators or predictors that can obtain the Hb concentration or the
+  PO dosage for the next control in order to attain a certain Hb concentration.
+  interesting approach but it shows a major flaw, namely, this kind of predictors
+ the output variable a pre-defined number of steps ahead, but it is extremely
+ o obtain long-term predictors because the models are restrictive in terms of
+  umber of considered delays and steps ahead.
+makes RL a suitable technique for this problem is its way of tackling the
+  s achieving long-term stability in patients’ Hb level. This processing is much
+medical reasoning than the processing followed by any of the other approaches
+  previously (Bayesian theory, fuzzy logic, ANNs, etc.). This is because RL
+ itable policy, i.e., given a patient in a certain state, RL provides the sequence
+  that will lead the patient to the best possible state. The goodness of the state is
+
+[Page 3]
+modifies the starting policy towards the optimal one. In our particular appli-
+  tients would be probed by possibly non-optimal policies during an episodic
+process. Construction of such a policy requires sufficiently many occurrences
+ sible state transitions, potentially causing over-dosing or under-dosing. As a
+-policy episodic RL tools can discover a useful dosing policy, as a product of a
+  rocess, which may be however unacceptably long and dangerous in real-time
+  therapy.
+off-policy approach, the optimal policy can be computed while the agent is
+ g with the environment by means of another arbitrary policy. In this work, we
+ ost widely known off-policy RL method (Q-learning). Therefore, our goal is to
+ he Hb level within the target range of 11.5 − 12.5 g/dl. The Q-learning mech-
+oids probing the system by suboptimal dosing policies during long training
+ for evaluation of the state/action pairs. The proposed learning system deter-
+    optimal drug dose using reinforcements, which are produced immediately
+   transitions occurring within the patient dynamics during treatment [9,10].
+
+ a Collection
+
+with secondary anemia due to Chronic Renal Failure (CRF) in periodic hemo-
+were included in this study. All patients were treated in the University Hos-
+Peset (Valencia, Spain). Patients were monitored monthly. We used two sets
+ s: a cohort of 64 patients treated during 2005 and 77 patients analyzed dur-
+  Several factors for each patient were usually collected in their follow-up:
+  concentration of Hb (g/dl), Hematocrit concentration (%), ferritin (mg/l), ad-
+ on of Intra-Venous Iron (IV Fe) (mg/month), number of administrations of
+eekly dosage of EPO beta (International Units, IU), weekly dosage of darbe-
+pha (μg), number of administrations of these ESFs, and other variables that
+macy Unit staff considered irrelevant for our study, namely, age, weight, sex,
+ mg/l), Phosporus (mg/l), Phosphate (IU), PTH-I (pg/ml), dosage of Calcitriol
+ er of administrations of Calcitriol.
+
+ erimental Setup
+
+o accommodate our data to RL algorithms, we considered each monthly test as
+e. After a preprocessing stage, seven variables were selected to define the state
+  level, ferritin, dosage of IV Fe, dosage of EPO beta, dosage of Darbepoietin
+ number of administration of these ESFs.
+tile analysis as well as expert advice were used to define the most adequate
+s for the ranges used to discretize the variables. In particular, the variable Hb
+ ed into seven ranges1 , ferritin into five ranges, IV Fe dose into four ranges,
+
+even ranges were the same as those used to select the different values of rewards. These
+were selected by the nephrologists due to their medical relevance.
+
+[Page 4]
+ctions were chosen according to nephrologists: increase/decrease EPO beta
+ncrease/decrease Darbepoietin alpha dosage; increase/decrease number of ad-
+ ons of EPO beta; increase/decrease number of administrations of Darbepoietin
+ intain dosage and number of administrations with no changes. Since patients
+ ed using either one kind of EPO or the other, there was not any action involv-
+ es in the kind of EPO. Rewards depended on the Hb level, since the final goal
+ intain patients within 11.5 g/dl and 12.5 g/dl. Rewards were defined according
+ ’ advice, as shown in Eq. (1).
+                     ⎧                                     ⎫
+                     ⎪
+                     ⎪ 10, if Hb ∈ [11.5 − 12.5]g/dl ⎪     ⎪
+                     ⎪
+                     ⎪                                     ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪                                     ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪                                     ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪        if Hb  ∈ [10.0 −   11.5]g/dl ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪ 0,                                  ⎪
+                                                           ⎪
+                     ⎨        or Hb  ∈ [12.5  −  13.0]g/dl ⎬
+          reward =                                                          (1)
+                     ⎪
+                     ⎪                                     ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪        if Hb  ∈ [9.0 −  10.0]g/dl   ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪ −5,                                 ⎪
+                     ⎪
+                     ⎪        or Hb ∈ [13.0 − 14.0]g/dl ⎪  ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪                                     ⎪
+                                                           ⎪
+                     ⎪
+                     ⎪                                     ⎪
+                                                           ⎪
+                     ⎩                                     ⎭
+                       −10, otherwise
+
+ d an ANN, such as the Multilayer Perceptron (MLP), as function approxima-
+The inputs to the MLP are given by the variables that define the state and also
+ en action. The desired output of the MLP is given by Eq. (2). Once the model
+, it can approximate the reward associated to any combination of states and
+ he use of this function approximator has two basic approaches; the first one
+ n swapping the tabular Q-learning algorithm with the function approximator
+es; and the second one, is based on swapping only if the action-state combi-
+s not yet been previously experienced. The latter makes more sense, since it
+  the approximator when it is impossible to obtain a policy by using tabular
+
+
+                 target = rt+1 + γQt (st+1 , at+1 )                           (2)
+
+ults
+ a from 2005, we obtained a policy that turned out to be considerably better
+used in the hospital in terms of the percentage of patients that were within the
+ange of Hb. Evaluation was carried out off-line using historic data. The best
+ere obtained using the tabular Q-learning algorithm for already experienced
+  and the function approximator for those cases that had not yet been previ-
+ erienced. In particular, being Nm the number of monitorings and I the best
+he Q function at the last episode, i.e., the value associated to that action which
+ s the maximum value of the Q-function (greedy approach), the hospital policy
+
+[Page 5]
+Hb than using the hospital protocol. In particular, analyzing the long-term
+ er one year of treatment, there was an increase of 25% in the number of pa-
+  were within the desired range of Hb or in those ranges that were immediately
+e desired one. This ensured stable conditions in patients undergoing CRF and
+ d patients’ quality-of-life. Moreover, the proposed policy might involve a con-
+ economic saving for the hospital. The percentage of patients undergoing CRF
+s between 0.1% and 0.2% of the population. The investment in ESFs of the
+  Unit (PU) of the hospital analyzed in this study is around e30,000 per year.
+has estimated than an optimal policy would save between e100 and e200 per
+ d year, which would involve a rough saving of e1,000,000 for all Valencian
+
+ plication of the previously obtained policy to the cohort of patients treated
+                                                    Nm
+ 06, showed an improvement in the value of i=1          I(i) equal to 15%. There-
+volved that a higher percentage of patients were within the desired range of
+ least, closer to the desired range), when using the RL policy than following
+ al policy. In particular, there was an increase of 22% in the number of patients
+ within the desired range of Hb at the end of year 2006. It guarantees a better
+ f-Life, and it also involves considerable economic savings for the HCS.
+ore, the achieved results are promising, since they indicate that the RL policy
+and generalizable to patients different from those used to obtain the policy. To
+  the validation process, some measures should still be carried out, e.g., a com-
+ulation of the economic savings involved (taking into account all the factors,
+otential admissions in hospitals, expenses in drugs related to the treatment and
+of the disease, . . . ). It would also be very interesting to analyze the monthly
+ of the ratio of patients that are within the desired range of Hb; this would help
+uestions like: How long does it take for a certain patient to reach this desired
+  e they stable?, i.e., once they are within the desired target, what is the proba-
+ e out of the range again in the future? Is the evolution slow and progressive?
+ ers of these questions could be used together with experts’ advice to improve
+tion of the rewards.
+
+
+imization of a Marketing Campaign
+
+cription of the Problem
+
+  marketing trends are more concerned about maintaining current customers
+ izing their behavior than getting new ones. For this reason, relational market-
+es on what a company must do to achieve this objective [12]. The relationships
+a company and its customers follow a sequence of action-response system,
+
+ of Valencia is a Spanish region with approximately 5 millions of inhabitants and an
+mous government, which manages its own Health Care System.
+
+[Page 6]
+some gifts as the result of their purchases from the company. The company
+ virtual credits to anyone who buys certain articles, typically those that the
+ is interested in promoting. After a certain number of purchases, the customers
+ nge their virtual credits for the gifts offered by the company.
+ oblem is to establish the appropriate number of virtual credits for each pro-
+ m and for each individual customer. In accordance with the company policy,
+cted that the higher the credit assignment, the higher the amount of purchases.
+  the company’s profits are lower since the marketing campaign adds an extra
+e company. The goal is to achieve a trade-off by establishing an optimal policy.
+ se the use of RL to solve this task since previous applications have demon-
+  suitability in this area [13,14], in particular to solve the mailing problem.
+ain difference between the mailing problem and the credit assignment problem
+  action space becomes multi-valued instead of binary. In the mailing problem
+actions can be considered: to send a catalog or not to send a catalog. In a credit
+nt application, the optimal policy should recommend how many credits should
+ed to each transaction.
+  ing problems tend to have a very complex characterization of the transactions
+nvolved. This highly dimensional attribute requires the implementation of RL
+ s by means of state aggregators or function regressors, which under certain
+ s may lead to convergence problems [8]. In this work, we propose two differ-
+ aches. First, the state space is clustered by using a vectorial quantization car-
+y algorithms based on the Self-Organizing Map (SOM); this approach enables
+ k with RL tabular methods. Second, an MLP is used to predict the response
+  ers when different actions are carried out by the company. This prediction is
+  to obtain an optimal policy.
+
+a Collection
+e collected from a company3 that was interested in designing a campaign to
+e their clients to buy more of their products. Data involved 1,264,862 transac-
+04 different articles, 3,573 customers and 5 (monthly) episodes. This market-
+aign was based on assigning virtual credits to customers. That assignment was
+ut manually based on internal criteria.
+formation used for this study corresponds to the first five months of the cam-
+e have just received an extended data set formed by 41 monthly episodes that
+ ed to find more suitable and robust policies. Although a confidentiality agree-
+ ents a number of details of the campaign from being released, the main char-
+  of the campaign can be made public:
+ ompany assigned virtual credits to customers according to the items bought
+em. When customers had enough credits, they could exchange their credits for
+
+
+me of the company cannot be made public due to a confidentiality agreement.
+
+[Page 7]
+the assignment of these virtual credits involved a cost to the company, imme-
+ profits decreased as a direct consequence of the campaign.
+
+edit assignment took place at the end of every episode and was computed by
+ o account how many “encouraged” articles were bought by customers dur-
+month. The so-called Life-Time Value (LTV) at time t (reward) for a certain
+ was obtained as follows:
+
+              LT V (t) =        Pi (t) · Ai (t) − KC VC (t)                      (3)
+                            i
+
+ is the amount of type i articles purchased by the customer; Pi is the price of
+cles; VC is the number of virtual credits assigned to the customer; and KC is
+ent that reports the costs incurred by the company due to credits. The aim of
+ is to increase LTV for every customer by using RL as the strategy to achieve
+ l policy.
+t was not possible to carry out the improvement of the policy on-line, a batch
+ as used. Episodes were repeatedly shown to the RL algorithm until the con-
+of the policy was achieved.
+
+ erimental Setup
+
+nd State Spaces. The first task to tackle in an RL algorithm is the design of
+action spaces. This requires an exhaustive analysis of both the clients and their
+ he vast amount of information stored by the company showed that there were
+ ures that defined the customer behavior. Specifically, the following features
+uded in the study:
+
+dentification of the shop that sold the products.
+ eographical area where the client made the purchase.
+ ate of the purchase transaction.
+ umber of items purchased by the client.
+ y4 .
+tem identification number.
+her the items were regular items or “encouraged” items.
+ of the item purchased.
+
+ ial classical data mining study was carried out to analyze the data. This study
+hat neither geographical nor temporal information were relevant; therefore,
+mation was removed from further analyses.
+ ing studies consider that an optimal set of features to profile the future behav-
+ustomer is given by the so-called RFM variables [15]:
+
+ were grouped into families. A family was a label which gathered similar products.
+
+[Page 8]
+etary (M): the monetary quantity of products purchased by the customer.
+
+ een confirmed experimentally that the most valuable customers have high fre-
+nd monetary values, and low recency values [15]. Although this set of features
+st suitable one to define the state space, we avoided using the same informa-
+e definition of the state space and in the computation of the long-term reward.
+ , the monetary feature was split into two different ones:
+
+unt: the number of items purchased in an episode by each customer.
+age price: the average price of all the purchases in an episode.
+
+  tion, another feature was considered in the state space. Since customers ob-
+ tual credits by purchasing some items marked as “encouraged”, it made sense
+eature that showed how many “encouraged” items were bought by customers.
+  tion to be taken was the assignment of a certain number of virtual credits
+  ers depending on their purchases. Since there was a wide range of credits,
+ntization was required to have a manageable number of possible actions. This
+  on procedure was carried out taking into account the different gift values for
+number of credits. The company established 10 categories of gifts according
+  ice, and hence, the action space was also divided into 10 categories.
+
+M Approach. A SOM was trained with all the input patterns from the data
+ , and then, the most representative neuron for a particular input vector was
+ . That neuron is usually called Best Matching Unit (BMU), and in our case,
+s the state of the customer. This approach located similar customers in the
+ e; i.e., an aggregation of states was obtained. Given an input vector st =
+A, A − P, E)5 , its BMU was computed. This value was used as an entry
+  table. Therefore, the input patterns actually contained information about the
+g-oriented features.
+  itional advantage of this proposal is that the interpretation of results was quite
+ rward due to the intuitive maps provided by the SOM. Moreover, there was no
+ e function regressors, thereby avoiding the danger of non-convergent policies.
+
+P Approach. The input space was made up of the set of transaction features,
+utput space consisted of the long-term rewards. Moreover, in the prediction
+it was necessary to include not only the state features, but also the features of
+ s taken by the company. It was then feasible to predict the Q-values when tak-
+ent actions in the same state. The best MLP model had one hidden layer made
+ ht neurons. This architecture was obtained by a cross-validation procedures,
+ng different architectures. The objectives of the training were computed using
+ods because they ensured convergence of the regression algorithm.
+  ency, F ≡ frequency, A ≡ the amount of items purchased, A − P is the average price,
+ ndicates whether or not the products are “encouraged”.
+
+[Page 9]
+15
+
+
+                                   25                                           10
+
+
+                                                                                5
+                                   20
+
+                                                                                0
+
+                                   15
+                                                                                -5
+
+
+                                                                                -10
+                                   10
+
+
+                                                                                -15
+                                   5
+                                                                                -20
+
+
+       (a)                                           (b)
+
+ cy followed by the company (a) in terms of the number of assigned credits and im-
+s suggested by the SOM-RL algorithm (b) in terms of the difference of assigned credits
+ct to the company policy. In the company policy map, (a), the darkest area depicts a
+er of credits given to customers; the medium gray area shows intermediate numbers,
+ite area indicates that no credits were given to customers. In the comparison map, (b),
+ areas mean that an increase in the credit assignment is recommended by the optimal
+dium gray areas mean no modification in the company policy is suggested and the light
+(very small) indicate that a decrease in the credit assignment should be made.
+
+
+ults
+ algorithms used in this work were off-policy, the data had to be arranged
+es and the evaluation was carried out off-line. Each episode was made up of
+ctions of each customer in each one of the five temporal (monthly) steps that
+in the data set.
+
+ sults. Fig. 1 (a) shows that the policy followed by the company was very
+ stic. Three zones are well defined. The darkest area depicts high number of
+ven to customers; the gray area depicts intermediate amounts, and the white
+ ates that no credits were given to customers. This guideline of the company
+a disadvantage for the RL algorithms since they need all actions to be taken in
+  In spite of this lack of exploration, the RL algorithm was able to find a good
+olution for this problem. In fact, when computing the Q(s, a) function by
+ the SOM approach, several modifications of the actual policy were suggested
+ in Fig. 1 (b). There are two main parts in this comparison map: the upper-right
+ower-right areas (in which no modifications were suggested), and the central
+ e the optimal policy suggested an increase in the number of credits given to
+[Visual content - page 9: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 10]
+sults. The data was split into three data sets: a training data set formed by
+ the patterns to train the network; a validation data set (33.3% of the patterns)
+ut a cross-validation; and finally, a test data set that consisted of the remaining
+ the patterns, which had not yet been seen by the network. Unbiased models
+d generalization capabilities were obtained in this way. It should be pointed
+ross-validation procedures were applied to estimated values, not to policies.
+ milar values of the Mean-Square Error (MSE) were obtained in these three
+  In particular, errors showed low values, which corresponded to an accurate
+n. Once the MLP was trained, it was used to estimate the optimal policy. The
+hieved with this algorithm were difficult to visualize because the input space
+mensions.
+
+
+     (a)                                      (b)                                     (c)
+
+                            40
+                                                                  40
+                            30
+                                                                  20
+                            20
+
+                            10                                     0
+                                                                   0
+                            0
+                            0                                                                            0
+                                                                        100
+                        0                                     0
+                  100            20                                                         100
+                                                     5                 Freq.
+           200                                                                              Enc.
+10               Am.             Enc. 40 10         Price                       200 200
+
+
+     (d)                                      (e)                                     (f)
+
+
+                            40                                    40
+
+                            30                                    30
+
+                            20                                    20
+
+                                                                  10
+                            10
+                                                              0   0                                      0
+                        0   0                                     0
+                            0                           100                                        100
+                  100                                                          20
+                                      5                                                     200
+           200                                                                                    Am.
+50               Am.                           10 200 Freq.                    Enc.   40
+                                      Price
+
+
+eral plots showing the comparison of the optimal policy and the company policy with
+s of the state space. The gray dots represent the company policy, while the black
+ent the optimal policy. The xy-plane is defined by sets of two features, while z-axis
+the number of given credits.
+
+[Page 11]
+5
+
+
+                                                                               4
+
+
+                                                                               3
+
+
+                                                                               2
+
+
+                                                                               1
+
+
+                                                                               0
+
+
+          (a)                                   (b)
+
+ unction in a SOM topology for the optimal policy (a) and for the company policy (b).
+  the color, the higher the value of the action-value function Qπ (s, a). The RL policy
+much larger profits than the company policy. The gray-shade bar shows the value of
+ or the different gray shades.
+
+
+ shows several plots comparing the optimal policy and the company policy
+features that characterize states. Note that in Fig. 2 (c) (which shows both
+ ersus the characteristics “Frequency” and “Encouraged”), the company pol-
+ned virtual credits to those customers who were prone to buying “encour-
+icles. The optimal policy suggested that credits should be assigned to cus-
+ho purchased products more frequently even when these products were not
+ged”.
+ erall behavior of the optimal policy was more “aggressive” than the company
+ r instance, in the company policy, actions were spread over the entire action
+ ereas the two main groups in the optimal policy were located at the top and
+ om of the action space. Similar states seemed to lead to opposite actions. The
+on of this behavior might be related to the features used to define the state
+e fact that opposing actions were recommended in similar states suggests that
+ures might be an incomplete state representation.
+shows how the optimal policy helps the company to increase its profits con-
+  In those areas in which improvements were suggested, the Q-values for the
+ olicy were four or even five times larger than the Q-values of the company
+[Visual content - page 11: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 12]
+2                                           2
+
+                                                                          1
+                              1
+                                                                          0
+                              0
+                                                                        −1
+                                                                         0
+                            −1
+                        0    0                                    0                                          0
+                                                                              100
+                  100               20                   5                                        100
+         200
+ 10         Am.                      Enc. 40 10         Price                 Freq.200 200       Enc.
+
+
+   (d)                                         (e)                                         (f)
+                                     5
+                                  x 10                                           4
+                                                                              x 10
+                              2
+                                                                        15
+                              1                                         10
+                                                                         5
+                              0
+                                                                         0
+                            −1                                          −5
+                        0    0                                           0                                   0
+                                                                  0
+                  100                5                                                                 100
+                                                        100                      20
+          200                                                                                    200
+             Am.                    Price 10 200        Freq.                                       Am.
+. 150                                                                                Enc. 40
+
+unction for the MLP approach. Gray dots stand for the profits expected if the com-
+y is followed, whereas black dots correspond to the RL policy values. The xy-plane is
+ sets of two features, whereas z-axis represents the value of the Q-function.
+
+
+                                               80
+
+                                               70
+
+                                               60
+
+                                               50
+
+                                               40
+
+                                               30
+
+                                               20
+
+                                               10
+                                                0
+    40    60      80       100     120   140        0   20       40     60       80        100   120      140
+  Improvement in profits (in %)                                 Improvement in profits (in %)
+
+            (a)                                                           (b)
+
+ ograms showing relative profit increase when using the RL policy instead of the com-
+y. Non-VIP customers are shown in (a) and VIP customers in (b).
+
+[Page 13]
+number of sales. The behavior of the company policy was either excellent
+oor. The Q-values obtained by the RL policy were not as high as some of the
+ tained by the company policy in some cases. Nonetheless, the RL policy was
+  to obtain poor results than the company policy.
+shows the relative profit increase following the RL policy instead of the com-
+cy. VIP customers refer to a selected group of customers that has a special
+ ip with the company. An RL policy provided much higher profits than the
+ policy when it was evaluated using historic data. Although it is a promising
+validation with new data is required to claim that RL can indeed get higher
+
+
+ clusions
+
+presented a work focused on the application of RL to two real problems. In the
+of optimization of anemia management, we have found policies to maximize
+of patients that are within a targeted range of Hb. It is remarkable the novelty
+  application to Pharmacy, which is a field of knowledge very different to the
+nes that are related to RL. The proposed approach is completely general and
+plied to any problem of drug dosage optimization.
+ ver, two different RL approaches (state aggregation by SOM and action-value
+  pproximation by MLP) in targeted marketing have been developed and bench-
+The application of both algorithms has proven to be appropriate for problems
+nd because promising results have been achieved. The SOM approach is more
+ rward to understand than the MLP approach due to the properties of the SOM
+ , which allows an intuitive representation of the results. The results suggest
+ se of SOM could be recommended to improve a marketing campaign. The
+ essor is more powerful because the generalization process is more robust than
+ M algorithm, but is is more difficult to extract information from the achieved
+ .
+  going research on both problems is focused on improving and validating the
+  nce we have just had new data avaliable for both problems.
+
+
+ ces
+ Peterson, L.: FDA Oncologic Drugs Advisory Committee (ODAC) meeting on the
+ of erythropoietin in oncology. Trends in Medicine, pp. 1–4 (May 2004)
+ al Kidney Foundation, K.D.O.Q.I.: Guidelines for anemia of chronic kidney disease.
+K/DOQI Guidelines (2000), http://www.kidney.org
+ ma, D., Molina, R., Sloan, J., Nikcevich, D., Schaefer, P., Rowland, K.J., Dentchev,
+votny, P., Tschetter, L., Alberts, S., Hogan, T., Law, A., Loprinzi, C.L.: Phase III study
+  different dosing schedules of erythropoietin in anemic patients with cancer. Journal
+nical Oncology 24(7), 1079–1089 (2006)
+
+[Page 14]
+zi, R., Siviero, C., Bellazzi, R.: Mathematical modeling of erythropoietin therapy in
+c anemia. Does it improve cost-effectiveness? Haematologica 79, 154–164 (1994)
+  , A.A., Lada, P., Zurada, J.M., Brier, M.E., Aronoff, G.: Predictors of hematocrit
+modialysis patients as determined by artificial neural networks. Journal of American
+ ology 12, 387A (2001)
+  , J.D., Soria, E., Camps, G., Serrano, A., Pérez, J., Jiménez, N.: Use of neural networks
+ sage individualisation of erythropoietin in patients with secondary anemia to chronic
+ ailure. Computers in Biology and Medicine 33(4), 361–373 (2003)
+ , R., Barto, A.: Reinforcement Learning: An Introducion. MIT Press, Cambridge
+
+ , J.D., Soria, E., Chorro, V., Climente, M., Jiménez, N.V.: Reinforcement learning for
+a management in hemodialysis patients treated with erythropoietic stimulating factors.
+ropean Conference on Artificial Intelligence 2006, Proceedings of the Workshop Plan-
+Learning and Monitoring with uncertainty and dynamic worlds, Riva del Garda, Italy,
+–24 (2006)
+ , J.D., Soria, E., Martı́nez, M., Climente, M., De Diego, T., Jiménez, N.V.: Valida-
+  a reinforcement learning policy for dosage optimization of erythropoietin. In: Orgun,
+ Thornton, J. (eds.) AI 2007. LNCS, vol. 4830, pp. 732–738. Springer, Heidelberg
+
+n, S.: Neural Networks: A Comprehensive Foundation, 2nd edn. Prentice Hall, Upper
+   River (1999)
+held, F.F.: The loyalty effect: the hidden force behind growth, profits, and lasting value.
+rd Business School Press, Boston (2001)
+N., Verma, N., Schroko, R., Apte, C.: Cross channel optimized marketing by reinforce-
+ earning. In: Proceedings of the KDD, pp. 767–772 (2004)
+ .: Constructing Learning Models from Data: The Dynamic Catalog Mailing Problem.
+ hesis, Tsinghua University (2003)
+  , P.E., Carraway, R.L.: Modelling customer relationships as markov chains. Journal of
+ctive Marketing 14(2), 43–55 (2000)

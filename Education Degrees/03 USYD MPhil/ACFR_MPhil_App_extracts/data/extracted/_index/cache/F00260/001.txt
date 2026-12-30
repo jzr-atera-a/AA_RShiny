@@ -1,0 +1,427 @@
+[Document properties] Title: Microsoft Word - ACRA Q Learning in Blimp Autonomous Control.doc | Author: stirling
+
+[Page 1]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+                            Q-Learning for Navigation Control of an Autonomous Blimp
+                                            Yiwei Liu, Zengxi Pan, David Stirling, and Fazel Naghdy
+                                              University of Wollongong,Wollongong, NSW Australia
+                                                    fyl359, zengxi, stirling, fazel@uow.edu.au
+
+
+                                   Abstract                                      learning. The Q-learning algorithm used in blimp control
+                                                                                 is described in Section 4, and the simulation results of the
+               In this research, an autonomous control system for                blimp continuous navigation tasks using Q-learning is
+               blimp navigation was developed using reinforcement                presented and analysed in Section 5. Section 6 provides
+               learning algorithm. The aim of this research is to                the conclusion and future work of this research.
+               provide a blimp the capability to approach a goal
+               position autonomously in an environment, where the                2     Related Work
+               dynamical models of the blimp and the environment
+                                                                                 The control methods implemented on a many autonomous
+               are unknown. Webots™ Robotics Simulator (WRS)                     blimps have significantly improved in the last decade. At
+               was used to simulate and evaluate the control strategy            the end of last century, blimp control was mainly based on
+               obtained through a one-step Q-learning method. The                manual operations, such as direct pilot control or manual
+               simulation data generated via WRS were then                       radio control. Brett and his research group used a radio-
+               processed and analysed within MATLAB. The                         controlled blimp as a platform for microwave remote
+               simulation results showed that the control policy                 sensing in 2000 [Walkenhorst et al., 2000]. The semi-
+               acquired from Q-learning is much more effective                   autonomous blimp was developed as a low cost
+               compared to the traditional control methods.                      alternative for a radar system, which was used for
+                                                                                 archaeological and geological studies typically gathering
+                                                                                 information from aircraft or satellites. At the same time,
+          1     Introduction                                                     Brandreth regarded the remote controlled blimp as an
+          In recent years, research and development on autonomous                ideal platform for remote sensing in the maritime
+          blimps has shown a significant growth. New applications                environment [Brandreth, 2000].
+          have been found in areas such as freight carriers,                         Imaged-based control is an important technique which
+          advertising, atmospheric monitoring, surveillance,
+          transportation, military and scientific research, etc.                 makes it possible to change the control patterns from
+          Furthermore, the military has shown a special interest in              manual or semi-manual control to autonomous control.
+          adopting autonomous blimps for reconnaissance and                      The earliest work on imaged based blimp control was
+          surveillance missions. The development of an intelligent               presented by Zhang and Ostrowski in 1999 [Hong Zhang
+          navigation control strategy is the core research issue for             and Ostrowski, 1999]. Recently, other successful
+          these applications.
+                                                                                 applications of image-based control on blimps were
+              The blimp studied in this research was a test platform             reported [Silveria et al., 2002] [Fukao et al., 2003].
+          for the “2007 UAV Outback Challenge” organized by                      Azinheira also implemented a visual servo controller for
+          Australian Research Centre for Aerospace Automation                    hovering, or station control, of an outdoor robotic airship
+          (ARCAA). For this challenge, an intelligent control                    [Azinheira et al., 2002]. All the image-based blimp
+          system needed to be developed to autonomously navigate                 control systems mentioned above rely on the information
+          the blimp to the target position. A reinforcement learning
+          algorithm was proposed as the core for this blimp control              processed by computers on the ground station. Visual
+          system so as to acquire information from its environment               devices in these control systems are able to work fast
+          and learn the best control policy through iterative                    enough to collect the flight information of the blimp in
+          learning. The developed control strategy neither requires a            real time.
+          model of the blimp nor its environment, which presents a
+          huge advantage over the traditional model-based control                    With the development of more powerful and smaller
+          strategies in the same context where such models are                   sized microcomputers, it is now possible to handle the
+          difficult to acquire or are significantly time variant.                processing of significant volumes sensory data, such as
+              This paper is organized as follows. Section 2 presents             visual interpretation for navigation and motion control
+          the related work on blimp control, and Section 3                       onboard. In 2007, Rottmann and colleagues developed an
+          introduces the basic concept of the reinforcement                      onboard Linux operation system and device driver
+[Visual content - page 1: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 2]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+          interface on their autonomous blimp to apply intelligent               surrounding environment inturn provides the basic
+          control algorithms [Rottmann et al., 2007]. The total                  reinforcement for learning experiences which often leads
+          weight of this onboard controller was less than 200 grams.             to intuitions in a human. In a typical reinforcement
+          All the control tasks for this smart blimp were managed                learning process, the agent uses rewards or punishments
+          by the onboard microcontroller automatically without any               from the environment to accommodate with an unknown
+          human intervention.                                                    circumstance and produce adaptive actions to it.
+
+              The control methods utilised on autonomous blimps                      The advantage of reinforcement learning is that it can
+          have also been significantly improved as a natural                     be used to solve problems that occur in a complex
+          consequence of the advancement of relevant new                         environment which an agent has little information and
+          technologies. In particular, more advanced control                     knowledge about. Reinforcement learning will enable an
+          theories have been adopted to address the issues in                    agent to achieve good performance after an adequate
+          navigation control of the blimp, which is a nonlinear and              training period, where most if not all available feedback
+          under-actuated dynamic system. The concept of periodic                 from a range of learning process trials is utilised. Of
+          blimp control was mentioned in 2001 by [Hong Zhang                     course, this learning progress will only develop and adapt
+          and Ostrowski, 2001]. Model Predictive Control was also                knowledge, such as control solutions, for a particular
+          proposed and developed to achieve good performance for                 environment. The basic scenario in reinforcement learning
+          autonomous blimp control [Fukushima et al., 2006]                      is to provide an appropriate classification of rewards or
+          [Fukushima et al., 2006]. The Backstepping technique                   punishments according to the result of each iteration
+          [Hygounenc and Soueres, 2002], [Beji et al., 2002] is a                episode.
+          new attempt to deal with autonomous control in the
+          environment with low perturbations. Inverse Optimal                        However, reinforcement learning can take significant
+          Tracking Control was also implemented for this under                   time to complete all possible trials during the learning
+          actuated system in an attempt to provide the autonomous                process. For this reason, the efficiency of learning is
+          blimp a stability margin which guarantees robustness with              mostly influenced by the aspects of each learning
+          respect to the input uncertainties [Fukao et al., 2005].               iteration. More or less, there is no guarantee that the best
+                                                                                 solution, or skills, can be found after training for a long
+              Most of this related research is based on the analysis             time. However, compared to classical control,
+          of the dynamic models of the blimp. Sergio has provided                reinforcement learning can provide a quicker response to
+          a thorough analysis of the dynamic modeling of a blimp,                the changes of the environment, because the current
+          and has made a comprehensive description of the physical               optimal control policy can be acquired by this algorithm
+          principles of general airship operation [Gomes and                     after each episode.
+          Ramos, 1998]. Ko, has alternatively used Gaussian
+          processes and reinforcement learning to help find the                  4 Q-learning algorithm in blimp control
+          dynamic model of an autonomous blimp in a single
+          formulation [Ko et al., 2007].                                         One of the most important breakthroughs in reinforcement
+                                                                                 learning was the development of an off-policy TD control
+             The blimp navigation control methodologies                          algorithm known as Q-learning [Watkins and Dayan,
+          employed in the previous work assumed time-invariant                   1992]. The difference between on-policy TD algorithm
+          environment models, which are neither true or not                      and off-policy TD methods is in the learned action-value
+          applicable to an actual autonomous airship. Acquisition of             function. In particular, for an On-policy method, we must
+          behavioural skills of an expert human operator and their                            π
+                                                                                 estimate Q ( s, a ) for the current behaviour policy π
+          codification in an intelligent autonomous system is an
+          important but rather challenging task. A systematic                    and for all states S and actions A . Such as in the State-
+          method to realize this process will greatly simplify the               Action-Reward-State-Action (SARSA) learning methods
+          development, commissioning and maintenance of                          which is an on-policy TD algorithm, we continually
+                                                                                             π
+          autonomous blimp systems.                                              estimate Q for the behaviour policy π , and at the same
+                                                                                 time change π toward a greediness condition with
+          3 Reinforcement Learning
+                                                                                 respect to the successor state. For any action-value
+          Generally over prolonged periods the presence of                       function Q, the corresponding greedy policy is the one
+          feedback, in either either positive or negative forms, can             that deterministically chooses an action with maximal Q-
+          ultimately help people obtain better solutions when they               value, which can be noted as that in Equation 1.
+          are dealing with an unknown environment. This
+          experience and exportation ability is one kind of learning
+                                                                                           π ( s ) = arg max Q( s, a)                    (1)
+                                                                                                        a
+          process, which provides critical judgments that bias
+          appropriate decisions based on rewards or punishments                      The simplest form of off-policy TD learning algorithm
+          mostly from personal experience. Interaction with the                  is the one-step Q-learning, defined by Equation 2.
+
+[Page 3]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+          Q( st , at ) ← Q ( s t , at ) + α [ rt +1 + γ max Q ( st +1 ) − Q ( s t , at )]      for systems that include existing controllers, other
+                                                          a
+                                                                                               behaviours or existing knowledge, in addition to the
+                                                                                         (2)
+                                                                                               learning system. This advancement was developed from
+                      In this notation, it can be seen that the learned                        the classical reinforcement learning situation in which the
+                                                                                     *         learning system learns from scratch, interacting purely
+          action-value function, Q, directly approximates Q (the
+                                                                                               with its environment.
+          optimal action-value function), which is independent of
+          the policy being followed. Learning in this way, the                                     To evaluate the reinforcement learning algorithm, a
+          policy has an effect because it determines which state-                              small model sized blimp was chosen to implement the
+          action pairs are visited and updated. This dramatically                              autonomous navigation control system. The physical
+          simplifies the analysis of the algorithm and enables early                           dimension of the body envelope of this small blimp is 1.4
+          convergence. The requirement for correct convergence is                              meters long and 0.75 meters in diameter. The gondola of
+          that all pairs continue to be updated. This is a minimal                             the blimp is located under the middle of the main body
+          requirement in the sense that any method guaranteed to                               envelope. At both sides of this gondola two main
+          find optimal behaviour in the general case must require it.                          propellers are mounted as the main propulsion force.
+                                                                                               These two propellers are driven by 2 DC motors which
+                   A fundamental requirement for autonomous                                    are suitable for the limited indoor flight tests, and the
+          blimps is to achieve the goal of autonomous navigation.                              angles of mounting position of these two propellers is
+          The height can be controlled separately form the                                     fixed along a common shaft between them, which can be
+          navigation control, but it can be affected by the payload,                           rotated to control the final thrust from both by a main
+          physical structure and characteristics of a blimp envelope,                          servo in the gondola. The servo combined with main DC
+          as well as the thrusters (propellers) locations and the                              propellers is able to turn the propulsion force around the
+          angles of rudders on the body. The problems of height                                horizontal axes. The basic body structure of this blimp is
+          control for autonomous blimps has been widely studied in                             shown in Figure 1.
+          different implementations [Azinheira et al., 2002],
+          [Kampke and Elfes, 2003], [Rottmann et al.,2007]. So
+          here, the research focus is on the blimp autonomous
+          navigation. The pitch and roll of the blimp have little
+          effect on the turning motions of navigation tasks because
+          blimp angular accelerations in X and Y (horizontal) axes
+          are not able to provide sufficient thrust for yaw tuning
+          during flight. The tail motor of the autonomous blimp
+          accounts for the majority of the yaw turning moments,
+          which in-turn directly impacts on the heading and thus the
+          navigation of the blimp. Under these conditions, the
+          control problem can be significantly simplified in
+          converting it from 6 to 1 degree of freedom.                                               Figure 1: The blimp undergoing development tests.
+
+                   In order to program for Q-learning, we need an                              5 Simulation of Autonomous Blimp
+          equation that increases the Q-value when a reward is
+          positive, decreases the value when it is negative, and                               Webots is a three dimensional mobile robot simulator. It
+          holds the value at equilibrium when the Q-values are                                 was originally developed as a research tool for
+          optimal. The equation utilised for this follows:                                     investigating various control algorithms in mobile
+                                                                                               robotics. It contains a rapid prototyping tool allowing the
+          Q(a, i) ← Q(a, i) + β ( R(i) + Q(a1 , j ) − Q(a, j )) (3)                            user to create 3D virtual worlds with physics properties,
+               • Q - a table of Q-values                                                       such as mass repartition, joints, friction coefficients, etc.
+               • a - previous action                                                           The user can add simple inert objects or active objects
+                                                                                               called mobile robots. Moreover, they can be equipped
+               • i - previous state                                                            with any number of sensor and actuator devices, such as
+               • j - the new state that resulted from the previous                             distance sensors, motor wheels, cameras, servos, touch
+                    action                                                                     sensors, grippers, emitters, receivers, etc. Webots contains
+               • a1 - the action that will produce the maximum Q-                              a large number of robot models and controller program
+                       value                                                                   examples that help the users get started. A controller is an
+                                                                                               executable binary file which is used to control a robot
+               • β - the learning rate (between 0 and 1)                                       described in a world file.
+               • R - the reward function
+                                                                                                  Figure 2 shows the physical structure of the blimp
+              Off-policy learning techniques are especially suitable
+
+[Page 4]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+          model in the virtual environment. The reference
+          coordinate axes of the blimp body are indicated as red and
+          blue lines in the figure. Here the X axis of the coordinate
+          system is aligned with the blimp's heading direction and
+          the Y axis is pointing to the side (Port and Starboard) of
+          the blimp body. Some of the blimp flight simulation data,
+          such as target difference, angular speed of turning,
+          angular rotation acceleration, are referenced to this
+          coordinate system.
+
+
+                                                                                       Figure 3: Initial set up of a four quadrant target trials.
+
+                                                                                 5.2     Simulation results of continuous Q-learning
+                                                                                 In the navigation control tasks, a blimp would often need
+                                                                                 to automatically seek and reach various new goal
+                                                                                 positions - such as in following a predefined flight plan.
+                                                                                 In order to simulate this procedure, different target
+                                                                                 positions were designed as a sequence of goal directions
+                                                                                 for blimp to achieve in one simulation test. In this blimp
+           Figure 2: The body coordinate of the blimp in the virtual world.      navigation test, the control strategy of the blimp turning is
+                                                                                 that of rotating the blimp heading to the first target
+          5.1     Blimp navigation tasks                                         position, and subsequently turning toward the second
+          An initial simulation task that was chosen involved an                 target orientation after achieving a stable orientation, for a
+          indoor environment with slight disturbances of the air                 specified number of iterations, of the former target. By
+          flow in order to test the learning and control performance             repeating the above control procedures for the blimp a
+          of the autonomous navigation task from the original                    number of times, it can complete an exhaustive range of
+          position to the target position. The goal of blimp                     turning tasks in various directions at the same point in
+          navigation in this simulation is to search and turn to the             virtual world. This can assist the autonomous blimp to
+          direction of a moving target. The control strategy for this            amass enough learning from various turning experiences
+          navigation task is broken down to two steps. The first step            to achieve correct goal orientations with a robust
+          is to steer the heading of the blimp towards the goal                  performance. Further, by combining linear forward
+          direction by rotating the blimp at the original location.              (straight) motion, in certain iterations at stable states, the
+          The second step is to approach the target position in a                blimp is able to handle autonomous navigation tasks
+          prismatic motion.                                                      efficiently.
+
+              During the simulation of blimp navigation, the                         Figure 4 presents the blimp turning results of
+          independent control of position and orientation was                    orientation and angular difference in the simulation of
+          implemented to test the performance of reinforcement                   autonomous navigation under the (long-time) continuous-
+          learning. Four target positions were set up initially to               targets task. The sequence of target positions in the planar
+          evaluate the efficiency of the Q-learning algorithm in                 body coordinate frame are (16, -16), (-16, 16), and (16, -
+          blimp navigation control. The heading of the blimp is                  16) again.
+          required to turn to these 4 different target locations
+                                                                                     The angular difference shown in Figure 4 provides
+          separately via Q-learning. In each trial, the blimp needs to
+                                                                                 details of turning motions. Three obvious short ranges
+          discover the most appropriate actions for rotation and
+                                                                                 with the value of zero can be readily observed along the
+          control its heading in order to face each new target
+                                                                                 red line in plot of angular difference. The average
+          position accurately without excessive oscillations. Figure
+                                                                                 duration of these three periods of zero is approximately
+          3 shows the target positions and the initial setting of the
+                                                                                 200 iterations, which represent stable stages in the blimp
+          blimp simulation environment. Targets A, B, C, and D are
+                                                                                 turning that was achieved after each new target position
+          typical positions in I, II, III, and IV quadrants referencing
+                                                                                 was given. When the blimp rotates towards each new goal
+          to the blimp body coordinate frame.
+                                                                                 direction, it will maintain this orientation for some 200
+                                                                                 iterations, before the next target is issued. The orientation
+                                                                                 plot of Figure 4 clearly reflects the same events. The red
+[Visual content - page 4: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+          line in the orientation plot represents first target potion
+          (16, -16), and the blue line identifies the second target
+          position (-16, 16). It can be seen that, after the initial
+          learning phase, the blimp turns correctly to the first goal
+          direction (3π/4), and subsequently moves to face the
+          second goal (-π/4) after a suitable relearning process.
+
+
+                                                                                  Figure 6: Sequence of the states for the continuous turning task.
+
+                                                                                 5.3     Learning performance: Q−value tables
+                                                                                 The main results to show the learning process in this
+                                                                                 simulation experiment is that of the Q-value tables. The
+                                                                                 values in the Q-table can be used to evaluate the learning
+                                                                                 efficiency of Q-learning exploration. These tables
+            Figure 4: Angular difference and Orientation in the learning of      recorded the Q-values of all state-action pairs, and were
+                      continuous turning.
+                                                                                 updated after each Q-learning step. With the blimp
+              In Figure 5, the sequence of actions are displayed that            simulation running, an exploration process within the Q-
+          have enabled the required learning for the blimp to realise            learning algorithm is enabled, which is managed through
+          the various goals (stable periods) of continuous turning               the Q-value updating procedure for the Q-table. All of
+          tasks. Three stages of small actions (trimming control)                these Q-value tables are analysed with MATLAB based
+          around state number 3 can be readily identified in Figure              on the data records from Webots.
+          5, which inturn match the noted performances in
+          orientation and angular difference already mentioned.
+
+
+                                                                                    Figure 7: Q-value surface plot of the restricted Q-learning.
+
+                                                                                     Figure 7 corresponds to the Q-value table produced
+                                                                                 after a small number of iterations. From this figure, it can
+            Figure 5: Sequence of the actions in the continuous turning.         be seen that most of the Q-values in this table are 0 (green
+                                                                                 coloured), which represents that none, or a very limited
+              Another aspect of the Q-learning in this continuous                amount of value updating has occurred. That is to say the
+          turning task can be obtained from the sequence of blimp                degree of learning at this stage is not sufficient, and that
+          states. As analysed in a similar previous manner, the                  the exploration of the Q-learning has been, thus far, too
+          stable stages of this learning process have been labelled in           limited. This is a very important characteristic in
+          Figure 6. Here, the three stable regions correspond to the             determining whether or not there is sufficient learning in
+          acquisition of the three target orientations previously                the control system for more complicated flights, or
+          discussed. The reference for stable states is represented as           indeed, more demanding environmental challenges during
+          number 20 (marked in red).                                             the blimp navigation tasks.
+[Visual content - page 5: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 6]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+                                                                                 environment experience. This observation can also be
+                                                                                 identified by the simulation results of the various Q-value
+                                                                                 tables.
+
+                                                                                     The greater the number of Q-learning iterations being
+                                                                                 experienced, the more extensive the exploration of the Q-
+                                                                                 value tables becomes. The various views presented in
+                                                                                 Figure 9 demonstrate this. These results explain the
+                                                                                 relationship between the accuracy and the number of
+                                                                                 iterations (cost) of the learning.
+
+                                                                                 6     Conclusion and Future Work
+                                                                                 This paper investigated the issues of developing a Q-
+             Figure 8: Q-value surface plot of the extended Q-learning.
+                                                                                 learning algorithm for autonomous blimp navigation
+              Further results illustrated in Figure 8 provide another            control in an unknown environment. Through the
+          view of the Q-learning table. Here, a more extended                    interaction with the environment during the flight, the Q-
+          number of Q-values have been updated during the leaning                learning algorithm is able to acquire the optimal control
+          process. The maximum value of the Q-value in this figure               policy for the blimp. The autonomous blimp observes the
+          reaches to approximately 3.7 rad., and the minimum value               effects of its actions and based on this observation learns
+          is around -4.8 rad. Both of these are in response to various           to select the proper actions to reach to the target positions
+          different state-action pairs. The large difference between             in the navigation task. This learning strategy is able to be
+          these two values indicates that the majority of the possible           applied in a wide range of problems, in which neither
+          flight states have been visited by the Q-value updating                human intervention nor expert supervised knowledge are
+          mechanism. It can be seen from Figure 8 that the colour                required, and therefore has a clear future potential in
+          of most state-action pairs is modified from green (zero or             many areas, such as in economic, social and industrial
+          few updates) to a range of other colours. Thus, this Q-                applications.
+          learning process is more exclusive than the previous
+                                                                                    Some popular methods for improving Q-learning
+          example shown in Figurer 7.
+                                                                                 performance have not been applied in this work yet.
+                                                                                 Domain knowledge may be used to convert the
+                                                                                 parameters of the input states into measurements which
+                                                                                 are easier to learn from. The state-action space can be
+                                                                                 enlarged by further considering continuous action
+                                                                                 variables, which inturn would add further issues to the
+                                                                                 development of the Q-value function. This would be of
+                                                                                 value to explore in future work as a possible means to
+                                                                                 improve the rate of Q-learning.
+
+                                                                                 References
+                                                                                 [Walkenhorst et al., 2000] Walkenhorst, B.T. and Miner,
+                                                                                   G.F. and Arnold, D.V. A low cost, radio controlled
+                                                                                   blimp as a platform for remote sensing. In Geoscience
+                                                                                   and Remote Sensing Symposium, 2000. Proceedings.
+                                                                                   IGARSS 2000. IEEE 2000 International, pages 2308-
+            Figure 9: Results of Q-value tables with different iterations.         23092, vol. 5, 2000.
+
+              In each of the blimp simulation tests, the initial values          [Brandreth, 2000] Brandreth, E.J.,Jr. Airships: an ideal
+                                                                                   platform for human or remote sensing in the marine
+          of all variables in the Q-value table were set to 0. As a                environment. In OCEANS 2000 MTS/IEEE
+          result, the blimp agent nullified or removed the                         Conference and Exhibition, pages 1883-1885, vol. 3,
+          experience from previous learning. Through progressive                   2000.
+          updating of the Q-value tables, the blimp controller learns
+          from the unknown environment through various rewards                   [Hong Zhang and Ostrowski, 1999}] Hong Zhang and
+          or punishments. However, the initial values of Q-table                   Ostrowski, J.P. Visual servoing with dynamics: control
+                                                                                   of an unmanned blimp. In Robotics and Automation,
+          were not all zeros; the exploration of an optimal control                1999. Proceedings. 1999 IEEE International
+          policy in Q-learning would be disturbed, or delayed, by                  Conference, pages 618-623, vol. 1, 1999.
+          comparing these original values to the current
+                                                                                 [Silveria et al., 2002] Silveria, G.F. and Carvalho, J.R.H.
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+Australasian Conference on Robotics and Automation (ACRA), December 2-4, 2009, Sydney, Australia
+
+
+             and Rivers, P. and Azinheria, J.R. and Bueno, S.S. and              [Hygounenc and Soueres, 2002] Hygounenc, E. and
+             Madrid, M.K. Optimal visual servoed guidance of                       Soueres, P.      Automatic airship control involving
+             outdoor autonomous robotic airships. In American                      backstepping techniques. In Systems, Man and
+             Control Conference, 2002. Proceedings of the 2002,                    Cybernetics, 2002 IEEE International Conference,
+             pages 779-784, vol. 1, 2002.                                          pages 6, vol. 6, Oct. 2002.
+
+          [Fukao et al., 2003] T. Fukao and K. Fujitani and T.                   [Beji et al., 2002] Beji, L. and Abichou, A. and Bestaoui,
+            Kanade. Image-based tracking control of a blimp. In                    Y.      Stabilization of a nonlinear underactuated
+            Proc. of the IEEE Conf. on Decision and Control, 2003.                 autonomous airship-a combined averaging and
+                                                                                   backstepping approach. In Robot Motion and Control,
+          [Azinheira et al., 2002] Azinheira, J.R and Rives, P. and                2002. RoMoCo '02. Proceedings of the Third
+            Carvalho, J.R.H. and Silveira, G.F. and de Paiva, E.C.                 International Workshop, pages 223-229, 9-11 Nov.
+            and Bueno, S.S. Visual servo control for the hovering                  2002.
+            of all outdoor robotic airship. In Robotics and
+            Automation, 2002. Proceedings. ICRA '02. IEEE                        [Fukao et al., 2005] Fukao, T. and Kanzawa, T. and
+            International Conference, pages 2787-2792, vol. 3,                     Osuka, K. Inverse optimal tracking control of an aerial
+            2002.                                                                  blimp robot. In Robot Motion and Control, 2005.
+                                                                                   RoMoCo '05. Proceedings of the Fifth International
+          [Rottmann et al., 2007] Rottmann, A. and Plagemann, C.                   Workshop, pages 193-198, 23-25 Jun. 2005.
+            and Hilgers, P. and Burgard, W. Autonomous blimp
+            control using model-free reinforcement learning in a                 [Gomes and Ramos, 1998] Gomes, S.B.V. and Ramos,
+            continuous state and action space. In Intelligent Robots               J.G., Jr. Airship dynamic modeling for autonomous
+            and Systems, 2007. IROS 2007. IEEE/RSJ                                 operation. In Robotics and Automation, 1998.
+            International Conference, pages 1895-1900, Oct.-Nov.,                  Proceedings. 1998 IEEE International Conference,
+            2007.                                                                  pages 3462-3467, vol. 4, 16-20 May. 1998.
+
+          [Hong Zhang and Ostrowski, 2001] Hong Zhang and                        [Ko et al., 2007] Ko, J. and Klein, D.J. and Fox, D. and
+            Ostrowski, J.P. Periodic control for a blimp-like                      Haehnel, D. Gaussian Process and Reinforcement
+            dynamical robot. In Robotics and Automation, 2001.                     Learning for Identification and Control of an
+            Proceedings 2001 ICRA. IEEE International                              Autonomous Blimp. In Robotics and Automation, 2007
+            Conference, pages 3396-3401, vol. 1, Oct. 2001.                        IEEE International conference, pages 742-747, 10-14
+                                                                                   Apr. 2007.
+          [Fukushima et al., 2006] Fukushima, H. and Kon, K. and
+            Matsuno, F. and Hada, Y. and Kawabata, K. and                        [Watkins and Dayan, 1992] Watkins, C.J.C.H. A. and
+            Asama, H. Constrained Model Predictive Control:                        Dayan, P. Technical note: Q-learning. In Machine
+            Applications to Multi-Vehicle Formation and an                         leaning, 8(3/4): 279-292, 1992.
+            Autonomous Blimp. In SICE-ICASE, 2006.
+            International Joint Conference, pages 4515-4520, Oct.                [Kampke and Elfes, 2003] Kampke, T. and Elfes, A.
+            2006.                                                                  Optimal aerobot trajectory planning for wind-based
+                                                                                   opportunistic flight control. In Intelligent Robots and
+          [Fukushima et al., 2006] Fukushima, H. and Saito, R. and                 Systems, 2003. (IROS 2003). Proceedings. 2003
+            Matsuno, F. and Hada, Y. and Kawabata, K. and                          IEEE/RSJ International Conference, pages 67-74, vol.
+            Asama, H.         Model Predictive Control of an                       1, 27-31 Oct. 2003.
+            Autonomous Blimp with Input and Output Constraints.
+            In Control Applications, 2006. CCA '06. IEEE
+            International Conference, pages 2184-2189, Oct. 2006.

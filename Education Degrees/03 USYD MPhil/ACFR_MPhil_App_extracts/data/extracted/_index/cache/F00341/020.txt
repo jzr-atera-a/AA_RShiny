@@ -1,0 +1,933 @@
+[Page 381]
+352                                                               Chapter 10.         Knowledge Representation
+
+
+                                                                                                                   4
+                     Figure 10.10 A fragment of a semantic network showing the representation of the logical
+                     assertion FZy(Shankar,NewYork, NewDelhi, Yesterday).
+
+
+                 logic. Negation, disjunction, nested function symbols, and existential quantification are all
+                 missing. Now it is possible to extend the notation to make it equivalent to first-order logic-as
+                          7
+                 in Peirce s existential graphs or Hendrix's (1975) partitioned semantic networks-but doing
+                 so negates one of the main advantages of semantic networks, which is the simplicity and
+                 transparency of the inference processes. Designers can build a large network and still have
+                a good idea about what queries will be efficient, because (a) it is easy to visualize the steps
+                that the inference procedure will go through and (b) in some cases the query language is so
+                simple that difficult queries cannot be posed. In cases where the expressive power proves to
+                be too limiting, many semantic network systems provide for procedural attachment to fill
+                in the gaps. Procedural attachment is a technique whereby a query about (or sometimes an
+                assertion of) a certain relation results in a call to a special procedure designed for that relation
+                rather than a general inference algorithm.
+                       One of the most important aspects of semantic networks is their ability to represent
+DEFAULTVALUES   default values for categories. Examining Figure 10.9 carefully, one notices that John has one
+                leg, despite the fact that he is a person and all persons have two legs. In a strictly logical KB,
+                this would be a contradiction, but in a semantic network, the assertion that all persons have
+                two legs has only default status; that is, a person is assumed to have two legs unless this is
+                contradicted by more specific information. The default semantics is enforced naturally by the
+                inheritance algorithm, because it follows links upwards from the object itself (John in this
+OVERRIDING      case) and stops as soon as it finds a value. We say that the default is overridden by the more
+                specific value. Notice that we could also override the default number of legs by creating a
+                category of OneLeggedPersons, a subset of Persons of which John is a member.
+                      We can retain a strictly logical semantics for the network if we say that the Legs asser-
+                tion for Persons includes an exception for John:
+                      'd x x E Persons /\ x # John + Legs(x, 2 ) .
+
+                For afixed network, this is semantically adequate, but will be much less concise than the
+                network notation itself if there are lots of exceptions. For a network that will be updated with
+                more assertions, however, such an approach fails-we really want to say that any persons as
+                yet unknown with one leg are exceptions too. Section 10.7 goes into more depth on this issue
+                and on default reasoning in general.
+
+[Page 382]
+Section 10.6.       Reasoning Systems for Categories                                                                      353
+
+                 Description logics
+                 The syntax of first-order logic is designed to make it easy to say things about objects. De-
+DESCRIPTION      scription logics are notations that are designed to make it easier to describe definitions and
+LOGICS
+                 properties of categories. Description logic systems evolved from semantic networks in re-
+                 sponse to pressure to formalize what the networks mean while retaining the emphasis on
+                 taxonomic structure as an organizing principle.
+SUBSUIMPTION           The principal inference tasks for description logics are subsumption-checking if one
+CLASSIFICATION   category is a subset of another by comparing their definitions-and classification--checking
+                 whether an object belongs to a category. Some systems also include consistency of a category
+                 definition-whether the membership criteria are logically satisfiable.
+                       The C LASSIC language (Borgida et al., 1989) is a typical description logic. The syntax
+                 of C LASSIC descriptions is shown in Figure 10.11? For example, to say that bachelors are
+                 unmarried adult males we would write
+                        Bachelor = And ( Unmarried, Adult, Male) .
+                 The equivalent in first-order logic would be
+
+
+                 Notice that the description logic effectively allows direct logical operations on predicates,
+                 rather than having to first create sentences to be joined by connectives. Any description in
+                 C LASSIC can be written in first-order logic, but some descriptions are more straightforward
+                 in C LASSIC. For example, to describe the set of men with at least three sons who are all
+                 unemployed and married to doctors and at most two daughters who are all professors in
+                 physics or math departments, we would use
+                        And ( M a n , AtLeast (3, S o n ) , AtMost ( 2 , Daughter),
+                             All ( S o n , And ( Unemployed, Married, A11 (Spouse, Doctor))),
+                             All (Daughter, And (Professor, Fills(Department, Physics, M a t h ) ) ) ).
+                 We leave it as an exercise to translate this into first-order logic.
+                       Perhaps the most important aspect of description logics is their emphasis on tractability
+                 of inference. A problem instance is solved by describing it and then asking if it is subsumed
+                 by one of several possible solution categories. In standard first-order logic systems, predicting
+                 the solution time is often impossible. It is frequently left to the user to engineer the represen-
+                 tation to detour around sets of sentences that seem to be causing the system to take several
+                 weeks to solve a problem. The thrust in description logics, on the other hand, is to ensure that
+                 subsumption-testing can be solved in time polynomial in the size of the descriptions.10
+                       This sounds wonderful in principle, until one realizes that it can only have one of two
+                 consequences: either hard problems cannot be stated at all, or they require exponentially
+                 Large descriptions! However, the tractability results do shed light on what sorts of constructs
+                 (causeproblems and thus help the user to understand how different representation, behave.
+                 '' Notice that the language does not allow one to simply state that one concept, or category, is a subset of
+                 another. This is a deliberate policy: subsumption between categories must be (derivablefrom some aspects of the
+                 descriptions of the categories. If not, then something is missing from the descriptions.
+                   O CLASSIC provides efficient subsumption testing in practice, but the worst-case runtime is exponent~al.
+
+[Page 383]
+354                                                              Chapter     10.      Knowledge Representation
+
+
+                  Concept     -t      Thing ( ConceptName
+                              I       And(Concept,. . .)
+                              I       All(RoleName, Concept)
+                              (       AtLeast(Integer, RoleName)
+                               I      AtMost(Integer, RoleName)
+                              1       Fills(RoleName, IndividualName, . . .)
+                              /       SameAs(Path, Path)
+                              /       OneOf(IndividualName,. . .)
+                     Path     -t      [RoleName,. . .]
+
+          /    Figure 10.11                                                                  c
+                                   The syntax of descriptions in a subset of the C ~ A s s r language.       I
+          For example, description logics usually lack negation and disjunction. Each forces first-
+          order logical systems to go through a potentially exponential case analysis in order to ensure
+          completeness. For the same reason, they are excluded from Prolog. C LASSIC allows only a
+          limited form of disjunction in the Fills and OneOf constructs, which permit disjunction over
+          explicitly enumerated individuals but not over descriptions. With disjunctive descriptions,
+          nested definitions can lead easily to an exponential number of alternative routes by which one
+          category can subsume another.
+
+10.7   R E A SO N I N G WITH DEFAULT I NFORMATI O N
+
+          In the preceding section, we saw a simple example of an assertion with default status: people
+          have two legs. This default can be overridden by more specific information, such as that
+          Long John Silver has one leg. We saw that the inheritance mechanism in semantic networks
+          implements the overriding of defaults in a simple and natural way. In this section, we study
+          defaults more generally, with a view toward understanding the semantics of defaults rather
+          than just providing a procedural mechanism.
+
+          Open and closed worlds
+          Suppose you were looking at a bulletin board in a university computer science department
+          and saw a notice saying, "The following courses will be offered: CS 101, CS 102, CS 106,
+          EE 101." Now, how many courses will be offered? If you answered "Four," you would be in
+          agreement with a typical database system. Given a relational database with the equivalent of
+          the four assertions
+                Course(CS,101), Course(CS,102), Course(CS,106), Course(EE,101), (10.2)
+          the SQL query count * f r o m Course returns 4. On the other hand, a first-order logical
+          system would answer "Somewhere between one and infinity," not "four." The reason is that
+
+[Page 384]
+Section 10.7.         Reasoning with Default lnformation                                                       355
+
+                the Course assertions do not deny the possibility that other unmentioned courses are also
+                offered, nor do they say that the courses mentioned are different from each other.
+                      This example shows that database systems and human communication convehntionsdif-
+                fer from first-order logic in at least two ways. First, databases (and people) assume that the
+                information provided is complete, so that ground atomic sentences not asserted to be true
+ASSUMPTION
+CLOSED-W0RLD    are assumed to be false. This is called the closed-world assumption, or CWA. Second, we
+                usually assume that distinct names refer to distinct objects. This is the unique names as-
+                sumption, or UNA, which we introduced first in the context of action names in Section 10.3.
+                       First-order logic does not assume these conventions, and thus needs to be more explicit.
+                To say that only the four distinct courses are offered, we would write:
+                          Course(d,n )         o       [ d ,n]= [CS,1011 V [ d ,n ]= [CS,1021
+                                                        V [ d ,n]= [CS,1061 V [ d ,n]= [EE,1011 .             (10.3)
+COMPLETION      Equation 10.3 is called {he completion11 of 10.2. In general, the completion will contain a
+                definition-an if-and-only-if sentence-for each predicate, and each definition will contain a
+                disjunct for each definite clause having that predrcate in its head.12 In general, the completion
+                is constructed as follows:
+                      1. Gather up all the clauses with the same predicate name ( P )and the same arity (n).
+CLARK NORMAL          2. Translate each clause to Clark Normal Form: replace
+FORM
+
+                                 P ( t l , . .. , t n )t Body,
+                         where ti are terms, with
+                                                               . [ v l , . . ,vn] = [ t l , . . ,tn]A Body,
+                                 P ( v l , .. . ,vn) + 3 ~ 1 ..wm
+                         where vi are newly invented variables and wi are the variables that appear in the original
+                         clause. Use the same set of vi for every clause. This gives us a set of clauses
+                                 P ( v l , . . . , v n ) +-B1
+
+                             P ( v l , .. . ,vn) + B k .
+                      3. Combine these together into one big disjunctive clause:
+                                 P ( v l , .. . ,v,) + B1V . . . V B k .
+                      4. Form the completion by replacing the +- with an equivalence:
+                           P ( v l , .. . , u,) B1 V . . . V Bk .
+                Figure 10.12 shows an example of the Clark completion for a knowledge base with both
+                ground facts and rules. To add in the unique names assumption, we simply construct the
+                Clark completion for the equality relation, where the only known facts are that CS = CS,
+                I01 = 2 01, and so on. This is left as an exercise.
+                     The closed-world assumption allows us to find a minimal model of a relation. That is,
+                we can find the model of the relation Course with the fewest elements. In Equation (10.2)
+                 L1   Sometimes called "Clark Completion" after the inventor, Keith Clark.
+                 L2 Notice that this is also the form of the successor-state axioms given in Section 10.3.
+
+[Page 385]
+356                                                         Chapter 10.          Knowledge Representation
+
+
+              Horn Clauses                           Clark Completion
+              Course(CS,101)                         Course(d,n) u [ d ,n]= [CS,1011
+              Course( CS, 102)                            V [d,n]= [CS,1021
+              Course(CS,106)                              V [ d ,n]= [CS,1061
+              Course(EE,101)                              V [ d ,n]= [EE,1011
+              Course ( E E ,i ) t Integer (i)            V 3 i [ d ,n]= [ E E ,i] A Integer(i)
+                          <
+                A 101 i A i 130  <                                 A 101 5 i A i 5 130
+                                +
+              Course(CS,m 100) -+                                                      +
+                                                         V 3 m [ d , n ]= [ C S , m 1001
+                Course(CS,m ) A 100 5 m                            A Course(CS,m)A 100 5 m
+                A m < 200                                          A m < 200
+
+           Figure 10.12 The Clark Completion of a set of Horn clauses. The original Horn program
+           (left) lists four courses explicitly and also asserts that there is an EE class for every integer
+           from 101 to 130, and that for every CS class in the 100 (undergraduate) series, there is a
+           corresponding class in the 200 (graduate) series. The Clark completion (right) says that there
+           are no other classes. With the completion and the unique names assumption (and the obvious
+           definition of the Integer predicate), we get the desired conclusion that there are exactly 36
+           courses: 30 EE courses and 6 CS courses.
+
+
+      the minimal model of Course has four elements; any less and we'd have a contradiction. For
+      Horn knowledge bases, there is always a unique minimal model. Notice that, with the unique
+      names assumption, this applies to the equality relation too: each term is equal only to itself.
+      Paradoxically, this means that minimal models are maximal in the sense of having as many
+      objects as possible.
+             It is possible to take a Horn program, generate the Clark completion, and hand that to a
+      theorem prover to do inference. But it is usually more efficient to use a special-purpose infer-
+      ence mechanism such as Prolog, which has the closed world and unique names assumptions
+      built into the inference mechanism.
+             Those who make the closed-world assumption must be careful about what kind of rea-
+      soning they will be doing. For example, in a census database it would be reasonable to make
+      the CWA when reasoning about the current population of cities, but it would be wrong to
+      conclude that no baby will ever be born in the future just because the database contains no
+      entries with future birthdates. The CWA makes the database complete, in the sense that ev-
+      ery atomic query is answered either positively or negatively; when we are genuinely ignorant
+      of facts (such as future births) we cannot use the CWA. A more sophisticated knowledge
+      representation system might allow the user to specify rules for when to apply the CWA.
+
+      Negation as failure and stable model semantics
+      We saw in Chapters 7 and 9 than Horn-form knowledge bases have desirable computational
+      properties. In many applications, however, the requirement that every literal in the body of
+      a clause be positive is rather inconvenient. We would like to say "You can go outside if it's
+      not raining," without having to concoct predicates such as NotRaining. In this section, we
+      explore the addition of a form of explicit negation to Horn clauses based on the concept of
+
+[Page 386]
+Section 10.7.      Reasoning with Default Information                                                     357
+
+NEGATION AS
+FAILURII        negation as failure. The idea is that a negative literal, not P, can be "proved" true just in
+                case the proof of P fails. This is a form of default reasoning closely related to the closed
+                world assumption: we assume something is false if it cannot be proved true. We usle "not" to
+                distinguish negation as failure from the logical "1"  operator.
+                      Prolog allows the not operator in the body of a clause. For example, consider the
+                following Prolog program:
+                       IDEdrive t Drive A not SCSIdrive .
+                       SCSIdrive +- Drive A not IDEdrive .
+                                                                                                         (10.4)
+                       SCSIcontroller t- SCSIdrive .
+                        Drive .
+                The first rule says that if we have a hard drive on a computer and it is not SCST, then it must
+                be IDE. The second says if it is not IDE it must be SCSI. The third says that having a SCSI
+                drive implies having a SlCSI controller, and the fourth says that we do indeed have a drive.
+                This program has two minimal models:
+                       hfi = {Drive, IDEdrive) ,
+                       h& = {Drive, SCSIdrive, SCSIcontroller) .
+                Minimal models do not capture the intended semantics of programs with negation as failure.
+                Consider the program
+                       P t not Q.                                                                       (10.5)
+                This has two minimal models, {P) and {Q}. From an FOL point of view this makes sense,
+                since P += 1 Q is equivalent to P \/ Q. But from a Prolog point of view it is worrisome: Q
+                never appears on the left hand side of an arrow, so how can it be a consequence?
+STABLE MODEL           An alternative is the idea of a stable model, which is a minimal model whcre every
+JUSTIFICATION   atom in the model has a justification: a rule where the head is the atom and wh~ereevery
+                literal in the body is satisfied. Technically, we say that A4 is a stable model of a prlogram H
+ REDUCT         if A l is the unique minimal model of the reduct of H with respect to Ad. The reduct of a
+                program H is defined by first deleting from H any rule that has a literal not A in ?thebody,
+                where A is in the model, and then deleting any negative literals in the remaining rules. Since
+                the reduct of H is now a list of Horn clauses, it must have a unique minimal model.
+                       The reduct of P c not Q with respect to { P ) is P, which has minimal model { P ) .
+                Therefore { P ) is a stable model. The reduct with respect to { Q ) is the empty program, which
+                has minimal model {). Therefore {Q) is not a stable model because Q has no justification in
+                Equation (10.5). As another example, the reduct of 10.4 with respect to MI is as follows:
+                       IDEdrzve t Drzve .
+                       SCSIcontroller t SCSIdrzve .
+                       Drive .
+ ANSWER SET
+                This has minimal model MI, so ,Wl     is a stable model. Answer set programming is a kind
+                of logic programming with negation as failure that works by translating the logic program
+ ANSWERSETS     into ground form and thein searching for stable models (also known as answer sets) using
+                propositional model checlking techniques. Thus answer set programming is a descendant
+                both of Prolog and of the fast propositional satisfiability provers such as WALKSAT.Indeed,
+
+[Page 387]
+358                                                                         Chapter 10.             Knowledge Representation
+
+                  answer set programming has been successfully applied to problems in planning just as the
+                  propositional satisfiability provers have. The advantage of answer set planning over other
+                  planners is the degree of flexibility: the planning operators and constraints can be expressed as
+                  logic programs and are not bound to the restricted format of a particular planning formalism.
+                  The disadvantage of answer set planning is the same as for other propositional techniques: if
+                  there are very many objects in the universe, then there can be an exponential slow-down.
+
+                  Circumscription and default logic
+                  We have seen two examples where apparently natural reasoning processes violate the mono-
+                   tonicity property of logic that was proved in Chapter 7.13 In the first example, a property
+                  inherited by all members of a category in a semantic network could be overridden by more
+                  specific information for a subcategory. In the second example, negated literals derived from
+                  a closed-world assumption could be overridden by the addition of positive literals.
+                         Simple introspection suggests that these failures of monotonicity are widespread in
+                  commonsense reasoning. It seems that humans often "jump to conclusions." For example,
+                  when one sees a car parked on the street, one is normally willing to believe that it has four
+                  wheels even though only three are visible. (If you feel that the existence of the fourth wheel is
+                  dubious, consider also the question as to whether the three visible wheels are real or merely
+                  cardboard facsimiles.) Now, probability theory can certainly provide a conclusion that the
+                  fourth wheel exists with high probability, yet, for most people, the possibility of the car's not
+                  having four wheels does not arise unless some new evidence presents itself. Thus, it seems
+                  that the four-wheel conclusion is reached by default, in the absence of any reason to doubt it.
+                  If new evidence arrives-for example, if one sees the owner carrying a wheel and notices that
+                  the car is jacked up-then the conclusion can be retracted. This kind of reasoning is said to
+NONMONOTONGITY    exhibit nonmonotonicity, because the set of beliefs does not grow monotonically over time
+LNONMoNOToNIC
+  OGICS           as new evidence arrives. Nonmonotonic logics have been devised with modified notions of
+                  truth and entailment in order to capture such behavior. We will look at two such logics that
+                  have been studied extensively: circumscription and default logic.
+CIRCUMSCRIPTION         Circumscription can be seen as a more powerful and precise version of the closed-
+                  world assumption. The idea is to specify particular predicates that are assumed to be "as false
+                  as possiblem-that is, false for every object except those for which they are known to be true.
+                  For example, suppose we want to assert the default rule that birds fly. We would introduce a
+                  predicate, say Abnormall ( x ) ,and write
+                          Bird ( x ) A Abnormal (x) + Flies ( x ).
+                                        1
+
+
+                  If we say that Abnormall is to be circumscribed, a circumscriptive reasoner is entitled to
+                                               z)
+                  assume ~ A b n o r m a l ~ (unless  Abnormall(x) is known to be true. This allows the con-
+                  clusion Flies( Tweety) to be drawn from the premise Bird ( Tweety), but the conclusion no
+                  longer holds if Abnormall ( Tweety) is asserted.
+MODEL
+PREFERENCE              Circumscription can be viewed as an example of a model preference logic. In such
+                  logics, a sentence is entailed (with default status) if it is true in all preferred models of the KB,
+                  l 3 Recall that monotonicity requires all entailed sentences to remain entailed after new sentences are added to the
+                  KB. That is, if KB     a then KB A P        a.
+
+[Page 388]
+Section 10.7.         Reasoning with Default Information                                                                         359
+
+                   as opposed to the requirement of truth in all models in classical logic. For circumscription,
+                   one model is preferred to another if it has fewer abnormal objects.14 Let us see how this idea
+                   works in the context of multiple inheritance in semantic networks. The standard example for
+                   which multiple inheritance is problematic is called the "Nixon diamond." It arises from the
+                   observation that Richard Nixon was both a Quaker (and hence by default a pacifist) and a
+                   Republican (and hence by default not a pacifist). We can write this as follows:
+                         Republican(Nixon) A Quaker(Nzxon).
+                         Republican(x) A -lAbnorma12( x ) + 1Paczfist(x) .
+                          Quaker(x)A Abnormal3 ( x ) + Pacifist ( x ).
+                                             7
+
+
+                   If we circumscribe Abnormal2 and Abnormals, there are two preferred models: one in
+                   which Abnorma12(Nzxon)and Pacifist(Nzxon) hold and one in which Abnorma13(Nzxon)
+                   and lPac2fist (Nixon) hiold. Thus, the circumscriptive reasoner remains properly agnostic
+                   as to whether Nixon is a pacifist. If we wish, in addition, to assert that religious beliefs take
+  RIORITIZED
+PCIRCUMsCRIPTloN   precedence over political beliefs, we can use a formalism called prioritized circumscription
+                   to give preference to models where Abnormal3 is minimized.
+DEFAULI- LOGIC           Default logic is a formalism in which default rules can be written to generate contin-
+DEFAULTRULES       gent, nonmonotonic conclusions. A default rule looks like this:
+                           Bird ( x ) : Flzes (x)/Flies(x).
+                   This rule means that if Bird (x) is true, and if Flies ( x )is consistent with the knowledge base,
+                   then Flies(x) may be concluded by default. In general, a default rule has the form
+                           P : J l , . . . , Jn/C
+                   where P is called the prerequisite, C is the conclusion, and Ji are the justifications-if any
+                   one of them can be proven false, then the concPusion cannot be drawn. Any variable that
+                   appears in Ji or C must also appear in P. The Nixon-diamond example can be represented
+                   in default logic with one fact and two default rules:
+                          Republican(Nzxon) A Quaker(Nilc;on).
+                          Republican( x ): 1Pacifist ( x )/lPacifist ( x ) .
+                          Quaker ( x ): Paczfist(x) / Pacifist ( x ).
+EXTENSION          To interpret what the default rules mean, we define the notion of an extension of a default
+                   theory to be a maximal set of consequences of the theory. That is, an extension S consists
+                   of the original known facts and a set of conclusions from the default rules, such that no
+                   additional conclusions can be drawn from S and the justifications of every default conclusion
+                   in S are consistent with S. As in the case of the preferred models in circumscription, we have
+                   two possible extensions for the Nixon diamond: one wherein he is a pacifist and one wherein
+                   he is not. Prioritized schemes exist in which some default rules can be given precedence over
+                   others, allowing some ambiguities to be resolved.
+                         Since 1980, when nonmonotonic logics were first proposed, a great deal of progress
+                   has been made in understanding their mathematical properties. Beginning in the late 1990s,
+                    l 4 For the closed-world assumption, one model is preferred to another if it has fewer true atoms-that is, preferred
+                    rnodels are minimal models. There is a natural connection between the CWA and definite clause KBs, because
+                    the fixed point reached by forward chaining on such KBs is the unique minimal model. (See page 219.)
+
+[Page 389]
+360                                                                       Chapter 10.            Knowledge Representation
+
+                 practical systems based on logic programming have shown promise as knowledge represen-
+                 tation tools. There are still unresolved questions, however. For example, if "Cars have four
+                 wheels" is false, what does it mean to have it in one's knowledge base? What is a good
+                set of default rules to have? If we cannot decide, for each rule separately, whether it be-
+                longs in our knowledge base, then we have a serious problem of nonmodularity. Finally, how
+                can beliefs that have default status be used to make decisions? This is probably the hard-
+                est issue for default reasoning. Decisions often involve tradeoffs, and one therefore needs
+                to compare the strengths of belief in the outcomes of different actions. In cases where the
+                same kinds of decisions are being made repeatedly, it is possible to interpret default rules
+                as "threshold probability" statements. For example, the default rule "My brakes are always
+                OK" really means "The probability that my brakes are OK, given no other information, is
+                sufficiently high that the optimal decision is for me to drive without checking them." When
+                the decision context changes-for example, when one is driving a heavily laden truck down
+                a steep mountain road-the default rule suddenly becomes inappropriate, even though there
+                is no new evidence to suggest that the brakes are faulty. These considerations have led some
+                researchers to consider how to embed default reasoning in probability theory.
+
+
+                The previous section argued that many of the inferences drawn by a knowledge representation
+                system will have only default status, rather than being absolutely certain. Inevitably, some
+                of these inferred facts will turn out to be wrong and will have to be retracted in the face of
+BEUEFREVISION   new information. This process is called belief revision.15 Suppose that a knowledge base
+                K B contains a sentence P-perhaps a default conclusion recorded by a forward-chaining
+                algorithm, or perhaps just an incorrect assertion-and we want to execute TELL(KB,1 P ) .
+                To avoid creating a contradiction, we must first execute RETRACT(KB,P). This sounds
+                easy enough. Problems arise, however, if any additional sentences were inferred from P
+                and asserted in the KB. For example, the implication P + Q might have been used to add
+                Q. The obvious "solution"-retracting all sentences inferred from P-fails because such
+                sentences may have other justifications besides P. For example, if R and R + Q are also
+TRUTH
+MAINTENANCE
+SYSTEM
+                in the KB, then Q does not have to be removed after all. Truth maintenance systems, or
+                TMSs, are designed to handle exactly these kinds of complications.
+                      One very simple approach to truth maintenance is to keep track of the order in which
+                sentences are told to the knowledge base by numbering them from Pl to P,. When the call
+                RETRACT(KB,Pi)       is made, the system reverts to the state just before Pi was added, thereby
+                removing both Pi and any inferences that were derived from Pi. The sentences Pi+lthrough
+                P, can then be added again. This is simple, and it guarantees that the knowledge base will
+                be consistent, but retracting Pi requires retracting and reasserting n - i sentences as well as
+                l5 Belief revision is often contrasted with belief update, which occurs when a knowledge base is revised to reflect
+                a change in the world rather than new information about a fixed world. Belief update combines belief revision
+                with reasoning about time and change; it is also related to the process of filtering described in Chapter 15.
+
+[Page 390]
+Section 10.8.      Truth Maintenance Systems                                                           361
+
+                undoing and redoing all the inferences drawn from those sentences. For systems to which
+                many facts are being added-such as large commercial databases-this is impraclliical.
+JTMS                   A more efficient approach is the justification-based truth maintenance system, or JTMS.
+JUSTIFICATION   In a JTMS, each sentenice in the knowledge base is annotated with a justification consisting
+                of the set of sentences from which it was inferred. For example, if the knowledge base
+                already contains P + Q, then TELL(P)will cause Q to be added with the j~~~stification
+                { P , P + Q ) . In general, a sentence can have any number of justifications. Justifications
+                are used to make retraction efficient. Given the call RETRACT(P),the JTMS will delete
+                exactly those sentences for which P is a member of every justification. So, if a sentence
+                Q had the single justification {P, P + Q ) it would be removed, if it had the additional
+                justification { P , P V R =+ Q) it would still be removed, but if it also had the jixstification
+                {R, P V R =. Q), then it would be spared. In this way, the time required for retraction of P
+                depends only on the nurnber of sentences derived from P rather than on the number of other
+                sentences added since P entered the knowledge base.
+                       The JTMS assumes that sentences that are considesed once will probably be considered
+                again, so rather than deleting a sentence from the knowledge base entirely when it loses
+                 all justifications, we merely mark the sentence as being out of the knowledge base. If a
+                subsequent assertion restores one of the justifications, then we mark the sentence as being
+                back in. In this way, th~eJTMS retains all of the inference chains that it uses and need not
+                rederive sentences when a justification becomes valid again.
+                       In addition to hanldling the retraction of incorrect information, TMSs can be used to
+                 speed up the analysis of multiple hypothetical situations. Suppose, for example, that the
+                 Romanian Olympic Committee is choosing sites for the swimming, athletics, and eques-
+                 trian events at the 2048 Games to be held in Romania. For example, let the first hypothe-
+                 sis be Site(Swimming, Pitesti), Site(Athletics, Bucharest),and Szte(Equestricf,n,Arad).
+                 A great deal of reasoning must then be done to work out the logistical consequences and
+                 hence the desirability of this selection. If we want to consider Site(Athletics,,Sibiu) in-
+                 stead, the TMS avoids the need to start again from scratch. Instead, we simply retract
+                 Szte(Athletics, Bucharest) and assert Site(Athletics,Sibiu) and the TMS takes care of the
+                 necessary revisions. Inference chains generated from the choice of Bucharest can be reused
+                 with Sibiu, provided that the conclusions are the same.
+ATMS                    An assumption-based truth maintenance system, or ATMS, is designed to make this
+                 type of context-switching between hypothetical ,worlds particularly efficient. In a JTMS, the
+                 maintenance of justifications allows you to move quickly from one state to another by making
+                 a few retractions and assertions, but at any time only one state is represented. An ATMS
+                 represents all the states that have ever been considered at the same time. Whereas a JTMS
+                 simply labels each sentence as being in or out, an ATMS keeps track, for each sentence, of
+                 which assumptions would cause the sentence to be true. In other words, each sentence has a
+                 label that consists of a set of assumption sets. The sentence holds just in those cases where
+                 all the assumptions in one of the assumption sets hold.
+ EXPLANKTIONS           Truth maintenance systems also provide a mechanism for generating explanations.
+                 Technically, an explanation of a sentence P is a set of sentences E such that E entails P .
+                 If the sentences in E are already known to be true, then E simply provides a sufficient ba-
+
+[Page 391]
+362                                                           Chapter 10.        Knowledge Representation
+
+A~SUMPTIONS    sis for proving that P must be the case. But explanations can also include assumptions-
+              sentences that are not known to be true, but would suffice to prove P if they were true. For
+              example, one might not have enough information to prove that one's car won't start, but a
+              reasonable explanation might include the assumption that the battery is dead. This, combined
+              with knowledge of how cars operate, explains the observed nonbehavior. In most cases, we
+              will prefer an explanation E that is minimal, meaning that there is no proper subset of E that
+              is also an explanation. An ATMS can generate explanations for the "car won't start" problem
+              by making assumptions (such as "gas in car" or "battery d e a d ) in any order we like, even if
+              some assumptions are contradictory. Then we look at the label for the sentence "car won't
+              start" to read off the sets of assumptions that would justify the sentence.
+                     The exact algorithms used to implement truth maintenance systems are a little compli-
+              cated, and we do not cover them here. The computational complexity of the truth maintenance
+              problem is at least as great as that of propositional inference-that is, NP-hard. Therefore,
+              you should not expect truth maintenance to be a panacea. When used carefully, however, a
+              TMS can provide a substantial increase in the ability of a logical system to handle complex
+              environments and hypotheses.
+
+
+              This has been the most detailed chapter of the book so far. By delving into the details of how
+              one represents a variety of knowledge, we hope we have given the reader a sense of how real
+              knowledge bases are constructed. The major points are as follows:
+                 a Large-scale knowledge representation requires a general-purpose ontology to organize
+                    and tie together the various specific domains of knowledge.
+                 a A general-purpose ontology needs to cover a wide variety of knowledge and should be
+                   capable, in principle, of handling any domain.
+                 a We presented an upper ontology based on categories and the event calculus. We cov-
+                   ered structured objects, time and space, change, processes, substances, and beliefs.
+                 a Actions, events, and time can be represented either in situation calculus or in more ex-
+                   pressive representations such as event calculus and fluent calculus. Such representations
+                   enable an agent to construct plans by logical inference.
+                 a The mental states of agents can be represented by strings that denote beliefs.
+                   We presented a detailed analysis of the Internet shopping domain, exercising the general
+                   ontology and showing how the domain knowledge can be used by a shopping agent.
+                 a Special-purpose representation systems, such as semantic networks and description
+                   logics, have been devised to help in organizing a hierarchy of categories. Inheritance
+                   is an important form of inference, allowing the properties of objects to be deduced from
+                   their membership in categories.
+                 a The closed-world assumption, as implemented in logic programs, provides a simple
+                   way to avoid having to specify lots of negative information. It is best interpreted as a
+                   default that can be overridden by additional information.
+
+[Page 392]
+Section 10.9.      Summary                                                                                 363
+
+                     Nonmonotonic logics, such as circumscriptionand default logic, are intended to cap-
+                     ture default reasoning in general. Answer set programming speeds up nonmonotonic
+                     inference, much as WALKSATspeeds up propositional inference.
+                     Truth maintenance systems handle knowledge updates and revisions efficiently.
+
+
+             AND H I S T O R I C AL NOTES
+BIBLIOGRAPHICAL
+
+                There are plausible claims (Briggs, 1985) that formal knowledge representation research be-
+                gan with classical Indian theorizing about the grammar of Shastric Sanskrit, which dates
+                back to the first millennium B . C . In the West, the use of definitions of terms in ancient Greek
+                mathematics can be regarded as the earliest instance. Indeed, the development olf technical
+                terminology in any field can be regarded as a form of knowledge representation.
+                       Early discussions of representation in A1 tended to focus on "problem representation"
+                rather than "knowledge representation." (See, for example, Amarel's (1968) discussion of the
+                Missionaries and Cannibals problem.) In the 1970s, A1 emphasized the development of "ex-
+                pert systems" (also called "knowledge-based systems") that could, if given the appropriate
+                domain knowledge, match or exceed the performance of human experts on narrowly defined
+                tasks. For example, the first expert system, D ENDRAL (Feiglenbaum et al., 1971; Lindsay
+                et al., 1980)' interpreted the output of a mass spectrometer (a type of instrument used to ana-
+                lyze the structure of organic chemical compounds) as accurately as expert chemists. Although
+                the success of DENDRAILwas instrumental in convincing the A1 research community of the
+                importance of knowledge representation, the representational formalisms used in DENDRAL
+                are highly specific to the domain of chemistry. Over time, researchers became interested in
+                standardized knowledge representation formalisms and ontologies that could streamline the
+                process of creating new expert systems. In so doing, they ventured into territory previously
+                explored by philosopher,^ of science and of language. The discipline imposed in A1 by the
+                 need for one's theories to "work" has led to more rapid and deeper progress than was the case
+                 when these problems were the exclusive domain of philosophy (although it has at limes also
+                led to the repeated reinvention of the wheel).
+                        The creation of co~iprehensivetaxonomies or classifications dates back to ancient times.
+                 Aristotle (384-322 B .c.)strongly emphasized classification and categorization schemes. His
+                 Organon, a collection of works on logic assembled by his students after his death, included a
+                 treatise called Categories in which he attempted to construct what we would now call an upper
+                 ontology. He also introduced the notions of genus and species for lower-level classification,
+                 although not with their modern, specifically biological meaning. Our present system of bio-
+                 logical classification, including the use of "binomial nomenclature" (classification via genus
+                 and species in the technical sense), was invented by the Swedish biologist Carolus ll,innaeus,
+                 or Carl von Linne (1707-1778). The problems associated with natural kinds and inexact cat-
+                 egory boundaries have been addressed by Wittgenstein (1953), Quine (1953), LakoFf (1987),
+                 and Schwartz (1977)' among others.
+                        Interest in larger-scale ontologies is increasing. The CYC project (Lenat, 1995; Lenat
+                 and Guha, 1990) has released a 6,000-concept upper ontology with 60,000 facts, and licenses
+
+[Page 393]
+364                                                     Chapter 10.         Knowledge Representation
+
+       a much larger global ontology. The IEEE has established subcommittee P1600.1, the Stan-
+       dard Upper Ontology Working Group, and the Open Mind Initiative has enlisted over 7,000
+       Internet users to enter more than 400,000 facts about commonsense concepts. On the Web,
+       standards such as RDF, XML, and the Semantic Web (Berners-Lee et al., 2001) are emerg-
+       ing, but are not yet widely used. The conferences on Formal Ontology in Information Systems
+       (FOIS) contain many interesting papers on both general and domain-specific ontologies.
+              The taxonomy used in this chapter was developed by the authors and is based in part on
+       their experience in the CYC project and in part on work by Hwang and Schubert (1993) and
+       Davis (1990). An inspirational discussion of the general project of commonsense knowledge
+       representation appears in Hayes's (1978, 1985b) "The Naive Physics Manifesto."
+              The representation of time, change, actions, and events has been studied extensively in
+       philosophy and theoretical computer science as well as in AI. The oldest approach is tempo-
+       ral logic, which is a specialized logic in which each model describes a complete trajectory
+       through time (usually either linear or branching), rather than just a static relational structure.
+       The logic includes modal operators that are applied to formulas; U p means "p will be true
+       at all times in the future," and 0 p means "p will be true at some time in the future." The
+      study of temporal logic was initiated by Aristotle and the Megarian and Stoic schools in an-
+      cient Greece. In modern times, Findlay (1941) was the first to suggest a formal calculus
+      for reasoning about time, but the work of Arthur Prior (1967) is considered the most influ-
+      ential. Textbooks on temporal logic include those by Rescher and Urquhart (1971) and van
+      Benthem (1983).
+             Theoretical computer scientists have long been interested in formalizing the properties
+      of programs, viewed as sequences of computational actions. Burstall (1974) introduced the
+      idea of using modal operators to reason about computer programs. Soon thereafter, Vaughan
+      Pratt (1976) designed dynamic logic, in which modal operators indicate the effects of pro-
+      grams or other actions (see also Harel, 1984). For instance, in dynamic logic, if a is the name
+      of a program, then "[alp"means "p would be true in all world states resulting from executing
+      program a in the current world state", and "(a)pVmeans " p would be true in at least one
+      world state resulting from executing program a in the current world state." Dynamic logic
+      was applied to the actual analysis of programs by Fischer and Ladner (1977). Pnueli (1977)
+      introduced the idea of using classical temporal logic to reason about programs.
+             Whereas temporal logic puts time directly into the model theory of the language, repre-
+      sentations of time in A1 have tended to incorporate axioms about times and events explicitly
+      in the knowledge base, giving time no special status in the logic. This approach can allow
+      for greater clarity and flexibility in some cases. Also, temporal knowledge expressed in first-
+      order logic can be more easily integrated with other knowledge that has been accumulated in
+      that notation.
+             The earliest treatment of time and action in A1 was John McCarthy's (1963) situation
+      calculus. The first A1 system to make substantial use of general-purpose reasoning about
+      actions in first-order logic was QA3 (Green, 1969b). Kowalski (1979b) developed the idea
+      of reifying propositions within situation calculus.
+             The frame problem was first recognized by McCarthy and Hayes (1969). Many re-
+      searchers considered the problem insoluble within first-order logic, and it spurred a great
+
+[Page 394]
+Section 10.9.      Summary                                                                                  365
+
+                deal of research into nonmonotonic logics. Philosophers from Dreyfus (1972) to Crockett
+                (1994) have cited the frame problem as one symptom of the inevitable failure of the entire
+                A1 enterprise. The partial solution of the representational frame problem using successor-
+                state axioms is due to Ray Reiter (1991); a solution of the inferential frame problem can be
+                traced to work by Holldobler and Schneeberger (1990) on what became known as fluent cal-
+                culus (Thielscher, 1999). The discussion in this chapter is based partly on the analyses by
+                Lin and Reiter (1997) and Thielscher (1999). Books by Shanahan (1997) and Reiter (2001b)
+                give complete, modern treatments of reasoning about action in situation calculus.
+                        The partial resolution of the frame problem has rekindled interest in the declarative ap-
+                proach to reasoning about actions, which had been eclipsed by special-purpose planning sys-
+COGNITIVE
+ROBOTICS        tems since the early 1970s. (See Chapter 11.) Under the banner of cognitive robotics, much
+                 progress has been made on logical representations of action and time. The GOLOGlanguage
+                 uses the full expressive power of logic programming to describe actions and plans (Levesque
+                 et al., 1997a) and has been extended to handle concurrent actions (Giacomo et al., 2000),
+                 stochastic environments (Boutilier et al., 2000), and sensing (Reiter, 2001a).
+                        The event calculus was introduced by Kowalski and Sergot (1986) to handle contin-
+                 uous time, and there have been several variations (Sadri and Kowalski, 1995). Shanahan
+                 (1999) presents a good short overview. James Allen introduced time intervals for the same
+                 reason (Allen, 1983, 1984), arguing that intervals were much more natural than situations
+                 for reasoning about extended and concurrent events. Peter Ladkin (1986a, 1986b) introduced
+                 "concave" time intervals (intervals with gaps; essentially, unions of ordinary "cornvex" time
+                 intervals) and applied the techniques of mathematical abstract algebra to time r~epresenta-
+                 tion. Allen (1991) systematically investigates the wide variety of techniques available for
+                 time representation. Shoham (1987) describes the reification of events and sets forth a novel
+                 scheme of his own for the purpose. There are significant commonalities between the event-
+                 based ontology given in Ithis chapter and an analysis of events due to the philosopher Donald
+                 Davidson (1980). The histories in Pat Hayes's (1985a) ontology of liquids also have much
+                 the same flavor.
+                        The question of the ontological status of substances has a long history. Plato proposed
+                 that substances were abstract entities entirely distinct from physical objects; he would say
+                  MadeOf (Butter s , Butter) rather than Butters E Butter. This leads to a substance hierar-
+                 chy in which, for example, UnsaltedButteris a more specific substance than Butter. The po-
+                 sition adopted in this chapter, in which substances are categories of objects, was championed
+                 by Richard Montague (1973). It has also been adopted in the CYC project. Copelamd (1993)
+                 mounts a serious, but not invincible, attack. The alternative approach mentioned in the chap-
+                 ter, in which butter is one object consisting of all buttery objects in the universe, was proposed
+MEREOLOGY        originally by the Polish logician LeSniewski (1916). His mereology (the name is derived from
+                 the Greek word for "part") used the part-whole relation as a substitute for mathematical set
+                  theory, with the aim of eliminating abstract entities such as sets. A more readable exposi-
+                  tion of these ideas is given by Leonard and Goodman (1940), and Goodman's The Structure
+                  of Appearance (1977) applies the ideas to various problems in knowledge representation.
+                 While some aspects of the mereological approach are awkward-for example, the need for
+                  a separate inheritance mechanism based on part-whole relations-the approach gained the
+
+[Page 395]
+366                                                            Chapter 10.         Knowledge Representation
+
+                support of Quine (1960). Harry Bunt (1985) has provided an extensive analysis of its use in
+               knowledge representation.
+                      Mental objects and states have been the subject of intensive study in philosophy and
+MODAL LOGIC    AI. Modal logic is the classical method for reasoning about knowledge in philosophy. Modal
+               logic augments first-order logic with modal operators, such as B (believes) and K (knows),
+               that take sentences rather than terms as arguments. The proof theory for modal logic restricts
+               substitution within modal contexts, thereby achieving referential opacity. The modal logic of
+               knowledge was invented by Jaakko Hintikka (1962). Saul Kripke (1963) defined the seman-
+               tics of the modal logic of knowledge in terms of possible worlds. Roughly speaking, a world
+               is possible for an agent if it is consistent with everything the agent knows. From this, one
+               can derive rules of inference involving the K operator. Robert C. Moore relates the modal
+               logic of knowledge to a style of reasoning about knowledge that refers directly to possible
+               worlds in first-order logic (Moore, 1980, 1985). Modal logic can be an intimidatingly arcane
+               field, but it has found significant applications in reasoning about information in distributed
+               computer systems. The book Reasoning about Knowledge by Fagin et al. (1995) provides a
+               thorough introduction to the modal approach. The biennial conference on Theoretical Aspects
+              of Reasoning About Knowledge (TARK) covers applications of the theory of knowledge in
+              AI, economics, and distributed systems.
+                     The syntactic theory of mental objects was first studied in depth by Kaplan and Mon-
+              tague (1960), who showed that it led to paradoxes if not handled carefully. Because it has
+              a natural model in terms of beliefs as physical configurations of a computer or a brain, it
+              has been popular in A1 in recent years. Konolige (1982) and Haas (1986) used it to describe
+              inference engines of limited power, and Morgenstern (1987) showed how it could be used
+              to describe knowledge preconditions in planning. The methods for planning observation ac-
+              tions in Chapter 12 are based on the syntactic theory. Ernie Davis (1990) gives an excellent
+              comparison of the syntactic and modal theories of knowledge.
+                     The Greek philosopher Porphyry (c. 234-305 A . D .), commenting on Aristotle's Cat-
+              egories, drew what might qualify as the first semantic network. Charles S. Peirce (1909)
+              developed existential graphs as the first semantic network formalism using modern logic.
+              Ross Quillian (1961), driven by an interest in human memory and language processing, ini-
+              tiated work on semantic networks within AI. An influential paper by Marvin Minsky (1975)
+              presented a version of semantic networks called frames; a frame was a representation of
+              an object or category, with attributes and relations to other objects or categories. Although
+              the paper served to initiate interest in the field of knowledge representation per se, it was
+              criticized as a recycling of earlier ideas developed in object-oriented programming, such as
+              inheritance and the use of default values (Dahl et al., 1970; Birtwistle et al., 1973). It is not
+              clear to what extent the latter papers on object-oriented programming were influenced in turn
+              by early A1 work on semantic networks.
+                     The question of semantics arose quite acutely with respect to Quillian's semantic net-
+              works (and those of others who followed his approach), with their ubiquitous and very
+              vague "IS-A links," as well as other early knowledge representation formalisms such as that
+              of M ERLIN (Moore and Newell, 1973) with its mysterious "flat" and "cover" operations.
+              Woods' (1975) famous article "What's In a Link?" drew the attention of A1 researchers to the
+
+[Page 396]
+Section 10.9.      Summary                                                                               367
+
+                need for precise semantics in knowledge representation formalisms. Brachman (1979) elab-
+                orated on this point and proposed solutions. Patrick Hayes's (1979) "The Logic of Frames"
+                cut even deeper, claiming that "Most of 'frames' is just a new syntax for parts of first-order
+                logic." Drew McDermott7s(1978b) "Tarskian Semantics, or, No Notation without Denota-
+                tion!" argued that the rn~odel-theoreticapproach to semantics used in first-order logic should
+                be applied to all knowledge representation formalisms. This remains a controversial idea;
+                notably, McDermott hirnself has reversed his position in "A Critique of Pure Realson" (Mc-
+                Dermott, 1987). NETL (Fahlman, 1979) was a sophisticated semantic network system whose
+                IS-A links (called "virtual copy," or VC, links) were based more on the notion of "inher-
+                itance" characteristic of frame systems or of object-oriented programming languages than
+                on the subset relation and were much more precisely defined than Quillian's links from the
+                 pre-Woods era. N ETL is particularly intriguing because it was intended to be implemented
+                 in parallel hardware to overcome the difficulty of retrieving information from large semantic
+                 networks. David Touretzky (1986) subjects inheritance to rigorous mathematical analysis.
+                 Selman and Levesque (1993) discuss the complexity of inheritance with exceptions, showing
+                 that in most formulations it is NP-complete.
+                        The development of description logics is the most recent stage in a long line of re-
+                 search aimed at finding useful subsets of first-order logic for which inference is computa-
+                 tionally tractable. Hector Levesque and Ron Brachman (1987) showed that certain logical
+                 constructs-notably, certain uses of disjunction and negation-were primarily r~~sponsible
+                 for the intractability of llogical inference. Building on the KL-ONE system (Schimolze and
+                 Lipkis, 1983), a number of systems have been developed whose designs incorporate the re-
+                 sults of theoretical complexity analysis, most notably K RYPTON (Brachman et al., 1983) and
+                 Classic (Borgida et al., 1989). The result has been a marked increase in the speed of inference
+                 and a much better understanding of the interaction between complexity and expressiveness
+                 in reasoning systems. Calvanese et al. (1999) summarize the state of the art. Asainst this
+                  trend, Doyle and Patil (1991) have argued that restricting the expressiveness of a language
+                  either makes it impossiblle to solve certain problems or encourages the user to circumvent the
+                  language restrictions through nonlogical means.
+                        The three main formalisms for dealing with nonmonotonic inference-circumscription
+                  (McCarthy, 1980), default logic (Reiter, 1980), and modal nonmonotonic logic (McDermott
+                  and Doyle, 1980)-were all introduced in one special issue of the A1 Journal. Answer set
+                  programming can be seen as an extension of negation as failure or as a refinement of circum-
+                  scription; the underlying theory of stable model semantics was introduced by Gelfond and
+                  Lifschitz (1988) and the leading answer set programming systems are DLV (Eiter et al., 1998)
+                  and SMODELS     (Niemela et al., 2000). The disk drive example comes from the SMOIIIELS    user
+                  manual (Syrjanen, 2000). Lifschitz (2001) discusses the use of answer set programming for
+                  planning. Brewka et al. (1997) give a good overview of the various approaches to rionmono-
+                  tonic logic. Clark (1978) covers the negation-as-failure approach to logic programming and
+                  Clark completion. Van Emden and Kowalski (1976) show that every Prolog program without
+                  negation has a unique minimal model. Recent years have seen renewed interest in applica-
+                  tions of nonmonotonic logics to large-scale knowledge representation systems. The BENINQ
+                  systems for handling insurance benefits inquiries was perhaps the first commerciall~rsuccess-
+
+[Page 397]
+368                                                              Chapter 10.        Knowledge Representation
+
+                   ful application of a nonmonotonic inheritance system (Morgenstern, 1998). Lifschitz (2001)
+                    discusses the application of answer set programming to planning. A variety of nonmonotonic
+                   reasoning systems based on logic programming are documented in the proceedings of the
+                   conferences on Logic Programming and Nonmonotonic Reasoning (LPNMR).
+                         The study of truth maintenance systems began with the TMS (Doyle, 1979) and RUP
+                    (McAllester, 1980) systems, both of which were essentially JTMSs. The ATMS approach
+                   was described in a series of papers by Johan de Kleer (1986a, 1986b, 1986~).Building
+                   Problem Solvers (Forbus and de Kleer, 1993) explains in depth how TMSs can be used in A1
+                   applications. Nayak and Williams (1997) show how an efficient TMS makes it feasible to
+                   plan the operations of a NASA spacecraft in real time.
+                         For obvious reasons, this chapter does not cover every area of knowledge representation
+                   in depth. The three principal topics omitted are the following:
+QUALITATIVE
+PHYSICS                 Qualitative physics: Qualitative physics is a subfield of knowledge representation con-
+                        cerned specifically with constructing a logical, nonnumeric theory of physical objects
+                        and processes. The term was coined by Johan de Kleer (1975), although the enterprise
+                        could be said to have started in Fahlman's (1974) BUILD, a sophisticated planner for
+                        constructing complex towers of blocks. Fahlman discovered in the process of design-
+                        ing it that most of the effort (80%, by his estimate) went into modeling the physics of
+                        the blocks world to calculate the stability of various subassemblies of blocks, rather
+                        than into planning per se. He sketches a hypothetical naive-physics-like process to
+                        explain why young children can solve BUILD-like problems without access to the high-
+                        speed floating-point arithmetic used in BUILD'S physical modeling. Hayes (1985a)
+                        uses "histories"-four-dimensional slices of space-time similar to Davidson's events-
+                        to construct a fairly complex naive physics of liquids. Hayes was the first to prove that
+                        a bath with the plug in will eventually overflow if the tap keeps running and that a per-
+                        son who falls into a lake will get wet all over. De Kleer and Brown (1985) and Ken
+                        Forbus (1985) attempted to construct something like a general-purpose theory of the
+                        physical world, based on qualitative abstractions of physical equations. In recent years,
+                        qualitative physics has developed to the point where it is possible to analyze an im-
+                        pressive variety of complex physical systems (Sacks and Joskowicz, 1993; Yip, 1991).
+                        Qualitative techniques have been used to construct novel designs for clocks, windscreen
+                        wipers, and six-legged walkers (Subramanian, 1993; Subramanian and Wang, 1994).
+                        The collection Readings in Qualitative Reasoning about Physical Systems (Weld and
+                        de Kleer, 1990) provides a good introduction to the field.
+SPATIALREASONING        Spatial reasoning: The reasoning necessary to navigate in the wumpus world and shop-
+                        ping world is trivial in comparison to the rich spatial structure of the real world. The
+                        earliest serious attempt to capture commonsense reasoning about space appears in the
+                        work of Ernest Davis (1986, 1990). The region connection calculus of Cohn et al.
+                        (1997) supports a form of qualitative spatial reasoning and has led to new kinds of geo-
+                        graphical information system. As with qualitative physics, an agent can go a long way,
+                        so to speak, without resorting to a full metric representation. When such a representa-
+                        tion is necessary, techniques developed in robotics (Chapter 25) can be used.
+
+[Page 398]
+Section10.9.      Summary                                                                                   369
+
+PSYCHOLOGICAL
+REASOlUlNG        0 Psychologicalreasoning: Psychological reasoning involves the development of a work-
+                     ing psychology for artificial agents to use in reasoning about themselves and other
+                     agents. This is often based on so-called folk psychology, the theory that humans in
+                     general are believed to use in reasoning about themselves and other humans. When
+                     A1 researchers pruvide their artificial agents with psychological theories for reasoning
+                     about other agents, the theories are frequently based on the researchers' description of
+                     the logical agents' own design. Psychological reasoning is currently most useful within
+                     the context of natural language understanding, where divining the speaker's intentions
+                     is of paramount importance.
+                      The proceedings of the international conferences on Principles of Knowledge Repre-
+                sentation and Reasoning provide the most up-to-date sources for work in this area. Readings
+                in Knowledge Representation (Brachman and Levesque, 1985) and Formal Theol-ies of the
+                Commonsense World (Hobbs and Moore, 1985) are excellent anthologies on knowledge rep-
+                resentation; the former focuses more on historically important papers in represenlation lan-
+                guages and formalisms, the latter on the accumulation of the knowledge itself. Davis (1990),
+                Stefik (1995), and Sowa (1999) provide textbook introductions to knowledge repre;sentation.
+
+
+                10.1 Write sentences to define the effects of the Shoot action in the wumpus world. De-
+                scribe its effects on the wumpus and remember that shooting uses the agent's arrow.
+                10.2 Within situation calculus, write an axiom to associate tirne 0 with the situation So and
+                another axiom to associate the time t with any situation that is derived from Soby a sequence
+                of t actions.
+                10.3 In this exercise, we will consider the problem of planning a route for a robot to take
+                from one city to another. The basic action taken by the robot is Go(x,y), which takes it from
+                city x to city y if there is a direct route between those cities. DzrectRoute(x,y) is true if and
+                only if there is a direct route from x to y; you can assume that all such facts are already in the
+                KB. (See the map on page 63.) The robot begins in Arad and must reach Bucharest.
+                   a. Write a suitable logical description of the initial situation of the robot.
+                   b. Write a suitable logical query whose solutions will provide possible paths to the goal.
+                   c. Write a sentence describing the Go action.
+                   d. Now suppose that following the direct route between two cities consumes an amount of
+                       fuel equal to the distance between the cities. The robot starts with fuel at full capacity.
+                       Augment your representation to include these considerations. Your action description
+                       should be such that the query you specified earlier will still result in feasible plans.
+                   e. Describe the initial situation, and write a new rule or rules describing the Go action.
+                    f. Now suppose some of the vertices are also gas stations, at which the robot can fill its
+                       tank. Extend your representation and write all the rules needed to describe gas stations,
+                       including the Fillup action.
+
+[Page 399]
+370                                                    Chapter   10.      Knowledge Representation
+
+      10.4 Investigate ways to extend the event calculus to handle simultaneous events. Is it
+      possible to avoid a combinatorial explosion of axioms?
+      10.5 Represent the following seven sentences using and extending the representations de-
+      veloped in the chapter:
+         a. Water is a liquid between 0 and 100 degrees.
+         b. Water boils at 100 degrees.
+         c . The water in John's water bottle is frozen.
+        d. Perrier is a kind of water.
+         e. John has Perrier in his water bottle.
+         f. All liquids have a freezing point.
+         g. A liter of water weighs more than a liter of alcohol.
+      Now repeat the exercise using a representation based on the mereological approach, in which,
+      for example, Water is an object containing as parts all the water in the world.
+      10.6 Write definitions for the following:
+        a. ExhaustivePartDecomposition
+        b. PartPartition
+         c. PartwiseDisjoint
+      These should be analogous to the definitions for ExhaustiveDecomposition,Partition, and
+      Disjoint. Is it the case that PartPartition(s, BunchOf ( s ) ) ? If so, prove it; if not, give a
+      counterexample and define sufficient conditions under which it does hold.
+      10.7 Write a set of sentences that allows one to calculate the price of an individual tomato
+      (or other object), given the price per pound. Extend the theory to allow the price of a bag of
+      tomatoes to be calculated.
+      10.8 An alternative scheme for representing measures involves applying the units function
+      to an abstract length object. In such a scheme, one would write Inches(Length(L1)) =
+      1.5. How does this scheme compare with the one in the chapter? Issues include conversion
+      axioms, names for abstract quantities (such as "50 dollars"), and comparisons of abstract
+      measures in different units (50 inches is more than 50 centimeters).
+      10.9 Construct a representation for exchange rates between currencies that allows fluctua-
+      tions on a daily basis.
+      10.10 This exercise concerns the relationships between event categories and the time inter-
+      vals in which they occur.
+        a. Define the predicate T(c,i) in terms of During and E .
+        b. Explain precisely why we do not need two different notations to describe conjunctive
+           event categories.
+        c. Give a formal definition for T(OneOf ( p ,q), i) and T(Either(p, q), i).
+        d. Explain why it makes sense to have two forms of negation of events, analogous to the
+           two forms of disjunction. Call them Not and Never and give them formal definitions.
+
+[Page 400]
+Section 10.9.      Summary                                                                                  371
+
+                10.11 Define the predicate Fixed, where Fixed(Location(x))means that the location of
+                object x is fixed over time.
+                10.12 Define the predicates Before, After, During, and Overlap, using the predicate Meet
+                and the functions Start and End, but not the function Time or the predicate <.
+                10.13 Section 10.5 used the predicates Link and LinkText to describe connections between
+                web pages. Using the ZnTag and GetPage predicates, among others, write definitions for Link
+                and LinkText.
+                10.14 One part of the shopping process that was not covered in this chapter is checking for
+                compatibility between items. For example, if a customer orders a computer, is it matched
+                with the right peripherals? If a digital camera is ordered, does it have the right meimory card
+                and batteries? Write a kinowledge base that will decide whether a set of items is compatible
+                and that can be used to suggest replacements or additional items if they are not compatible.
+                Make sure that the knovvledge base works with at least one line of products, and is easily
+                extensible to other lines.
+                10.15 Add rules to extend the definition of the predicate Name(s7c) so that a string such as
+                "laptop computer" matches against the appropriate category names from a variety of stores.
+                Try to make your definition general. Test it by looking at ten online stores, and at the category
+                names they give for three different categories. For example, for the category of laptops, we
+                found the names "Notebooks," "Laptops," "Notebook Computers," "Notebook," "Laptops
+                and Notebooks," and "Notebook PCs." Some of these can be covered by explicit Name facts,
+                while others could be covered by rules for handling plurals, coi~junctions,etc.
+                10.16 A complete solution to the problem of inexact matches to the buyer's description
+                in shopping is very difficult and requires a full array of natural language processing and
+                information retrieval techniques. (See Chapters 22 and 23.) One small step is to allow the
+                user to specify minimum and maximum values for various attributes. We will insist that the
+                buyer use the following grammar for product descriptions:
+                       Description -+ Category [Connector Modifier]*
+                       Connector -+ 64W,jth?91 U a n C 1 <' 7 n
+                       Modzfier      + Attribute 1 Attribute Op Value
+                                           LC=?, 1LC>)?1  U<?>
+                       OP             +
+
+
+                Here, Category names a product category, Attribute is some feature such as " C P U or
+                "price," and Value is the target value for the attribute. So the query "computer with at least a
+                2.5-GHz CPU for under $1000" must be re-expressed as "computer with CPU > 2.5 GHz and
+                price < $1000." Implement a shopping agent that accepts descriptions in this language.
+                10.17 Our description of Internet shopping omitted the all-important step of actually buying
+                the product. Provide a formal logical description of buying, using event calculus. That is,
+                define the sequence of events that occurs when a buyer submits a credit card purchase and
+                then eventually gets billed and receives the product.
+                10.18 Describe the event of trading something for something else. Describe buying as a
+                kind of trading in which one of the objects traded is a sum of money.

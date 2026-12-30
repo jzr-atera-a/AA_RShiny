@@ -1,0 +1,429 @@
+[Document properties] Title: PowerPoint Presentation
+
+[Bookmarks / table of contents]
+
+- Estimation and the Kalman Filter: Part II
+
+- Introduction: Kalman Filtering
+
+- Outline
+
+- Review of Estimation and KF Part I
+
+- Review of Estimation and KF Part I
+
+- Kalman Filter Equations
+
+- Kalman Filter Update Cycle
+
+- Kalman Filter Update Cycle
+
+- Kalman Filter Update Cycle
+
+- Kalman Filter Prediction Cycle
+
+- Kalman Filter Prediction Cycle
+
+- Kalman Filter Prediction Cycle
+
+- Combined Kalman Filter Equations
+
+- Kalman Filter Cycle
+
+- Kalman Filter Example
+
+- Kalman Filter Example
+
+- Kalman Filter Example
+
+- Kalman Filter Example
+
+- Outline
+
+- Dealing with Non-Linear Models – Update/Fusion
+
+- Linearisation of h(x)
+
+- Fusion with a Linearised Model
+
+- Fusion with a Linearised Model
+
+- Fusion with a Linearised Model
+
+- Prediction with a Linearised Model
+
+- Prediction with a Linearised Model
+
+- Prediction with a Linearised Model
+
+- Combined EKF Equations
+
+- EKF Example
+
+- EKF Example
+
+- Outline
+
+- Implementing the EKF
+
+- Process Models – Continuous vs. Discrete Time Systems
+
+- Transforming Between Continuous and Discrete-Time Systems
+
+- Transforming Between Continuous and Discrete-Time Systems
+
+- Transforming Between Continuous and Discrete-Time Systems
+
+- Transforming Between Continuous and Discrete-Time Systems
+
+- Transforming Between Continuous and Discrete-Time Systems
+
+- Dealing with Process and Sensor Noise Model Uncertainty
+
+- Dealing with Process and Sensor Noise Model Uncertainty
+
+- Filter Consistency
+
+- Innovation Sequences
+
+- Back to the Kalman Filter Example
+
+- Back to the Kalman Filter Example
+
+- Normalised Innovations Squared
+
+- Back to the Kalman Filter Example
+
+- ‘Tuning’ the Filter
+
+- Correctly Tuned Filter
+
+- KF Example: Effect of Under-Estimating Process Noise
+
+- KF Example: Effect of Under-Estimating Observation Noise
+
+- KF Example: Effect of Over-Estimating Process Noise
+
+- KF Example: Effect of Over-Estimating Observation Noise
+
+- Outline
+
+- Example Implementation of the EKF
+
+- Process Model
+
+- Observation Model
+
+- Path of the Vehicle and Observations
+
+- Actual State Errors and Covariance
+
+- Actual State Errors and Covariance
+
+- Innovation Sequences
+
+- Innovation Sequences
+
+- Outline
+
+- Summary
+
+[Page 1]
+Estimation and the Kalman Filter:
+             Part II
+                     Mitch Bryson
+          Australian Centre for Field Robotics
+              University of Sydney, 2009
+
+
+   Mitch Bryson                       Estimation and the Kalman Filter: Part II
+[Visual content - page 1: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 2]
+Introduction: Kalman Filtering
+
+• The Kalman Filter:
+   • Originally derived in the early 1960s from the least-squares
+     estimation community, provided a linear-least squares
+     estimator in a recursive format
+
+   • Applied in a huge range of applications:
+      • Mobile robots, aircraft navigation and tracking, electrical
+        circuits and power distribution, meteorology, finance etc.
+
+   • Fundamental connection to Bayesian estimation with
+     Gaussian distributions and linear systems
+
+
+       Mitch Bryson                           Estimation and the Kalman Filter: Part II
+[Visual content - page 2: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 3]
+Outline
+
+• Review of Estimation and the Kalman Filter: Part I
+
+• Dealing with Non-Linear Models:
+   The Extended Kalman Filter (EKF)
+
+• Implementing the EKF
+    • Modelling the System
+    • Tuning the filter
+
+• Example EKF Implementation
+
+• Summary
+
+  Mitch Bryson                          Estimation and the Kalman Filter: Part II
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+Review of Estimation and KF Part I
+
+• The Kalman Filter:
+   • Bayesian Estimator of a dynamic system state, given linear process
+     and observation models with Gaussian probability noise
+     distributions
+
+
+         Mitch Bryson                          Estimation and the Kalman Filter: Part II
+[Visual content - page 4: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 5]
+Review of Estimation and KF Part I
+
+ • The Kalman Filter:
+      • Bayesian Estimator of a dynamic system state, given linear process
+        and observation models with Gaussian probability noise
+        distributions
+               State Covariance
+            State Mean                       Probability Distribution
+                                             of Estimate
+              Time Step
+State Transition Matrix                                Process Model Input
+
+                                                              Process Model
+
+           Input Matrix                                Process Noise Input
+
+ Observation/Output                                       Observation Model
+
+      Observation Matrix                                  Observation Noise
+
+              Mitch Bryson                        Estimation and the Kalman Filter: Part II
+[Visual content - page 5: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+Kalman Filter Equations
+
+
+• Kalman filter estimation cycle run in two stages:
+   • Prediction: Estimate forward the state (          ) to (
+     ) using the process model information
+   • Update: Current time state (             ) is updated by
+     fusion of a sensor observation        using observation
+     model information
+
+
+       Mitch Bryson                         Estimation and the Kalman Filter: Part II
+[Visual content - page 6: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 7]
+Kalman Filter Update Cycle
+
+• Update cycle is based on Bayesian fusion of prior (
+  ) and likelihood function based on sensor observation
+  :
+
+
+        Mitch Bryson                     Estimation and the Kalman Filter: Part II
+[Visual content - page 7: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 8]
+Kalman Filter Update Cycle
+• Likelihood function based on linear equation:
+• Assume H is invertible:
+• Likelihood is now a
+   Gaussian:
+                                                            Where:
+
+
+• Fusion: Multiple
+    likelihood and prior
+    together, divide by
+    normalising term:
+
+
+• Where α is the
+    normalising term
+
+               Mitch Bryson                       Estimation and the Kalman Filter: Part II
+[Visual content - page 8: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 9]
+Kalman Filter Update Cycle
+
+ • General fusion equations:
+
+
+• The matrix inversion lemma …
+
+
+• … allows for a more efficient solution:
+
+
+          Mitch Bryson                      Estimation and the Kalman Filter: Part II
+[Visual content - page 9: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 10]
+Kalman Filter Prediction Cycle
+
+• Prediction is firstly a process of augmentation of                    to
+  …
+
+
+    Conditional pdf
+
+
+    Joint pdf
+
+
+                Mitch Bryson                Estimation and the Kalman Filter: Part II
+[Visual content - page 10: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 11]
+Kalman Filter Prediction Cycle
+
+• Prediction is firstly a process of augmentation of                    to
+  …
+
+
+      Joint pdf
+
+
+              Mitch Bryson                  Estimation and the Kalman Filter: Part II
+[Visual content - page 11: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 12]
+Kalman Filter Prediction Cycle
+
+• … followed by marginalisation of
+
+
+• Marginalisation of Gaussians is easy! (just cut out the
+  unwanted components of state vector and covariance
+  matrix)
+
+      Mitch Bryson                     Estimation and the Kalman Filter: Part II
+[Visual content - page 12: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 13]
+Combined Kalman Filter Equations
+
+• Prediction:
+
+
+• Update:
+
+
+       Mitch Bryson          Estimation and the Kalman Filter: Part II
+[Visual content - page 13: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 14]
+Kalman Filter Cycle
+
+
+Get Initial State Estimate
+
+
+  Predict Next Time State                   Update Current Time State
+           Value                                    Estimate
+
+
+                          No              Yes
+                         Get New Sensor
+                        Observation (zk+1)?
+
+
+     Mitch Bryson                               Estimation and the Kalman Filter: Part II
+[Visual content - page 14: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 15]
+Kalman Filter Example
+
+• Example: Implement a KF to
+   estimate the position and
+   velocity of a 1D target
+
+
+ • Process Model:
+
+
+ • Observation Model:
+
+
+             Mitch Bryson            Estimation and the Kalman Filter: Part II
+[Visual content - page 15: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 16]
+Kalman Filter Example
+
+• Process and Observation
+     Model Noises:
+
+
+Mitch Bryson                Estimation and the Kalman Filter: Part II
+[Visual content - page 16: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 17]
+Kalman Filter Example
+
+
+Mitch Bryson            Estimation and the Kalman Filter: Part II
+[Visual content - page 17: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 18]
+Kalman Filter Example
+
+
+Mitch Bryson            Estimation and the Kalman Filter: Part II
+[Visual content - page 18: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 19]
+Outline
+
+• Review of Estimation and the Kalman Filter: Part I
+
+• Dealing with Non-Linear Models:
+   The Extended Kalman Filter (EKF)
+
+• Implementing the EKF
+    • Modelling the System
+    • Tuning the filter
+
+• Example EKF Implementation
+
+• Summary
+
+  Mitch Bryson                          Estimation and the Kalman Filter: Part II
+[Visual content - page 19: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 20]
+Dealing with Non-Linear Models –
+          Update/Fusion
+
+
+• We have seen the fusion process for a
+  linear observation model:
+• More commonly for real applications, the
+   model is non-linear:
+
+• Even if       is Gaussian, the likelihood function generated from the
+   model is not-Gaussian (in general)
+
+• If we could approximate          as linear we could use the Kalman
+   filter …
+
+
+          Mitch Bryson                         Estimation and the Kalman Filter: Part II
+[Visual content - page 20: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]

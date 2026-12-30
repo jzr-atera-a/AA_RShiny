@@ -1,0 +1,966 @@
+[Page 661]
+Exercises       647
+
+
+                         p(zn |Xn )
+
+
+                      p(zn+1 |Xn )
+
+
+                    p(xn+1 |zn+1 )
+
+
+                   p(zn+1 |Xn+1 )                                                                   z
+
+Figure 13.23   Schematic illustration of the operation of the particle ﬁlter for a one-dimensional latent
+               space. At time step n, the posterior p(zn |xn ) is represented as a mixture distribution,
+                                                                                             (l)
+               shown schematically as circles whose sizes are proportional to the weights wn . A set of
+                                                                                      (l)
+               L samples is then drawn from this distribution and the new weights wn+1 evaluated using
+                        (l)
+               p(xn+1 |zn+1 ).
+
+
+               satisﬁes the conditional independence properties
+
+                                        p(xn |x1 , . . . , xn−1 ) = p(xn |xn−1 , xn−2 )          (13.122)
+
+               for n = 3, . . . , N .
+       13.2 ( ) Consider the joint probability distribution (13.2) corresponding to the directed
+            graph of Figure 13.3. Using the sum and product rules of probability, verify that
+            this joint distribution satisﬁes the conditional independence property (13.3) for n =
+            2, . . . , N . Similarly, show that the second-order Markov model described by the
+            joint distribution (13.4) satisﬁes the conditional independence property
+
+                                        p(xn |x1 , . . . , xn−1 ) = p(xn |xn−1 , xn−2 )          (13.123)
+
+               for n = 3, . . . , N .
+       13.3 ( ) By using d-separation, show that the distribution p(x1 , . . . , xN ) of the observed
+            data for the state space model represented by the directed graph in Figure 13.5 does
+            not satisfy any conditional independence properties and hence does not exhibit the
+            Markov property at any ﬁnite order.
+       13.4 ( ) www Consider a hidden Markov model in which the emission densities are
+            represented by a parametric model p(x|z, w), such as a linear regression model or
+            a neural network, in which w is a vector of adaptive parameters. Describe how the
+            parameters w can be learned from data using maximum likelihood.
+[Visual content - page 661: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 662]
+648   13. SEQUENTIAL DATA
+
+
+       13.5 ( ) Verify the M-step equations (13.18) and (13.19) for the initial state probabili-
+            ties and transition probability parameters of the hidden Markov model by maximiza-
+            tion of the expected complete-data log likelihood function (13.17), using appropriate
+            Lagrange multipliers to enforce the summation constraints on the components of π
+            and A.
+       13.6 ( ) Show that if any elements of the parameters π or A for a hidden Markov
+            model are initially set to zero, then those elements will remain zero in all subsequent
+            updates of the EM algorithm.
+       13.7 ( ) Consider a hidden Markov model with Gaussian emission densities. Show that
+            maximization of the function Q(θ, θ old ) with respect to the mean and covariance
+            parameters of the Gaussians gives rise to the M-step equations (13.20) and (13.21).
+       13.8 ( ) www For a hidden Markov model having discrete observations governed by
+            a multinomial distribution, show that the conditional distribution of the observations
+            given the hidden variables is given by (13.22) and the corresponding M step equa-
+            tions are given by (13.23). Write down the analogous equations for the conditional
+            distribution and the M step equations for the case of a hidden Markov with multiple
+            binary output variables each of which is governed by a Bernoulli conditional dis-
+            tribution. Hint: refer to Sections 2.1 and 2.2 for a discussion of the corresponding
+            maximum likelihood solutions for i.i.d. data if required.
+       13.9 ( ) www Use the d-separation criterion to verify that the conditional indepen-
+            dence properties (13.24)–(13.31) are satisﬁed by the joint distribution for the hidden
+            Markov model deﬁned by (13.6).
+      13.10 (     ) By applying the sum and product rules of probability, verify that the condi-
+            tional independence properties (13.24)–(13.31) are satisﬁed by the joint distribution
+            for the hidden Markov model deﬁned by (13.6).
+      13.11 ( ) Starting from the expression (8.72) for the marginal distribution over the vari-
+            ables of a factor in a factor graph, together with the results for the messages in the
+            sum-product algorithm obtained in Section 13.2.3, derive the result (13.43) for the
+            joint posterior distribution over two successive latent variables in a hidden Markov
+            model.
+      13.12 ( ) Suppose we wish to train a hidden Markov model by maximum likelihood
+            using data that comprises R independent sequences of observations, which we de-
+            note by X(r) where r = 1, . . . , R. Show that in the E step of the EM algorithm,
+            we simply evaluate posterior probabilities for the latent variables by running the α
+            and β recursions independently for each of the sequences. Also show that in the
+            M step, the initial probability and transition probability parameters are re-estimated
+
+[Page 663]
+Exercises       649
+
+
+        using modiﬁed forms of (13.18 ) and (13.19) given by
+
+                                             
+                                             R
+                                                        (r )
+                                                    γ(z1k )
+                                             r =1
+                                 πk   =                                                             (13.124)
+                                           R 
+                                            K
+                                                           (r )
+                                                       γ(z1j )
+                                           r =1 j =1
+                                             R 
+                                              N
+                                                                (r )         (r )
+                                                        ξ(zn−1,j , zn,k )
+                                             r =1 n=2
+                               Ajk    =                                                             (13.125)
+                                           R 
+                                            K 
+                                               N
+                                                                      (r )       (r )
+                                                               ξ(zn−1,j , zn,l )
+                                           r =1 l=1 n=2
+
+        where, for notational convenience, we have assumed that the sequences are of the
+        same length (the generalization to sequences of different lengths is straightforward).
+        Similarly, show that the M-step equation for re-estimation of the means of Gaussian
+        emission models is given by
+                                            R 
+                                             N
+                                                               (r )
+                                                        γ(znk )x(nr)
+                                      µk = r=1Rn=1N                          .                      (13.126)
+                                                                (r )
+                                                          γ(znk )
+                                              r =1 n=1
+
+        Note that the M-step equations for other emission model parameters and distributions
+        take an analogous form.
+13.13 ( ) www Use the deﬁnition (8.64) of the messages passed from a factor node
+      to a variable node in a factor graph, together with the expression (13.6) for the joint
+      distribution in a hidden Markov model, to show that the deﬁnition (13.50) of the
+      alpha message is the same as the deﬁnition (13.34).
+13.14 ( ) Use the deﬁnition (8.67) of the messages passed from a factor node to a
+      variable node in a factor graph, together with the expression (13.6) for the joint
+      distribution in a hidden Markov model, to show that the deﬁnition (13.52) of the
+      beta message is the same as the deﬁnition (13.35).
+13.15 ( ) Use the expressions (13.33) and (13.43) for the marginals in a hidden Markov
+      model to derive the corresponding results (13.64) and (13.65) expressed in terms of
+      re-scaled variables.
+13.16 (    ) In this exercise, we derive the forward message passing equation for the
+      Viterbi algorithm directly from the expression (13.6) for the joint distribution. This
+      involves maximizing over all of the hidden variables z1 , . . . , zN . By taking the log-
+      arithm and then exchanging maximizations and summations, derive the recursion
+
+[Page 664]
+650   13. SEQUENTIAL DATA
+
+
+              (13.68) where the quantities ω(zn ) are deﬁned by (13.70). Show that the initial
+              condition for this recursion is given by (13.69).
+      13.17 ( ) www Show that the directed graph for the input-output hidden Markov model,
+            given in Figure 13.18, can be expressed as a tree-structured factor graph of the form
+            shown in Figure 13.15 and write down expressions for the initial factor h(z1 ) and
+            for the general factor fn (zn−1 , zn ) where 2 ⩽ n ⩽ N .
+      13.18 (     ) Using the result of Exercise 13.17, derive the recursion equations, includ-
+            ing the initial conditions, for the forward-backward algorithm for the input-output
+            hidden Markov model shown in Figure 13.18.
+      13.19 ( ) www The Kalman ﬁlter and smoother equations allow the posterior distribu-
+            tions over individual latent variables, conditioned on all of the observed variables,
+            to be found efﬁciently for linear dynamical systems. Show that the sequence of
+            latent variable values obtained by maximizing each of these posterior distributions
+            individually is the same as the most probable sequence of latent values. To do this,
+            simply note that the joint distribution of all latent and observed variables in a linear
+            dynamical system is Gaussian, and hence all conditionals and marginals will also be
+            Gaussian, and then make use of the result (2.98).
+      13.20 (     ) www      Use the result (2.115) to prove (13.87).
+      13.21 ( ) Use the results (2.115) and (2.116), together with the matrix identities (C.5)
+            and (C.7), to derive the results (13.89), (13.90), and (13.91), where the Kalman gain
+            matrix Kn is deﬁned by (13.92).
+      13.22 ( ) www Using (13.93), together with the deﬁnitions (13.76) and (13.77) and
+            the result (2.115), derive (13.96).
+      13.23 ( ) Using (13.93), together with the deﬁnitions (13.76) and (13.77) and the result
+            (2.116), derive (13.94), (13.95) and (13.97).
+      13.24 ( ) www Consider a generalization of (13.75) and (13.76) in which we include
+            constant terms a and c in the Gaussian means, so that
+
+                                   p(zn |zn−1 ) = N (zn |Azn−1 + a, Γ)                     (13.127)
+                                      p(xn |zn ) = N (xn |Czn + c, Σ).                     (13.128)
+
+              Show that this extension can be re-case in the framework discussed in this chapter by
+              deﬁning a state vector z with an additional component ﬁxed at unity, and then aug-
+              menting the matrices A and C using extra columns corresponding to the parameters
+              a and c.
+      13.25 ( ) In this exercise, we show that when the Kalman ﬁlter equations are applied
+            to independent observations, they reduce to the results given in Section 2.3 for the
+            maximum likelihood solution for a single Gaussian distribution. Consider the prob-
+            lem of ﬁnding the mean µ of a single Gaussian random variable x, in which we are
+            given a set of independent observations {x1 , . . . , xN }. To model this we can use
+
+[Page 665]
+Exercises          651
+
+
+        a linear dynamical system governed by (13.75) and (13.76), with latent variables
+        {z1 , . . . , zN } in which C becomes the identity matrix and where the transition prob-
+        ability A = 0 because the observations are independent. Let the parameters m0
+        and V0 of the initial state be denoted by µ0 and σ02 , respectively, and suppose that
+        Σ becomes σ 2 . Write down the corresponding Kalman ﬁlter equations starting from
+        the general results (13.89) and (13.90), together with (13.94) and (13.95). Show that
+        these are equivalent to the results (2.141) and (2.142) obtained directly by consider-
+        ing independent data.
+13.26 (     ) Consider a special case of the linear dynamical system of Section 13.3 that is
+      equivalent to probabilistic PCA, so that the transition matrix A = 0, the covariance
+      Γ = I, and the noise covariance Σ = σ 2 I. By making use of the matrix inversion
+      identity (C.7) show that, if the emission density matrix C is denoted W, then the
+      posterior distribution over the hidden states deﬁned by (13.89) and (13.90) reduces
+      to the result (12.42) for probabilistic PCA.
+13.27 ( ) www        Consider a linear dynamical system of the form discussed in Sec-
+      tion 13.3 in which the amplitude of the observation noise goes to zero, so that Σ = 0.
+      Show that the posterior distribution for zn has mean xn and zero variance. This
+      accords with our intuition that if there is no noise, we should just use the current
+      observation xn to estimate the state variable zn and ignore all previous observations.
+13.28 (     ) Consider a special case of the linear dynamical system of Section 13.3 in
+      which the state variable zn is constrained to be equal to the previous state variable,
+      which corresponds to A = I and Γ = 0. For simplicity, assume also that V0 → ∞
+      so that the initial conditions for z are unimportant, and the predictions are determined
+      purely by the data. Use proof by induction to show that the posterior mean for state
+      zn is determined by the average of x1 , . . . , xn . This corresponds to the intuitive
+      result that if the state variable is constant, our best estimate is obtained by averaging
+      the observations.
+13.29 (    ) Starting from the backwards recursion equation (13.99), derive the RTS
+      smoothing equations (13.100) and (13.101) for the Gaussian linear dynamical sys-
+      tem.
+13.30 ( ) Starting from the result (13.65) for the pairwise posterior marginal in a state
+      space model, derive the speciﬁc form (13.103) for the case of the Gaussian linear
+      dynamical system.
+13.31 ( ) Starting from the result (13.103) and by substituting for α (zn ) using (13.84),
+      verify the result (13.104) for the covariance between zn and zn−1 .
+13.32 ( ) www Verify the results (13.110) and (13.111) for the M-step equations for
+      µ0 and V0 in the linear dynamical system.
+13.33 ( ) Verify the results (13.113) and (13.114) for the M-step equations for A and Γ
+      in the linear dynamical system.
+
+[Page 666]
+652   13. SEQUENTIAL DATA
+
+
+      13.34 ( ) Verify the results (13.115) and (13.116) for the M-step equations for C and Σ
+            in the linear dynamical system.
+
+[Page 667]
+14
+                    Combining
+                     Models
+
+
+In earlier chapters, we have explored a range of different models for solving classiﬁ-
+cation and regression problems. It is often found that improved performance can be
+obtained by combining multiple models together in some way, instead of just using
+a single model in isolation. For instance, we might train L different models and then
+make predictions using the average of the predictions made by each model. Such
+combinations of models are sometimes called committees. In Section 14.2, we dis-
+cuss ways to apply the committee concept in practice, and we also give some insight
+into why it can sometimes be an effective procedure.
+     One important variant of the committee method, known as boosting, involves
+training multiple models in sequence in which the error function used to train a par-
+ticular model depends on the performance of the previous models. This can produce
+substantial improvements in performance compared to the use of a single model and
+is discussed in Section 14.3.
+     Instead of averaging the predictions of a set of models, an alternative form of
+
+
+                                                                                 653
+[Visual content - page 667: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 668]
+654           14. COMBINING MODELS
+
+
+                    model combination is to select one of the models to make the prediction, in which
+                    the choice of model is a function of the input variables. Thus different models be-
+                    come responsible for making predictions in different regions of input space. One
+                    widely used framework of this kind is known as a decision tree in which the selec-
+                    tion process can be described as a sequence of binary selections corresponding to
+                    the traversal of a tree structure and is discussed in Section 14.4. In this case, the
+                    individual models are generally chosen to be very simple, and the overall ﬂexibility
+                    of the model arises from the input-dependent selection process. Decision trees can
+                    be applied to both classiﬁcation and regression problems.
+                         One limitation of decision trees is that the division of input space is based on
+                    hard splits in which only one model is responsible for making predictions for any
+                    given value of the input variables. The decision process can be softened by moving
+                    to a probabilistic framework for combining models, as discussed in Section 14.5. For
+                    example, if we have a set of K models for a conditional distribution p(t|x, k) where
+                    x is the input variable, t is the target variable, and k = 1, . . . , K indexes the model,
+                    then we can form a probabilistic mixture of the form
+
+                                                            
+                                                            K
+                                                 p(t|x) =         πk (x)p(t|x, k)                      (14.1)
+                                                            k=1
+
+                    in which πk (x) = p(k|x) represent the input-dependent mixing coefﬁcients. Such
+                    models can be viewed as mixture distributions in which the component densities, as
+                    well as the mixing coefﬁcients, are conditioned on the input variables and are known
+                    as mixtures of experts. They are closely related to the mixture density network model
+                    discussed in Section 5.6.
+
+
+              14.1. Bayesian Model Averaging
+
+                    It is important to distinguish between model combination methods and Bayesian
+                    model averaging, as the two are often confused. To understand the difference, con-
+Section 9.2         sider the example of density estimation using a mixture of Gaussians in which several
+                    Gaussian components are combined probabilistically. The model contains a binary
+                    latent variable z that indicates which component of the mixture is responsible for
+                    generating the corresponding data point. Thus the model is speciﬁed in terms of a
+                    joint distribution
+                                                           p(x, z)                                 (14.2)
+                    and the corresponding density over the observed variable x is obtained by marginal-
+                    izing over the latent variable
+                                                            
+                                                   p(x) =      p(x, z).                          (14.3)
+                                                                  z
+
+[Page 669]
+14.2. Committees           655
+
+
+                   In the case of our Gaussian mixture example, this leads to a distribution of the form
+                                                        
+                                                        K
+                                               p(x) =         πk N (x|µk , Σk )                     (14.4)
+                                                        k=1
+
+                   with the usual interpretation of the symbols. This is an example of model combi-
+                   nation. For independent, identically distributed data, we can use (14.3) to write the
+                   marginal probability of a data set X = {x1 , . . . , xN } in the form
+                                                                   
+                                                N            N      
+                                       p(X) =       p(xn ) =              p(xn , zn ) .          (14.5)
+                                                n=1             n=1   zn
+
+                   Thus we see that each observed data point xn has a corresponding latent variable zn .
+                       Now suppose we have several different models indexed by h = 1, . . . , H with
+                   prior probabilities p(h). For instance one model might be a mixture of Gaussians and
+                   another model might be a mixture of Cauchy distributions. The marginal distribution
+                   over the data set is given by
+                                                          
+                                                          H
+                                                 p(X) =         p(X|h)p(h).                         (14.6)
+                                                          h=1
+
+                   This is an example of Bayesian model averaging. The interpretation of this summa-
+                   tion over h is that just one model is responsible for generating the whole data set,
+                   and the probability distribution over h simply reﬂects our uncertainty as to which
+                   model that is. As the size of the data set increases, this uncertainty reduces, and
+                   the posterior probabilities p(h|X) become increasingly focussed on just one of the
+                   models.
+                        This highlights the key difference between Bayesian model averaging and model
+                   combination, because in Bayesian model averaging the whole data set is generated
+                   by a single model. By contrast, when we combine multiple models, as in (14.5), we
+                   see that different data points within the data set can potentially be generated from
+                   different values of the latent variable z and hence by different components.
+                        Although we have considered the marginal probability p(X), the same consid-
+                   erations apply for the predictive density p(x|X) or for conditional distributions such
+Exercise 14.1      as p(t|x, X, T).
+
+
+              14.2. Committees
+
+                   The simplest way to construct a committee is to average the predictions of a set of
+                   individual models. Such a procedure can be motivated from a frequentist perspective
+Section 3.2        by considering the trade-off between bias and variance, which decomposes the er-
+                   ror due to a model into the bias component that arises from differences between the
+                   model and the true function to be predicted, and the variance component that repre-
+                   sents the sensitivity of the model to the individual data points. Recall from Figure 3.5
+
+[Page 670]
+656   14. COMBINING MODELS
+
+
+            that when we trained multiple polynomials using the sinusoidal data, and then aver-
+            aged the resulting functions, the contribution arising from the variance term tended to
+            cancel, leading to improved predictions. When we averaged a set of low-bias mod-
+            els (corresponding to higher order polynomials), we obtained accurate predictions
+            for the underlying sinusoidal function from which the data were generated.
+                 In practice, of course, we have only a single data set, and so we have to ﬁnd
+            a way to introduce variability between the different models within the committee.
+            One approach is to use bootstrap data sets, discussed in Section 1.2.3. Consider a
+            regression problem in which we are trying to predict the value of a single continuous
+            variable, and suppose we generate M bootstrap data sets and then use each to train
+            a separate copy ym (x) of a predictive model where m = 1, . . . , M . The committee
+            prediction is given by
+                                                        1 
+                                                            M
+                                         yCOM (x) =             ym (x).                      (14.7)
+                                                       M
+                                                         m=1
+
+            This procedure is known as bootstrap aggregation or bagging (Breiman, 1996).
+                Suppose the true regression function that we are trying to predict is given by
+            h(x), so that the output of each of the models can be written as the true value plus
+            an error in the form
+                                          ym (x) = h(x) + m (x).                         (14.8)
+            The average sum-of-squares error then takes the form
+                                                     2        
+                                Ex {ym (x) − h(x)} = Ex m (x)2                             (14.9)
+
+            where Ex [·] denotes a frequentist expectation with respect to the distribution of the
+            input vector x. The average error made by the models acting individually is therefore
+
+                                                1 
+                                                    M
+                                                      
+                                       EAV =        Ex m (x)2 .                           (14.10)
+                                                M
+                                                   m=1
+
+            Similarly, the expected error from the committee (14.7) is given by
+                                               ⎡                         2 ⎤
+                                                    1 M
+                              ECOM = Ex ⎣                 ym (x) − h(x) ⎦
+                                                   M
+                                                      m=1
+                                               ⎡               2 ⎤
+                                                    1 M
+                                       = Ex ⎣             m (x) ⎦                         (14.11)
+                                                   M
+                                                        m=1
+
+
+            If we assume that the errors have zero mean and are uncorrelated, so that
+
+                                        Ex [m (x)] = 0                                    (14.12)
+                                   Ex [m (x)l (x)] = 0,           m=l                    (14.13)
+
+[Page 671]
+14.3. Boosting            657
+
+
+Exercise 14.2   then we obtain
+                                                               1
+                                                    ECOM =       EAV .                            (14.14)
+                                                              M
+                This apparently dramatic result suggests that the average error of a model can be
+                reduced by a factor of M simply by averaging M versions of the model. Unfortu-
+                nately, it depends on the key assumption that the errors due to the individual models
+                are uncorrelated. In practice, the errors are typically highly correlated, and the reduc-
+                tion in overall error is generally small. It can, however, be shown that the expected
+                committee error will not exceed the expected error of the constituent models, so that
+Exercise 14.3   ECOM ⩽ EAV . In order to achieve more signiﬁcant improvements, we turn to a more
+                sophisticated technique for building committees, known as boosting.
+
+
+           14.3. Boosting
+
+                Boosting is a powerful technique for combining multiple ‘base’ classiﬁers to produce
+                a form of committee whose performance can be signiﬁcantly better than that of any
+                of the base classiﬁers. Here we describe the most widely used form of boosting
+                algorithm called AdaBoost, short for ‘adaptive boosting’, developed by Freund and
+                Schapire (1996). Boosting can give good results even if the base classiﬁers have a
+                performance that is only slightly better than random, and hence sometimes the base
+                classiﬁers are known as weak learners. Originally designed for solving classiﬁcation
+                problems, boosting can also be extended to regression (Friedman, 2001).
+                     The principal difference between boosting and the committee methods such as
+                bagging discussed above, is that the base classiﬁers are trained in sequence, and
+                each base classiﬁer is trained using a weighted form of the data set in which the
+                weighting coefﬁcient associated with each data point depends on the performance
+                of the previous classiﬁers. In particular, points that are misclassiﬁed by one of the
+                base classiﬁers are given greater weight when used to train the next classiﬁer in
+                the sequence. Once all the classiﬁers have been trained, their predictions are then
+                combined through a weighted majority voting scheme, as illustrated schematically
+                in Figure 14.1.
+                     Consider a two-class classiﬁcation problem, in which the training data comprises
+                input vectors x1 , . . . , xN along with corresponding binary target variables t1 , . . . , tN
+                where tn ∈ {−1, 1}. Each data point is given an associated weighting parameter
+                wn , which is initially set 1/N for all data points. We shall suppose that we have
+                a procedure available for training a base classiﬁer using weighted data to give a
+                function y(x) ∈ {−1, 1}. At each stage of the algorithm, AdaBoost trains a new
+                classiﬁer using a data set in which the weighting coefﬁcients are adjusted according
+                to the performance of the previously trained classiﬁer so as to give greater weight
+                to the misclassiﬁed data points. Finally, when the desired number of base classiﬁers
+                have been trained, they are combined to form a committee using coefﬁcients that
+                give different weight to different base classiﬁers. The precise form of the AdaBoost
+                algorithm is given below.
+
+[Page 672]
+658       14. COMBINING MODELS
+
+      Figure 14.1   Schematic illustration of the
+                                                         (1)               (2)                          (M )
+                    boosting framework.        Each    {wn }            {wn }                         {wn      }
+                    base classiﬁer ym (x) is trained
+                    on a weighted form of the train-
+                    ing set (blue arrows) in which
+                                   (m)
+                    the weights wn depend on
+                    the performance of the pre-
+                    vious base classiﬁer ym−1 (x)      y1 (x)            y2 (x)                       yM (x)
+                    (green arrows). Once all base
+                    classiﬁers have been trained,
+                    they are combined to give
+                    the ﬁnal classiﬁer YM (x) (red
+                                                                               M          
+                    arrows).                                                    
+                                                                  YM (x) = sign   αm ym (x)
+                                                                                         m
+
+
+                        AdaBoost
+
+                                                                                                (1)
+                           1. Initialize the data weighting coefﬁcients {wn } by setting wn = 1/N for
+                              n = 1, . . . , N .
+                           2. For m = 1, . . . , M :
+                               (a) Fit a classiﬁer ym (x) to the training data by minimizing the weighted
+                                   error function
+                                                                
+                                                                N
+                                                       Jm =           wn(m) I(ym (xn ) = tn )         (14.15)
+                                                                n=1
+
+                                  where I(ym (xn ) = tn ) is the indicator function and equals 1 when
+                                  ym (xn ) = tn and 0 otherwise.
+                              (b) Evaluate the quantities
+
+                                                                
+                                                                N
+                                                                      wn(m) I(ym (xn ) = tn )
+                                                                n=1
+                                                       m =                                           (14.16)
+                                                                          
+                                                                          N
+                                                                                 wn(m)
+                                                                          n=1
+
+                                   and then use these to evaluate
+                                                                            1 − m
+                                                               αm = ln                   .            (14.17)
+                                                                              m
+
+                               (c) Update the data weighting coefﬁcients
+
+                                             wn(m+1) = wn(m) exp {αm I(ym (xn ) = tn )}               (14.18)
+
+[Page 673]
+14.3. Boosting        659
+
+
+                     3. Make predictions using the ﬁnal model, which is given by
+                                                          M              
+                                                           
+                                          YM (x) = sign         αm ym (x) .                    (14.19)
+                                                                 m=1
+
+                    We see that the ﬁrst base classiﬁer y1 (x) is trained using weighting coefﬁ-
+                        (1)
+               cients wn that are all equal, which therefore corresponds to the usual procedure
+               for training a single classiﬁer. From (14.18), we see that in subsequent iterations
+                                             (m)
+               the weighting coefﬁcients wn are increased for data points that are misclassiﬁed
+               and decreased for data points that are correctly classiﬁed. Successive classiﬁers are
+               therefore forced to place greater emphasis on points that have been misclassiﬁed by
+               previous classiﬁers, and data points that continue to be misclassiﬁed by successive
+               classiﬁers receive ever greater weight. The quantities m represent weighted mea-
+               sures of the error rates of each of the base classiﬁers on the data set. We therefore
+               see that the weighting coefﬁcients αm deﬁned by (14.17) give greater weight to the
+               more accurate classiﬁers when computing the overall output given by (14.19).
+                    The AdaBoost algorithm is illustrated in Figure 14.2, using a subset of 30 data
+               points taken from the toy classiﬁcation data set shown in Figure A.7. Here each base
+               learners consists of a threshold on one of the input variables. This simple classiﬁer
+Section 14.4   corresponds to a form of decision tree known as a ‘decision stumps’, i.e., a deci-
+               sion tree with a single node. Thus each base learner classiﬁes an input according to
+               whether one of the input features exceeds some threshold and therefore simply parti-
+               tions the space into two regions separated by a linear decision surface that is parallel
+               to one of the axes.
+                   14.3.1 Minimizing exponential error
+                   Boosting was originally motivated using statistical learning theory, leading to
+               upper bounds on the generalization error. However, these bounds turn out to be too
+               loose to have practical value, and the actual performance of boosting is much better
+               than the bounds alone would suggest. Friedman et al. (2000) gave a different and
+               very simple interpretation of boosting in terms of the sequential minimization of an
+               exponential error function.
+                   Consider the exponential error function deﬁned by
+                                                 
+                                                 N
+                                            E=         exp {−tn fm (xn )}                      (14.20)
+                                                 n=1
+
+               where fm (x) is a classiﬁer deﬁned in terms of a linear combination of base classiﬁers
+               yl (x) of the form
+                                                        1
+                                                           m
+                                             fm (x) =         αl yl (x)                       (14.21)
+                                                        2
+                                                           l=1
+               and tn ∈ {−1, 1} are the training set target values. Our goal is to minimize E with
+               respect to both the weighting coefﬁcients αl and the parameters of the base classiﬁers
+               yl (x).
+
+[Page 674]
+660          14. COMBINING MODELS
+
+
+  2                       m =1          2                        m =2        2                       m =3
+
+
+  0                                     0                                    0
+
+
+ −2                                    −2                                   −2
+
+      −1       0      1      2              −1         0     1     2             −1      0       1      2
+
+  2                       m =6          2                        m = 10      2                       m = 150
+
+
+  0                                     0                                    0
+
+
+ −2                                    −2                                   −2
+
+      −1       0      1      2              −1         0     1     2             −1      0       1      2
+Figure 14.2 Illustration of boosting in which the base learners consist of simple thresholds applied to one or
+other of the axes. Each ﬁgure shows the number m of base learners trained so far, along with the decision
+boundary of the most recent base learner (dashed black line) and the combined decision boundary of the en-
+semble (solid green line). Each data point is depicted by a circle whose radius indicates the weight assigned to
+that data point when training the most recently added base learner. Thus, for instance, we see that points that
+are misclassiﬁed by the m = 1 base learner are given greater weight when training the m = 2 base learner.
+
+
+                            Instead of doing a global error function minimization, however, we shall sup-
+                      pose that the base classiﬁers y1 (x), . . . , ym−1 (x) are ﬁxed, as are their coefﬁcients
+                      α1 , . . . , αm−1 , and so we are minimizing only with respect to αm and ym (x). Sep-
+                      arating off the contribution from base classiﬁer ym (x), we can then write the error
+                      function in the form
+                                                 
+                                                 N
+                                                                           1
+                                      E     =          exp −tn fm−1 (xn ) − tn αm ym (xn )
+                                                                           2
+                                                 n=1
+                                                 
+                                                 N
+                                                                  1
+                                            =          wn(m) exp − tn αm ym (xn )                       (14.22)
+                                                                  2
+                                                 n=1
+
+                                                  (m)
+                      where the coefﬁcients wn = exp{−tn fm−1 (xn )} can be viewed as constants
+                      because we are optimizing only αm and ym (x). If we denote by Tm the set of
+                      data points that are correctly classiﬁed by ym (x), and if we denote the remaining
+                      misclassiﬁed points by Mm , then we can in turn rewrite the error function in the
+
+[Page 675]
+14.3. Boosting            661
+
+
+                form
+                                                                   
+                    E   = e−αm /2             wn(m) + eαm /2               wn(m)
+                                       n∈Tm                         n∈Mm
+
+                                                       
+                                                       N                                         
+                                                                                                 N
+                               αm /2      −αm /2              (m)                       −αm /2
+                        = (e           −e          )         wn I(ym (xn ) = tn ) + e                  wn(m) .
+                                                       n=1                                       n=1
+                                                                                                          (14.23)
+
+                When we minimize this with respect to ym (x), we see that the second term is con-
+                stant, and so this is equivalent to minimizing (14.15) because the overall multiplica-
+                tive factor in front of the summation does not affect the location of the minimum.
+                Similarly, minimizing with respect to αm , we obtain (14.17) in which m is deﬁned
+Exercise 14.6   by (14.16).
+                     From (14.22) we see that, having found αm and ym (x), the weights on the data
+                points are updated using
+
+                                                            1
+                                       wn(m+1) = wn(m) exp − tn αm ym (xn ) .                             (14.24)
+                                                            2
+
+                Making use of the fact that
+
+                                          tn ym (xn ) = 1 − 2I(ym (xn ) = tn )                            (14.25)
+                                            (m)
+                we see that the weights wn        are updated at the next iteration using
+
+                         wn(m+1) = wn(m) exp(−αm /2) exp {αm I(ym (xn ) = tn )} .                         (14.26)
+
+                Because the term exp(−αm /2) is independent of n, we see that it weights all data
+                points by the same factor and so can be discarded. Thus we obtain (14.18).
+                     Finally, once all the base classiﬁers are trained, new data points are classiﬁed by
+                evaluating the sign of the combined function deﬁned according to (14.21). Because
+                the factor of 1/2 does not affect the sign it can be omitted, giving (14.19).
+
+                    14.3.2 Error functions for boosting
+                     The exponential error function that is minimized by the AdaBoost algorithm
+                differs from those considered in previous chapters. To gain some insight into the
+                nature of the exponential error function, we ﬁrst consider the expected error given
+                by
+                                                
+                         Ex,t [exp{−ty(x)}] =          exp{−ty(x)}p(t|x)p(x) dx.            (14.27)
+                                                       t
+
+                If we perform a variational minimization with respect to all possible functions y(x),
+Exercise 14.7   we obtain
+                                                   1      p(t = 1|x)
+                                           y(x) = ln                                          (14.28)
+                                                   2     p(t = −1|x)
+
+[Page 676]
+662         14. COMBINING MODELS
+
+        Figure 14.3   Plot of the exponential (green) and
+                      rescaled cross-entropy (red) error
+                                                                                      E(z)
+                      functions along with the hinge er-
+                      ror (blue) used in support vector
+                      machines, and the misclassiﬁcation
+                      error (black). Note that for large
+                      negative values of z = ty(x), the
+                      cross-entropy gives a linearly in-
+                      creasing penalty, whereas the expo-
+                      nential loss gives an exponentially in-
+                      creasing penalty.
+
+
+                                                                                                           z
+                                                                −2     −1         0          1         2
+
+
+                      which is half the log-odds. Thus the AdaBoost algorithm is seeking the best approx-
+                      imation to the log odds ratio, within the space of functions represented by the linear
+                      combination of base classiﬁers, subject to the constrained minimization resulting
+                      from the sequential optimization strategy. This result motivates the use of the sign
+                      function in (14.19) to arrive at the ﬁnal classiﬁcation decision.
+                           We have already seen that the minimizer y(x) of the cross-entropy error (4.90)
+                      for two-class classiﬁcation is given by the posterior class probability. In the case
+Section 7.1.2         of a target variable t ∈ {−1, 1}, we have seen that the error function is given by
+                      ln(1 + exp(−yt)). This is compared with the exponential error function in Fig-
+                      ure 14.3, where we have divided the cross-entropy error by a constant factor ln(2)
+                      so that it passes through the point (0, 1) for ease of comparison. We see that both
+                      can be seen as continuous approximations to the ideal misclassiﬁcation error func-
+                      tion. An advantage of the exponential error is that its sequential minimization leads
+                      to the simple AdaBoost scheme. One drawback, however, is that it penalizes large
+                      negative values of ty(x) much more strongly than cross-entropy. In particular, we
+                      see that for large negative values of ty, the cross-entropy grows linearly with |ty|,
+                      whereas the exponential error function grows exponentially with |ty|. Thus the ex-
+                      ponential error function will be much less robust to outliers or misclassiﬁed data
+                      points. Another important difference between cross-entropy and the exponential er-
+                      ror function is that the latter cannot be interpreted as the log likelihood function of
+Exercise 14.8         any well-deﬁned probabilistic model. Furthermore, the exponential error does not
+                      generalize to classiﬁcation problems having K > 2 classes, again in contrast to the
+Section 4.3.4         cross-entropy for a probabilistic model, which is easily generalized to give (4.108).
+                           The interpretation of boosting as the sequential optimization of an additive model
+                      under an exponential error (Friedman et al., 2000) opens the door to a wide range
+                      of boosting-like algorithms, including multiclass extensions, by altering the choice
+                      of error function. It also motivates the extension to regression problems (Friedman,
+                      2001). If we consider a sum-of-squares error function for regression, then sequential
+                      minimization of an additive model of the form (14.21) simply involves ﬁtting each
+Exercise 14.9         new base classiﬁer to the residual errors tn −fm−1 (xn ) from the previous model. As
+                      we have noted, however, the sum-of-squares error is not robust to outliers, and this
+
+[Page 677]
+14.4. Tree-based Models                663
+
+Figure 14.4   Comparison of the squared error
+              (green) with the absolute error (red)
+                                                                      E(z)
+              showing how the latter places much
+              less emphasis on large errors and
+              hence is more robust to outliers and
+              mislabelled data points.
+
+
+                                                                −1           0        1            z
+
+
+              can be addressed by basing the boosting algorithm on the absolute deviation |y − t|
+              instead. These two error functions are compared in Figure 14.4.
+
+
+    14.4. Tree-based Models
+
+              There are various simple, but widely used, models that work by partitioning the
+              input space into cuboid regions, whose edges are aligned with the axes, and then
+              assigning a simple model (for example, a constant) to each region. They can be
+              viewed as a model combination method in which only one model is responsible
+              for making predictions at any given point in input space. The process of selecting
+              a speciﬁc model, given a new input x, can be described by a sequential decision
+              making process corresponding to the traversal of a binary tree (one that splits into
+              two branches at each node). Here we focus on a particular tree-based framework
+              called classiﬁcation and regression trees, or CART (Breiman et al., 1984), although
+              there are many other variants going by such names as ID3 and C4.5 (Quinlan, 1986;
+              Quinlan, 1993).
+                   Figure 14.5 shows an illustration of a recursive binary partitioning of the input
+              space, along with the corresponding tree structure. In this example, the ﬁrst step
+
+Figure 14.5   Illustration of a two-dimensional in- x2
+              put space that has been partitioned
+              into ﬁve regions using axis-aligned                                    E
+              boundaries.
+                                                      θ3
+                                                                B
+
+
+                                                                                 C             D
+                                                      θ2
+
+                                                                A
+
+                                                                        θ1                θ4        x1
+
+[Page 678]
+664        14. COMBINING MODELS
+
+       Figure 14.6   Binary tree corresponding to the par-
+                     titioning of input space shown in Fig-                                   x1 > θ1
+                     ure 14.5.
+
+
+                                                                   x2 ⩽ θ2                              x2 > θ3
+
+                                                                                   x1 ⩽ θ4
+
+
+                                                                  A          B           C          D          E
+
+
+                     divides the whole of the input space into two regions according to whether x1 ⩽ θ1
+                     or x1 > θ1 where θ1 is a parameter of the model. This creates two subregions, each
+                     of which can then be subdivided independently. For instance, the region x1 ⩽ θ1
+                     is further subdivided according to whether x2 ⩽ θ2 or x2 > θ2 , giving rise to the
+                     regions denoted A and B. The recursive subdivision can be described by the traversal
+                     of the binary tree shown in Figure 14.6. For any new input x, we determine which
+                     region it falls into by starting at the top of the tree at the root node and following
+                     a path down to a speciﬁc leaf node according to the decision criteria at each node.
+                     Note that such decision trees are not probabilistic graphical models.
+                          Within each region, there is a separate model to predict the target variable. For
+                     instance, in regression we might simply predict a constant over each region, or in
+                     classiﬁcation we might assign each region to a speciﬁc class. A key property of tree-
+                     based models, which makes them popular in ﬁelds such as medical diagnosis, for
+                     example, is that they are readily interpretable by humans because they correspond
+                     to a sequence of binary decisions applied to the individual input variables. For in-
+                     stance, to predict a patient’s disease, we might ﬁrst ask “is their temperature greater
+                     than some threshold?”. If the answer is yes, then we might next ask “is their blood
+                     pressure less than some threshold?”. Each leaf of the tree is then associated with a
+                     speciﬁc diagnosis.
+                          In order to learn such a model from a training set, we have to determine the
+                     structure of the tree, including which input variable is chosen at each node to form
+                     the split criterion as well as the value of the threshold parameter θi for the split. We
+                     also have to determine the values of the predictive variable within each region.
+                          Consider ﬁrst a regression problem in which the goal is to predict a single target
+                     variable t from a D-dimensional vector x = (x1 , . . . , xD )T of input variables. The
+                     training data consists of input vectors {x1 , . . . , xN } along with the corresponding
+                     continuous labels {t1 , . . . , tN }. If the partitioning of the input space is given, and we
+                     minimize the sum-of-squares error function, then the optimal value of the predictive
+                     variable within any given region is just given by the average of the values of tn for
+Exercise 14.10       those data points that fall in that region.
+                          Now consider how to determine the structure of the decision tree. Even for a
+                     ﬁxed number of nodes in the tree, the problem of determining the optimal structure
+                     (including choice of input variable for each split as well as the corresponding thresh-
+
+[Page 679]
+14.4. Tree-based Models          665
+
+
+olds) to minimize the sum-of-squares error is usually computationally infeasible due
+to the combinatorially large number of possible solutions. Instead, a greedy opti-
+mization is generally done by starting with a single root node, corresponding to the
+whole input space, and then growing the tree by adding nodes one at a time. At each
+step there will be some number of candidate regions in input space that can be split,
+corresponding to the addition of a pair of leaf nodes to the existing tree. For each
+of these, there is a choice of which of the D input variables to split, as well as the
+value of the threshold. The joint optimization of the choice of region to split, and the
+choice of input variable and threshold, can be done efﬁciently by exhaustive search
+noting that, for a given choice of split variable and threshold, the optimal choice of
+predictive variable is given by the local average of the data, as noted earlier. This
+is repeated for all possible choices of variable to be split, and the one that gives the
+smallest residual sum-of-squares error is retained.
+     Given a greedy strategy for growing the tree, there remains the issue of when
+to stop adding nodes. A simple approach would be to stop when the reduction in
+residual error falls below some threshold. However, it is found empirically that often
+none of the available splits produces a signiﬁcant reduction in error, and yet after
+several more splits a substantial error reduction is found. For this reason, it is com-
+mon practice to grow a large tree, using a stopping criterion based on the number
+of data points associated with the leaf nodes, and then prune back the resulting tree.
+The pruning is based on a criterion that balances residual error against a measure of
+model complexity. If we denote the starting tree for pruning by T0 , then we deﬁne
+T ⊂ T0 to be a subtree of T0 if it can be obtained by pruning nodes from T0 (in
+other words, by collapsing internal nodes by combining the corresponding regions).
+Suppose the leaf nodes are indexed by τ = 1, . . . , |T |, with leaf node τ representing
+a region Rτ of input space having Nτ data points, and |T | denoting the total number
+of leaf nodes. The optimal prediction for region Rτ is then given by
+                                          1 
+                                  yτ =              tn                           (14.29)
+                                        Nτ
+                                               xn ∈Rτ
+
+and the corresponding contribution to the residual sum-of-squares is then
+                                                      2
+                          Qτ (T ) =          {tn − yτ } .                       (14.30)
+                                       xn ∈Rτ
+
+The pruning criterion is then given by
+                                       |T |
+                                       
+                             C(T ) =          Qτ (T ) + λ|T |                   (14.31)
+                                       τ =1
+
+The regularization parameter λ determines the trade-off between the overall residual
+sum-of-squares error and the complexity of the model as measured by the number
+|T | of leaf nodes, and its value is chosen by cross-validation.
+      For classiﬁcation problems, the process of growing and pruning the tree is sim-
+ilar, except that the sum-of-squares error is replaced by a more appropriate measure
+
+[Page 680]
+666         14. COMBINING MODELS
+
+
+                  of performance. If we deﬁne pτ k to be the proportion of data points in region Rτ
+                  assigned to class k, where k = 1, . . . , K, then two commonly used choices are the
+                  cross-entropy
+                                                            K
+                                               Qτ (T ) =         pτ k ln pτ k                (14.32)
+                                                             k=1
+                  and the Gini index
+                                                           
+                                                           K
+                                               Qτ (T ) =         pτ k (1 − pτ k ) .                  (14.33)
+                                                           k=1
+                  These both vanish for pτ k = 0 and pτ k = 1 and have a maximum at pτ k = 0.5. They
+                  encourage the formation of regions in which a high proportion of the data points are
+                  assigned to one class. The cross entropy and the Gini index are better measures than
+                  the misclassiﬁcation rate for growing the tree because they are more sensitive to the
+Exercise 14.11    node probabilities. Also, unlike misclassiﬁcation rate, they are differentiable and
+                  hence better suited to gradient based optimization methods. For subsequent pruning
+                  of the tree, the misclassiﬁcation rate is generally used.
+                       The human interpretability of a tree model such as CART is often seen as its
+                  major strength. However, in practice it is found that the particular tree structure that
+                  is learned is very sensitive to the details of the data set, so that a small change to the
+                  training data can result in a very different set of splits (Hastie et al., 2001).
+                       There are other problems with tree-based methods of the kind considered in
+                  this section. One is that the splits are aligned with the axes of the feature space,
+                  which may be very suboptimal. For instance, to separate two classes whose optimal
+                  decision boundary runs at 45 degrees to the axes would need a large number of
+                  axis-parallel splits of the input space as compared to a single non-axis-aligned split.
+                  Furthermore, the splits in a decision tree are hard, so that each region of input space
+                  is associated with one, and only one, leaf node model. The last issue is particularly
+                  problematic in regression where we are typically aiming to model smooth functions,
+                  and yet the tree model produces piecewise-constant predictions with discontinuities
+                  at the split boundaries.
+
+
+            14.5. Conditional Mixture Models
+
+                  We have seen that standard decision trees are restricted by hard, axis-aligned splits of
+                  the input space. These constraints can be relaxed, at the expense of interpretability,
+                  by allowing soft, probabilistic splits that can be functions of all of the input variables,
+                  not just one of them at a time. If we also give the leaf models a probabilistic inter-
+                  pretation, we arrive at a fully probabilistic tree-based model called the hierarchical
+                  mixture of experts, which we consider in Section 14.5.3.
+                       An alternative way to motivate the hierarchical mixture of experts model is to
+                  start with a standard probabilistic mixtures of unconditional density models such as
+Chapter 9         Gaussians and replace the component densities with conditional distributions. Here
+                  we consider mixtures of linear regression models (Section 14.5.1) and mixtures of

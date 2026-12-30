@@ -1,0 +1,990 @@
+[Page 1]
+Neural Computation, Vol.       12, pages 2719-2741, 2000
+
+
+                  A Bayesian Committee Machine
+                                 Volker Tresp
+                      Siemens AG, Corporate Technology
+                   Dept. Information and Communications
+                  Otto-Hahn-Ring 6, 81730 Munich, Germany
+                        Volker.Tresp@mchp.siemens.de
+
+
+                                         Abstract
+         The Bayesian committee machine (BCM) is a novel approach to combining esti-
+     mators which were trained on different data sets. Although the BCM can be applied
+     to the combination of any kind of estimators the main foci are Gaussian process re-
+     gression and related systems such as regularization networks and smoothing splines
+     for which the degrees of freedom increase with the number of training data. Some-
+     what surprisingly, we find that the performance of the BCM improves if several test
+     points are queried at the same time and is optimal if the number of test points is
+     at least as large as the degrees of freedom of the estimator. The BCM also provides
+     a new solution for online learning with potential applications to data mining. We
+     apply the BCM to systems with fixed basis functions and discuss its relationship to
+     Gaussian process regression. Finally, we also show how the ideas behind the BCM
+     can be applied in a non-Bayesian setting to extend the input dependent combination
+     of estimators.
+
+
+1    Introduction
+For reasons typically associated with their architectures and their learning algorithms,
+some learning systems are limited in their capability to handle large data sets and to
+perform online learning. Typical examples are kernel based approaches such as smooth-
+ing splines, regularization networks, kriging and Gaussian process regression where it is
+necessary to invert matrices of the size of the training data set and where the number of
+kernels grows proportionally to the number of training data. All four systems are closely
+related and are considered biologically relevant models for information processing (Poggio
+
+                                             1
+
+[Page 2]
+and Girosi, 1990). Gaussian process regression is an approach recently introduced into the
+machine learning community (Neal, 1996, Rasmussen, 1996, Williams, 1996, 1997, 1998a,
+Gibbs and MacKay, 1997, MacKay, 1998) and is considered suitable for applications with
+only up to a few hundred training samples. The reason is that the computational cost of
+the required matrix inversion scales as O(K 3 ) where K is the number of training data.
+In this paper we introduce an approximate solution to regression whose computational
+cost only increases linearly with the number of training patterns and which is applicable
+in particular to kernel based regression systems but also to other regression models. The
+idea is to split up the data set in M data sets and train M systems on the data sets.
+We then combine the predictions of the individual systems using a new weighting scheme
+in form of a Bayesian committee machine (BCM). This scheme is an extension to the
+input dependent averaging of estimators, a procedure which was introduced by Tresp and
+Taniguchi, 1995 and Taniguchi and Tresp, 1997. A particular application of our solution
+is online learning where data arrive sequentially and training must be performed sequen-
+tially as well. We present an implementation of our approach which is capable of online
+learning and which requires the storage of only one matrix of the size of the number of
+query points.
+    In Section 2 we develop the BCM in a general setting and in Section 3 we apply the
+BCM to kernel regression systems, in particular Gaussian process regression. In Section 4
+we apply the BCM to regression with fixed basis functions. We show that in the special
+case that we have as least as many query points as there are linearly independent basis
+functions we obtain the optimal prediction. In Section 5 we explain the principle behind
+                                                                                      Data
+the BCM. We show that the the dimension and the effective degrees of freedom Pef        f
+of an estimator are important quantities for determining the optimal number of query
+points. In Section 6 we give a frequentist version of the BCM and show how it can be
+used to improve the input dependent combination of estimators by Tresp and Taniguchi
+(1995). In Section 7 we derive online Kalman filter versions of our approach and show how
+predictions at additional query points can be calculated. In Section 8 we demonstrate
+the effectiveness of our approach using several data sets. In Section 9 we present our
+conclusions.
+
+
+2     Derivation of the BCM
+2.1    Combining Bayesian Estimators
+Let’s assume an input variable x and a one dimensional real response variable f (x). We
+assume that we can only measure a noisy version of f
+
+g(x) = f (x) + (x)
+
+where (x) is independent Gaussian distributed noise with zero mean and variance σψ2 (x).
+
+
+                                            2
+
+[Page 3]
+Let X m = {xm               m
+                   1 , . . . , xK } denote the input vectors of the training data set of size K (su-
+perscript m for measurement) and let g m = (g1 . . . gK )0 be the vector of the corresponding
+target measurements. Let D = {X m , g m } denote both inputs and targets.
+    Furthermore, let X q = {xq1 , . . . , xqNQ } denote a set of NQ query or test points (super-
+script q for query) and let f q = (f1 , . . . , fNQ ) be the vector of the corresponding unknown
+response variables.
+    We assume now a setting where instead of training one estimator using all the data
+we split up the data into M data sets D = {D1 , . . . , DM } (of typically approximately
+same size) and train M estimators separately on each training data set. Gaussian process
+regression which will be introduced in the next sections is one example where this pro-
+cedure is useful. Correspondingly, we partition inputs X m = {X1m , . . . , XM      m
+                                                                                      } and targets
+ m       m         m               i     1        i
+g = {g1 , . . . , gM }. Let D = {D , . . . , D } denote the data sets with indices smaller or
+equal to i with i = 1, . . . M . Let P (f q |Di ) be the posterior predictive probability density
+at the NQ query points for the ith estimator.1 Then we have in general2
+
+P (f q |Di−1 , Di ) ∝ P (f q )P (Di−1 |f q )P (Di |Di−1 , f q ).
+
+Now we would like to approximate
+
+P (Di |Di−1 , f q ) ≈ P (Di |f q ).                                                                     (1)
+
+This is not true in general unless f q ≡ f : only conditioned on the complete function f
+are targets independent. The approximation might still be reasonable when, first, NQ
+is large — since then f q determines f everywhere — and when, second, the correlation
+between the targets in Di−1 and Di is small, for example if inputs in those sets are spatially
+separated from each other.
+    Using the approximation and applying Bayes’ formula, we obtain
+                                 P (f q |Di−1 )P (f q |Di )
+P (f q |Di−1 , Di ) ≈ const ×                                                                           (2)
+                                          P (f q )
+such that we can achieve an approximate predictive density
+                         QM          q   i
+       q                   i=1 P (f |D )
+P̂ (f |D) = const ×                                                                                     (3)
+                            P (f q )M −1
+where const is a normalizing constant. The posterior predictive probability densities are
+simply multiplied. Note that since we multiply posterior probability densities, we have to
+divide by the priors M − 1 times. This general formula can be applied to the combination
+of any Bayesian regression estimator.
+   1
+     As an example, for an estimator      parameterized by a weight vector w, the posterior predictive prob-
+ability density is P (f q |Di ) = P (f q |w)P (w|Di )dw (Bernardo and Smith, 1994).
+                                 R
+   2
+     In this paper we assume that inputs are given and an expression such as P (D|f q ) denotes the
+probability density of only the targets g m conditioned both on f q and inputs X m .
+
+
+                                                       3
+
+[Page 4]
+2.2    The BCM
+In case that the predictive densities are Gaussian (or can be approximately reasonably
+well by a Gaussian) Equation 2 takes on an especially simple form. Let’s assume that
+the a priori predictive density at the NQ query points is a Gaussian with zero mean and
+covariance Σqq and the posterior predictive density for each module is a Gaussian with
+mean E(f q |Di ) and covariance cov(f q |Di ). In this case we achieve (see Appendix 10.1, Ê
+     d are caclulated w.r.t. the approximate density P̂ )
+and cov
+                    M
+Ê(f q |D) = C −1         cov(f q |Di )−1 E(f q |Di )
+                    X
+                                                                                         (4)
+                    i=1
+
+with
+                                                   M
+    d q |D)−1 = −(M − 1)(Σqq )−1 +                        cov(f q |Di )−1 .
+                                                   X
+C = cov(f                                                                                (5)
+                                                    i=1
+
+We recognize that the prediction of each module i is weighted by the inverse covariance
+of its prediction. But note that we do not compute the covariance between the modules
+but the covariance between the NQ query points! We have named this way of combining
+the predictions of the modules the Bayesian committee machine (BCM). Modules which
+are uncertain about their predictions are automatically weighted less than modules which
+are certain about their prediction.
+    In the next sections we will apply the BCM to two important special cases with
+Gaussian posterior predictive densities, first to Gaussian process regression and second to
+systems with fixed basis functions.
+
+
+3      Gaussian Process Regression and the BCM
+An important application of the BCM is kernel based regression in the form of regulariza-
+tion networks, smoothing splines, kriging and Gaussian processes regression. The reason
+is that first, the degrees of freedom in such systems increase with the number of training
+data points such that it is not suitable to update posterior parameter probabilities and
+that second, the approaches require the inversion of matrices of the dimension of the num-
+ber of data points which is clearly unsuitable for large data sets. Since it is well known
+that all four approaches can give equivalent solutions we will focus on only one of them,
+namely the Gaussian process regression framework. In the next section we briefly review
+Gaussian process regression and in the following section we discuss the BCM in context
+with Gaussian process regression.
+
+
+                                                          4
+
+[Page 5]
+3.1    A Short Review of Gaussian Process Regression
+In contrast to the ususal parameterized approach to regression, in Gaussian process re-
+gression we specify the prior model directly in function space. In particular we assume
+that a priori f (x) is Gaussian distributed (in fact it would be an infinite-dimensional
+Gaussian) with zero mean and a covariance cov(f (x1 ), f (x2 )) = σx1 ,x2 . As before, we
+assume that we can only measure a noisy version of f
+
+g(x) = f (x) + (x)
+
+where (x) is independent Gaussian distributed noise with zero mean and variance σψ2 (x).
+    Let (Σmm )ij = σxm      m be the covariance matrix of the measurements, Ψ
+                        i ,xj
+                                                                                  mm
+                                                                                      = σψ2 (x)I
+be the noise-variance matrix, (Σqq )ij = σxqi ,xqj be the covariance matrix of the query points
+and (Σqm )ij = σxqi ,xm
+                      j
+                         be the covariance matrix between training data and query data. I
+is the K-dimensional unit matrix.
+    Under these assumptions the conditional density of the response variables at the query
+points is Gaussian distributed with mean
+
+E(f q |D) = Σqm (Ψmm + Σmm )−1 g m ,                                                        (6)
+
+and covariance
+
+cov(f q |D) = Σqq − Σqm (Ψmm + Σmm )−1 (Σqm )0 .                                            (7)
+
+Note, that for the i−th query point we obtain
+              K
+E(fiq |D) =
+              X
+                    σxqi ,xm
+                           j
+                             vj                                                             (8)
+              j=1
+
+where vj is the j−th component of the vector (Ψmm + Σmm )−1 g m . The last equation
+describes the weighted superposition of kernel functions bj (xqi ) = σxqi ,xm
+                                                                            j
+                                                                              which are defined
+for each training data point and is equivalent to some solutions obtained for kriging,
+regularization networks and smoothing splines (Wahba, 1990, Poggio and Girosi, 1990,
+Williams, 1996, MacKay, 1998, Hastie and Tibshirani, 1990). A common assumptions
+is that σxi ,xj = A exp(−1/(2γ 2 )||xi − xj ||2 ) with A, γ > 0 such that we obtain Gaussian
+basis functions.
+
+3.2    The BCM for Gaussian Process Regression
+Since the computational cost of the matrix inversion in Equation 6 scales as O(K 3 ) where
+K is the number of training data, the cost becomes prohibitive if K is large. There
+have been a few attempts at finding more efficient approximate solutions. Gibbs and
+MacKay (1997) have applied an algorithm developed by Skilling to Gaussian process
+
+
+                                               5
+
+[Page 6]
+regression (Skilling, 1993). This iterative algorithm scales as O(K 2 ). In the regression-
+filter algorithm by Zhu and Rohwer (1996) and Zhu et al. (1998), the functional space is
+projected into a lower-dimensional basis-function space where the Kalman filter algorithm
+can be used for training the coefficients of the basis functions. The latter approach scales
+as O(KN 2 ) where N is the number of basis functions.
+     The big advantage of the application of the BCM (Equation 4) to Gaussian process
+regression (Equations 6 and 7) is that now instead of having to invert a K-dimensional
+matrix we only have to invert approximately (K/M )-dimensional and NQ -dimensional
+matrices. If we set M = K/α where α is a constant, the BCM scales linearly in K. We
+found that M = K/NQ is a good choice to optimize the number of computations since
+then all matrices which have to be inverted have the same size. In this case the number
+of elements in each module is identical to NQ , the number of query points. In Section 7
+we will describe online versions of the algorithm which are well suited for data mining
+applications.
+     If NQ is large it can be more efficient to work with another formulation of the BCM
+which is described in Appendix 10.2.
+
+
+4     The BCM and Regression with Fixed Basis Func-
+      tions
+4.1       Regression with Fixed Basis Functions
+In the previous section the BCM was applied to a kernel based system, i.e. Gaussian
+process regression. For kernel based systems the BCM can be very useful for online
+learning and when the training data set is large. For regression with fixed basis functions,
+on the other hand, sufficient statistics exist such that large data sets and online learning
+is not problematic. Still there are two good reasons why we want to study the BCM in
+the context of systems with fixed basis functions. First, the system under consideration
+might have a large number —or even an infinite number— of basis functions such that
+working with posterior weight densities is infeasible and second, the study of these systems
+provides insights into kernel based systems.
+    Consider the same situation as in Section 2, only that f (x) is a superposition of N
+fixed basis functions, i.e.
+          N
+          X
+f (x) =         wi φi (x)
+          i=1
+
+where w = (w1 , . . . , wN )0 is the N −dimensional weight vector with a Gaussian weight
+prior with mean 0 and covariance Σw . Let (Φ)ki = φi (xm k ) be the design matrix, i.e. the
+matrix of the activations of the basis functions at the training data. Furthermore, let
+
+
+                                             6
+
+[Page 7]
+(Φq )ki = φi (xqk ) be the corresponding matrix for the query points. We obtain for the
+posterior weights a Gaussian density with mean
+                                   −1
+E(w|D) = Σ−1   0
+          w + Φ (Ψ
+                  mm −1
+                    ) Φ                   Φ0 (Ψmm )−1 g m                                           (9)
+
+and covariance
+                                     −1
+cov(w|D) = Σ−1   0
+            w + Φ (Ψ
+                    mm −1
+                      ) Φ                   .
+
+The posterior density of the query point is then also Gaussian with mean
+                                                            −1
+E(f q |D) = Φq E(w|D) = Φq Σ−1   0
+                            w + Φ (Ψ
+                                    mm −1
+                                      ) Φ                          Φ0 (Ψmm )−1 g m                 (10)
+
+and covariance
+                                           −1
+cov(f q |D) = Φq Σ−1   0
+                  w + Φ (Ψ
+                          mm −1
+                            ) Φ                   (Φq )0 .
+
+By substituting these expressions into Equations 4 and 5 we obtain the BCM solution.
+Note, that here Σqq = Φq Σw (Φq )0 . As a special case consider that Φq is a nonsingular
+square matrix, i.e. there are as many query points as there are parameters N . Then we
+obtain after some manipulations
+
+Ê(f q |D) = E(f q |D)
+
+i.e. the BCM approximation is identical to the solution we would have obtained if we had
+done Bayesian parameter updates. Assuming the model assumptions are correct this is
+the Bayes optimal prediction! This of course should be no surprise since N appropriate
+data points uniquely define the weights w and therefore also f is uniquely defined and the
+approximation of Equation 1 becomes an equality.3 We can see this also from Equation 10.
+If Φq is a square matrix with full rank, the optimal weight vector can be recovered from
+the expected value of f q by matrix inversion.
+
+4.2     Fixed Basis Functions and Gaussian Process Regression
+Note that by using basic matrix manipulations we can write the expectation in Equa-
+tion 10 also as
+
+E(f q |D) = Φq Σw Φ0 (Ψmm + ΦΣw Φ0 )−1 g m                                                         (11)
+
+and equivalently
+                                                              −1
+cov(f q |D) = Φq Σw (Φq )0 − Φq Σw Φ0 (Ψmm + ΦΣw Φ0 )              ΦΣ0w (Φq )0 .
+   3
+    For nonlinear systems we can replace the design matrix Φ by the matrix of first derivatives of the
+map at the inputs w.r.t. the weights (Tresp and Taniguchi, 1995). The equations in this section are then
+valid within the linearized approximation.
+
+
+                                                       7
+
+[Page 8]
+This is mathematically equivalent to Equation 6 and 7 if we substitute
+
+Σmm = ΦΣw Φ0         Σqm = Φq Σw Φ0         Σqq = Φq Σw (Φq )0 .                                        (12)
+
+This means that the solution we have obtained for fixed basis functions is identical to the
+solution for Gaussian process regression with kernel functions
+
+bj (xqi ) = σxqi ,xm
+                   j
+                     = φ(xqi )0 Σw φ(xm
+                                      j )                                                               (13)
+
+where φ(x) = (φ1 (x), . . . , φN (x))0 is the activation of the fixed basis functions at x. From
+this it is obvious that the kernel functions are simply linear combinations of the fixed
+basis functions and “live in” the same functional space. The maximum dimension of
+this space is equal to the number of fixed basis functions (assuming these are linearly
+independent).4 In the context of smoothing splines the relationship between fixed basis
+functions and kernel regression is explored by Wahba (1990) and in the context of a
+Bayesian setting by Neal (1996, 1997), Williams (1996, 1997, 1998a, 1998b) and MacKay
+(1998).
+    Note that according to Equation 13, the covariance function of the response variables
+and therefore also the kernel function is defined by inner products in feature space. In
+the work on support vector machines (Vapnik, 1995) this relationship is also explored.
+There the question is posed, given the kernel function bj (x), is there a fixed basis function
+expansion which corresponds to these kernel functions. One answer is given by Mercer’s
+theorem which states that for symmetric and positive definite kernels a corresponding set
+of fixed basis function exists. Note also that if the kernel is known and if the number of
+basis functions is much larger than the number of training data points, the calculations
+in Equation 10 are much more expensive than the calculations in Equation 11, resp. 6.
+    The relationship between the support vector machine, kernel based regression and and
+basis function approaches was recently explored in papers by Poggio and Girosi (1998),
+Girosi (1998) and Smola, Schölkopf and Müller (1998). Note, that we can define the priors
+either in weight space with covariance Σw or in function space with covariance Σmm . This
+duality is also explored in Moody and Rögnvaldsson (1997) and in the regression-filter
+algorithm by Zhu and Rohwer (1996).
+
+
+5       Why the BCM Works
+The central question is under which conditions Equation 1 is a good approximation. One
+case is when the data sets are unconditionally independent, i.e. P (Di |Di−1 ) ≈ P (Di ).
+    4
+    An interesting case is when the number of fixed basis functions is infinite. Consider the case that we
+have an infinite number of uniformly distributed fixed radial
+                                                           R Gaussian basis functions φi (x) = G(x; xi , σ 2 )
+                                                      q         q                               q
+and Σw = I where I is the unit matrix. Then bj (xi ) = G(xi ; x, σ 2 )G(xm           2              m      2
+                                                                             j ; x, σ )dx ∝ G(xi ; xj , 2σ )
+which is a Gaussian with twice the variance. We will use Gaussian kernel functions in the experiments.
+G(x; c, Σ) is our notation for a normal density function with mean c and covariance Σ evaluated at x.
+
+
+                                                      8
+
+[Page 9]
+This might be achieved by first clustering the data and by then assigning the data of each
+cluster to a separate module. A second case where the approximation is valid, is if the
+data sets are independent conditioned on f q . In the previous section we have already seen
+an example where we even have the equality P (Di |Di−1 , f q ) = P (Di |f q ). We have shown
+that for a system with N fixed basis functions, N query points are sufficient such that
+the BCM provides the Bayes optimal prediction. Most kernel based systems, although,
+have infinite degrees of freedom which would require an infinite number of query points to
+make the previous equality valid. We have seen one exception in the previous section, i.e.
+a (degenerate) Gaussian process regression system which has the same number of degrees
+of freedom as the equivalent system with fixed basis functions.
+    In this section we will show that even for Gaussian process regression with infinte
+degrees of freedom, in typical cases only a limited number of degrees of freedom are really
+used such that even with a small number of query points, the BCM approximation is
+reasonable.
+
+5.1     The Dimension and the effective Degrees of Freedom
+In Gaussian process regression, the regression function lives in the space spanned by the
+kernel functions (Equations 6 and 8). Since the number of kernel functions is equal to the
+number of data points, the dimension of the subspace spanned by the kernel functions is
+upper bounded by the number of data points K. For two reasons, the dimension might
+be smaller than K. The first reason is that the data points are degenerate, for example if
+some input training data points appear several times in the data set. The second reason
+is that the kernel functions themselves are degenerate such that even for an arbitrary
+selection of input data, the dimension of the functional space represented by the kernel
+functions is upper bounded by dimmax . An example was given in section 4 where we gave
+an example of a finite dimmax : for the system of fixed basis functions and the equivalent
+Gaussian process regression system we have dimmax = N .
+    In addition to the dimension, we can also define the effective degrees of freedom kernel
+regression (Hastie and Tibshirani, 1990). A reasonable definition for Gaussian process
+regression is
+ Data
+Pef f = trace (Σ
+                mm
+                   (Ψmm + Σmm )−1 )
+
+which measures how many degrees of freedom are used by the given data. This is analogous
+to the definition of the effective number of parameters by Wahba (1983), Hastie and
+Tibshirani (1990), Moody (1992) and MacKay (1992).5 Let {λ0 , . . . λK } be the eigenvalues
+   5
+    Note, that Σmm (Ψmm + Σmm )−1 maps training targets into predictions at the same locations. This
+expression is therefore equivalent to the so called hat matrix in linear regression. There analogously, the
+trace of the hat matrix is defined as the effective number of parameters.
+
+
+                                                    9
+
+[Page 10]
+of Σmm . Then we obtain
+           K
+ Data
+           X      λi
+Pef f =              2
+                       .
+           i=1 λi + σψ
+
+The effective degrees of freedom are therefore approximately equal to the number of
+eigenvalues which are greater than the noise variance. If σψ2 is small, the system uses
+                                                            Data
+all degrees of freedom to fit the data. For a large σψ2 , Pef f  → 0 and the data barely
+influence the solution (see Figure 1).
+                                          Data
+    We can therefore conclude that only Pef f query points are necessary to fix the relevant
+degrees of freedom of the system. We have to select the query points such that they fix
+these degrees of freedom.6
+    Independently, Ferrari-Trecate, Williams and Opper (1999) made similar observation.
+They found that for small amounts of data the coefficients of the eigenfunctions with small
+eigenvalues are not well determined by the data, and thus can effectively be ignored.
+
+5.2      Dependency Graph
+Another way of looking at the issue is to use a dependency graph which will provide
+us with a more general view on the BCM. Consider again the case that a set of past
+observations D is partitioned into M smaller data sets D = {D1 , . . . , DM }. In a typical
+statistical model the data sets are independent given all the parameters in a model w.
+Furthermore a future prediction f ∗ is independent of the training data sets given the
+parameters. The corresponding dependency graph is shown in Figure 2 (left). Let’s
+assume that there is another (typically vectorial) variable f q which is independent of f ∗
+and the data sets given w. In the previous discussion we always assumed that f ∗ ∈ f q
+but in Section 7 we will also be interested in the case that this is not the case. If we now
+consider a probabilistic model without w, i.e. if we marginalize out the parameters w,
+then f ∗ , f q and all the data sets will in general become fully dependent. On the other
+hand, if we can assume that w is almost uniquely determined by f q the approximation
+that given f q the data sets and f ∗ are all mutually independent might still be reasonable
+(Figure 2, right).
+    Explicitly, we assume that, first,
+P (Di |f q , f ∗ , D \ Di ) ≈ P (Di |f q )
+which means that if f q is fixed, the different data sets are mutually independent and also
+independent of f ∗ . One case where this is true is if w is deterministically determined
+function by f q . Secondly we assume that
+P (f ∗ |D, f q ) ≈ P (f ∗ |f q ).
+   6
+    An impractical solution would be to include all training data in the set of query data, i.e. f m ⊆ f q .
+Although this would guarantee the conditional independence of the measurements, the set of query points
+would obviously be too large.”
+
+                                                    10
+
+[Page 11]
+gamma = 0.01                          gamma = 0.03                          gamma = 0.1
+ 100                                    100                                   100
+
+  80                                     80                                    80
+
+  60                                     60                                    60
+
+  40                                     40                                    40
+
+  20                                     20                                    20
+
+   0                                      0                                     0
+        20     40       60   80   100         20     40       60   80   100         20     40       60   80   100
+                    K                                     K                                     K
+
+                                                             Data
+Figure 1: Shown are the effective degrees of freedom Pef      f   (continuous) and the rank of
+  mm
+Σ     (dashed) as a function of the number of training data K. The rank of Σmm is a lower
+bound of the dimension of the space spanned by the kernel functions. The rank is here
+calculated as the number of singular values that are larger than tol = K×norm(Σmm )×eps
+where eps = 2.2204 × 10−16 and norm(Σmm ) is the largest singular value of Σmm (default
+matlab settings). As in the experiments in Section 8, for two locations in input space
+xi and xj , we set σxi ,xj = exp(−1/(2γ 2 )||xi − xj ||2 ) where γ is a positive constant. The
+locations of the input training data were chosen randomly in the interval [0, 1]. For the
+                                                 Data
+noise variance we have σψ = 0.1. Note that Pef    f is always smaller than K, especially for
+            Data
+large K. Pef f also decreases when we assume a strong correlation (i.e. a large γ). The
+                        Data
+rank is larger than Pef   f  but also smaller than K in particular for large γ and K. For
+this particular covariance structure dimmax is theoretically infinite. As the plots show —
+if the input data are drawn always from the same distribution — for practical purposes
+dimmax might be considered to be finite if γ is large.
+
+
+                                                      11
+
+[Page 12]
+fq                             D1                                           D1
+
+    f*                   w                     D2                   f*               fq     D2
+                                               ...                                          ...
+                                               DM                                           DM
+Figure 2: On the left we show the dependency structure of parameterized Bayesian learn-
+ing. On the right we show the approximate dependency structure we assume for the
+BCM.
+
+This says that given f q , D does not provide you with additional information about f ∗ .
+This is guaranteed for example if f ∗ ∈ f q as in Section 2 or if —as before— w is deter-
+ministically determined by f q .7 Under these two assumptions
+                             M                          M
+                  1                             1
+P̂ (f q |D) =       P (f q ) P (Di |f q ) ∝                P (f q |Di )
+                            Y                          Y
+                                                q M −1
+                                                                                             (14)
+                  D         i=1             P (f )     i=1
+
+and
+                 Z
+P̂ (f ∗ |D) =        P (f ∗ |f q )P̂ (f q |D) df q .                                         (15)
+
+Equation 14 is the basis for the BCM (compare Equation 3). Equation 15 shows how
+a new prediction of f ∗ can be derived from P̂ (f q |D). The dependency structure can
+experimentally be determined for Gaussian process regression by analyzing the inverse
+covariance structure (Appendix 10.3).
+
+
+6         The Idea Behind the BCM Applied to a Frequen-
+          tist Setting
+So far we have developed the BCM in a Bayesian setting. In this section we apply the
+basic idea behind the BCM to a frequentist setting. The basic difference is that here we
+have to form expectations over data rather than parameters.
+   In Tresp and Taniguchi (1995) and Taniguchi and Tresp (1997) an input dependent
+weighting scheme was introduced which takes into account the input dependent certainty
+    7
+        In Section 7.1 on online learning we will also consider the case where f ∗ ∈
+                                                                                   / f q.
+
+                                                        12
+
+[Page 13]
+of an estimator. This approach is now extended to include the ideas developed in this
+paper. In contrast to the previous work, we allow that estimates at other query points can
+be used for improving the estimate at a given point x. As before, we use NQ query points.
+Let there be M estimators and let fˆi (x) denote the estimate of the i−th estimator at input
+x. Let fˆiq = (fˆi (xq1 ), . . . , fˆi (xqNQ ))0 denote the vector of responses of the i−th estimator to
+all query points and let fˆq = ((fˆ1q )0 , . . . , (fˆM   q 0 0
+                                                            ) ) denote the vector of all responses of all
+estimators. We assume that all estimators are unbiased. Then our goal is to form a linear
+combination of the predictions at the query points
+fˆcomb
+  q
+       = Afˆq
+where A is a NQ × (NQ M ) matrix of unknown coefficients such that the expected error
+
+E[(tq − Afˆq )0 (tq − Afˆq )]
+is minimum where tq is the (unknown) vector of true expectations at the query points.
+Using the bias-variance decomposition for linearly combined systems we obtain8
+E[(tq − Afˆq )0 (tq − Afˆq )]
+                             0                                                 0                    
+=E           E(Afˆq ) − Afˆq          E(Afˆq ) − Afˆq        +E        E(Afˆq ) − tq          E(Afˆq ) − tq
+
+= trace(AΩA0 ) + (AE[fˆq ] − tq )0 (AE[fˆq ] − tq ).
+
+The term in the trace is the covariance of the combined estimator and the second term is
+the bias of the combined estimator and
+                                
+(Ω)ij = cov (fˆq )i , (fˆq )j .
+Note, that at this point we include the case that different estimators are correlated. We
+want to enforce the constraint that the combined system is unbiased. This can be enforced
+if we require that
+AI = I NQ
+where I NQ is a NQ −dimensional unit matrix and I = (I NQ , . . . , I NQ )0 concatenates M unit
+matrices. Under these constraints it can easily be shown that E(fˆcomb     q
+                                                                               ) = AE[fˆq ] = tq .
+Using Lagrange multipliers to enforce the constraint, we obtain for the optimal coefficients
+A = (I 0 Ω−1 I)−1 I 0 Ω−1 .
+This is the most general result allowing for both correlations between estimators and
+between query points. In our case we assume that the individual estimators were trained
+   8
+       In his section expectations are taken w.r.t. different data sets.
+
+                                                             13
+
+[Page 14]
+on different data sets which means that their respective prediction errors are uncorrelated.
+In this case
+    cov1qq   0        ...     0
+                                    
+   0          qq
+           cov 2      ...     0 
+Ω=
+                                  
+   ...     ...       ... ... 
+                                   
+                                qq
+      0      0        . . . covM
+where coviqq is the covariance matrix of the query points for the i−th estimator. Then
+                      −1
+           M                 M
+                                                      !
+fˆcomb
+  q
+       =  (covjqq )−1            (coviqq )−1 fˆiq
+          X                  X
+                                                          .                              (16)
+          j=1                i=1
+
+Note, the similarity to Equation 4 if (Σqq )−1 → 0, i.e. if we have a very “weak” prior.
+Note again that the covariance matrices are w.r.t. responses in the same estimator and not
+between estimators. For linear systems with fixed basis functions, covjqq can be calculated
+using well known formulas from linear regression (Sen and Srivastava, 1990). In Tresp
+and Taniguchi, 1995 and Taniguchi and Tresp, 1997 it is described how the covariance of
+the prediction of estimators can be calculated for nonlinear systems.
+
+
+7     Extensions
+7.1       Online BCM
+In this section we derive an online version of the BCM. We assume that data arrive
+continuously in time. Let Dk denote the data points collected between time t(k) and
+t(k − 1) and let Dk = {D1 , . . . , Dk } denote the set of all data collected up to time t(k).
+    We can derive an algorithm which directly adapts the posterior probabilities of f Q .
+The iterations are based on the Kalman filter and yields for k = 1, 2, . . .
+Ak = Ak−1 + Kk (E(f q |Dk ) − Ak−1 )
+
+Kk = Sk−1 (Sk−1 + cov(f q |Dk ))−1
+
+Sk = Sk−1 − Kk (Sk−1 + cov(f q |Dk ))Kk0
+
+with S0 = Σqq and A0 = (0, . . . , 0)0 . At any time
+             1 qq 1 qq
+Ê(f q |Dk ) = Σ ( Σ − Sk )−1 Ak .
+             k     k
+Note that only one matrix and one vector of the size of the number of query points need
+to be stored which makes this online version of the BCM applicable for data mining
+applications. If NQ is large, the Kalman filter described in Appendix 10.2 might be more
+suitable.
+
+                                                          14
+
+[Page 15]
+7.2     Varying Query Points
+In some cases, particularly in online learning, we might be interested in the responses at
+additional query points. The goal is then to infer from the estimated density at the query
+points f q the density at other query points f ∗ . Using the approximation in Section 5,
+P̂ (f ∗ |D) is Gaussian distributed with
+Ê(f ∗ |D) = Σ∗q (Σqq )−1 Ê(f q |Dk ).                                                    (17)
+Note, that this equation describes the superposition of basis functions defined for every
+query point f q and evaluated at f ∗ with weights (Σqq )−1 Ê(f q |Dk ). Note also, that these
+operations are relatively inexpensive. Furthermore the covariance becomes
+                                                    d q |D) (Σ∗q (Σqq )−1 )0 .
+d ∗ |D) = Σ∗∗ − Σ∗q (Σqq )−1 (Σ∗q )0 + Σ∗q (Σqq )−1 cov(f
+cov(f
+                                                            d q |D) has small elements
+The covariance of the prediction is small if the covariance cov(f
+and if f ∗ can be well determined from f q .
+
+
+8     Experiments
+In the experiments we set for two locations in input space xi and xj : σxi ,xj = A exp(−1/(2γ 2 )||xi −
+xj ||2 ) where A, γ are positive constants. In the first experiments we used an artificial data
+set. The input space is Dim = 5−dimensional and the inputs were randomly chosen in
+x ∈ [−1, 1]Dim . Targets were generated by adding independent Gaussian noise with a
+standard deviation of 0.1 to a map defined by 5 normalized Gaussian basis functions (see
+Appendix 10.4).
+     The width parameter γ and the ‘noise to prior’ - factor σψ2 /A were optimized using
+a validation set of size 100 and were then left fixed for all experiments. Alternative
+approaches to estimate (or to integrate out) these hyperparameters are described by
+Gibbs and MacKay (1997), Neal (1996) and Williams and Rasmussen (1996).
+     Figure 3 (left) shows the CPU-time for the different algorithms as a function of the
+number of training samples. Clearly, the CPU-time for Gaussian process regression scales
+as K 3 . The two versions of the BCM schemes scale linearly. Also note that for K/M =
+100 ≈ K/NQ (in the experiment, NQ = 128) we obtain the least computational cost.
+     Figures 3 (right) shows the mean squared query-set error for simple Gaussian process
+regression and for the BCM. As can be seen, the BCM is not significantly worse than the
+Gaussian process regression system with only one module. Note, that the average error
+of the individual modules is considerably worse than the BCM solution and that simple
+averaging of the predictions of the modules is a reasonable approach but considerably
+worse than the BCM.
+     Figure 4 (left) shows the mean squared query-set error of the BCM as a function
+of the query set size NQ . As confirmed by the theory, for small NQ , the performance
+deteriorates. We obtain better results when we query more at the same time!
+
+                                              15
+
+[Page 16]
+300                                                       0.05
+
+
+           250
+                                                                     0.04
+
+           200
+
+                                                       query−set error
+CPU−time [s]
+
+
+                                                                     0.03
+           150
+
+                                                                     0.02
+           100
+
+                                                                     0.01
+               50
+
+
+               0                                                         0
+                    200   400       600   800   1000                         200   400       600   800   1000
+                                K                                                        K
+
+
+Figure 3: Left: CPU-time in seconds as a function of the training set size K for M = 1
+(Gaussian process regression, continuous) and the BCM with module size K/M = 10
+(dash-dotted) and module size K/M = 100 (dashed). In these experiments the number
+of query points was NQ = 128.
+Right: The mean squared query-set error as a function of the number of training data.
+The continuous line shows the performance of the simple Gaussian process regression
+system with only one module. For the other experiments the training data set is divided
+into K/100 modules of size 100. Shown are the average errors of the individual modules
+(dash-dotted), the error achieved by averaging the predictions of the modules (dotted),
+and the error of the BCM (dashed). Note that the error of the BCM is not significantly
+worse than the error of simple Gaussian process regression.
+
+
+                                                   16
+
+[Page 17]
+0.035                                                      0.06
+
+
+                                                                         0.05
+
+
+                  0.03                                                   0.04
+
+
+                                                           query−set error
+query−set error
+
+
+                                                                         0.03
+
+
+              0.025                                                      0.02
+
+
+                                                                         0.01
+
+
+                  0.02                                                       0
+                     20   40   60        80   100   120                       0   1   2   3   4   5          6
+                                    NQ                                                    K              4
+                                                                                                      x 10
+
+
+Figure 4: Left: The mean squared query-set error as a function of the number of query
+points NQ for a module size K/M = 100 and with K = 1000. Note that for small NQ ,
+the performance deteriorates.
+Right: The test of the online learning algorithms of Section 7.1 using the artificial data
+set. The continuous line is the mean squared query-set error for NQ = 1000 and a
+module size of K/M = 1000 as a function of the number of training data K. The width
+parameter γ and the ‘noise to prior’ - factor σψ2 /A were optimized for the large data set
+(K = 60000). The dash dotted line shows the error of Gaussian process regression (M=1)
+with K = 1000, approximately the largest training data size suitable for Gaussian process
+regression. Here, the width parameter γ and the ‘noise to prior’ - factor σψ2 /A were
+optimized using a validation set of size K = 1000. Note the great improvement with the
+BCM which can employ the larger data sets. The dashed line is the performance of the
+BCM with NQ = 100. Note, that the full benefit of the larger data set is only exploited
+by the larger NQ . For K = 60000 Gaussian process regression would need an estimated
+one year of CPU-time using a typical workstation, whereas the BCM with NQ = 100 only
+required a few minutes and with NQ = 1000 a few hours.
+
+
+                                                          17
+
+[Page 18]
+In the second set of experiments we tested the performance using a number of real
+and artificial data sets. Here we found it more useful to normalize the error. The relative
+error is defined as msear = (msea −msef )/msef where msea is the mean squared query-set
+error of algorithm a and msef is the mean squared query-set error of Gaussian process
+regression (M = 1).
+    Table 1 and Table 2 summarize the results. Well demonstrated is the excellent perfor-
+                                               Data
+mance of the BCM. The results show that Pef     f is indeed a good indication of how many
+                                                                            Data
+query points are required: if the number of query points is larger than Pef  f , the perfor-
+mance of the BCM solution is hardly distinguishable from the performance of Gaussian
+process regression with only one module.
+    For the real world data (Table 1) we obtain excellent performance for the BUPA and
+                                       Data
+the DIABETES data sets with a Pef        f  of 16 and 64, respectively, and slightly worse
+                                                                       Data
+performance for the WAVEFORM and the HOUSING data with a Pef             f  of 223 and 138,
+respectively. A possible explanation for the slightly worse performance for the Boston
+housing data set might be the well known heteroscedasticity (unequal target noise vari-
+ance) exhibited by this data set.
+                                                                       Data
+    For the artificial data set (Table 2) it can be seen that a large Pef f  is obtained for
+a data set with no noise and a high dimensional data set with 50 inputs. In contrast a
+         Data
+small Pef  f  is obtained for a noisy data set and for a low dimensional data set.
+    In our third experiment (Figure 4, right) we tested the online BCM described in
+Section 7.1. Note, that the BCM with K = 60000 achieves results unobtainable with
+Gaussian process regression which is limited to a training data set of approximately K =
+1000. Considering the excellent results obtained by the BCM for K = 60000 as displayed
+in the figure one might ask how close the BCM solution comes to a simple Gaussian
+process regression system for such a large data set. We expect that the latter should give
+better results since the width parameter γ can be optimized for the large training data
+set of size K = 60000. Typically, the optimal γ decreases with K (Hastie and Tibshirani,
+1990). For the BCM, γ is chosen such that the effective degrees of freedom approximately
+matches the number of query points NQ so the optimal γ should be more or less be
+independent of K. Experimentally, we found that scaling γ down with K also improves
+performance for the BCM but that γ cannot be scaled down as much as in case of the
+simple Gaussian regression model. But recall that for K = 60000, the simple Gaussian
+process regression system would require one year of CPU-time.
+
+
+9    Conclusions
+We have introduced the BCM and have applied it to Gaussian process regression and
+to systems with fixed basis functions. We found experimentally that the BCM provides
+excellent predictions on several data sets. The CPU-time of the BCM scales linearly in
+the number of training data and the BMC can therefore be used in applications with
+
+
+                                            18
+
+[Page 19]
+Table 1: The table shows results from real world data. These data sets can be retrieved
+from the UCI data base at http://www.ics.uci.edu/ mlearn/MLRepository.html. All data
+sets were normalized to a mean of zero and a standard deviation of one. Shown is the
+input dimension Dim, the number of training data used K, and the mean square query-set
+error of various algorithms. Shown are averages over 20 experiments from which error bars
+could be derived. In each experiment, data were assigned into training and query data
+randomly. The width parameter γ and the ‘noise to prior’ - factor σψ2 /A were optimized
+using a validation set of size 100. The first result (GPR) shows the mean squared query-
+set error of Gaussian process regression (M=1). The other rows show relative errors (see
+main text). BCM(i, j) shows the relative error with module size K/M = i and query-set
+size NQ = j. Also shown is the rank of Σmm (calculated as described in Figure 1) and the
+effective number of parameters.
+                    BUPA                  DIABETES           WAVEFORM        HOUSING
+  Dim               6                     8                  21              13
+  K (train. size) 200                     600                600             400
+  GPR               0.828 ± 0.028         0.681 ± 0.032      0.379 ± 0.019   0.1075 ± 0.0065
+                                      −4
+  BCM(10, 50)       (−2.6 ± 1.8) × 10     0.0095 ± 0.0030    0.0566 ± 0.0243 0.338 ± 0.132
+                                    −4
+  BCM(100, 50) (1.6 ± 1.8) × 10           −0.0027 ± 0.0023 0.0295 ± 0.0213 0.117 ± 0.038
+  BCM(10, 100) (0.1 ± 0.2) × 10−4         −0.0001 ± 0.0015 0.0037 ± 0.0095 0.196 ± 0.053
+                                    −4
+  BCM(100,100) (0.0 ± 0.1) × 10           −0.0011 ± 0.0010 0.0163 ± 0.0086 0.1138 ± 0.0568
+  rank              159                   600                600             400
+    Data
+  Pef f             16                    43                 223             138
+
+
+Table 2: Same as in Table 1 but with artificial data. The data are generated as described
+in the beginning of Section 8. As before, the width parameter γ and the ‘noise to prior’
+- factor σψ2 /A were optimized using a validation set of size 100. In columns from left to
+right, the experiments are characterized as: no noise σψ = 0 , large noise σψ = 0.5, high
+input dimension Dim = 50 and low input dimension Dim = 2. The large relative error
+for the ‘no noise’ experiment must be seen in connection with the small absolute error.
+                    ART (σψ = 0)     ART (σψ = .5) ART (σψ = 0.1)          ART (σψ = 0.1)
+ Dim                5                5                  50                 2
+ K                  600              600                600                600
+ GPR                0.0185 ± 0.0009 0.0529 ± 0.0026 0.0360 ± 0.0017        0.0022 ± 0.00012
+ BCM(10, 50)        0.3848 ± 0.0442 0.0021 ± 0.0013 0.4135 ± 0.0860        0.0809 ± 0.0221
+ BCM(100, 50) 0.3066 ± 0.0282 0.0011 ± 0.0012 0.0994 ± 0.0541              0.0928 ± 0.0157
+ BCM(10, 100) 0.1574 ± 0.0135 0.0001 ± 0.0000 −0.0923 ± 0.0181 −0.0007 ± 0.0008
+ BCM(100, 100) 0.0595 ± 0.0114 0.0000 ± 0.0000 −0.0527 ± 0.0166 0.0002 ± 0.0011
+ rank               600              600                600                242
+    Data
+ Pef f              121              22                 600                49
+
+
+                                          19
+
+[Page 20]
+large data sets as in data mining and in applications requiring online learning. May be
+the most surprising result is that the quality of the prediction of the BCM improves if
+several query points are calculated at the same time.
+
+
+Acknowledgements
+Fruitful discussions with Harald Steck, Michael Haft, Reimar Hofmann and Thomas
+Briegel and the comments of two anonymous reviewers are greatfully acknowledged.
+
+
+10         Appendix
+10.1       Product and Quotient of Gaussian Densities
+For the product of two Gaussian densities we obtain
+                                                                                                                   
+G(x; c1 , Σ1 )G(x; c2 , Σ2 ) ∝ G(x; Σ−1   −1 −1 −1      −1        −1   −1 −1
+                                     1 + Σ2 ) (Σ1 c1 + Σ2 c2 ), (Σ1 + Σ2 )
+
+and for the quotient of two Gaussian densities we obtain
+                                                                                                                       
+G(x; c1 , Σ1 )/G(x; c2 , Σ2 ) ∝ G x; (Σ−1   −1 −1 −1      −1        −1   −1 −1
+                                       1 − Σ2 ) (Σ1 c1 − Σ2 c2 ), (Σ1 − Σ2 )   .
+
+G(x; c, Σ) is our notation for a normal density function with mean c and covariance Σ
+evaluated at x.
+   Substituting Gaussian densities in Equation 3 we obtain
+                                       M
+      q                     1
+                                          G[f q ; E(f q |Di ), cov(f q |Di )]
+                                      Y
+P̂ (f |D) = const ×    q      qq M −1
+                    G[f ; 0, Σ ]      i=1
+
+                              1
+= const ×                                           ×
+             G[f q ; 0, Σqq /(M − 1)]
+  
+           M
+                                    !−1     M
+                                                                                      !     M
+                                                                                                                  !−1 
+G f q ;         cov(f q |Di )−1                    cov(f q |Di )−1 E(f q |Di ) ,                 cov(f q |Di )−1
+           X                                X                                               X
+                                                                                                                      
+           i=1                              i=1                                             i=1
+
+
+                                                            M
+                                                                                      !−1   M
+                                                                                                                                !
+                  h
+                      q                         qq −1                      q   i −1                      q   i −1       q   i
+                                                            X                               X
+= const × G f ; −(M − 1)(Σ )                            +         cov(f |D )                      cov(f |D ) E(f |D ) ,
+                                                            i=1                             i=1
+
+                                  M
+                                                           !−1
+                                                                  i
+                      qq −1                     q   i −1
+                                  X
+ −(M − 1)(Σ )                 +         cov(f |D )
+                                  i=1
+
+such that Equations 4 and 5 follow.
+
+                                                                      20

@@ -1,0 +1,882 @@
+[Page 761]
+732                                                          Chapter 20.        Statistical Learning Methods
+
+               posteriors over the hidden variables-is intractable, as in large Bayes nets. It turns out that
+               one can use an approximate E-step and still obtain an effective learning algorithm. With a
+               sampling algorithm such as MCMC (see Section 14.5), the learning process is very intuitive:
+               each state (configuration of hidden and observed variables) visited by MCMC is treated ex-
+               actly as if it were a complete observation. Thus, the parameters can be updated directly after
+               each MCMC transition. Other forms of approximate inference, such as variational and loopy
+               methods, have also proven effective for learning very large networks.
+
+               Learning Bayes net structures with hidden variables
+                In Section 20.2, we discussed the problem of learning Bayes net structures with complete
+                data. When hidden variables are taken into consideration, things get more difficult. In the
+                simplest case, the hidden variables are listed along with the observed variables; although
+                their values are not observed, the learning algorithm is told that they exist and must find
+                a place for them in the network structure. For example, an algorithm might try to learn
+                the structure shown in Figure 20.7(a), given the information that HeartDisease (a three-
+                valued variable) should be included in the model. If the learning algorithm is not told this
+                information, then there are two choices: either pretend that the data is really complete-which
+                forces the algorithm to learn the parameter-intensive model in Figure 20.7(b)-or invent new
+                hidden variables in order to simplify the model. The latter approach can be implemented by
+                including new modification choices in the structure search: in addition to modifying links,
+                the algorithm can add or delete a hidden variable or change its arity. Of course, the algorithm
+                will not know that the new variable it has invented is called HeartDisease; nor will it have
+                meaningful names for the values. Fortunately, newly invented hidden variables will usually be
+               connected to pre-existing variables, so a human expert can often inspect the local conditional
+               distributions involving the new variable and ascertain its meaning.
+                      As in the complete-data case, pure maximum-likelihood structure learning will result in
+               a completely connected network (moreover, one with no hidden variables), so some form of
+               complexity penalty is required. We can also apply MCMC to approximate Bayesian learning.
+               For example, we can learn mixtures of Gaussians with an unknown number of components by
+               sampling over the number; the approximate posterior distribution for the number of Gaussians
+               is given by the sampling frequencies of the MCMC process.
+                      So far, the process we have discussed has an outer loop that is a structural search pro-
+               cess and an inner loop that is a parametric optimization process. For the complete-data case,
+               the inner loop is very fast-just a matter of extracting conditional frequencies from the data
+               set. When there are hidden variables, the inner loop may involve many iterations of EM or a
+               gradient-based algorithm, and each iteration involves the calculation of posteriors in a Bayes
+               net, which is itself an NP-hard problem. To date, this approach has proved impractical for
+STRUCTURALEM   learning complex models. One possible improvement is the so-called structural EM algo-
+               rithm, which operates in much the same way as ordinary (parametric) EM except that the
+               algorithm can update the structure as well as the parameters. Just as ordinary EM uses the
+               current parameters to compute the expected counts in the E-step and then applies those counts
+               in the M-step to choose new parameters, structural EM uses the current structure to compute
+
+[Page 762]
+Section 20.4.         Instance-Based Learning                                                                 733
+                                                                           --
+
+                   expected counts and then applies those counts in the M-step to evaluate the likelihood for
+                   potential new structures. (This contrasts with the outer-looplinner-loop method, which com-
+                   putes new expected counts for each potential structure.) In thns way, structural EM may make
+                   several structural alterations to the network without once recomputing the expected counts,
+                   and is capable of learning nontrivial Bayes net structures. Nonetheless, much work remains
+                   to be done before we can say that the structure learning problem is solved.
+
+
+              So far, our discussion of statistical learning has focused primarily on fitting the parameters
+              of a restricted family of probability models to an unrestricted data set. For example, unsu-
+              pervised clustering using mixtures of Gaussians assumes that the data are explained by the
+              sum of a@ed number of Gaussian distributions. We call such methods parametric learn-
+PARAMETRIC    ing. Parametric learning methods are often simple and effective, but assuming a particular
+LEARNING
+              restricted family of models often oversimplifies what's happening in the real world, from
+              where the data come. Now, it is true when we have very little data, we cannot hope to learn a
+              complex and detailed model, but it seems silly to keep the hypothesis complexity fixed even
+               when the data set grows very large!
+NONPARAMETRIC        In contrast to parametric learning, nonparametric learning methods allow the hypoth-
+LEARNING
+              esis complexity to grow with the data. The more data we have, the wigglier the hypothesis
+LE ARNING
+INSTANCE-BASED
+               can be. We will look at two very simple families of nomnpararnetric instance-based learning
+               (or memory-based learning) methods, so called because they construct hypotheses directly
+               from the training instances themselves.
+
+                   Nearest-neighbor models
+NEAREST-NEIGHBOR   The key idea of nearest-neighbor models is that the properties of any particular input point x
+                   are likely to be similar to those of points in the neighborhood (ofx. For example, if we want to
+                   do density estimation-that is, estimate the value of an unluiown probability density at x-
+                   then we can simply measure the density with which points are scattered in the neighborhood
+                   of x. This sounds very simple, until we realize that we need to specify exactly what we mean
+                   by "neighborhood." If the neighborhood is too small, it wom't contain any data points; too
+                   large, and it may include all the data points, resulting in a density estimate that is the same
+                   everywhere. One solution is to define the neighborhood to be just big enough to include k
+                   points, where k is large enough to ensure a meaningful estimate. For fixed k , the size of
+                   the neighborhood varies-where data are sparse, the neighborhood is large, but where data
+                   are dense, the neighborhood is small. Figure 20.12(a) shows an example for data scattered
+                   in two dimensions. Figure 20.13 shows the results of k-nearest-neighbor density estimation
+                   from these data with k = 3, 10, and 40 respectively. For k == 3, the density estimate at any
+                   point is based on only 3 neighboring points and is highly variable. For k = 10, the estimate
+                   provides a good reconstruction of the true density shown in Figure 20.12(b). For k = 40, the
+                   neighborhood becomes too large and structure of the data is altogether lost. In practice, using
+
+[Page 763]
+734                                                            Chapter 20.    Statistical Learning Methods
+
+
+      I                                       *   .....             Density
+
+
+              0     0.2     0.4         0.6       0.8     1
+
+                                  (a)                                              (b)
+
+           Figure 20.12 (a) A 128-point subsample of the data shown in Figure 20.8(a), together
+           with two query points and their 10-nearest-neighborhoods. (b) A 3-D plot of the mixture of
+           Gaussians from which the data were generated.
+
+
+                     (a>                                      (b)                        (c)
+
+          Figure 20.13 Density estimation using k-nearest-neighbors, applied to the data in Fig-
+          ure 20.12(a), for k = 3, 10, and 40 respectively.
+
+
+      a value of k somewhere between 5 and 10 gives good results for most low-dimensional data
+      sets. A good value of k can also be chosen by using cross-validation.
+            To identify the nearest neighbors of a query point, we need a distance metric, D(xl, xz).
+      The two-dimensional example in Figure 20.12 uses Euclidean distance. This is inappropriate
+      when each dimension of the space is measuring something different-for example, height
+      and weight-because changing the scale of one dimension would change the set of nearest
+      neighbors. One solution is to standardize the scale for each dimension. To do this, we measure
+
+[Page 764]
+Section 20.4.         Instance-Based Learning                                                                       735
+
+                   the standard deviation of each feature over the whole data set and express feature values as
+                   multiples of the standard deviation for that feature. (This is a special case of the Mahalanobis
+MAHALANOBIS
+DISTANCE           distance, which takes into account the covariance of the feat~~res    as well.) Finally, for discrete
+HAMMING DISTANCE   features we can use the Hamming distance, which dlefines D(xl , x2) to be the number of
+                   features on which xl and x:! differ.
+                           Density estimates like those shown in Figure 20.13 define joint distributions over the
+                   input space. Unlike a Bayesian network, however, an instance-based representation cannot
+                   contain hidden variables, which means that we cannot perform unsupervised clustering as we
+                   did with the mixture-of-Gaussians model. We can still use the density estimate to predict a
+                    target value y given input feature values x by calculating P ( y (x)= P ( y , x) /P(x) , provided
+                    that the training data include values for the target feature.
+                           It is also possible to use the nearest-neighbor idea for direct supervised learning. Given
+                    a test example with input x, the output y = h(x) is obtained from the y-values of the k nearest
+                    neighbors ad x. In the discrete case, we can obtain a single prediction by majority v~ote.In the
+                    continuous case, we can average the k values or do local linear regression, fitting a hyperplane
+                    to the k points and predicting the value at x according to the hyperplane.
+                           The k-nearest-neighbor learning algorithm is very simple to implement, requires little
+                    in the way of tuning, and often performs quite well. It is a good thing to try first on a
+                    new learning problem. For large data sets, however, we require an efficient mechanism for
+                    finding the nearest neighbors of a query point x-siniply calculating the distance to every
+                    point would take far too long. A variety of ingenious methods have been proposed to make
+                    this step efficient by preprocessing the training data. Unfortunately, most of these methods
+                    do not scale well with the dimension of the space (i.e., the number of features).
+                           High-dimensional spaces pose an additional problem, namely that nearest neighbors in
+                     such spaces are usually a long way away! Consider a dlata set of size N in the d-dimensional
+                     unit hypercube, and assume hypercubic neighborhoods of side b and volume bd. (The same
+                     argument works with hyperspheres, but the formula for the volume of a hypersphere is more
+                     complicated.) To contain k points, the average neighlborhood must occupy a fraction k / N
+                     of the entire volume, which is 1. Hence, bd = k / N , or b = ( k / l \ ~ ) l / S~O. far, SO good. Now
+                     let the number of features d be 100 and let k be 10 and N be 1,000,000. Then we have b =
+                     0.89-that is, the neighborhood has to span almost the entire input space! This suggests that
+                     nearest-neighbor methods cannot be trusted for high-dimensional data. In low dimensions
+                     there is no problem; with d = 2 we have b = 0.003.
+
+                    Kernel models
+ KERNELMODEL        In a kernel model, we view each training instance as generating a little density function-a
+ KERNEL FUNCTION    kernel function-of its own. The density estimate as a whole is just the normalized sum of
+                    all the little kernel functions. A training instance at xi will generate a kernel function K(x, xi)
+                    that assigns a probability to each point x in the space. Thus, the density estimate is
+
+                                  1
+                           p(x) = N     C ~ ( xxi), .
+                                        2=1
+
+[Page 765]
+736                                                           Chapter 20.        Statistical Learning Methods
+
+
+                      Figure 20.14 Kernel density estimation for the data in Figure 20.12(a), using Gaussian
+                      kernels with w = 0.02, 0.07, and 0.20 respectively.
+
+                 The kernel function normally depends only on the distance D(x,  xi)from x to the instance xi.
+                 The most popular kernel function is (of course) the Gaussian. For simplicity, we will assume
+                 spherical Gaussians with standard deviation w along each axis, i.e.,
+
+
+                 where d is the number of dimensions in x. We still have the problem of choosing a suitable
+                  value for w; as before, making the neighborhood too small gives a very spiky estimate-see
+                 Figure 20.14(a). In (b), a medium value of w gives a very good reconstruction. In (c), too
+                 large a neighborhood results in losing the structure altogether. A good value of w can be
+                 chosen by using cross-validation.
+                       Supervised learning with kernels is done by taking a weighted combination of all the
+                 predictions from the training instances. (Compare this with k-nearest-neighbor prediction,
+                 which takes an unweighted combination of the nearest k instances.) The weight of the ith
+                 instance for a query point x is given by the value of the kernel K(x,    xi). For a discrete
+                 prediction, we can take a weighted vote; for a continuous prediction, we can take weighted
+                 average or a weighted linear regression. Notice that making predictions with kernels requires
+                 looking at every training instance. It is possible to combine kernels with nearest-neighbor
+                 indexing schemes to make weighted predictions from just the nearby instances.
+
+
+                 A neuron is a cell in the brain whose principal function is the collection, processing, and
+                 dissemination of electrical signals. Figure 1.2 on page 11 showed a schematic diagram of a
+                 typical neuron. The brain's information-processing capacity is thought to emerge primarily
+                 from networks of such neurons. For this reason, some of the earliest A1 work aimed to create
+NEURALNETWORKS   artificial neural networks. (Other names for the field include connectionism, parallel dis-
+
+[Page 766]
+Section 20.5.       Neural Networks                                                                              737
+
+                tributed processing, and neural computation.) Figure 20.15 shows a simple mathematical
+                model of the neuron devised by McCulloch and Pitts (1943). Roughly speaking, it "fires"
+                when a linear combination of its inputs exceeds some threshold. Since 1943, much more
+                detailed and realistic models have been developed, both for neurons and for larger systems
+                in the brain, leading to the modern field of computational neuroscience. On the other hand,
+                researchers in A1 and statistics became interested in the more abstract properties of neural
+                networks, such as their ability to perform distributed computation, to tolerate noisy inputs,
+                and to learn. Although we understand now that other lunds of systems-including Bayesian
+                networks-have these properties, neural networks remain one of the most popular and effec-
+                tive forms of learning system and are worthy of study in their own right.
+
+                Units in neural networks
+UNITS           Neural networks are composed of nodes or units (see Figure 2:0.15) connected by directed
+LINKS           links. A link from unit j to unit i serves to propagate tlhe activation aj from j to i. Each link
+ACTIVATION      also has a numeric weight WjIiassociated with it, which del.em~inesthe strength and sign of
+WEIGHT          the connection. Each unit i first computes a weighted sum of its inputs:
+                               n
+
+
+ACTIVATION
+FUNCTION        Then it applies an activation function g to this sum to derive the output:
+
+
+BIAS WEIGHT     Notice that we have included a bias weight Wo,iconnected to a fixed input ao = - 1. We
+                will explain its role in a moment.
+                      The activation function g is designed to meet two desiderata. First, we want the unit
+                to be "active" (near +1) when the "right" inputs are given, and "inactive" (near 0) when the
+                "wrong" inputs are given. Second, the activation needs to be nonlinear, otherwise the entire
+                neural network collapses into a simple linear function (see Exercise 20.17). Two choices for g
+
+                                            Bias Weight
+
+
+                I                        Input
+                                         Links
+                                                      Input   Activation
+                                                     Function Function     Output
+                                                                                          Output
+                                                                                          Links
+
+
+                     Figure 20.15 A simple mathematical model for a neuron. The unit's output activation is
+                     ai = g(Cy= W j , i a j ) ,where a, is the output activation of unit j and Wj,iis the weight on
+                     the link from unit j to this unit.
+
+[Page 767]
+738                                                                      Chapter     20.      Statistical Learning Methods
+
+T HRE S H O LD          are shown in Figure 20.16: the threshold function and the sigmoid function (also known as
+SIGMOIOF UNC TIO N      the logistic function). The sigmoid function has the advantage of being differentiable, which
+LOGISTIC F UNC T IO N   we will see later is important for the weight-learning algorithm. Notice that both functions
+                        have a threshold (either hard or soft) at zero; the bias weight     sets the actual threshold
+                        for the unit, in the sense that the unit is activated when the weighted sum of "real" inputs
+                        Cy= Wj,iaj(i.e., excluding the bias input) exceeds W O , ~ .
+
+
+                                                      (4                                      (b)
+                        -
+                             Figure 20.16     (a) The threshold activation function, which outputs 1 when the input is
+                             positive and 0 otherwise. (Sometimes the sign function is used instead, which outputs il
+                                                                                                    +
+                             depending on the sign of the input.) (b) The sigmoid function 1/(1 e-").
+
+                               We can get a feel for the operation of individual units by comparing them with logic
+                        gates. One of the original motivations for the design of individual units (McCulloch and
+                        Pitts, 1943) was their ability to represent basic Boolean functions. Figure 20.17 shows how
+                        the Boolean functions AND, OR, and NOT can be represented by threshold units with suitable
+                        weights. This is important because it means we can use these units to build a network to
+                        compute any Boolean function of the inputs.
+
+
+                                            AND                          OR                             NOT
+
+                            Figure 20.17       Units with a threshold activation function can act as logic gates, given ap-
+                             propriate input and bias weights.
+
+
+                        Network structures
+                        There are two main categories of neural network structures: acyclic or feed-forward net-
+FEED-F0RWARD
+NETWORKS                works and cyclic or recurrent networks. A feed-forward network represents a function of
+RECURRENT
+NETWORKS                its current input; thus, it has no internal state other than the weights themselves. A recurrent
+
+[Page 768]
+Section 20.5.      Neural Networks                                                                               739
+                                                                            --
+
+
+                network, on the other hand, feeds its outputs back into1 its own inputs. This means that the
+                activation levels of the network form a dynamical system that may reach a stable state or ex-
+                hibit oscillations or even chaotic behavior. Moreover, the response of the network to a given
+                input depends on its initial state, which may depend on previous inputs. Hence, recurrent
+                networks (unlike feed-forward networks) can support short-term memory. This makes them
+                more interesting as models of the brain, but also more difficult to understand. This section
+                will concentrate on feed-forward networks; some pointers for further reading on recurrent
+                networks are given at the end of the chapter.
+                       Let us look more closely into the assertion that a feed-forward network represents a
+                function of its inputs. Consider the simple network shown in Figure 20.18, which has two
+HIDDENUNITS     input units, two hidden units, and an output unit. (To keep things simple, we have omitted
+                the bias units in this example.) Given an input vector x == ( x l, x 2 ) ,the activations of the input
+                 units are set to ( a l ,a z )= (21,x 2 ) and the network computes
+                       a5 = g(w3,5a3 + W4,5a4)
+                           = g(w3,5g(w1,3al+ w2,3a2) + w4,5g(w1,4~1
+                                                                 $. w2,4a2)).                                 (20.1 1)
+                That is, by expressing the output of each hidden unit as a function (ofits inputs, we have shown
+                that output of the network as a whole, as, is a function of the network's inputs. Furthermore,
+                we see that the weights in the network act as parameters of this function; writing W for the
+                parameters, the network computes a function hw(x). ]By adjusting the weights, we change
+                the function that the network represents. This is how learning occurs in neural networks.
+
+
+                      Figure 20.18 A very simple neural network with two inputs, one hidden layer of two units,
+                      and one output.
+
+
+                      A neural network can be used for classification or regression. For Boolean classification
+                with continuous outputs (e.g., with sigmoid units), it is traditional to have a single output unit,
+                with a value over 0.5 interpreted as one class and a value bellow 0.5 as the other. For k-way
+                classificatior~,one could divide the single output unit's range intlo k portions, but itt is more
+                common to have k separate output units, with the value of each one representing the relative
+                likelihood of that class given the current input.
+ LAYERS               Feed-forward networks are usually arranged in layers, such that each unit receives input
+                only from units in the immediately preceding layer. In the next two subsections, we will look
+                at single layer networks, which have no hidden units, 2nd miultilayer networks, which have
+                one or more layers of hidden units.
+
+[Page 769]
+740                                                                 Chapter     20.      Statistical Learning Methods
+
+
+                               Input              Output
+                               Units      Ti      Units
+                                           (a>                                                 (b)
+                        Figure 20.19 (a) A perceptron network consisting of three perceptron output units that
+                        share five inputs. Looking at a particular output unit (say the second one, outlined in bold),
+                        we see that the weights on its incoming links have no effect on the other output units. (b) A
+                        graph of the output of a two-input perceptron unit with a sigmoid activation function.
+
+
+                   Single layer feed-forward neural networks (perceptrons)
+                   A network with all the inputs connected directly to the outputs is called a single-layer neural
+i      O           network,
+                   R          or a perceptron network. Since each output unit is independent of the others-
+PERCEPTRON         each weight affects only one of the outputs-we can limit our study to perceptrons with a
+                   single output unit, as explained in Figure 20.19(a).
+                         Let us begin by examining the hypothesis space that a perceptron can represent. With a
+                   threshold activation function, we can view the perceptron as representing a Boolean function.
+                   In addition to the elementary Boolean functions AND, OR, and NOT (Figure 20.17), a percep-
+                   tron can represent some quite "complex" Boolean functions very compactly. For example,
+                   the majority function, which outputs a 1 only if more than half of its n inputs are 1, can
+                   be represented by a perceptron with each W j= 1 and threshold Wo= n/2. A decision tree
+                   would need 0 ( 2 n ) nodes to represent this function.
+                         Unfortunately, there are many Boolean functions that the threshold perceptron cannot
+                   represent. Looking at Equation (20.10), we see that the threshold perceptron returns 1 if and
+                   only if the weighted sum of its inputs (including the bias) is positive:
+
+
+                   Now, the equation W . x = 0 defines a hyperplane in the input space, so the perceptron returns
+                   1 if and only if the input is on one side of that hyperplane. For this reason, the threshold
+LINEARSEPAF~ATOR   perceptron is called a linear separator. Figure 20.20(a) and (b) show this hyperplane (a
+                   line, in two dimensions) for the perceptron representations of the A N D and O R functions of
+                   two inputs. Black dots indicate a point in the input space where the value of the function
+                   is 1, and white dots indicate a point where the value is 0. The perceptron can represent
+                   these functions because there is some line that separates all the white dots from all the black
+
+[Page 770]
+Section 20.5.      Neura-                                                                                                         741
+
+
+                                                                                             ''I
+                                 L
+                                 7   .
+                                                                                                   t
+
+
+                             ,   A                -$             n   A     .-
+                                                                            ..v--
+                                                                                =a=o-.-b
+                                                                                   A
+
+                             "       4        -
+                                                  !    1,-
+                                                             I   l
+                                                                     I \
+                                                                           U
+                                                                               .   I   I..         n                  I     Y-.
+
+                                     ,,,, ,. ai-l€.%
+                                     !U,.%,
+                                                                                        --             ( L'J .Y I xor .r,
+
+
+                      Figure 20.20 Linear separability in threshold perceptrons. Black dots indicate a point in
+                      the input space where the value of the function is 1, and white dots indicate a point where the
+                      value is 0. The perceptron returns 1 on the region on the non-shaded side of the line. In (c),
+                      no such line exists that correctly classifies the inputs.
+
+LINEARLY
+SEPARABLE       dots. Such functions are called linearly separable. Figure 20.20(c) shows an example of
+                a function that is not linearly separable-the XOR function. Clearly, there is no way for a
+                threshold perceptron to learn this function. In general, threshold perceptrons can ,represent
+                only linearly separable functions. These constitute just a small fraction of all functions;
+                Exercise 20.14 asks you to quantify this fraction. Sigmoid perceptrons are similarly limited,
+                in the sense that they represent only "soft" linear separators. (See Figure 20.19(b).)
+                      Despite their limited expressive power, threshold1 perceptrons have some advantages.
+                In particular, there is a simple learning algorithm that will jit a threshold perceptron to any
+                linearly separable training set. Rather than present this algorithm, we will derive a closely
+                related algorithm for learning in sigmoid perceptrons.
+                      The idea behind this algorithm, and indeed behind most algorithms for neural network
+                learning, is lo adjust the weights of the network to minimize: some measure of the error on
+WEIGHTSPACE     the training set. Thus, learning is formulated as an optimization search in weight space.'
+                The "classical" measure of error is the sum of squared errors, which we used for linear
+                regression on page 720. The squared error for a single training example with input x and true
+                output y is written as
+
+
+                where hw(lr) is the output of the perceptron on the example.
+                      We can use gradient descent to reduce the squared error by calculating the partial deriva-
+                tive of E with respect to each weight. We have
+                        aE
+                       - - -Err x -       Err     a
+                            aw,                   aw,
+
+
+                  See Section 4.4 for general optimization techniques applicable to continuous spaces.
+
+[Page 771]
+742                                                                         Chapter 20.             Statistical Learning Methods
+
+                                                                                  . ~ the gradient descent algorithm, where
+                     where g' is the derivative of the activation f ~ n c t i o n In
+                     we want to reduce E, we update the weight as follows:
+                           W j t W j+ a x Err x g'(in)x xj ,
+                 where a! is the learning rate. Intuitively, this makes a lot of sense. If the error Err = y -
+                  hw (x) is positive, then the network output is too small and so the weights are increased for
+                 the positive inputs and decreased for the negative inputs. The opposite happens when the
+                 error is negative.10
+                        The complete algorithm is shown in Figure 20.21. It runs the training examples through
+                 the net one at a time, adjusting the weights slightly after each example to reduce the error.
+EPOCH            Each cycle through the examples is called an epoch. Epochs are repeated until some stop-
+                 ping criterion is reached-typically, that the weight changes have become very small. Other
+                 methods calculate the gradient for the whole training set by adding up all the gradient con-
+STOCHASTIC       tributions in Equation (20.12) before updating the weights. The stochastic gradient method
+G R A D IE N T
+                 selects examples randomly from the training set rather than cycling through them.
+
+
+                                                                     ( ~ X ~ ~returns
+                      function P E R C E P T R O N - L E A R N I N Gnetwork)    ~ ~ ~ ~a,perceptron hypothesis
+                        inputs: examples, a set of examples, each with input x = X I , . . . , xn and output y
+                                network, a perceptron with weights W j ,j = 0 . . . n, and activation function g
+
+
+                 I       repeat
+                             for each e in examples do
+                                 i n +- C,"= W j xj [el
+                                 Err +- y [el - g (in)
+                                             +
+                                 W j + W j a: x Err x g l ( i n ) x x j [ e ]
+                         until some stopping criterion is satisfied
+                         return N E U R A L - N E T - H Y P ~ T H E S I S ( ~ ~ ~ ~ ~ ~ ~ )
+
+
+                         Figure 20.21 The gradient descent learning algorithm for perceptrons, assuming a differ-
+                         entiable activation function g. For threshold perceptrons, the factor g l ( i n )is omitted from the
+                         weight update. N EURAL -N ET -H YPOTHESIS returns a hypothesis that computes the network
+                         output for any given example.
+
+
+                       Figure 20.22 shows the learning curve for a perceptron on two different problems. On
+                 the left, we show the curve for learning the majority function with 11 Boolean inputs (i.e.,
+                 the function outputs a 1 if 6 or more inputs are 1). As we would expect, the perceptron learns
+                 the function quite quickly, because the majority function is linearly separable. On the other
+                 hand, the decision-tree learner makes no progress, because the majority function is very hard
+                 (although not impossible) to represent as a decision tree. On the right, we have the restaurant
+                     For the sigmoid, this derivative is given by g 1 = g ( l - g ) .
+                     For threshold perceptrons, where g l ( i n ) is undefined, the original perceptron learning rule developed by
+                 Rosenblatt (1957) is identical to Equation (20.12) except that g l ( i n ) is omitted. Since g l ( i n ) is the same for
+                 all weights, its oinission changes only the magnitude and not the direction of the overall weight update for each
+                 example.
+
+[Page 772]
+Section 20.5.          Neural Networks                                                                                   743
+
+
+                                                   Perceptron
+                                                 Decision tree ---*---
+                                                                                                       Perceptron -+-
+                                                                                                     Decision tree
+
+                             0   10 20 30 40 50 60 70 80 90 100                  0   10 210 30 40 50 60 70 80 90 100
+                                         Training set size                                    Training set size
+                                                 (a)                                                 (b)
+
+                          Figure 20.22 Comparing the performance of perceptrons and decision trees. (a) Percep-
+                          trons are better at learning the majority function of 11 inputs. (b) Decision trees are better at
+                          learning the WillWait predicate in the restaurant example.
+
+                     example. The solution problem is easily represented as a decision tree, but is not linearly
+                     separable. The best plane through the data correctly classifies only 65%.
+                           So far, we have treated perceptrons as deterministic functions with possibly erroneous
+                     outputs. It is also possible to interpret the output of a sigmo~dperceptron as a probability-
+                     specifically, the probability that the true output is 1 given the inputs. With this interpretation,
+                     one can use the sigmoid as a canonical representation for conciitional distributions in Bayesian
+                     networks (see Section 14.3). One can also derive a learning rule using the standard method
+                     of maximizing the (conditional) log likelihood of the data, as described earlier in this chapter.
+                     Let's see how this works.
+                           Consider a single training example with true output value T, and let p be the probability
+                     returned by the perceptron for this example. If T = 1, the conditional probability of the
+                     datum is p, and if T = 0, the conditional probability of the datum is (1- p). Now we can use
+                     a simple trick to write the log likelihood in a form that is differentiable. The trick is that a 011
+ INDICATORVARIABLE   variable in the exponent of an expression acts as an indlicatoir variable: pT is p if T = 1 and
+                     1 otherwise; similarly (1- p)(l-T) is (1- p ) if T = 0 and 1 otherwise. Hence, we can write
+                     the log likelihood of the datum as
+                            L = log f l ( l - p ) ( l - T ) = T log p   + (1 T) log(] - p ) .
+                                                                            -                                          (20.13)
+                     Thanks to the properties of the sigmoid function, the gradient reduces to a very simple for-
+                     mula (Exercise 20.16):
+                             dL
+                            ---- = Err X xj .
+                            dWi
+                     Notice that the weight-update vector for maximum likelihood learning in sigmoid perceptrons
+                     is essentially identical to the update vector for squared error minimization. Thus, we could
+                     say that perceptrons have a probabilistic interpretation even when the learning rule is derived
+                     from a deterministic viewpoint.
+
+[Page 773]
+744                                                           Chapter     20.       Statistical Learning Methods
+
+       Multilayer feed-forward neural networks
+       Now we will consider networks with hidden units. The most common case involves a single
+       hidden layer,'' as in Figure 20.24. The advantage of adding hidden layers is that it enlarges
+       the space of hypotheses that the network can represent. Think of each hidden unit as a percep-
+       tron that represents a soft threshold function in the input space, as shown in Figure 20.19(b).
+       Then, think of an output unit as as a soft-thresholded linear combination of several such func-
+       tions. For example, by adding two opposite-facing soft threshold functions and thresholding
+       the result, we can obtain a "ridge" function as shown in Figure 20.23(a). Combining two such
+       ridges at right angles to each other (i.e., combining the outputs from four hidden units), we
+       obtain a "bump" as shown in Figure 20.23(b).
+
+
+                                    (a)                                                    (b)
+
+            Figure 20.23 (a) The result of combining two opposite-facing soft threshold functions to
+            produce a ridge. (b) The result of combining two ridges to produce a bump.
+
+            With more hidden units, we can produce more bumps of different sizes in more places.
+      In fact, with a single, sufficiently large hidden layer, it is possible to represent any continuous
+      function of the inputs with arbitrary accuracy; with two layers, even discontinuous functions
+      can be represented.12 Unfortunately, for any pavticular network structure, it is harder to
+      characterize exactly which functions can be represented and which ones cannot.
+            Suppose we want to construct a hidden layer network for the restaurant problem. We
+      have 10 attributes describing each example, so we will need 10 input units. How many hidden
+      units are needed? In Figure 20.24, we show a network with four hidden units. This turns out
+      to be about right for this problem. The problem of choosing the right number of hidden units
+      in advance is still not well understood. (See page 748.)
+            Learning algorithms for multilayer networks are similar to the perceptron learning al-
+      gorithm show in Figure 20.21. One minor difference is that we may have several outputs, so
+         Some people call this a three-layer network, and some call it a two-layer network (because the inputs aren't
+      "real" units). We will avoid confusion and call it a "single-hidden-layer network."
+      l2 The proof is complex, but the main point is that the required number of hidden units grows exponentially with
+      the number of inputs. For example, 2n/n hidden units are needed to encode all Boolean functions of n inputs.
+
+[Page 774]
+Section 20.5.        Neural Networks                                                                         745
+
+
+                        Output units         ai
+
+
+                                             y,
+                                              i
+
+
+                        Hidden units         aj
+
+
+                                             4,
+                                              j
+
+
+                          Input units        ak
+
+
+                       Figure 20.24 A multilayer neural network with one hiddein layer and 10 inputs, suitable
+                       for the restaurant problem.
+
+
+                   we have an output vector hw (x) rather than a single value, and each example has an output
+                   vector y. The major difference is that, whereas the errair y - hw at the output layer is clear,
+                   the error at the hidden layers seems mysterious because the training data does not say what
+BACK-PROPAGATION   value the hidden nodes should have. It turns out that we can lback-propagate the ell-or from
+                   the output layer to the hidden layers. The back-propagation process emerges directly from a
+                   derivation of the overall error gradient. First, we will describe the process with an intuitive
+                   justification; then, we will show the derivation.
+                          At the output layer, the weight-update rule is identical to Equation (20.12). We have
+                   multiple output units, so let Erri be ith component of the error vector y - hw. We will also
+                   find it convenient to define a modified error Ai = Erri x gf(ini),so that the weiglit-update
+                   rule becomes
+
+
+                   To update the connections between the input units and Ithe hidden units, we need to define a
+                   quantity analogous to the error term for output nodes. Here is where we do the error back-
+                   propagation. The idea is that hidden node j is "responsible" for some fraction of the error Ai
+                   in each of the output nodes to which it connects. Thus, the i?ii values are divided according
+                   to the strength of the connection between the hidden node and the output node and are prop-
+                   agated back to provide the Aj values for the hidden layer. The propagation rule for the A
+                   values is the following:
+                         A j = g'(inj)       Wj,,Ai.                                                      (20.15)
+                                         i
+                   Now the weight-update rule for the weights between the inputs an'd the hidden layer :is almost
+                   identical to the update rule for the output layer:
+
+
+                   'The back-propagation process can be summarized as follows:
+
+[Page 775]
+746                                                      Chapter     20.      Statistical Learning Methods
+
+
+          function B A C K - P R O P - L E A R N I N G (network)  ~ ~ ~ , a neural network
+                                                        ~ X U ~ ~ returns
+            inputs: examples, a set of examples, each with input vector x and output vector y
+                    network, a multilayer network with L layers, weights W j , i ,activation function g
+            repeat
+                for each e in examples do
+                    for each node j in the input layer do aj t xj [el
+                    f o r Q = 2 t oLdo
+                         ini t C j W j , i aj
+                         ai t g ( i n i )
+                    for each node i in the output layer do
+                         Ai + g' ( i n i ) x (yi [el - ai)
+                    fore=L- l t o l d o
+                         for each node j in layer !do
+                                          xi
+                             Aj +- g' ( i n j )    Wj,iAi
+                                                     +
+                             for each node i in layer Q 1 do
+                                 Wj,i +- Wj,i+       a X aj x ai
+            until some stopping criterion is satisfied
+            return NEURAL-NET-HYPOTHESIS(~~~WO~~)
+
+
+      1     Figure 20.25     The back-propagation algorithm for learning in multilayer networks.          1
+             Compute the A values for the output units, using the observed error.
+             Starting with output layer, repeat the following for each layer in the network, until the
+             earliest hidden layer is reached:
+                - Propagate the A values back to the previous layer.
+                - Update the weights between the two layers.
+      The detailed algorithm is shown in Figure 20.25.
+           For the mathematically inclined, we will now derive the back-propagation equations
+      from first principles. The squared error on a single example is defined as
+
+
+      where the sum is over the nodes in the output layer. To obtain the gradient with respect to a
+      specific weight Wj,iin the output layer, we need only expand out the activation ai as all other
+      terms in the summation are unaffected by Wj,i:
+
+[Page 776]
+Section 20.5.      Neural Networks                                                                                              747
+
+                with Ai defined as before. To obtain the gradient with respect to the Wk weights connecting
+                the input layer to the hidden layer, we have to keep the entire summation over i because
+                each output value ai may be affected by changes in Wk,j.We also have to expand out the
+                activations aj. We will show the derivation in gory detail because it is interesting to see how
+                the derivative operator propagates back through the netTwork:
+
+
+                                 = -                    = -akai ,
+                                           AiWj,ig'(inj)ar
+                                       i
+                where Aj is defined as before. Thus, we obtain the update rules obtained earlier from intuitive
+                considerations. It is also clear that the process can be continued for networks with more than
+                one hidden layer, which justifies the general algorithm given in Figure 20.25.
+                     Having made it through (or skipped over) all the mathematics, let's see how a single-
+                hidden-layer network performs on the restaurant problem. In Figure 20.26, we show two
+
+
+                                                                                                                            ,-,..'
+                                                                                      , , , ,%,
+                                                                                                  ;'\     ,,;...-/
+                                                                                                        \-.'
+                                                                                                                 ',;A%-,.
+
+
+                                                                             .,,,,,-.-,'
+
+                                                                                               Decision tree --
+                                                                                         Multilayer network
+
+
+                        0   50   100 150 200 250 300 350 400           0   10 20 30 40 50 60 70 80 90 100
+                                    Number of epochs                                 Training set size
+                                           (a)                                           (b)
+                                                                         -     -
+                     Figure 20.26 (a) Training curve showing the gradual reduction in error as weights are
+                     modified over several epochs, for a given set of examples in the restaurant domain. (b)
+                     Comparative learning curves showing that decision-tree learning does slightly better than
+                     back-propagation in a multilayer network.
+
+[Page 777]
+748                                                                        Chapter      20.        Statistical Learning Methods
+
+ TRAINING CURVE   curves. The first is a training curve, which shows the mean squared error on a given training
+                  set of 100 restaurant examples during the weight-updating process. This demonstrates that
+                  the network does indeed converge to a perfect fit to the training data. The second curve is the
+                  standard learning curve for the restaurant data. The neural network does learn well, although
+                  not quite as fast as decision-tree learning; this is perhaps not surprising, because the data were
+                  generated from a simple decision tree in the first place.
+                         Neural networks are capable of far more complex learning tasks of course, although it
+                  must be said that a certain amount of twiddling is needed to get the network structure right
+                  and to achieve convergence to something close to the global optimum in weight space. There
+                  are literally tens of thousands of published applications of neural networks. Section 20.7
+                  looks at one such application in more depth.
+
+                  Learning neural network structures
+                  So far, we have considered the problem of learning weights, given a fixed network structure;
+                   just as with Bayesian networks, we also need to understand how to find the best network
+                  structure. If we choose a network that is too big, it will be able to memorize all the examples
+                   by forming a large lookup table, but will not necessarily generalize well to inputs that have
+                  not been seen before.13 In other words, like all statistical models, neural networks are subject
+                  to overfitting when there are too many parameters in the model. We saw this in Figure 18.1
+                  (page 652), where the high-parameter models in (b) and (c) fit all the data, but might not
+                  generalize as well as the low-parameter models in (a) and (d).
+                         If we stick to fully connected networks, the only choices to be made concern the number
+                  of hidden layers and their sizes. The usual approach is to try several and keep the best. The
+                  cross-validation techniques of Chapter 18 are needed if we are to avoid peeking at the test
+                  set. That is, we choose the network architecture that gives the highest prediction accuracy on
+                                                                                    ,-
+                  the validation sets.
+                         If we want to consider networks that are not fully connected, then we need to find
+                  some effective search method through the very large space of possible connection topologies.
+DAMAGE
+OPTIMAL           The optimal brain damage algorithm begins with a fully connected network and removes
+                  connections from it. After the network is trained for the first time, an information-theoretic
+                  approach identifies an optimal selection of connections that can be dropped. The network
+                  is then retrained, and if its performance has not decreased then the process is repeated. In
+                  addition to removing connections, it is also possible to remove units that are not contributing
+                  much to the result.
+                         Several algorithms have been proposed for growing a larger network from a smaller one.
+TILING            One, the tiling algorithm, resembles decision-list learning. The idea is to start with a single
+                  unit that does its best to produce the correct output on as many of the training examples as
+                  possible. Subsequent units are added to take care of the examples that the first unit got wrong.
+                  The algorithm adds only as many units as are needed to cover all the examples.
+                  l3 It has been observed that very large networks do generalize well as long as the weights are kept small. This
+                  restriction keeps the activation values in the linear region of the sigmoid function g ( x ) where x is close to zero.
+                  This, in turn, means that the network behaves like a linear function (Exercise 20.17) with far fewer parameters.
+
+[Page 778]
+Section 20.6.      Kernel Machines                                                                                             749
+
+
+                Our discussion of neural networks left us with a dilemma. S~~ngle-layer     networks have a
+                simple and efficient learning algorithm, but have very limited expressive power-they can
+                learn only linear decision boundaries in the input space. Multillayer networks, on the other
+                hand, are inuch more expressive-they can represent general nonlinear functions-but are
+                very hard to train because of the abundance of local minima and the high dimensionality
+                of the weight space. In this section, we will explore a relatively new family of learning
+ ACHINE
+sUppoRTVECTOR
+M               methods called support vector machines (SVMs) or, more generally, kernel machines. To
+KERNELMACHINE   some extent, kernel machines give us the best of both worlds. That is, these methods use an
+                efficient training algorithm and can represent complex, nonlinear functions.
+                       The full treatment of kernel machines is beyond the scope of the book, but we can
+                illustrate the main idea through an example. Figure 20.27(a) shows a two-dimensional input
+                space defined by attributes x = (zl,xz), with positive examples (y = 1) inside a circular+
+                region and negative examples (y = - 1) outside. Clearly, there is no linear separator for this
+                 problem. Now, suppose we re-express the input data using some computed features-i.e., we
+                 map each input vector x to a new vector of feature values, F1(x).In particular, let as use the
+                 three featur~es
+
+
+                We will see shortly where these came from, but, for mow, just look at what happens. Fig-
+                ure 20.27(b) shows the data in the new, three-dimensional space defined by the three features;
+                the data are linearly separable in this space! This phenomeinon is actually fairly general: if
+                data are mapped into a space of sufficiently high dimension, lhen they will always be linearly
+                separable. Here, we used only three dimensions,14 but if we have N data points then, ex-
+                cept in special cases, they will always be separable in a space of N - 1 dimensions or more
+                (Exercise 20.21).
+                      So, is that it? Do we just produce loads of computed features and then find a linear
+                separator in the corresponding high-dimensional space? Unfortunately, it's not that easy.
+                Remember Ithat a linear separator in a space of d dimensions is defined by an equation with d
+                parameters, so we are in serious danger of overfitting the data if d = N, the number of data
+                points. (This is like overfitting data with a high-degree polynomial, which we discussed in
+                Chapter 18.) For this reason, kernel machines usually find the optimal linear separator-the
+MARGIN          one that has the largest margin between it and the positive examples on one side and the
+                negative examples on the other. (See Figure 20.28.) It can be shown, using arguments from
+                computational learning theory (Section 18.5), that this separator has desirable properties in
+                terms of robust generalization to new examples.
+QUADRATIC
+PROGRAMMING           Now, how do we find this separator? It turns out that thrs is a quadratic programming
+                optimization problem. Suppose we have examples x, with classifications y, = f1 and we
+                want to find an optimal separator in the input space; thein the quadratic programming problem
+
+                l 4 The reader may notice that we could have used just f l and f i ,but the 3'D mapping illustrates the idea better.
+
+[Page 779]
+750                                                   Chapter 20.      Statistical Learning Methods
+
+
+          -1.5   -1   -0.5    0    0.5    1    1.5
+                             X1
+
+                             (a>                                              (b)
+
+      Figure 20.27 (a) A two-dimensional training set with positive examples as black cir-
+                                                                                       +
+      cles and negative examples as white circles. The true decision boundary, xf x; 5 1,
+      is also shown. (b) The same data after mapping into a three-dimensional input space
+      (rc:,4,  f i x 1 z2).The circular decision boundary in (a) becomes a linear decision boundary
+      in three dimensions.
+
+
+                                                                                                      1
+
+
+                                                 x:
+
+      Figure 20.28    A close-up, projected onto the first two dimensions, of the optimal separator
+      shown in Figure 20.27(b). The separator is shown as a heavy line, with the closest points-the
+      support vectors-marked with circles. The margin is the separation between the positive
+      and negative examples.
+
+[Page 780]
+Section 20.6.         Kernel Machines                                                                                  751
+
+                   is to find values of the parameters ai that maximize the expression
+
+
+                   subject to the constraints a, 2 0 and C, a , y , = 0. Although the derivation of this expression
+                   is not crucial to the story, it does have two important properties. First, the expression has a
+                   single global maximum that can be found efficiently. Second, the data enter the eatpression
+                   only in the form of dot products of pairs of points. This second property is also true of the
+                   equation for the separator itself; once the optimal a , s have been calculated, it is
+
+                          h ( x ) = sign
+                                           ( i
+                                                 aiyi(x xi)
+                                                              i
+                   A final important property of the optimal separator defined by this equation is that the weights
+                   ai associated with each data point are zero except for those points closest to the separator-
+SUPPORT VECTOR     the so-called support vectors. (They are called this blecause they "hold up" the separating
+                   plane.) Because there are usually many fewer support vectors than data points, the effective
+                   number of parameters defining the optimal separator is usually much less than N.
+                         Now, we would not usually expect to find a linear separator in the input space x, but it
+                   is easy to see that we can find linear separators in the high-climensional feature space F ( x )
+                   simply by replacing xi . xj in Equation (20.17) with F ( x i ) . F ( x j ) . This by itself is not
+                   remarkable--replacing x by F ( x ) in any learning algorithm has the required effect--but the
+                   dot product has some special properties. It turns out that F ( x i ). F ( x j ) can often be computed
+                   without first computing F for each point. In our three- dimensional feature space defined by
+                   Equation (20.16), a little bit of algebra shows that
+
+
+                   The expression ( x , . x , ) ~is called a kernel function, usually written as K ( x , , x, ). In the
+                   kernel machine context, this means a function that can be applied to pairs of input data to
+                   evaluate dot products in some corresponding feature space. So, we can restate the claim at the
+                   beginning of this paragraph as follows: we can find linear separators in the high-dimensional
+                   feature space F ( x ) simply by replacing x, . x, in Equation (20.17) with a kernel function
+                   K ( x , , x , ) . Thus, we can learn in the high-dimensiona~lspace but we compute only kernel
+                   functions rather than the full list of features for each data point.
+                           The next step, which should by now be obvious, is to see that there's nothing special
+                   about the kernel K ( x , , x,) = ( x , . x , ) ~ .It corresponds to a particular higher-dimensional
+                   feature space, but other kernel functions correspond to other feature spaces. A venerable
+ MERCER'STHEOREM   result in mathematics, Mercer's theorem (1909), tells us that any "reasonable" l5 kernel
+                   function corresponds to some feature space. These feature spaces can be very large, even for
+ POLYNOMIAL
+ KERNEL            innocuous-looking kernels. For example, the polynomial kernel, K ( x , , x,) = ( 1 f x, . x , ) ~ ,
+                   corresponds to a feature space whose dimension is explonential in d. Using such kernels in
+                   Equation (20.17), then, optimal linear separators can be found eficiently in feature spaces
+                   with billions (or, in some cases, injinitely many) dimensions. The resulting linear separators,
+                    l5 Here, "reasonable" means that the matrix   Ki,= K(xi,
+                                                                           xj) is positive definite; see Appendix A.

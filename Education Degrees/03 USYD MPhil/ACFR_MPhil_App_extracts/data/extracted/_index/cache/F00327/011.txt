@@ -1,0 +1,685 @@
+[Page 201]
+CHAPTER 8. RELATED WORK                                                                           201
+
+Because of this, one might expect EBNN to have feature selection capabilities comparable
+to or better than MTL-backprop (because this information is well captured by input/output
+relations like partial derivatives), but to be poorer at eavesdropping on features developed by
+other tasks. Also, because derivatives are sensitive to noise and other sources of nonlinearity,
+MTL-backprop is likely to bene t more than EBNN from noisy related tasks, or related
+tasks that are highly nonlinear in ways that do not match nearly perfectly between tasks.
+    Because EBNN and MTL-backprop use di erent mechanisms and may bene t from dif-
+ferent kinds of task relationships, combining them may be bene cial. O'Sullivan is exploring
+a thesis that does this in an attempt to build life-long learning robots. As part of this work,
+he performed a comparison of EBNN and MTL-backprop on a robot perception task. Fig-
+ure 8.2 shows the percent improvement due to EBNN and MTL-backprop over traditional
+STL-backprop in this robot domain as a function of the number of training examples.
+                                        40
+
+                                        35
+         Percent Improvement Over STL
+
+
+                                        30
+
+                                        25
+                                                               MTL
+                                        20
+
+                                        15
+
+                                        10
+
+                                        5                                     EBNN
+
+                                        0
+
+                                        -5
+                                             0   10   20      30       40      50       60   70
+                                                      Sample Size (# Training Patterns)
+
+Figure 8.2: Improvement of EBNN and MTL-backprop over STL-backprop on a Robot
+Life-Long Learning Task (courtesy Joseph O'Sullivan).
+
+   Although in this domain MTL-backprop yields signi cantly more bene t than EBNN,
+O'Sullivan reports that combining the two methods on this problem performs better than
+MTL-backprop or EBNN alone, suggesting that some of the bene ts of EBNN and MTL-
+
+[Page 202]
+CHAPTER 8. RELATED WORK                                                                 202
+
+backprop are di erent.
+    [O'Sullivan & Thrun 1996] devised a serial transfer mechanism called TC for KNN that
+clusters previously learned tasks into sets of related tasks. In TC, the KNN attribute
+weights learned for previous tasks in the cluster most similar to the new task are used
+for the new task when the number of training patterns for the new task are too small to
+support accurate learning. TC is similar in some ways to the MTL-KNN method presented
+in Chapter 7. The main di erence is that MTL-KNN attempts to learn the set of attribute
+weights that yields optimal performance on both the main task and the extra tasks. The
+TC method does not learn a set of attribute weights optimal for a group of tasks. Instead,
+it uses the weights optimized for some previous task for the new task until enough training
+patterns for the new task are available to make optimizing attribute weights for the new
+task alone feasible. Combining MTL-KNN with TC should yield a method with the bene ts
+of each.
+    [Breiman & Friedman 1995] present a method called Curds & Whey that also combines
+sequential and parallel learning. Curds & Whey takes advantage of correlations between
+di erent prediction tasks. Models for di erent tasks are trained separately (i.e., via STL),
+but predictions from the separately learned models are combined before making the nal
+predictions. This sharing of the predictions of the models instead of the internal struc-
+ture learned by the models is quite di erent from MTL; combining the two methods is
+straightforward and might be advantageous in some domains.
+
+8.4 Hints
+[Hinton 1986] suggested that generalization in arti cial neural nets would improve if nets
+learned to represent underlying regularities of the domain better. Suddarth and Abu-
+Mostafa were among the rst to recognize that this might be accomplished by providing
+extra information at the outputs of a net. [Suddarth & Kergosien 1990; Suddarth & Holden
+1991] used extra outputs to inject rule hints into networks about what they should learn.
+This is MTL where the extra tasks are carefully engineered to coerce the net to learn
+speci c internal representations. The centerline extra tasks in the 1D-ALVINN domain in
+
+[Page 203]
+CHAPTER 8. RELATED WORK                                                                  203
+
+Section 2.1 are good examples of rule-injection hints. Suddarth and Holden were not very
+successful, however, in making their approach work on real problems.
+    [Abu-Mostafa 1990, 1993, 1996] provides hints to backprop nets via extra terms in the
+error signal backpropagated for the main task output. The extra error terms constrain
+what is learned to satisfy desired properties of main task such as monotonicity [Sill & Abu-
+Mostafa 1997], symmetry, or transitivity with respect to certain sets of inputs. MTL, which
+currently does not use extra error terms on the task outputs, could easily be used in concert
+with these techniques. EBNN, which also provides extra information through an output by
+adding an extra error term to that output (the error term for the partial derivative) is a
+form of hint where the information for the extra error term comes not from expertise about
+the domain but from previously learned related tasks.
+
+8.5 Unsupervised Learning
+We showed in Section 3.5 that MTL-backprop depends on a heretofore unrecognized ability
+of backprop to discover relationships between tasks without being given explicit training
+information about task relationships. In e ect, MTL-backprop does unsupervised cluster-
+ing of outputs based on their hidden layer representations. It should come as no surprise,
+then, that MTL is similar in some ways to other methods used for clustering and unsu-
+pervised learning. For example, small changes to the indices in COBWEB's [Fisher 1987]
+probabilistic information metric yields a metric suitable for judging splits in multitask de-
+cision trees. Whereas COBWEB considers all features as tasks to predict, MTL decision
+trees allow the user to specify which signals are inputs and which are training signals. This
+makes it easier to create additional tasks without committing to extra training information
+being available at run time, and also makes learning simpler in domains where some input
+features cannot reasonably be predicted. [Martin 1994, Martin & Billman 1994] explore
+how concept formation systems such as COBWEB can be extended to acquire overlapping
+concept descriptions. Their OLOC system is an incremental concept learner that learns
+overlapping probabilistic descriptions that improve predictive accuracy.
+    de Sa's Minimizing Disagreement Algorithm (MDA) [de Sa 1994] is an unsupervised
+
+[Page 204]
+CHAPTER 8. RELATED WORK                                                                   204
+
+learning method similar in spirit to MTL-backprop. In MDA, multiple unsupervised learn-
+ing tasks are trained in parallel and bias each other via supervisory signals from the other
+unsupervised tasks. One point-of-view that helps unify these two approaches is as follows:
+MTL-backprop is an attempt to bring an unsupervised learning component to backpropa-
+gation (a supervised learning method) by giving extra information to the MTL net through
+the extra training signals applied to extra outputs on the net. MDA is an attempt to bring
+a supervised learning component to vector quantization (an unsupervised learning method)
+by giving auxiliary signals to each vector quantization process through the extra training
+signals derived from vector quantization processes learning related unsupervised problems.
+The goal in both MTL-backprop and MDA is to improve the generalization capability of
+what is learned. (The work in Chapter 5 is joint work with de Sa. Because both MTL-
+backprop and MDA have supervised and unsupervised learning components, de Sa and
+I are both interested in understanding what information is best used for supervised and
+unsupervised learning.)
+
+8.6 Theories of Parallel Transfer
+Attempts have been made to develop theories of parallel transfer [Abu-Mostafa 1993; Baxter
+1994, 1995, 1996]. The most advanced thus far is Baxter's theory for representation learning
+in neural nets. It shows that the number of training patterns required to learn N strongly
+related tasks on one net grows as
+    O(a + Nb )
+where O(a) is a bound on the minimum number of training examples required to learn a
+single task, and O(a + b) is a bound on the number of examples required to learn all the tasks
+independently. What this bound says is that for a suciently large number of tasks, N ,
+the number of training examples needed to learn the N th task gets smaller if the previous
+N , 1 tasks already have been learned by the same net. For this to be true, one must
+assume that all tasks can be learned accurately from a common, compact representation,
+that the training patterns for each task are independently sampled, and that the learning
+procedure is an empirical risk minimizer that is able to bene t from the training signals of
+
+[Page 205]
+CHAPTER 8. RELATED WORK                                                                  205
+
+the multiple tasks.
+   Unfortunately, the theory developed so far has little relation to real-world uses of MTL.
+Limitations of the current theory are the following:
+    Because the theory assumes the training patterns for each task are independent, it
+     does not apply to most uses of MTL where the same training patterns are used for
+     all (or most) tasks.
+    The theory lacks a well de ned notion of task relatedness. In lieu of this, the current
+     theory makes assumptions about how much tasks overlap. For example, Baxter's
+     representation learning theory assumes that all tasks can be learned from one shared
+     hidden layer that is small relative to the number of tasks to be trained on it. In other
+     words, the theory assumes a bottleneck hidden layer is the appropriate architecture for
+     the tasks. This bottleneck assumption is rarely satis ed in practice unless the tasks
+     are very strongly related. We usually nd optimal performance requires increasing the
+     number of hidden units in the shared hidden layer as the number of tasks increases.
+     This empirical nding con icts with assumption made by the theory that the hidden
+     layer is constant size for any number of tasks. MTL is often applied to a number of
+     tasks that is small relative to the number of hidden units in the hidden layer because
+     MTL is often applied to tasks that are not so strongly related.
+    The theory yields loose worst-case bounds. It is possible to create synthetic problems
+     that satisfy the assumptions of the theory, but where increasing the number of tasks
+     hurts performance instead of helping as the theory predicts. The results are consistent
+     with the theory, but only because the bounds are loose enough to allow it.
+    The theory makes assumptions about the search procedure that are not easily justi ed
+     and is unable to account for behaviors of the search procedure that, in practice, are
+     critical. As just one example, if early stopping is not done correctly, MTL-backprop
+     often hurts performance instead of helping it. The theory is unable to account for
+     critical phenomena such as early stopping because it does not model how nets are
+     trained. This failure to model the search procedure is more serious than it might
+     seem. Consider an arti cial data set where training signals for multiple tasks are
+     generated from a common pre-de ned hidden layer. MTL-backprop nets trained on
+     these tasks often are unable to learn the tasks well when trained with the same number
+     of hidden units as the generator net even though the theory predicts that the net
+     with the same number of hidden units as the generator net should perform best. In
+     practice, often it is necessary to use more hidden units in the net being trained than
+     in the generator net. This is because backpropagation is a greedy search procedure
+     that does not perform well in tightly constrained search spaces. Nets trained with
+     backpropagation often need extra hidden units to facilitate search, even though a
+     smaller number of hidden units is sucient to represent the model to be learned.
+     Because the theory does not model the search procedures used to train nets in practice,
+     it makes di erent predictions from what often is observed in practice, and is thus
+     dicult to use prescriptively.
+
+[Page 206]
+CHAPTER 8. RELATED WORK                                                                   206
+
+    The fundamental problem with the theories of inductive transfer developed so far is that
+they are all based on restricted capacity arguments: if one xes the size of the model class
+(e.g., by xing the size of the hidden layer), but increases the complexity of what is to be
+learned (e.g., by making it predict more outputs), then the odds of nding a model in the
+  xed-model space that falsely appears to have high accuracy is reduced. This is equivalent
+to saying that if more task training signals can be accounted for using a xed number of bits,
+the probability that the model captured by those bits will reliably predict future patterns is
+greater. But capacity in arti cial neural nets trained with backprop is poorly understood.
+The number of hidden units is a poor measure of net capacity. Training the weights in a
+net changes its e ective capacity. Since we will train all nets, both STL and MTL, until
+we achieve maximum accuracy on the training and halt sets, we cannot claim that one net
+has more or less capacity once it is trained. Any net that is large enough can be trained
+to zero error on the training set. Thus all large enough nets can be trained to the same
+  nal e ective capacity. Our empirical results suggest best performance usually requires
+more hidden units as the number of tasks increases. Part of the reason for this is that if
+small nets are to t a nonlinear training set they must use larger weights. This makes them
+more nonlinear. Larger nets can t the same nonlinear training set using smaller weights
+because more weights are available. This makes them less nonlinear. Thus larger nets often
+learn smoother functions for the same training set. But the theory does not yet account
+for phenomena like this because it ignores the training procedure (e.g., backprop) and only
+applies to nets with restricted capacity.
+
+8.7 Methods for Handling Missing Data
+One application of MTL is to take features that will be missing at run time, but that are
+available for the training set, and use them as outputs instead of inputs. There are other
+ways to handle missing values. One approach is to treat each missing feature as a separate
+learning problem, and use predictions for missing values as inputs. (We tried this on the
+pneumonia problem and did not achieve performance comparable to MTL, but in some
+domains this works well.) Other approaches to missing data include marginalizing over
+
+[Page 207]
+CHAPTER 8. RELATED WORK                                                                   207
+
+the missing values in learned probabilistic models [Little & Rubin 1987; Tresp, Ahmad &
+Neuneier 1994], and using methods like EM to iteratively reestimate missing values from
+current estimates of the data density [Ghahramani & Jordan 1994, 1997].
+
+8.8 Bayesian Graphical Models
+Models trained with supervised learning usually model only the likelihood of the output
+given the inputs, i.e., they usually learn only the conditional probability of the output
+given the inputs. MTL makes better predictions for the outputs given the same inputs
+because it learns more complete models; training one model on multiple tasks drawn from
+the same domain helps the model better learn the regularities of that domain, and this
+helps prediction. Some Bayesian methods (frequently called graphical models) also learn
+domain models more complete than those usually learned with supervised learning. They
+learn the full joint probability distribution function that relates inputs and outputs. The
+comprehensiveness of these models allows them to handle missing values. Graphical models
+and MTL are attempting to do similar things: both try to make better predictions by
+learning more complete models. The largest di erences between graphical models and
+MTL are the following:
+
+  1. Graphical models have a strong probability semantics with normative (or normative
+     approximating) procedures for doing learning and making predictions from what has
+     been learned.
+  2. Graphical models often attempt to model the entire joint probability density for all
+     features and outputs, and in doing so treat inputs and outputs alike.
+  3. Graphical models sometimes attempt to learn models with causal semantics.
+
+    Di erence 1 is a point in favor of graphical models; where practical, strong probability
+semantics is desirable. Di erence 2, however, may not be an advantage. The main strength
+of supervised learning over unsupervised learning is that supervised learning knows what
+the outputs and inputs are, and it is free to do anything that yields better prediction on the
+outputs given the inputs. Supervised learning does not tradeo reduced accuracy on the
+
+[Page 208]
+CHAPTER 8. RELATED WORK                                                                  208
+
+outputs in order to achieve increased delity of the models for some of the inputs. Because
+graphical models often attempt to learn models that capture the causal structure of the
+domain, they are more constrained than traditional unsupervised learning techniques, and
+this may minimize some of the diculties associated with trying to learn models of all
+features. Nevertheless, the models learned by Bayesian graphical model methods may still
+learn more structure about a domain than is needed for optimal prediction on a prespeci ed
+set of outputs. It is not clear just now whether graphical models represent a better approach
+to accomplishing what MTL accomplishes, or whether the extra complexity of their models
+will make them inferior to traditional supervised learning and MTL.
+
+8.9 Other Uses of MTL
+8.9.1 Committee Machines
+[Munro & Parmanto 1997] use extra tasks to improve the generalization performance of
+a committee machine that combines the predictions of multiple learned experts. Because
+committee machines work better if the errors made by di erent committee members are
+decorrelated, they use a di erent extra task for each committee member to bias how it
+learns the main task. Each committee member learns the main task in a slightly di erent
+way, and the performance of the committee as a whole improves. Committee machines
+trained with extra tasks can be viewed as MTL with architectures more complex than
+the simple, fully connected MTL architectures presented here. One interesting feature
+of committee MTL architectures is that multiple copies of the main task are used, and
+this improves performance on the main task. Sometimes this same e ect is observed with
+simpler, fully connected MTL nets, too [Caruana 1993]. [Dietterich & Bakiri 1995] examine
+a much more sophisticated approach to bene tting from multiple copies of the main task
+by using multi-bit error-correcting codes as the output representation.
+
+8.9.2 Input Reconstruction (IRE)
+Pomerleau's ALVINN system used arti cial neural nets to learn to steer an autonomous
+vehicle. One of the important issues that arose in the ALVINN research was how to assess
+
+[Page 209]
+CHAPTER 8. RELATED WORK                                                                      209
+
+con dences in the steering predictions made by the net. Pomerleau developed a method
+called IRE (Input Reconstruction) to help assess con dences in the predictions. Figure 8.3
+shows an IRE net.
+
+
+                                        30x32 Encoder
+                                         Output Array
+
+                                           Sharp        Straight      Sharp
+                                           Left         Ahead         Right
+
+
+                                                                              30 Output
+                                                                                Units
+
+
+                                                                   4 Hidden
+                                                                     Units
+
+
+                                                                              30x32 Sensor
+                                                                              Input Retina
+
+
+Figure 8.3: IRE Net for Assessing Prediction Con dences in ALVINN (courtesy Dean
+Pomerleau).
+
+    The input to the net is a retina image of the road in front of the vehicle. There are
+two sets of outputs. The rst set of 30 outputs is a distributed output encoding used to
+represent steering direction. We would call this the main task. The second set of outputs
+is 30X32 rectangular image of outputs trained to reconstruct the input retina image. This
+reconstruction is trained in parallel with the main steering task, and it shares the hidden
+layer with the steering task. The hidden layer is small to prevent the net from learning
+direct connections between the retina inputs and the reconstructed output, and to insure
+that the hidden layer representation used for retina reconstruction is also used for the main
+steering task.
+    By assessing how closely the reconstructed image matches the input images, IRE is able
+
+[Page 210]
+CHAPTER 8. RELATED WORK                                                                  210
+
+to estimate how well the internal representations capture the structure in this particular
+road image. If the image is well reconstructed, presumably the hidden layer representation
+does a good job \understanding" this road image and thus one expects the steering direction
+predicted by the net should also be reliable. If, however, the image is poorly reconstructed,
+then the hidden layer presumably does not \recognize" this image and thus one might
+expect the steering prediction to be poorer.
+    The goal of IRE is to provide a mechanism for assessing con dences in predictions
+made by an ALVINN net, not to use image reconstruction as an extra task to improve
+performance on the main steering task. Pomerleau points out that IRE has the potential to
+hurt performance on the main steering task by training one hidden layer to learn steering
+and whatever features are necessary to reconstruct the image, even if they are unrelated to
+steering. Pomerleau notes, however, that in practice IRE did not hurt performance on the
+main steering task. Pomerleau also goes on to suggest a more complex IRE architecture
+that separates the hidden layer used for reconstruction from the hidden layer used for the
+main task. This architecture is virtually identical to the MTL-backprop architecture with
+separate private and public hidden layers described in Section 6.3.2.
+    As shown in Figure 8.3, Pomerleau's ALVINN nets use a distributed output coding for
+the main steering task. Instead of using one continuous output unit to code for the entire
+steering range, he uses 30 outputs trained to reproduce a Gaussian bump centered at the
+correct steering angle. This distributed output representation improves the accuracy and
+reduces the variance of the steering predictions. It is not clear what relation this multiple
+output representation has to MTL-backprop. It may be more similar to error-correcting
+output codes [Dietterich & Bakiri 1995] than to MTL. For example, steering accuracy
+might even improve if the 30 distributed outputs where trained on separate nets if this
+would de-correlate their errors enough to make the tted Gaussian bump more accurate.
+When trained on a single ALVINN net as Pomerleau does, steering performance probably
+could be improved by doing early stopping for each of the 30 outputs individually. Better
+performance might also be achieved by training 30 MTL nets on the outputs where each
+net has 30 outputs, but each net is optimized to perform best on one output at a time.
+
+[Page 211]
+CHAPTER 8. RELATED WORK                                                                   211
+
+8.9.3 Task-Speci c Selective Attention
+Baluja's thesis [Baluja 1996] considers the problem of training backprop nets on problems
+where knowing where to look improves recognition accuracy. For example, he trains back-
+prop nets to locate and recognize +'s and x's in a sequence of images where the +'s and x's
+move around in the input retina in a predictable (i.e., learnable) fashion. His main result
+shows that if there is noise in the input images (in the form of spurious +'s or x's that show
+up at random locations), the net learns better to locate and identify the non-spurious +'s
+and x's if the net is also used to predict where the non-spurious symbol will appear in the
+next image and this prediction is used to focus the attention of the net when it \sees" the
+next image. This focus of attention mechanism does not train the hidden layer jointly for the
+prediction and recognition tasks as MTL would. It does, however, use the prediction task
+to modify the inputs the net \sees" on the next image, and this a ects what the net learns
+as it is trained with backpropagation. This is a di erent approach to using related extra
+tasks (in this case location prediction) to improve the performance on the main tasks (in
+this case symbol localization and recognition). Because the main task has two components,
+location and recognition, Baluja performs experiments comparing separate nets trained on
+the two tasks with a single net trained on both tasks. The results of these experiments that
+when the noise is high, there is a bene t to training the two tasks together on one backprop
+net.
+
+[Page 212]
+Chapter 9
+Contributions, Discussion, and
+Future Work
+9.1 Contributions
+This thesis provided a clear demonstration that generalization performance can be improved
+by learning sets of related tasks together instead of learning them one at a time (Chapter 2).
+Although much of the work in this thesis was done using backpropagation in arti cial neural
+nets (Chapters 1{6), we also presented an algorithm for multitask learning in k-nearest
+neighbor/kernel methods (Chapter 7), and sketch an algorithm for multitask learning in
+decision trees (Section 9.2.12). These are three of the more mature, and more successful,
+learning methods to date. The fact that multitask learning can be applied to each of these
+machine learning methods demonstrates the generality and potential impact of research in
+multitask transfer.
+    We applied multitask learning in arti cial neural nets and in k-nearest neighbor to a
+number of problems, both real and synthetic. We found that multitask learning almost
+always helps generalization performance, and rarely hurts generalization performance. Our
+experience on these problems yielded a number of prescriptions for how to get the best
+results, some of which are counter intuitive, yet important to success (Chapter 6). We
+developed a method for automatically balancing the relative importance of extra tasks in
+k-nearest neighbor (Chapter 7). For arti cial neural nets, we presented a method of auto-
+                                             212
+
+[Page 213]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                     213
+
+matically adjusting the rate at which di erent tasks learn that maximizes the opportunity
+for bene cial cross-task transfer (Section 6.2). This method not only makes multitask learn-
+ing work better and easier to use, but may subsume some of the class frequency balancing
+techniques that have been applied in many real world problems.
+    We showed that most learning problems have opportunities for multitask learning if
+the problems are not rst overly sanitized by those following the standard practice of the
+single task learning paradigm that currently dominates machine learning (e.g., Sections 2.3{
+2.4 and Chapter 4). With STL, we have been throwing away valuable information, often
+without realizing it, merely because we did not know how to use it. Multitask learning is
+one way of making use of information that does not easily t into the traditional single task
+mold.
+    This thesis demonstrated that the bene t of using extra tasks can be substantial. Al-
+though the bene t from any one task is usually small, the e ect from multiple extra tasks
+can be additive, so the bene t from a large number of extra tasks (10 or more) can be
+large. Through careful experiments, we were able to show that the bene ts of multitask
+learning are due to the extra information contained in the training signals for the extra
+tasks, not due to some other property of backpropagation nets that might be achieved in
+another way (Sections 1.4, 2.3.6, and 3.4.3). We were able to elucidate seven di erent kinds
+of relationships between tasks that enable them to bene t from each other when learned in
+parallel (Chapter 3). These relationships serve as heuristics to help us identify when back-
+propagation can bene t from the training signals of extra tasks. Although we may never
+have an adequate theory to predict what extra tasks are and are not helpful, we believe a
+similar set of heuristics can be developed for any multitask learning procedure.
+    To examine what is happening inside arti cial neural nets learning related tasks in
+parallel, we developed a method of measuring how much di erent tasks share hidden layer
+representations (Section 3.5). When applied to tasks where we know beforehand how related
+the di erent tasks are, we found that the more the tasks are related, the more the tasks
+share features developed at the hidden layer (Section 3.4). Interestingly, for this to happen,
+backpropagation must be doing a form of unsupervised clustering of the tasks based on their
+hidden layer representations. That is, MTL-backprop is clustering tasks in function space,
+
+[Page 214]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                        214
+
+not in feature space. We suspect that this heretofore unrecognized and largely unexploited
+capability of backpropagation to perform unsupervised clustering may be useful not only
+for multitask learning, but also for general clustering as well. This is particularly interesting
+because it helps forge a link between supervised and unsupervised learning.
+    An empirical analysis of the bene t of using certain features as extra inputs or as extra
+outputs clearly demonstrates that the bene t of a feature when used as an input can be
+quite di erent from the bene t of that same feature when used as an output. We were able
+to demonstrate that in some domains some features that could be used as inputs were more
+useful when used as outputs (Chapter 5). Because some features are bene cial when used
+as inputs, and when used as outputs, we devised and demonstrated a multitask learning
+method that allows a backprop net to use the same features as both inputs and as outputs
+at the same time (Section 5.3). This method yielded better performance than using these
+features just as extra input features or just as extra multitask outputs.
+    Acquiring domain-speci c inductive bias is subject to the usual knowledge acquisition
+bottleneck. Multitask learning allows inductive bias to be acquired via the training signals
+of related additional tasks drawn from the same domain. Inductive learning probably isn't
+going to keep getting better if background knowledge isn't brought to bear on the learning
+problem. Multitask learning is one way of bringing domain speci c background knowledge
+to bear by exploiting the one thing the current learning algorithms are best at|tabula rasa
+learning from examples.
+    Other contributions of the thesis that are not directly connected to multitask learning
+are an empirical study of generalization performance vs. capacity for backprop nets trained
+with early stopping (Appendix 1), and the development of two rank-based error metrics,
+Rankprop (Section 2.3.5 and Appendix 2) and Soft Ranks (Section 7.5 and Appendix 2).
+We believe rank-based metrics will be useful for a number of problems currently of interest
+in machine learning (e.g., information retrieval).
+    Perhaps the most important contribution of this thesis is that we have identi ed a
+number of situations that commonly arise in real-world domains where multitask learning
+should be applicable (Chapter 4). This is surprising|few of the standard test problems used
+in machine learning today are multitask problems. We conjecture that as machine learning
+
+[Page 215]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                    215
+
+is applied to unsanitized, real-world problems, the opportunities for multitask learning will
+increase.
+
+9.2 Discussion and Future Work
+9.2.1 Predictions for Multiple Tasks
+MTL trains multiple tasks in parallel on one learner. This does not mean one learned model
+should be used to make predictions for those multiple tasks. The reason for training multiple
+tasks on one learner is so tasks can bene t from the information contained in the training
+signals of other tasks, not to reduce the number of models that must be learned. Tradeo s
+often can be made between mediocre performance on all tasks and optimal performance on
+one task. Where this is the case, it is better to optimize performance on each important
+task one at a time and allow performance on the extra tasks to degrade. The adaptive
+learning rates used in MTL-backprop (see Section 6.2) and the  weight(s) used for extra
+tasks in MTL-KNN/LCWA (see Section 7.3) make this tradeo explicit; learning can even
+ignore some of the extra tasks to achieve better performance on the main task. The MTL-
+backprop architecture that reserves a private hidden layer for the main task, while training
+extra tasks using a more resource-limited public hidden layer (see Section 6.3.2), is also an
+example of optimizing training to favor the main task.
+    The current standard approach to early stopping in backprop nets is to stop training
+when some aggregate test-set measure like the sum squared error across all outputs begins
+to get worse. When early stopping is used in MTL, it is important to apply it to each task
+individually because not all tasks train|or over t|at the same rate. If other regularization
+procedures such as weight decay are used instead of early stopping, it is important to adjust
+the weight decay parameters for each task individually. This is one reason to use early
+stopping instead of weight decay with MTL. With early stopping, we can sometimes train
+one MTL net for all the tasks, take snapshots of the net when performance on each task is
+best, and continue training the MTL net until peak performance on the last important task
+is reached. This is more ecient than training nets for each main tasks tasks with di erent
+weight decay parameters optimized for each net's main task. Another advantage of early
+
+[Page 216]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                     216
+
+stopping over weight decay for MTL is that weight decay restricts net capacity which forces
+sharing. As we discuss in the next section, too much sharing can be bad. Early stopping
+allows more independent control of regularization to prevent over tting and the pressure for
+sharing. Sharing pressure can be controlled by the architecture and the size of the hidden
+layer(s), whereas regularization can be controlled by early stopping. This extra exibility
+gives more control and better performance with MTL.
+
+9.2.2 Sharing, Architecture, and Capacity
+One important lesson we learned is that it is important not to provide too strong a bias for
+sharing, as this usually hurts performance. If tasks are more di erent than they are alike
+(which is often the case), it is important to allow tasks to learn reasonably independent
+models and overlap only where there is common structure in the learned models. For
+example, we observe that MTL-backprop performance often drops if the size of the shared
+hidden layer is much smaller than the sum of the sizes of the STL hidden layers that would
+provide good performance on the tasks when trained separately. Making the hidden layer
+tight to promote sharing usually hurts performance. (The only time we observe that a tight
+net helps MTL performance is with synthetic tasks that were all generated by one generator
+net that has a small hidden layer. Training tasks like these on a net of just the right size
+(or often a little larger) usually does improve performance. But real tasks are rarely this
+strongly related.)
+    Many applications of MTL-backprop work well with a single fully connected hidden
+layer shared equally by all tasks. Sometimes, however, more complex net architectures
+work better. For example, sometimes it is bene cial to have a private hidden layer for
+the main task and a separate public hidden layer shared by both the main task and extra
+tasks (see Section 6.3.2). Similarly, if some features are to be used both as inputs and as
+extra output tasks, architectures with disjoint hidden layers must be used to prevent those
+outputs from \seeing" the corresponding input signals (see 5.3). Too many private hidden
+layers (e.g., a private hidden layer for each task), however, can reduce the opportunities for
+sharing and thus reduce the bene ts of MTL. We do not have principled ways to determine
+what architecture is best for each problem. Fortunately, simple architectures often work
+
+[Page 217]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                    217
+
+well, if not optimally. [Ghosn & Bengio 1997] experiment with several di erent architectures
+for MTL in backprop nets.
+    It might seem that deeper net architectures would work better with MTL-backprop; an
+extra hidden layer would make it possible for one task to form non-linear functions of the
+hidden-layer representation developed for other tasks. We have run a few MTL experiments
+with nets deeper than one hidden layer. In those experiments we did not observe bene ts
+from using deeper nets. Moreover, the nets took longer to train. We suspect that one of
+the reasons we did not observe a bene t from the deeper nets is that current backprop
+algorithms are not very good at training deep nets. The following modi cation to the way
+deep nets are trained might prove bene cial for MTL: train a standard MTL-net with one
+hidden layer, and stop training when either the rst task begins to over t, the main task
+begins to over t, or when the aggregate error across all tasks begins to over t. Then insert
+a new (randomly initialized) hidden layer between this hidden layer and the outputs, and
+continue training this new deeper net. Early in training, the inputs to the new hidden
+layer in this deeper net are the hidden layer representation learned by the shallower MTL
+net. As training progresses, both the rst hidden layer and the new second hidden layer
+are updated by backprop. The potential advantage of this approach is that the second
+hidden layer has the opportunity to nonlinearly combine the representations developed for
+di erent tasks in the rst hidden layer. (This approach is similar to the architecture we used
+to combine MTL with feature nets, except that there we did not allow backpropagation to
+change the representation learned on the rst hidden layer. See Section 6.3.3.) This process
+of inserting new hidden layers can be repeated until additional hidden layers begin to injure
+performance. We have not tried this.
+
+9.2.3 Computational Cost
+The main goal of MTL is to improve generalization, not reduce computational cost. What
+e ect does MTL have on learning speed? In backprop nets, the MTL net is usually larger
+than the STL net and thus requires more computation per backprop pass. However, if all
+tasks need to be learned, training one MTL net usually requires less total computation
+than training individual STL nets for all tasks. This advantage disappears, however, if the
+
+[Page 218]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                      218
+
+architecture or learning rates will be optimized for each main task because training the
+multiple MTL nets will probably be more costly than training the multiple STL nets.
+    We sometimes nd that tasks trained with MTL need fewer epochs than the same tasks
+trained alone. This partially compensates for the extra computational cost of each MTL
+epoch. But MTL nets often have more complex training curves|both the training and
+test set error curves can be multimodal for any one output|so early stopping can be more
+dicult. Because of this, we must sometimes train MTL nets well past the apparent early
+stopping point to make sure performance on the main task does not start getting better
+again later.
+    Table 9.1 shows the time required to train STL and MTL nets for four of the problems
+used in this thesis. These are timing results for the actual experiments. They are a realistic
+measure of the relative cost of STL and MTL for these problems, not the results of a
+theoretical analysis of complexity. If the larger MTL nets do not t the machine's cache size
+as well as the smaller STL nets, the penalty for cache misses is included in the measured cost.
+(Theoretical analyses of algorithm complexity often ignore important issues such as this.)
+The results in the table are from experiments run on di erent workstations (Sun Sparcs,
+DEC Alphas, and Intel PPros) that have di erent memory size, memory architectures, and
+CPU speeds. For each problem, however, STL and MTL were run on the same architecture.
+    The main extra cost when training MTL nets is that MTL nets often require larger
+hidden layers. The number of weights in a backprop net grows linearly with the number
+of hidden units if the hidden layer is fully connected to the inputs and outputs. The next
+largest cost when training MTL nets is that sometimes MTL nets must be trained longer
+(more epochs) than STL nets trained on the same tasks. This is not because MTL nets
+train slower, but because the multimodal behavior of some MTL training curves makes early
+stopping more dicult; one trains longer to insure one has not stopped prematurely. The
+third largest cost when training MTL nets is the cost of updating the weights that connect
+the hidden layer to the extra outputs. Unless there are very many extra tasks, this cost
+is usually small. Finally, because there are extra training signals in the MTL training and
+test sets, these are larger than the STL training and test sets, and may not t in computer
+memory as easily. The results in Table 9.1 combine all these e ects. For the four tasks in
+
+[Page 219]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                     219
+
+Table 9.1: Relative Speed of STL-Backprop and MTL-Backprop on several problems used
+in this thesis. The \Time Per Trial" columns are the clock time required to run a single trial
+of that problem. Because problems were run on di erent machines, the speed of di erent
+problems should not be compared. For each problem, however, STL and MTL were run on
+the same architectures and are comparable. Each problem and method (STL or MTL) were
+run using the number of hidden units that preliminary experiments suggested worked well.
+(In some cases MTL was run with fewer hidden units than was optimal because larger nets
+were too expensive to train. This means optimal results with MTL would take longer in
+some cases than those reported here.) The nal column is a ratio telling how much longer
+it took to train MTL than STL for that problem.
+                  Input      Extra       # of Hidden Units       Time Per Trial       Time
+Problem          Features Outputs STL               MTL          STL        MTL Ratio
+Parity               8          3        100hu      100hu       2.41 hr 2.42 hr        1.00
+1D-ALVINN            32         8         8hu        32hu       0.56 hr 2.57 hr        4.59
+Medis                30        35         8hu        64hu       0.57 hr 5.95 hr 10.44
+Port                204        33        64hu        64hu       1.50 hr 1.72 hr        1.15
+Average                                                                                4.30
+
+the table, MTL nets take on average about 4 times more computation to train than STL
+nets. As can be seen from the entries in the table for each problem, the di erence between
+STL and MTL is very problem dependent.
+    Once an MTL net is trained, there is no extra cost using the MTL net to make predictions
+compared with a similar sized STL net because the extra weights from the hidden layer to
+the extra tasks are not needed once training is completed. Because predictions for the extra
+tasks are usually ignored, the weights and nodes associated with the extra tasks can be
+removed if the net used for prediction must be kept as small and fast as possible. Often,
+however, MTL nets must be larger than the STL nets for the same main task. Thus MTL
+nets will often be larger and slower than STL nets even if the weights and outputs for the
+extra tasks are removed.
+    In k-nearest neighbor, kernel regression, and decision trees, MTL adds little to the cost
+of training the MTL model. The only extra cost is the computation needed to evaluate
+performance on the multiple tasks instead of the one main task. This is a small constant
+factor that is easily dominated by other more expensive steps in these methods, such as
+computing distances between cases, nding nearest neighbors, nding the best threshold for
+splits of continuous attributes in decision trees, etc. The most signi cant additional cost
+
+[Page 220]
+CHAPTER 9. CONTRIBUTIONS, DISCUSSION, AND FUTURE WORK                                       220
+
+of using MTL with these algorithms is cross-validating the  parameters that control the
+relative weight of the main and extra tasks.
+
+9.2.4 Task Selection
+In many real-world domains there are so many features that feature selection is a serious
+problem. MTL provides machinery that allows us to use some features as inputs, some
+features as extra outputs, and some features as both inputs and extra outputs. Multitask
+learning, by giving us more options, makes the feature selection problem worse. We need
+to develop methods that will eciently determine which of the available features should be
+used as inputs, outputs, or inputs and outputs.
+    Even where input features will not be used as extra outputs, we may still have a large
+number of extra tasks that could be used for MTL. Some of these extra tasks may be unre-
+lated to the main task. Others might be related, but harmful, given the MTL algorithm we
+are using. We need task selection procedures, analogous to the feature selection procedures
+currently used in machine learning, that will select from a large set of potential extra tasks
+those most related to or most helpful to the main task. As we discuss in the next two
+sections, nding tasks that are related to the main task, and nding tasks that are helpful
+to the main task, are not necessarily the same thing.
+
+9.2.5 Inductive Transfer Can Hurt
+MTL does not always improve performance. In the Medis pneumonia domain, prediction
+performance dropped for high-risk patients when an extra SSE output was added to the
+MTL rankprop net predicting risk (see Section 4.3), even though performance on the low-
+risk patients improved. This result was consistent with our model of the relative strengths
+and weaknesses of the main and extra task on this problem. MTL is a source of inductive
+bias. Some inductive biases help. Some inductive biases hurt. It depends on the problem.
+    Because we are learning tasks, we don't know their internal structure in advance. Since
+internal structural sharing is critical to the success of MTL, there is no way we can predict in
+advance whether one task will bene t from MTL with another task. There are measurements
+that can be made (e.g., mutual information between tasks, mutual information between

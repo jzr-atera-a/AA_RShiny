@@ -1,0 +1,2166 @@
+{
+ "course": "AF",
+ "overview": {
+  "lead": "Estimation is Bayes theorem plus a model of the sensors and of the motion; the Kalman filter is its Gaussian closed form, SLAM its largest application and machine learning the way to learn the models themselves.",
+  "paras": [
+   "This module is built from your folder **Algorithmic Foundations of Modern Robotics**: the course notes and slides on probability and information (the folder formerly named Hugh), the Kalman filter slides and assignment, the machine-learning slides and assignments, and the SLAM slides.",
+   "Each folder is one horizontal tab. At the foot of every tab, **Source material** lists every file of that folder with its outline and its full extracted text (course notes, slides, laboratory sheets and your assignments); MATLAB code and other formats without a text layer are listed by name."
+  ],
+  "outcomes": [
+   "Apply Bayes theorem to fuse independent sensors, discrete or Gaussian.",
+   "Run the Kalman filter cycle and test its consistency with the NIS.",
+   "Explain how EKF, IEKF and UKF handle non-linear models.",
+   "Choose a sensor by mutual information.",
+   "Relate regularisation, MAP and Bayesian curve fitting; state the GP marginal likelihood.",
+   "Explain why EKF-SLAM is O(n²) and how efficient SLAM reduces it."
+  ],
+  "themes": [
+   "Bayesian estimation",
+   "Data fusion",
+   "Information theory",
+   "Kalman filtering",
+   "Machine learning",
+   "SLAM"
+  ],
+  "headline": [
+   {
+    "value": "4",
+    "label": "folders → tabs"
+   },
+   {
+    "value": "257",
+    "label": "files in the folders"
+   },
+   {
+    "value": "4",
+    "label": "simulators"
+   },
+   {
+    "value": "12",
+    "label": "references"
+   }
+  ],
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "How the four tabs build on each other",
+    "items": [
+     {
+      "label": "Probability",
+      "text": "Bayes, fusion, information"
+     },
+     {
+      "label": "Kalman filter",
+      "text": "Gaussian closed form"
+     },
+     {
+      "label": "Machine learning",
+      "text": "Learning the models"
+     },
+     {
+      "label": "SLAM",
+      "text": "Pose and map together"
+     }
+    ]
+   }
+  ]
+ },
+ "tabs": [
+  {
+   "id": "prob",
+   "kind": "unit",
+   "n": 1,
+   "tab": "Probability and Information",
+   "short": "Probability and Information",
+   "title": "Probability, state and information models",
+   "tagline": "From the folder Probability and Information (H. Durrant-Whyte, ACFR): course notes, 177 slides and the MATLAB laboratories of Introduction to Estimation and Data Fusion.",
+   "topics": [
+    "Probabilistic models",
+    "Bayes theorem",
+    "Data fusion",
+    "Recursive Bayes",
+    "Bayesian filtering",
+    "Distributed fusion",
+    "Entropy",
+    "Mutual information",
+    "Fisher information"
+   ],
+   "headline": [
+    {
+     "value": "50",
+     "label": "pages of notes"
+    },
+    {
+     "value": "177",
+     "label": "slides"
+    },
+    {
+     "value": "7",
+     "label": "laboratories"
+    },
+    {
+     "value": "238",
+     "label": "files in the folder"
+    }
+   ],
+   "lead": "Data fusion is the problem of combining observations from many sensors into one consistent belief about the state of the world. The notes build it from one rule — **Bayes theorem** — and then measure how much a sensor tells us with **entropy** and **mutual information**.",
+   "sections": [
+    {
+     "h": "2.1 Probabilistic models",
+     "p": [
+      "A state x is described by a probability density P(x); a sensor by a **likelihood** P(z | x), which for a fixed true state is a density on observations, and for a fixed observation is a function on states (not itself a density). Joint, marginal and conditional densities are linked by the chain rule P(x, z) = P(x | z) P(z) = P(z | x) P(x).",
+      "The slides also review alternatives to probability for representing uncertainty — interval calculus, fuzzy logic and evidential (Dempster–Shafer) reasoning — and argue for probability because it composes consistently under fusion."
+     ]
+    },
+    {
+     "h": "2.2.1 Bayes theorem",
+     "p": [
+      "P(x | z) = P(z | x) P(x) / P(z). For a Gaussian prior N(xₚ, σx²) and a Gaussian range sensor N(z, σz²) the posterior is Gaussian, with a mean that is the weighted average of the two means and a variance equal to the **parallel combination** of the two variances: 1/σ² = 1/σz² + 1/σx².",
+      "Example 2 of the notes: a state with three values (type 1 target, type 2 target, no target) and a sensor with likelihood matrix rows (0.45, 0.45, 0.1), (0.45, 0.45, 0.1), (0.15, 0.15, 0.7). From a uniform prior, observing z₁ gives (0.4286, 0.4286, 0.1429); observing z₁ again gives (0.4737, 0.4737, 0.0526). The sensor detects targets well but cannot tell their type."
+     ]
+    },
+    {
+     "h": "2.2.2 Data fusion using Bayes theorem",
+     "p": [
+      "With observations Zⁿ = {z₁ … zₙ} that are conditionally independent given the state, the joint likelihood factorises and P(x | Zⁿ) = [P(Zⁿ)]⁻¹ P(x) ∏ P(zᵢ | x): fusion is a normalised point-wise product.",
+      "Adding a second sensor with likelihood rows (0.45, 0.1, 0.45), (0.1, 0.45, 0.45), (0.45, 0.45, 0.1) — good at telling the types apart — to one z₁ of sensor 1 gives (0.6429, 0.1429, 0.2143): the two sensors are complementary."
+     ]
+    },
+    {
+     "h": "2.2.3 Recursive Bayes updating",
+     "p": [
+      "P(x | Zᵏ) = P(zₖ | x) P(x | Zᵏ⁻¹) / P(zₖ | Zᵏ⁻¹). Only the last posterior is stored; it summarises all past information and becomes the next prior. For Gaussians this is the scalar update xₖ = (σₖ₋₁² zₖ + σ² xₖ₋₁)/(σₖ₋₁² + σ²) — the seed of the Kalman filter."
+     ]
+    },
+    {
+     "h": "2.2.4 Bayesian filtering",
+     "p": [
+      "Prediction (time update) is a **convolution** of the prior with the motion model, P(xₖ | uₖ) = ∫ P(xₖ | xₖ₋₁, uₖ) P(xₖ₋₁) dxₖ₋₁; the observation update is a **multiplication** by the likelihood. The note *Bayes Filtering* (HDW, 31/7/01) implements both on a grid with FFTs, with Gaussian and sum-of-Gaussians examples (bayes_examples.m, pconv1d.m, pprod1d.m, sog1d.m)."
+     ]
+    },
+    {
+     "h": "2.3 Distributed data fusion",
+     "p": [
+      "Each sensor node can compute its own likelihood and send it to a fusion centre (**likelihood pool**), or compute a local posterior and send that (**independent opinion pool**, which must divide out the common prior to avoid counting it twice). In **log-likelihood** form fusion becomes addition, which is what makes decentralised networks practical."
+     ],
+     "bullets": [
+      "Likelihood pool: P(x | Z) ∝ P(x) ∏ P(zᵢ | x).",
+      "Independent opinion pool: P(x | Z) ∝ ∏ P(x | zᵢ).",
+      "Log-likelihoods: ln P(x | Z) = ln P(x) + Σ ln P(zᵢ | x) + c."
+     ]
+    },
+    {
+     "h": "2.4 Information",
+     "p": [
+      "Entropic information is H(x) = −E[ln P(x)]: the spread of a belief. Joint and conditional entropy follow the chain rule H(x, z) = H(z) + H(x | z). **Mutual information** I(x; z) = H(x) − H(x | z) is the expected reduction of uncertainty about x from observing z, and is the criterion used in **sensor management** to choose which sensor to use or where to point it. **Fisher information** is the curvature of the log-likelihood; its inverse bounds the variance of any unbiased estimator (Cramér–Rao)."
+     ]
+    },
+    {
+     "h": "Laboratories in the folder",
+     "p": [
+      "The MATLAB code of the course (Intro to Estimation and Data Fusion) is organised in eight sub-folders. The .m files themselves were not extracted as text, but the laboratory sheets and code descriptions were:"
+     ],
+     "bullets": [
+      "**Lab 1a/1b — Bayes theorem and information fusion**: data.m, bayes(like, prior, obs), pmap.m (two bearing sensors), entropy.m, mutualinfo.m.",
+      "**Linear Kalman filter (LKF)**: simulation and filter of a constant-velocity target, innovation analysis (inn_analyse.m), steady-state filter.",
+      "**EKF navigation example** (Section 8 of the notes): set_up → run_obs (scanning radar on beacons) → run_filt; estimates position, heading and effective wheel radius.",
+      "**Lab 2 — Multi-target multi-sensor tracking**: example_sim, run_filt; compares the conventional multi-sensor KF tracker with the information-filter tracker (itracker).",
+      "**Management**: sensor assignment by information (assign_sensors.m, comp_info.m, comp_minfo.m) and data association.",
+      "**Lab 4 — Decentralised sensing networks**: run_net, a ten-node network tracking one target; each node observes, predicts, updates, communicates and assimilates."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Likelihood",
+     "def": "P(z | x) read as a function of x once z is observed; it need not sum to one over x."
+    },
+    {
+     "term": "Conditional independence",
+     "def": "Given the true state, one sensor's error tells nothing about another's: the basis of the product rule for fusion."
+    },
+    {
+     "term": "Independent opinion pool",
+     "def": "Fusion of local posteriors; the common prior must be removed once."
+    },
+    {
+     "term": "Entropy",
+     "def": "Expected surprise −E[ln P]; for a Gaussian ½ ln(2πeσ²)."
+    },
+    {
+     "term": "Mutual information",
+     "def": "I(x; z) = H(x) − H(x | z) ≥ 0: what a sensor is expected to tell."
+    },
+    {
+     "term": "Fisher information",
+     "def": "J = E[−∂² ln P(z | x)/∂x²]; its inverse bounds the estimator variance."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Bayes theorem",
+     "expr": "P(x | z) = P(z | x) P(x) / P(z)"
+    },
+    {
+     "name": "Fusion of n sensors",
+     "expr": "P(x | Zⁿ) = α P(x) ∏ᵢ P(zᵢ | x)"
+    },
+    {
+     "name": "Gaussian fusion",
+     "expr": "x̄ = (σx² z + σz² xₚ)/(σx² + σz²),  1/σ² = 1/σz² + 1/σx²"
+    },
+    {
+     "name": "Prediction",
+     "expr": "P(xₖ | uₖ) = ∫ P(xₖ | xₖ₋₁, uₖ) P(xₖ₋₁) dxₖ₋₁"
+    },
+    {
+     "name": "Mutual information",
+     "expr": "I(x; z) = H(x) − H(x | z)"
+    }
+   ],
+   "example": {
+    "title": "Example 2 of the notes, step by step",
+    "setup": "Uniform prior (1/3, 1/3, 1/3) over {type 1, type 2, no target}; sensor 1 returns z₁ twice; then sensor 2 is used.",
+    "steps": [
+     "Likelihood of z₁ for sensor 1: (0.45, 0.45, 0.15).",
+     "Point-wise product with the prior and normalise: (0.4286, 0.4286, 0.1429).",
+     "Repeat with the same reading: (0.4737, 0.4737, 0.0526) — more sure of a target, no wiser about its type.",
+     "Fuse one z₁ from each sensor instead: (0.45, 0.45, 0.15) ⊗ (0.45, 0.1, 0.45) normalised = (0.6429, 0.1429, 0.2143)."
+    ],
+    "result": "Complementary sensors beat repeated readings of the same sensor: the second sensor carries information the first one lacks. Try it in the Simulator tab."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Gaussian fusion: prior × likelihood = posterior",
+     "x": [
+      -10.0,
+      -9.9,
+      -9.8,
+      -9.7,
+      -9.6,
+      -9.5,
+      -9.4,
+      -9.3,
+      -9.2,
+      -9.1,
+      -9.0,
+      -8.9,
+      -8.8,
+      -8.7,
+      -8.6,
+      -8.5,
+      -8.4,
+      -8.3,
+      -8.2,
+      -8.1,
+      -8.0,
+      -7.9,
+      -7.8,
+      -7.7,
+      -7.6,
+      -7.5,
+      -7.4,
+      -7.3,
+      -7.2,
+      -7.1,
+      -7.0,
+      -6.9,
+      -6.8,
+      -6.7,
+      -6.6,
+      -6.5,
+      -6.4,
+      -6.3,
+      -6.2,
+      -6.1,
+      -6.0,
+      -5.9,
+      -5.8,
+      -5.7,
+      -5.6,
+      -5.5,
+      -5.4,
+      -5.3,
+      -5.2,
+      -5.1,
+      -5.0,
+      -4.9,
+      -4.8,
+      -4.7,
+      -4.6,
+      -4.5,
+      -4.4,
+      -4.3,
+      -4.2,
+      -4.1,
+      -4.0,
+      -3.9,
+      -3.8,
+      -3.7,
+      -3.6,
+      -3.5,
+      -3.4,
+      -3.3,
+      -3.2,
+      -3.1,
+      -3.0,
+      -2.9,
+      -2.8,
+      -2.7,
+      -2.6,
+      -2.5,
+      -2.4,
+      -2.3,
+      -2.2,
+      -2.1,
+      -2.0,
+      -1.9,
+      -1.8,
+      -1.7,
+      -1.6,
+      -1.5,
+      -1.4,
+      -1.3,
+      -1.2,
+      -1.1,
+      -1.0,
+      -0.9,
+      -0.8,
+      -0.7,
+      -0.6,
+      -0.5,
+      -0.4,
+      -0.3,
+      -0.2,
+      -0.1,
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9,
+      3.0,
+      3.1,
+      3.2,
+      3.3,
+      3.4,
+      3.5,
+      3.6,
+      3.7,
+      3.8,
+      3.9,
+      4.0,
+      4.1,
+      4.2,
+      4.3,
+      4.4,
+      4.5,
+      4.6,
+      4.7,
+      4.8,
+      4.9,
+      5.0,
+      5.1,
+      5.2,
+      5.3,
+      5.4,
+      5.5,
+      5.6,
+      5.7,
+      5.8,
+      5.9,
+      6.0,
+      6.1,
+      6.2,
+      6.3,
+      6.4,
+      6.5,
+      6.6,
+      6.7,
+      6.8,
+      6.9,
+      7.0,
+      7.1,
+      7.2,
+      7.3,
+      7.4,
+      7.5,
+      7.6,
+      7.7,
+      7.8,
+      7.9,
+      8.0,
+      8.1,
+      8.2,
+      8.3,
+      8.4,
+      8.5,
+      8.6,
+      8.7,
+      8.8,
+      8.9,
+      9.0,
+      9.1,
+      9.2,
+      9.3,
+      9.4,
+      9.5,
+      9.6,
+      9.7,
+      9.8,
+      9.9,
+      10.0
+     ],
+     "xlab": "x",
+     "ylab": "density",
+     "series": [
+      {
+       "name": "Prior N(−2, 2²)",
+       "values": [
+        7e-05,
+        8e-05,
+        0.0001,
+        0.00012,
+        0.00015,
+        0.00018,
+        0.00021,
+        0.00026,
+        0.00031,
+        0.00037,
+        0.00044,
+        0.00052,
+        0.00062,
+        0.00073,
+        0.00086,
+        0.00101,
+        0.00119,
+        0.0014,
+        0.00163,
+        0.0019,
+        0.00222,
+        0.00257,
+        0.00298,
+        0.00344,
+        0.00396,
+        0.00455,
+        0.00521,
+        0.00596,
+        0.00679,
+        0.00772,
+        0.00876,
+        0.00992,
+        0.0112,
+        0.01261,
+        0.01416,
+        0.01587,
+        0.01774,
+        0.01978,
+        0.02199,
+        0.0244,
+        0.027,
+        0.0298,
+        0.03281,
+        0.03603,
+        0.03948,
+        0.04314,
+        0.04702,
+        0.05113,
+        0.05546,
+        0.06,
+        0.06476,
+        0.06972,
+        0.07486,
+        0.08019,
+        0.08568,
+        0.09132,
+        0.09709,
+        0.10297,
+        0.10893,
+        0.11494,
+        0.12099,
+        0.12703,
+        0.13304,
+        0.13899,
+        0.14485,
+        0.15057,
+        0.15613,
+        0.16149,
+        0.16661,
+        0.17147,
+        0.17603,
+        0.18026,
+        0.18414,
+        0.18762,
+        0.19069,
+        0.19333,
+        0.19552,
+        0.19724,
+        0.19848,
+        0.19922,
+        0.19947,
+        0.19922,
+        0.19848,
+        0.19724,
+        0.19552,
+        0.19333,
+        0.19069,
+        0.18762,
+        0.18414,
+        0.18026,
+        0.17603,
+        0.17147,
+        0.16661,
+        0.16149,
+        0.15613,
+        0.15057,
+        0.14485,
+        0.13899,
+        0.13304,
+        0.12703,
+        0.12099,
+        0.11494,
+        0.10893,
+        0.10297,
+        0.09709,
+        0.09132,
+        0.08568,
+        0.08019,
+        0.07486,
+        0.06972,
+        0.06476,
+        0.06,
+        0.05546,
+        0.05113,
+        0.04702,
+        0.04314,
+        0.03948,
+        0.03603,
+        0.03281,
+        0.0298,
+        0.027,
+        0.0244,
+        0.02199,
+        0.01978,
+        0.01774,
+        0.01587,
+        0.01416,
+        0.01261,
+        0.0112,
+        0.00992,
+        0.00876,
+        0.00772,
+        0.00679,
+        0.00596,
+        0.00521,
+        0.00455,
+        0.00396,
+        0.00344,
+        0.00298,
+        0.00257,
+        0.00222,
+        0.0019,
+        0.00163,
+        0.0014,
+        0.00119,
+        0.00101,
+        0.00086,
+        0.00073,
+        0.00062,
+        0.00052,
+        0.00044,
+        0.00037,
+        0.00031,
+        0.00026,
+        0.00021,
+        0.00018,
+        0.00015,
+        0.00012,
+        0.0001,
+        8e-05,
+        7e-05,
+        5e-05,
+        4e-05,
+        4e-05,
+        3e-05,
+        2e-05,
+        2e-05,
+        2e-05,
+        1e-05,
+        1e-05,
+        1e-05,
+        1e-05,
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "color": "#9AA5B8"
+      },
+      {
+       "name": "Likelihood N(2, 1.5²)",
+       "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1e-05,
+        1e-05,
+        1e-05,
+        2e-05,
+        2e-05,
+        3e-05,
+        4e-05,
+        5e-05,
+        7e-05,
+        9e-05,
+        0.00012,
+        0.00015,
+        0.00019,
+        0.00025,
+        0.00032,
+        0.00041,
+        0.00052,
+        0.00065,
+        0.00082,
+        0.00103,
+        0.00128,
+        0.00159,
+        0.00196,
+        0.00241,
+        0.00295,
+        0.0036,
+        0.00437,
+        0.00528,
+        0.00635,
+        0.0076,
+        0.00906,
+        0.01075,
+        0.01269,
+        0.01493,
+        0.01748,
+        0.02038,
+        0.02365,
+        0.02732,
+        0.03143,
+        0.03599,
+        0.04104,
+        0.04658,
+        0.05263,
+        0.05921,
+        0.06632,
+        0.07395,
+        0.08209,
+        0.09072,
+        0.09982,
+        0.10934,
+        0.11924,
+        0.12946,
+        0.13993,
+        0.15058,
+        0.16131,
+        0.17205,
+        0.18269,
+        0.19313,
+        0.20326,
+        0.21297,
+        0.22215,
+        0.2307,
+        0.23852,
+        0.24551,
+        0.25159,
+        0.25667,
+        0.2607,
+        0.26361,
+        0.26537,
+        0.26596,
+        0.26537,
+        0.26361,
+        0.2607,
+        0.25667,
+        0.25159,
+        0.24551,
+        0.23852,
+        0.2307,
+        0.22215,
+        0.21297,
+        0.20326,
+        0.19313,
+        0.18269,
+        0.17205,
+        0.16131,
+        0.15058,
+        0.13993,
+        0.12946,
+        0.11924,
+        0.10934,
+        0.09982,
+        0.09072,
+        0.08209,
+        0.07395,
+        0.06632,
+        0.05921,
+        0.05263,
+        0.04658,
+        0.04104,
+        0.03599,
+        0.03143,
+        0.02732,
+        0.02365,
+        0.02038,
+        0.01748,
+        0.01493,
+        0.01269,
+        0.01075,
+        0.00906,
+        0.0076,
+        0.00635,
+        0.00528,
+        0.00437,
+        0.0036,
+        0.00295,
+        0.00241,
+        0.00196,
+        0.00159,
+        0.00128,
+        0.00103,
+        0.00082,
+        0.00065,
+        0.00052,
+        0.00041,
+        0.00032,
+        0.00025,
+        0.00019,
+        0.00015,
+        0.00012,
+        9e-05,
+        7e-05,
+        5e-05,
+        4e-05,
+        3e-05,
+        2e-05,
+        2e-05,
+        1e-05,
+        1e-05,
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "color": "#3E8CCA"
+      },
+      {
+       "name": "Posterior N(0.56, 1.20²)",
+       "values": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1e-05,
+        1e-05,
+        2e-05,
+        2e-05,
+        3e-05,
+        5e-05,
+        6e-05,
+        9e-05,
+        0.00013,
+        0.00018,
+        0.00024,
+        0.00033,
+        0.00045,
+        0.00061,
+        0.00082,
+        0.00109,
+        0.00144,
+        0.00188,
+        0.00245,
+        0.00317,
+        0.00408,
+        0.00521,
+        0.0066,
+        0.0083,
+        0.01037,
+        0.01287,
+        0.01587,
+        0.01942,
+        0.02361,
+        0.02849,
+        0.03416,
+        0.04066,
+        0.04807,
+        0.05643,
+        0.06579,
+        0.07617,
+        0.08758,
+        0.10001,
+        0.1134,
+        0.1277,
+        0.14281,
+        0.1586,
+        0.17491,
+        0.19157,
+        0.20836,
+        0.22506,
+        0.24141,
+        0.25716,
+        0.27204,
+        0.28579,
+        0.29815,
+        0.3089,
+        0.31782,
+        0.32474,
+        0.32951,
+        0.33204,
+        0.33227,
+        0.3302,
+        0.32587,
+        0.31937,
+        0.31084,
+        0.30044,
+        0.28838,
+        0.27489,
+        0.26021,
+        0.24462,
+        0.22836,
+        0.21172,
+        0.19492,
+        0.17822,
+        0.16182,
+        0.14591,
+        0.13066,
+        0.11619,
+        0.10261,
+        0.08999,
+        0.07837,
+        0.06779,
+        0.05822,
+        0.04966,
+        0.04207,
+        0.03539,
+        0.02956,
+        0.02452,
+        0.02021,
+        0.01653,
+        0.01343,
+        0.01084,
+        0.00868,
+        0.00691,
+        0.00546,
+        0.00429,
+        0.00334,
+        0.00258,
+        0.00199,
+        0.00152,
+        0.00115,
+        0.00087,
+        0.00065,
+        0.00048,
+        0.00035,
+        0.00026,
+        0.00019,
+        0.00014,
+        0.0001,
+        7e-05,
+        5e-05,
+        3e-05,
+        2e-05,
+        2e-05,
+        1e-05,
+        1e-05,
+        1e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "color": "#324CA0"
+      }
+     ],
+     "takeaway": "The posterior sits between the two, nearer the more precise one, and is narrower than both (parallel combination of variances)."
+    },
+    {
+     "type": "bar",
+     "title": "Files per laboratory sub-folder",
+     "labels": [
+      "Bayes (Lab 1a/1b)",
+      "LKF (linear KF)",
+      "EKF navigation",
+      "Tracker (Lab 2)",
+      "Management",
+      "Network (Lab 4)",
+      "NNetwork",
+      "Useful"
+     ],
+     "values": [
+      20,
+      26,
+      28,
+      43,
+      45,
+      33,
+      33,
+      7
+     ],
+     "ylab": "files",
+     "color": "#324CA0",
+     "takeaway": "Counts of the files in your folder Probability and Information / Intro to Estimation and Data Fusion.",
+     "source": "From the extraction index of your folders."
+    }
+   ],
+   "takeaways": [
+    "Fusion of independent sensors is a normalised product of likelihoods.",
+    "Prediction convolves, observation multiplies.",
+    "Mutual information measures what a sensor will tell before it is used."
+   ],
+   "check": [
+    {
+     "q": "Why is a likelihood not a probability density over x?",
+     "a": "Because for a fixed observation the column of the likelihood matrix (or the function of x) need not integrate to one; it is a density over z for fixed x."
+    },
+    {
+     "q": "In the independent opinion pool, what must be done with the prior?",
+     "a": "Divide it out (once) so the common prior is not counted once per node."
+    },
+    {
+     "q": "What does the parallel combination of variances mean?",
+     "a": "1/σ² = 1/σ₁² + 1/σ₂²: information (inverse variance) adds, so the fused estimate is more precise than either."
+    }
+   ],
+   "source": "AF/prob"
+  },
+  {
+   "id": "kf",
+   "kind": "unit",
+   "n": 2,
+   "tab": "Kalman Filter",
+   "short": "Kalman Filter",
+   "title": "Bayesian estimation and the Kalman filter",
+   "tagline": "From the folder Kalman Filter: T. Bailey's slides Bayesian Estimation and the Kalman Filter, the 63-page Part II handouts and the assignment solution.",
+   "topics": [
+    "Sum and product rules",
+    "Marginalisation",
+    "Gaussian fusion",
+    "Matrix inversion lemma",
+    "KF predict/update",
+    "EKF",
+    "UKF",
+    "Information form",
+    "Consistency (NIS)"
+   ],
+   "headline": [
+    {
+     "value": "2",
+     "label": "lecture sets"
+    },
+    {
+     "value": "63",
+     "label": "pages of Part II"
+    },
+    {
+     "value": "5",
+     "label": "MATLAB files in the solution"
+    },
+    {
+     "value": "3",
+     "label": "linearisation methods"
+    }
+   ],
+   "lead": "The Kalman filter is **Bayes' rule for linear-Gaussian systems**: a Gaussian is described by its mean and covariance (sufficient statistics), and prediction, fusion and marginalisation all keep it Gaussian, so the whole Bayesian recursion reduces to matrix algebra.",
+   "sections": [
+    {
+     "h": "Probability for estimation",
+     "p": [
+      "Two rules suffice: the **sum rule** (marginalisation) p(x) = ∫ p(x, y) dy and the **product rule** p(x, y) = p(x | y) p(y). Estimation over a dynamic system is then three operations on a joint density: **augmentation** (introduce new states through the motion model), **marginalisation** (remove old states) and the **Bayesian update** (inverse probability with the observation model)."
+     ]
+    },
+    {
+     "h": "Why the Gaussian is special",
+     "p": [
+      "A linear transformation of a Gaussian is Gaussian; the product of two Gaussians is Gaussian; augmentation and marginalisation are closed-form. The chi-square bound gives the uncertainty ellipse used to depict 2-D covariances (sigma_ellipse.m in the assignment)."
+     ]
+    },
+    {
+     "h": "Gaussian fusion and the matrix inversion lemma",
+     "p": [
+      "Fusing a prior N(x, P) with an observation z = Hx + v, v ~ N(0, R), gives the update x⁺ = x + K(z − Hx), P⁺ = (I − KH)P with K = PHᵀ(HPHᵀ + R)⁻¹. The **matrix inversion lemma** shows this is the same as adding information: (P⁺)⁻¹ = P⁻¹ + HᵀR⁻¹H. Gaussian fusion is also weighted least squares."
+     ]
+    },
+    {
+     "h": "The Kalman filter cycle",
+     "p": [
+      "Prediction: x⁻ = Fx + Bu, P⁻ = FPFᵀ + Q. Update: innovation ν = z − Hx⁻ with covariance S = HP⁻Hᵀ + R, gain K = P⁻HᵀS⁻¹. Part II covers continuous versus discrete models, a vehicle example and **tuning** of Q and R."
+     ]
+    },
+    {
+     "h": "Non-linear models",
+     "p": [
+      "The **EKF** linearises f and h with Jacobians at the current estimate (numerical_jacobian.m in the solution); the **iterated EKF** re-linearises at the updated estimate; the **unscented** transform propagates sigma points instead of a Jacobian. All are approximations and can become inconsistent."
+     ]
+    },
+    {
+     "h": "Consistency and the information form",
+     "p": [
+      "A filter is consistent if its errors match its covariance. The **normalised innovation squared** NIS = νᵀS⁻¹ν should be χ²-distributed with dim(z) degrees of freedom; persistent excess means Q or R are too small or the model is wrong. In **information form** (Y = P⁻¹, y = P⁻¹x) the update is additive and sparse, with fill-in appearing on prediction — the link to efficient SLAM."
+     ],
+     "code": "function [x,P] = kf_update(x,P,z,R,H)\n% Kalman filter observation update (structure of the assignment solution)\nv = z - H*x;            % innovation\nS = H*P*H' + R;         % innovation covariance\nK = P*H'/S;             % gain\nx = x + K*v;\nP = P - K*S*K';         % = (I-KH)P",
+     "code_title": "Update step, as structured in kf_update.m (written out here; the .m file was not text-extracted)"
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Sufficient statistics",
+     "def": "Mean and covariance fully describe a Gaussian belief."
+    },
+    {
+     "term": "Innovation",
+     "def": "ν = z − ẑ: the surprise in a measurement."
+    },
+    {
+     "term": "Gain",
+     "def": "K = P⁻HᵀS⁻¹: how far to move towards the measurement."
+    },
+    {
+     "term": "Information matrix",
+     "def": "Y = P⁻¹; observations add HᵀR⁻¹H to it."
+    },
+    {
+     "term": "NIS",
+     "def": "νᵀS⁻¹ν; its χ² test checks filter consistency."
+    },
+    {
+     "term": "Sigma points",
+     "def": "Deterministic samples propagated by the unscented transform."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Prediction",
+     "expr": "x⁻ = F x + B u,  P⁻ = F P Fᵀ + Q"
+    },
+    {
+     "name": "Innovation",
+     "expr": "ν = z − H x⁻,  S = H P⁻ Hᵀ + R"
+    },
+    {
+     "name": "Gain and update",
+     "expr": "K = P⁻ Hᵀ S⁻¹,  x = x⁻ + Kν,  P = (I − KH) P⁻"
+    },
+    {
+     "name": "Information update",
+     "expr": "Y⁺ = Y + HᵀR⁻¹H,  y⁺ = y + HᵀR⁻¹z"
+    },
+    {
+     "name": "Matrix inversion lemma",
+     "expr": "(A + UCV)⁻¹ = A⁻¹ − A⁻¹U(C⁻¹ + VA⁻¹U)⁻¹VA⁻¹"
+    }
+   ],
+   "example": {
+    "title": "One scalar update",
+    "setup": "Prior x⁻ = 10 m with P⁻ = 4 m²; a range sensor reads z = 12 m with R = 1 m² (H = 1).",
+    "steps": [
+     "S = P⁻ + R = 5.",
+     "K = P⁻ / S = 0.8.",
+     "x = 10 + 0.8 × (12 − 10) = 11.6 m.",
+     "P = (1 − 0.8) × 4 = 0.8 m²."
+    ],
+    "result": "The estimate moves 80 % of the way to the more precise sensor and its variance drops below both 4 and 1."
+   },
+   "visuals": [
+    {
+     "type": "steps",
+     "title": "The Kalman filter cycle",
+     "items": [
+      {
+       "title": "Predict",
+       "text": "Propagate mean and covariance through the motion model; add Q."
+      },
+      {
+       "title": "Observe",
+       "text": "Read the sensor; form the innovation ν and its covariance S."
+      },
+      {
+       "title": "Gate",
+       "text": "Check νᵀS⁻¹ν against a χ² threshold (data association, consistency)."
+      },
+      {
+       "title": "Update",
+       "text": "Apply the gain; the covariance shrinks."
+      },
+      {
+       "title": "Repeat",
+       "text": "The posterior is the next prior."
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Linearisation methods compared (slides)",
+     "columns": [
+      "Method",
+      "How it handles non-linearity",
+      "Cost",
+      "Risk"
+     ],
+     "rows": [
+      [
+       "EKF",
+       "First-order Taylor expansion with Jacobians at the estimate",
+       "Low",
+       "Inconsistency with strong non-linearity"
+      ],
+      [
+       "Iterated EKF",
+       "Re-linearises the observation at the updated estimate",
+       "Medium",
+       "Still first-order"
+      ],
+      [
+       "Unscented KF",
+       "Propagates 2n+1 sigma points through the true function",
+       "Medium",
+       "Choice of sigma-point spread"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "Gaussian in, Gaussian out: the Bayesian recursion becomes matrix algebra.",
+    "Information adds; covariance does not.",
+    "Check consistency with the NIS, then tune Q and R."
+   ],
+   "check": [
+    {
+     "q": "Why does the information form suit large problems such as SLAM?",
+     "a": "Observation updates are additive and touch only the observed states, so the information matrix stays sparse (until prediction fills it in)."
+    },
+    {
+     "q": "What does a persistently large NIS indicate?",
+     "a": "The filter is over-confident: Q or R is too small, or the model is wrong."
+    },
+    {
+     "q": "What does the EKF approximate?",
+     "a": "The non-linear motion and observation functions by their first-order Taylor expansion about the current estimate."
+    }
+   ],
+   "source": "AF/kf"
+  },
+  {
+   "id": "ml",
+   "kind": "unit",
+   "n": 3,
+   "tab": "Machine Learning",
+   "short": "Machine Learning",
+   "title": "Machine learning for robotics: from curve fitting to Gaussian processes",
+   "tagline": "From the folder Machine Learning: F. Ramos's 92-page Machine Learning Part 1 slides, the 7-class classification assignment and your answers to the Gaussian processes assignment.",
+   "topics": [
+    "Curve fitting",
+    "Over-fitting",
+    "Regularisation",
+    "Bias–variance",
+    "MLE and MAP",
+    "Bayesian curve fitting",
+    "Curse of dimensionality",
+    "k-NN",
+    "Naive Bayes",
+    "Logistic regression",
+    "Boosting",
+    "GPs"
+   ],
+   "headline": [
+    {
+     "value": "92",
+     "label": "slides in Part 1"
+    },
+    {
+     "value": "7",
+     "label": "classes in the assignment"
+    },
+    {
+     "value": "6000 × 11",
+     "label": "training matrix"
+    },
+    {
+     "value": "6",
+     "label": "GP questions answered"
+    }
+   ],
+   "lead": "Learning is **inference about functions** from examples. The slides go from polynomial curve fitting to the Bayesian view, where the prior over parameters regularises the fit; your GP assignment takes the last step — a prior directly over functions.",
+   "sections": [
+    {
+     "h": "Curve fitting and over-fitting",
+     "p": [
+      "A polynomial of order M fitted by least squares to noisy samples of sin(2πx) shows the core trade-off: M too small under-fits, M too large interpolates the noise. Adding a penalty λ‖w‖² (regularisation) or more data controls it; the bias–variance decomposition explains why."
+     ]
+    },
+    {
+     "h": "Probabilistic view",
+     "p": [
+      "With Gaussian noise, least squares is **maximum likelihood**; with a Gaussian prior on w, the regularised fit is the **MAP** estimate; integrating over w gives **Bayesian curve fitting**, whose predictive variance grows away from the data. The slides then cover the curse of dimensionality, non-parametric methods (k-nearest neighbours), generative versus discriminative models (naive Bayes versus logistic regression) and boosting, with rock recognition in mining as the application."
+     ]
+    },
+    {
+     "h": "Assignment: 7-class classification",
+     "p": [
+      "The dataset (readme by Fabio) has a 6000 × 11 training matrix (10 features and the class label) and 497 test points without labels; the task is to classify the 7 classes and report the predictions. Your code (FZ_classify.m, mLogLiked.m — a negative log-likelihood, i.e. a probabilistic classifier) was not text-extracted."
+     ]
+    },
+    {
+     "h": "Assignment 2: your answers on Gaussian processes",
+     "p": [
+      "You answered six questions. The key points, from your document:"
+     ],
+     "bullets": [
+      "A GP is **non-parametric**: the model is defined by the training data and a covariance function, not a fixed set of weights.",
+      "**Stationary** kernels depend only on x − x' (e.g. squared exponential); **non-stationary** ones (e.g. neural-network kernel) change with location.",
+      "Marginalisation of a joint Gaussian gives the predictive distribution in closed form.",
+      "**Learning** = choosing hyperparameters (maximise the log marginal likelihood); **inference** = computing the posterior for fixed hyperparameters.",
+      "The log marginal likelihood has a data-fit term −½yᵀK⁻¹y, a complexity penalty −½log|K| and a constant −(n/2)log 2π.",
+      "Cost: prediction needs O(n²) per test point once K is factorised; learning needs O(n³)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Regularisation",
+     "def": "A penalty on parameter size that prevents fitting the noise; Bayesian reading: a prior."
+    },
+    {
+     "term": "Bias–variance",
+     "def": "Expected error = bias² + variance + noise."
+    },
+    {
+     "term": "MAP",
+     "def": "Mode of the posterior over parameters."
+    },
+    {
+     "term": "Generative vs discriminative",
+     "def": "Model p(x, c) (naive Bayes) versus p(c | x) directly (logistic regression)."
+    },
+    {
+     "term": "Non-parametric",
+     "def": "Model complexity grows with the data (k-NN, GPs)."
+    },
+    {
+     "term": "Marginal likelihood",
+     "def": "p(y | X, θ): balances fit and complexity."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Regularised error",
+     "expr": "E(w) = ½ Σ (y(xₙ, w) − tₙ)² + (λ/2) ‖w‖²"
+    },
+    {
+     "name": "MAP = regularised LS",
+     "expr": "λ = α/β (prior precision / noise precision)"
+    },
+    {
+     "name": "Logistic regression",
+     "expr": "p(c=1 | x) = σ(wᵀx),  σ(a) = 1/(1 + e⁻ᵃ)"
+    },
+    {
+     "name": "GP log marginal likelihood",
+     "expr": "log p(y|X) = −½ yᵀK⁻¹y − ½ log|K| − (n/2) log 2π"
+    }
+   ],
+   "visuals": [
+    {
+     "type": "cards",
+     "title": "Methods in Machine Learning Part 1",
+     "cols": 3,
+     "items": [
+      {
+       "tag": "Regression",
+       "title": "Polynomial curve fitting",
+       "text": "Least squares, over-fitting, regularisation."
+      },
+      {
+       "tag": "Bayesian",
+       "title": "MLE, MAP, Bayesian fit",
+       "text": "Priors as regularisers; predictive uncertainty."
+      },
+      {
+       "tag": "Non-parametric",
+       "title": "k-nearest neighbours",
+       "text": "Local density estimates; the curse of dimensionality."
+      },
+      {
+       "tag": "Generative",
+       "title": "Naive Bayes",
+       "text": "Class-conditional independence of features."
+      },
+      {
+       "tag": "Discriminative",
+       "title": "Logistic regression",
+       "text": "Direct model of p(c | x)."
+      },
+      {
+       "tag": "Ensembles",
+       "title": "Boosting",
+       "text": "Weighted weak learners; applied to rock recognition."
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Your GP assignment in one table",
+     "columns": [
+      "Question",
+      "Your answer (summary)"
+     ],
+     "rows": [
+      [
+       "Parametric?",
+       "No: defined by data and kernel"
+      ],
+      [
+       "Stationary vs non-stationary",
+       "Depends on x − x' only, or on location"
+      ],
+      [
+       "Marginalisation",
+       "Gives the predictive Gaussian in closed form"
+      ],
+      [
+       "Learning vs inference",
+       "Hyperparameters vs posterior"
+      ],
+      [
+       "Log marginal likelihood",
+       "Fit + complexity + constant"
+      ],
+      [
+       "Complexity",
+       "O(n²) inference, O(n³) learning"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "Regularisation is a prior in disguise.",
+    "Bayesian methods report how unsure they are.",
+    "GPs put the prior directly on functions."
+   ],
+   "check": [
+    {
+     "q": "Why does a high-order polynomial generalise badly with few points?",
+     "a": "It has enough freedom to fit the noise; its variance term dominates."
+    },
+    {
+     "q": "What do the two non-constant terms of the GP log marginal likelihood do?",
+     "a": "−½yᵀK⁻¹y rewards fitting the data; −½log|K| penalises model complexity (Occam's razor)."
+    }
+   ],
+   "source": "AF/ml"
+  },
+  {
+   "id": "slam",
+   "kind": "unit",
+   "n": 4,
+   "tab": "SLAM",
+   "short": "SLAM",
+   "title": "Efficient and robust SLAM",
+   "tagline": "From the folder SLAM: T. Bailey's slides Efficient and Robust SLAM (slam2.ppt).",
+   "topics": [
+    "EKF-SLAM",
+    "Augmentation",
+    "Information-form SLAM",
+    "Partitioned updates",
+    "Submaps",
+    "FastSLAM",
+    "Data association",
+    "Scan and appearance SLAM",
+    "3-D SLAM"
+   ],
+   "headline": [
+    {
+     "value": "1",
+     "label": "slide set"
+    },
+    {
+     "value": "O(n²)",
+     "label": "EKF-SLAM update"
+    },
+    {
+     "value": "4",
+     "label": "families of efficient SLAM"
+    }
+   ],
+   "lead": "Simultaneous localisation and mapping estimates the robot pose **and** the landmark map in one joint state. Correlations between all landmarks make it consistent — and expensive: the slides are about keeping it efficient and robust.",
+   "sections": [
+    {
+     "h": "EKF-SLAM and its cost",
+     "p": [
+      "The state stacks the vehicle pose and every landmark; a new landmark is **augmented** into the state through its initialisation model; each update touches the full covariance, O(n²) in the number of landmarks, and storage is O(n²)."
+     ]
+    },
+    {
+     "h": "Making it efficient",
+     "p": [],
+     "bullets": [
+      "**Information-form SLAM**: the information matrix is nearly sparse; sparsification keeps updates cheap.",
+      "**Partitioned updates** and the compressed filter: accumulate local updates, propagate to the whole map occasionally.",
+      "**Submaps** and topological maps: many small local maps linked by relative transforms.",
+      "**Particle-filter SLAM (FastSLAM)**: sample vehicle paths; landmarks become independent given a path; hybrids combine both."
+     ]
+    },
+    {
+     "h": "Making it robust",
+     "p": [
+      "Most failures are wrong **data association**. Techniques: innovation gating with the χ² test, joint compatibility via a correspondence graph, and multi-hypothesis tracking that defers the decision."
+     ]
+    },
+    {
+     "h": "Beyond point landmarks",
+     "p": [
+      "Environment representation (features, occupancy, scans), scan-matching SLAM, appearance-based loop closure and 3-D SLAM extend the same estimation core."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Augmentation",
+     "def": "Adding a new landmark to the joint state with its cross-covariances."
+    },
+    {
+     "term": "Sparsification",
+     "def": "Dropping weak links in the information matrix."
+    },
+    {
+     "term": "Submap",
+     "def": "A local map with its own frame, joined to others by relative poses."
+    },
+    {
+     "term": "Rao-Blackwellisation",
+     "def": "Sample part of the state, solve the rest analytically (FastSLAM)."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Joint state",
+     "expr": "x = [xᵥ, m₁, …, mₙ]ᵀ,  P full (correlated)"
+    },
+    {
+     "name": "Gate",
+     "expr": "νᵀ S⁻¹ ν < χ²(dim z, 1 − α)"
+    },
+    {
+     "name": "EKF-SLAM cost",
+     "expr": "O(n²) per update, O(n²) storage"
+    }
+   ],
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Efficient SLAM families",
+     "columns": [
+      "Family",
+      "Idea",
+      "Main benefit"
+     ],
+     "rows": [
+      [
+       "Information form",
+       "Sparse inverse covariance",
+       "Cheap updates"
+      ],
+      [
+       "Partitioned / compressed",
+       "Local updates, delayed global",
+       "Constant-time steps"
+      ],
+      [
+       "Submaps",
+       "Many small maps",
+       "Bounded local cost"
+      ],
+      [
+       "FastSLAM",
+       "Particles over paths",
+       "Handles non-linearity, O(M log n)"
+      ]
+     ]
+    }
+   ],
+   "takeaways": [
+    "Correlations make SLAM consistent and expensive.",
+    "Data association is where SLAM fails; gate and defer."
+   ],
+   "check": [
+    {
+     "q": "Why are landmark estimates correlated in SLAM?",
+     "a": "All are observed from the same uncertain vehicle pose, so their errors share that pose error."
+    }
+   ],
+   "source": "AF/slam"
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Animated diagram",
+   "title": "From sensors to a map: the estimation pipeline",
+   "tagline": "Bayes theorem, the Kalman filter and SLAM as one loop.",
+   "flow": {
+    "title": "From sensors to a map",
+    "lanes": [
+     {
+      "id": "w",
+      "label": "World"
+     },
+     {
+      "id": "s",
+      "label": "Sensing"
+     },
+     {
+      "id": "e",
+      "label": "Estimation"
+     },
+     {
+      "id": "m",
+      "label": "Map and decisions"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "veh",
+      "label": "Vehicle",
+      "sub": "Moves with control u",
+      "kind": "plant",
+      "lane": "w",
+      "row": 1
+     },
+     {
+      "id": "lm",
+      "label": "Landmarks",
+      "sub": "Beacons, features",
+      "kind": "external",
+      "lane": "w",
+      "row": 2
+     },
+     {
+      "id": "sen",
+      "label": "Sensors",
+      "sub": "Radar, laser, bearing",
+      "kind": "sensor",
+      "lane": "s",
+      "row": 1
+     },
+     {
+      "id": "lik",
+      "label": "Likelihood",
+      "sub": "P(z | x)",
+      "kind": "concept",
+      "lane": "s",
+      "row": 2
+     },
+     {
+      "id": "pred",
+      "label": "Prediction",
+      "sub": "Convolution / F P Fᵀ + Q",
+      "kind": "model",
+      "lane": "e",
+      "row": 1
+     },
+     {
+      "id": "upd",
+      "label": "Update",
+      "sub": "Product / Kalman gain",
+      "kind": "model",
+      "lane": "e",
+      "row": 2
+     },
+     {
+      "id": "map",
+      "label": "Joint state",
+      "sub": "Pose + map (SLAM)",
+      "kind": "concept",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "info",
+      "label": "Sensor management",
+      "sub": "Mutual information",
+      "kind": "controller",
+      "lane": "m",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "veh",
+      "to": "sen",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "lm",
+      "to": "sen",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "sen",
+      "to": "lik",
+      "label": "z",
+      "style": "data"
+     },
+     {
+      "from": "pred",
+      "to": "upd",
+      "label": "prior",
+      "style": "data"
+     },
+     {
+      "from": "lik",
+      "to": "upd",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "upd",
+      "to": "map",
+      "label": "posterior",
+      "style": "data"
+     },
+     {
+      "from": "map",
+      "to": "info",
+      "label": "uncertainty",
+      "style": "data"
+     },
+     {
+      "from": "info",
+      "to": "sen",
+      "label": "which sensor",
+      "style": "control"
+     },
+     {
+      "from": "map",
+      "to": "pred",
+      "label": "next step",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Observe",
+      "why": "Sensors see the vehicle's surroundings; each reading becomes a likelihood.",
+      "nodes": [
+       "veh",
+       "lm",
+       "sen",
+       "lik"
+      ],
+      "edges": [
+       "veh>sen",
+       "lm>sen",
+       "sen>lik"
+      ]
+     },
+     {
+      "title": "Predict",
+      "why": "The motion model moves the belief forward and adds process noise.",
+      "nodes": [
+       "pred"
+      ],
+      "edges": []
+     },
+     {
+      "title": "Update",
+      "why": "Bayes: prior × likelihood. For Gaussians, the Kalman update.",
+      "nodes": [
+       "pred",
+       "lik",
+       "upd"
+      ],
+      "edges": [
+       "pred>upd",
+       "lik>upd"
+      ]
+     },
+     {
+      "title": "Map",
+      "why": "SLAM keeps pose and landmarks in one correlated state.",
+      "nodes": [
+       "upd",
+       "map"
+      ],
+      "edges": [
+       "upd>map"
+      ]
+     },
+     {
+      "title": "Manage",
+      "why": "Mutual information chooses the next observation; the posterior is the next prior.",
+      "nodes": [
+       "map",
+       "info",
+       "sen",
+       "pred"
+      ],
+      "edges": [
+       "map>info",
+       "info>sen",
+       "map>pred"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    {
+     "t": "One rule",
+     "b": "Everything is Bayes theorem plus a model."
+    },
+    {
+     "t": "Gaussians make it cheap",
+     "b": "The Kalman filter is the closed form."
+    },
+    {
+     "t": "Information decides",
+     "b": "Sensor management uses entropy and mutual information."
+    }
+   ],
+   "refs": [
+    "Durrant-Whyte, H. F. (2001) *Introduction to Estimation and Data Fusion. Part I: Probability, State and Information Models*. Course notes. Sydney: Australian Centre for Field Robotics, The University of Sydney.",
+    "Bailey, T. *Bayesian Estimation and the Kalman Filter*; *Estimation and the Kalman Filter, Part II*; *Efficient and Robust SLAM*. Lecture slides. Sydney: Australian Centre for Field Robotics.",
+    "Ramos, F. *Machine Learning, Part 1*. Lecture slides. Sydney: Australian Centre for Field Robotics."
+   ]
+  },
+  {
+   "id": "conceptos",
+   "kind": "conceptos",
+   "n": 1,
+   "tab": "Concepts & formulas",
+   "title": "Concepts and formulas",
+   "tagline": "Estimation, fusion and information, typeset.",
+   "lead": "The module rests on Bayes theorem, its Gaussian closed form (the Kalman filter) and the information measures that guide sensing.",
+   "cards": [
+    {
+     "t": "Bayes",
+     "b": "$P(x\\mid z)\\propto P(z\\mid x)P(x)$"
+    },
+    {
+     "t": "Fusion",
+     "b": "$P(x\\mid Z)\\propto P(x)\\prod_i P(z_i\\mid x)$"
+    },
+    {
+     "t": "Kalman gain",
+     "b": "$K = P^-H^\\top S^{-1}$"
+    },
+    {
+     "t": "Mutual information",
+     "b": "$I(x;z)=H(x)-H(x\\mid z)$"
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Recursive Bayes",
+     "tex": "P(x\\mid Z^k) = \\frac{P(z_k\\mid x)\\,P(x\\mid Z^{k-1})}{P(z_k\\mid Z^{k-1})}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Chapman–Kolmogorov prediction",
+     "tex": "P(x_k\\mid Z^{k-1}) = \\int P(x_k\\mid x_{k-1},u_k)\\,P(x_{k-1}\\mid Z^{k-1})\\,dx_{k-1}",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Kalman update",
+     "tex": "\\hat x = \\hat x^- + K(z - H\\hat x^-),\\quad P = (I-KH)P^-",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Information filter",
+     "tex": "Y_k = Y_k^- + H^\\top R^{-1} H,\\quad \\mathbf y_k = \\mathbf y_k^- + H^\\top R^{-1} z_k",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Gaussian entropy",
+     "tex": "H(x) = \\tfrac12 \\log\\big((2\\pi e)^n |P|\\big)",
+     "where": null,
+     "note": null
+    },
+    {
+     "name": "Mutual information of a linear-Gaussian sensor",
+     "tex": "I(x;z) = \\tfrac12 \\log\\frac{|P^-|}{|P|}",
+     "where": null,
+     "note": "The log-ratio of prior to posterior covariance volume."
+    },
+    {
+     "name": "NIS consistency test",
+     "tex": "\\nu^\\top S^{-1}\\nu \\sim \\chi^2_{\\dim z}",
+     "where": null,
+     "note": null
+    }
+   ],
+   "derivs": [
+    {
+     "title": "Fusing two Gaussian estimates",
+     "steps": [
+      {
+       "tex": "P(x\\mid z) \\propto \\exp\\!\\big(-\\tfrac{(x-z)^2}{2\\sigma_z^2}\\big)\\exp\\!\\big(-\\tfrac{(x-x_p)^2}{2\\sigma_x^2}\\big)",
+       "why": "Likelihood times prior (Eq. 2.14 of the notes)."
+      },
+      {
+       "tex": "-\\tfrac12\\Big[x^2\\big(\\tfrac1{\\sigma_z^2}+\\tfrac1{\\sigma_x^2}\\big) - 2x\\big(\\tfrac{z}{\\sigma_z^2}+\\tfrac{x_p}{\\sigma_x^2}\\big)\\Big] + c",
+       "why": "Collect the exponent as a quadratic in x."
+      },
+      {
+       "tex": "\\tfrac1{\\sigma^2} = \\tfrac1{\\sigma_z^2}+\\tfrac1{\\sigma_x^2},\\qquad \\bar x = \\sigma^2\\big(\\tfrac{z}{\\sigma_z^2}+\\tfrac{x_p}{\\sigma_x^2}\\big)",
+       "why": "Complete the square: a Gaussian with these parameters (Eq. 2.15)."
+      },
+      {
+       "tex": "\\bar x = x_p + \\underbrace{\\tfrac{\\sigma_x^2}{\\sigma_x^2+\\sigma_z^2}}_{K}(z - x_p)",
+       "why": "Rewritten with a gain: the scalar Kalman update."
+      }
+     ]
+    }
+   ],
+   "example": null,
+   "pitfalls": [
+    "Fusing correlated estimates as if independent (double counting) — the reason for the opinion-pool correction and for covariance intersection.",
+    "Trusting an EKF without checking the NIS.",
+    "Forgetting that a likelihood is not normalised over the state."
+   ],
+   "takeaways": [
+    "Information (inverse covariance) adds under fusion.",
+    "Mutual information is the log-ratio of covariance volumes."
+   ],
+   "visuals": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulator",
+   "title": "Simulators",
+   "tagline": "The worked examples of the notes, live.",
+   "sims": [
+    {
+     "id": "discrete_bayes",
+     "values": {}
+    },
+    {
+     "id": "gauss_fusion",
+     "values": {}
+    },
+    {
+     "id": "kalman1d",
+     "values": {}
+    },
+    {
+     "id": "bayes_coin",
+     "values": {}
+    }
+   ]
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Self-assessment",
+   "title": "Self-assessment",
+   "tagline": "Quiz with explanations; your mastery is saved in My progress.",
+   "quiz": [
+    {
+     "q": "Fusing two conditionally independent sensors in Bayes theorem is:",
+     "options": [
+      "a normalised point-wise product of likelihoods and prior",
+      "the average of the two likelihoods",
+      "the maximum of the two",
+      "a convolution"
+     ],
+     "answer": 0,
+     "why": "Conditional independence factorises the joint likelihood."
+    },
+    {
+     "q": "The prediction step of a Bayes filter is a:",
+     "options": [
+      "convolution with the motion model",
+      "product with the likelihood",
+      "division by the evidence",
+      "marginal of the observation"
+     ],
+     "answer": 0,
+     "why": "Chapman–Kolmogorov: integrate the motion model over the previous state."
+    },
+    {
+     "q": "Fusing N(−2, 4) and N(2, 2.25) gives a variance of:",
+     "options": [
+      "1.44",
+      "6.25",
+      "3.125",
+      "2.25"
+     ],
+     "answer": 0,
+     "why": "1/σ² = 1/4 + 1/2.25 → σ² = 1.44."
+    },
+    {
+     "q": "In information form, an observation update:",
+     "options": [
+      "adds HᵀR⁻¹H to the information matrix",
+      "multiplies P by K",
+      "inverts R only",
+      "requires a Jacobian always"
+     ],
+     "answer": 0,
+     "why": "Information is additive."
+    },
+    {
+     "q": "A persistently large NIS means the filter is:",
+     "options": [
+      "over-confident",
+      "under-confident",
+      "optimal",
+      "unobservable"
+     ],
+     "answer": 0,
+     "why": "Errors exceed what the covariance claims."
+    },
+    {
+     "q": "EKF-SLAM update cost grows with the number of landmarks n as:",
+     "options": [
+      "O(n²)",
+      "O(n)",
+      "O(log n)",
+      "O(1)"
+     ],
+     "answer": 0,
+     "why": "The full correlated covariance is touched."
+    },
+    {
+     "q": "Mutual information I(x; z) is zero when:",
+     "options": [
+      "z is independent of x",
+      "z is noise-free",
+      "x is Gaussian",
+      "the prior is uniform"
+     ],
+     "answer": 0,
+     "why": "Then observing z cannot reduce uncertainty in x."
+    },
+    {
+     "q": "A GP's learning step (your assignment) maximises:",
+     "options": [
+      "the log marginal likelihood over hyperparameters",
+      "the predictive variance",
+      "the training error",
+      "the number of points"
+     ],
+     "answer": 0,
+     "why": "Learning = hyperparameters; inference = posterior."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explain how sensor 2 in Example 2 of the notes adds information that repeating sensor 1 cannot.",
+     "points": [
+      "Sensor 1 cannot distinguish target types",
+      "Sensor 2's likelihood separates type 1 from type 2",
+      "Product of complementary likelihoods",
+      "Posterior (0.6429, 0.1429, 0.2143)"
+     ]
+    },
+    {
+     "q": "Derive the scalar Kalman update from Bayes theorem with Gaussian prior and likelihood.",
+     "points": [
+      "Multiply the Gaussians",
+      "Complete the square",
+      "Parallel combination of variances",
+      "Gain form x = xₚ + K(z − xₚ)"
+     ]
+    }
+   ]
+  }
+ ]
+}

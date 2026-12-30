@@ -1,0 +1,473 @@
+[Document properties] Title: C:/Users/Jason/Work/ICRA2010/Main_ACRA.dvi
+
+[Page 1]
+3D Online Path Planning in a Continuous Gaussian Process Occupancy
+                               Map
+                      Seng Keat Gan, Kwang Jin Yang and Salah Sukkarieh
+                            Australian Centre for Field Robotics (ACFR)
+                                The University of Sydney, Australia
+                              {s.gan, k.yang, salah}@acfr.usyd.edu.au
+
+                       Abstract
+    This paper demonstrates the application of
+    Gaussian Process (GP) occupancy map to 3D
+    online path planning for a 6DOF Rotary Un-
+    manned Aerial Vehicle (RUAV) operating in a
+    naturally cluttered environment. Traditional
+    grid-based occupancy map suffers from the
+    curse in dimensionality for platforms that oper-
+    ate in higher configuration space. The flexibil-
+    ity of the path planner is also limited by the res-
+    olution of the grid size. The GP map however,
+    performs inference directly on the collected sen-       Figure 1: Example application of 3D collision-free path
+    sor datasets which allows it to infer the proba-        planning: Demonstration of our RUAV platform in a
+    bility of collision for any query point in contin-      weed management mission. The operational area is usu-
+    uous 3D space. Dealing with datasets directly           ally by the scale of kilometres where the platform has
+    removes the need of maintaining a full discrete         to capable of flying low and navigating itself among
+    map; its continuous property maximizes the              clustered trees to detect, classify and spray chemical on
+    flexibility of the path planner; the planned path       weeds.
+    inheritantly embeded with the the probability
+    of collision which is valuable for decision mak-        successfully demonstrated for real-time applications that
+    ing. We embed the GP map approach into our              operate on 2D planar domain, especially well-suited for
+    previous work on smooth path planning and               ground robots [LaValle, 2006; Ferguson and Stentz, 2006;
+    control for an aerial vehicle and present results       Garrido et al., 2008].
+    in a simulated cluttered environment.                      However, the same approach becomes much expensive
+                                                            to implement with the additional increased in dimension-
+                                                            ality to the robot operational space. For instance, aerial
+1   Introduction                                            platforms performing low altitude missions, such as au-
+It is common in the path planning community that a          tonomous weed management (Figure 1), animal herding,
+discretised map, one that holds the joint sensory infor-    pipeline inspection, search and rescue, and similarly for
+mations about the environment, has to be constantly         underwater platform such as seabed terrain modelling
+maintained before any path planner can be utilized. The     mission, often require their robots to operate back and
+most straightfoward approach is to discretize the oper-     forth in a large and possibly growing 3D environment
+ational area into predefined uniform grids where each       that very often cluttered with obstacles, such as trees,
+grid holds a scalar value denoting the type of features     buildings, sea rocks, powerlines and so forth. In these sit-
+in the grid. A simple and efficient path planner, such as   uations, it is essential to extend the path planners that
+the A*, Probabilistic Roadmap (PRM) or the Rapidly-         operate in an additional increase in dimension.
+Exploring Random Tree (RRT), can then be easily ap-            There are various successes of the path planning
+plied in conjunction with this map as an occupancy          demonstration in 3D space [Hwangbo et al., 2007;
+checking tool to yield a collision-free path. This grid     Garrido et al., 2008; Carsten et al., 2006; Hrabar, 2008].
+based path planning approach has been widely used and       Nevertheless, the authors preserve the use of grid-based
+
+[Page 2]
+This paper is organized as below. Section 2 presents a
+                         Obstacle                  Obstacle
+
+
+                                                               brief background of Gaussian Process and how it can be
+                                                               used as a tool to generate a continuous occupancy map.
+                                                               Our previous work on path planning is briefly outlined in
+                                                               Section 3. In Section 4 demonstrates our application of
+                                                               GP map to online 3D path planning for an RUAV oper-
+                                                               ating in a naturally cluttered environment. And at last,
+                                                               we detail the limitation of GP map and the nessesary
+                                                               future work for further improvement.
+Figure 2: Limitation of grid-based occupancy map: On
+the left shows the limitation of grid resolution on the        2     3D Gaussian Process Occupancy Map
+path planner ability to search for a path in the region be-    Section 2 is seperated into five parts. The fundamental
+tween obstacles. Comparing both diagrams explains the          of Gaussian Processes and the selection of appropriate
+importance of grid orientation on representation about         covariance function are firstly discussed in 2.1. Followed
+the environment.                                               in 2.2 is the extension of GP to Probabilistic Least-
+                                                               Square Classification. Section 2.3 introduces the pro-
+methods (or variant of them) as a representation of the        cess of training the GP and classifier hyperparameters.
+environment. The grid-based approach suffers greatly           Section 2.4 and 2.5 respectively detail the extraction of
+by the curse in dimensionality where the number of             training data sets for online occupancy inference and the
+grids required to reasonably represent the 3D operational      method of setting up a safety boundary around occupied
+environment within certain resolution exponentially in-        locations for robust path planning in the next section.
+creases. Furthermore, the flexibility of the path planner
+                                                               2.1    Gaussian Processes Fundamental
+is restricted by the resolution and orientation of the grid.
+As demonstrated in Figure 1 left diagram, assigning a          Gaussian Process is a powerful nonparametric tools for
+class to represent the whole region of a cell has limited      regression based on locally available datasets. It repre-
+the possibility to plan a path between the two obstacles.      sents a familty of distribution over functions and infer-
+Diagram on the right shows the importance in selecting         ence is directly taking place in the function space [Ras-
+the proper grid orientation to best describe the environ-      mussen and Williams, 2006]. It is particularly useful
+ment. Failure of using the suitable grid map settings          to infer the most likely function value f∗ and its corre-
+significantly degrade the capability of the path planner.      sponding variance for a given test input x∗ when exact
+   We tackle this problem by replacing the traditional         observation on x∗ is not available. Especially for the
+grid-based occupancy map approach with a Gaussian              case when there is no information about the underlying
+Process (GP) occupancy map for path planning. The              function, inference with GP can still be achieved by sim-
+GP map operates directly with the collected raw laser          ply placing a multivariate Gaussian distribution across
+beam data, which thus no information is lost in general.       the function space.
+The GP map is continuous. It acts like a blackbox that            Consider χ = {(xi , yi ) |i = 1, ..., n} as a collection of
+simply outputs the probability of occupancy given any          N datasets, where xi ∈ RD represents a D dimensional
+selected query point in the continuous space. This has         training input and yi ∈ R the corresponding scalar train-
+granted it the potential to explore all possible paths in      ing output (in our case, yi is +1 or -1 for occupied and
+the full space when used in conjunction with a continu-        non-occupied respectively). Condition on χ, for any se-
+ous path planner. Furthermore, a path planned with GP          lected testing input x∗ , the predictive distribution of the
+map is embeded with the probability of collision along         function output becomes
+the path. This valuable information is not available in                           f∗ |x∗ , χ ∼ N µ∗ , σ∗2
+                                                                                                          
+                                                                                                                          (1)
+other grid-based nor graph-based framework. While this
+information can be of many use, in here we utilised it as      where mean
+an indicator for path replanning.                                                                          −1
+                                                                          µ∗ = k (x∗ , x) K (x, x) + σn2 I
+                                                                                         
+   The work of GP occupancy map is not new. It is                                                              y           (2)
+firstly introduced by O’Callaghan et al. [O’Callaghan          and variance
+et al., 2009], who employ Gaussian Process as a Prob-                                                            −1
+                                                                σ∗2 = k (x∗ , x∗ ) − k (x∗ , x) K (x, x) + σn2 I
+                                                                                               
+abilistic Least Square Classifier for reconstruction of a                                                            k (x, x∗ )
+2D occupancy map based on real-time collected sparse                                                                        (3)
+laser beam information. We adapted their approach by
+extending it to 3D version with a few modification to             In here, k (x, x′ ) is the GP covariance or kernel func-
+suit our application for 3D online path planning.              tion, which effectively sets the correlation between the
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+output of x and x′ based on trained kernel hyperparam-        and Ky = K (x, x) + σn2 I. The optimal solution of this
+eters.                                                        method produces a model that balances between model
+   Selection of the appropriate covariance function highly    complexity and data fitness, which is known as the Oc-
+depends on the application. The most commonly used            cam’s razor principle.
+is the stationary Squared-Exponential(SE) kernel                Having trained the GP hyperparameters, the classifier
+                                                            hyperparameters can then be trained using the cross val-
+           ′      2       1        ′ T          ′             idation approach, based on maximizing the sum of the
+    k (x, x ) = σf exp − (x − x ) M (x − x )           (4)
+                          2                                   log Leave-One-Out (LOO) probability
+
+   where σf 2 is the signal strength,     2
+                                                                                     "N                             #
+                                 2 σn 2the    Gaussian                              X
+noise variance and M = diag 1/l1 , ..., 1/lD where li is         {α, β}opt = arg max     ln p (yi |x, y−i , θ, α, β)  (8)
+the length scale that sets the kernel smoothness charac-                                i=1
+
+teristic in different dimensions. There exist other covari-   where
+ance functions that out perform Squared-Exponential in
+                                                                                                             2
+terms of modelling non-continous spatial functions such                                 1         (yi − µi )  1
+as the Neural-Network demonstrated in [O’Callaghan et          ln p (yi |x, y−i , θ) = − ln σi2 −       2    − ln 2π (9)
+                                                                                        2             2σi     2
+al., 2009]. Nevertheless, Squared-Exponential is by far
+the most computational efficient kernel that suits well       and
+for our application.                                                            h
+                                                                                         −1
+                                                                                            i h
+                                                                                                      −1
+                                                                                                         i
+                                                                    µi |θ = yi − K (x, x) y / K (x, x)                (10)
+                                                                                               i                 ii
+2.2   Probabilistic Least Square
+      Classification                                                                      h           i
+                                                                                                   −1
+Our aim here is to estimate the probability of collision                       σi2 |θ = 1/ K (x, x)                   (11)
+                                                                                                        ii
+for any chosen location in 3D workspace for collision-         are the mean and variance after leaving out the training
+free path planning. There are various classification al-      dataset yi . Note that these hyperparameters are fixed
+gorithms available but as described by [Rasmussen and         once they are trained.
+Williams, 2006] and implemented by [O’Callaghan et al.,
+2009], one simple yet efficient method is to treat the        2.4     Sparse Training Data Extraction
+classification as a GP regression problem and then fur-       It is assumed that the RUAV platform is equiped with a
+ther ”squash” the GP predictions through a cumulative         sparse laser range finder, capable of pumping nb beams
+Gaussian sigmoid function to obtain a valid probability       every instant the sensor is activated, as depicted in Fig-
+                                                 !            ure 3(a). Everytime the sensor scans the environment,
+                                   yi (αµi + β)               the following information is stored for each beam seg-
+            p (yi |x, y−i , θ) = Φ p                 (5)                                              k
+                                      1 + α2 σi2              ment Λk = {(si , ui , bi ) |i = 1 : nb } where si , ui and bi
+                                                              are respectively the sensor position, beam vector from
+where α and β are the classifier hyperparameters and          sensor to return position and a boolean indicating either
+they can be trained using the Leave-One-Out cross val-        1 if the beam hits an obstacle and 0 otherwise.
+idation procedure as will further described in the fol-          Now Λ is a database of continuous beam segment rep-
+lowing section. The full method is called Probabilistic       resenting the truth data about the environment. When
+Least-Square Classification (PLSC).                           the occupancy hypothesis of a point x∗ is queried, a se-
+                                                              ries of sparse spatial training data is to be extracted
+2.3   Training GP and Classifier                              from its local neighbourhood database subset Λx∗ =
+      Hyperparameters                                         {Λj,x∗ |j = 1 : ns } where ns is the number of the near-
+Training of the GP hyperparameters are effectly setting       est beam segment. Amongst Λx∗ , training input x and
+the appropriate properties for the covariance function.       its corresponding label y can thus be extracted using Al-
+Typical method is based on maximization of the log of         gorithm 1. Line 1 and 2 determine the distance d and
+the marginal likelihood                                       location of the point that is projected orthogonally from
+                                                              x∗ onto the beam segment u (note that û is the unit vec-
+              θopt = arg max [ln p (y|x, θ)]           (6)    tor of u). Line 3 extracts the end of the beam segment.
+                                                              Line 4 to 10 simply infer the conditions when the point
+  where                                                       x⊥ lies outside of the beam segment. Line 11 and there
+                                                              after is a simple logic that is used to set a safety bound-
+                    1         1          n                    ary around obstacles for our path planning purpose that
+   ln p (y|x, θ) = − yT Ky y − ln |Ky | − ln 2π        (7)    will be further describe in following section.
+                    2         2          2
+
+[Page 4]
+Algorithm 1 Sparse Training Data Extraction
+                                                               Require: Λx∗ , x∗
+                                                                1: d ← a · û
+                                                                2: x⊥ ← s + d û
+                                                                3: xend ← s + u
+                                                                4: if d ≤ 0 then
+                                                                5:    x←s, y←0
+                                                                6: else if d ≥ |u| then
+                                                                7:    x ← xend , y ← 2b − 1
+                                                                8: else
+                                                                9:    x ← x⊥ , y ← 0
+                                                               10: end if
+                                                               11: if b = 1 & |xend − x∗ | ≤ dsaf ety then
+              (a)                        (b)                   12:    x ← x∗ , y ← 1
+                                                               13: end if
+
+
+                                                               2.5    Safety Boundary Construction
+                                                               It is common in the path planning literature to include
+                                                               a safety boundary around detected obstacles in order to
+                                                               improve system robustness [Yang et al., 2009]. Real sen-
+                                                               sory informations are always stochastic. The errors in
+             (c)                         (d)                   sensor position, direction of laser beam segment and re-
+                                                               turned range measurement all contribute in amplifying
+                                                               the errors of detected obstacle location. Which thus,
+                                                               without considering these errors in detail in our current
+                                                               work, the error of obstacle position could be handled by
+                                                               naively setting a safety boundary around it. This safety
+                                                               boundary requirement is especially crucial when it comes
+                                                               to an airborne platform as flying too close to obstacles
+                                                               significantly increases the risk of collision, potentially en-
+             (e)                         (f)                   danger human’s lives. Which thus, a safety boundary is
+                                                               necessary and in here we propose a simple yet efficient
+Figure 3: Gaussian Process occupancy map construc-             way to include this feature to the GP Map framework,
+tion: In (a) shows the instant where an obstacle is de-        appeared from line 11 to 13 in Algorithm 1.
+tected within the FOV of the 3D laser range finder. The           The trick is to enforce maximum correlation between
+notation used in Algorithm 1 for extracting training data      the output of xend and x∗ for xend that is extracted from
+from a single laser beam is denoted in (b). Diagram (c)        an obstacle beam when the distance between them are
+illusrates the high resolution horizontal plane GP map         less than the safety boundary threshold dsaf ety . The
+at the height of the sensor with the color indicating the      simplest way to achieve this without modifying the GP
+probability of obstacle. To easily visualise the 3D GP         framework is to simply set x the same as x∗ , which when
+map, a threshold (in this plot a value of 0.5) is set to       refer to Equation (4), this effectively sets k (x, x′ ) to the
+wrap the volume which the region of probabilities acceed       maximum value of the covariance function.
+this value, as depicted by the non-uniform boundary in            Traditional planning strategies, such as the grid-based
+(d), overplotting with the same probability contour from       occupancy map framework, are relatively straight for-
+(c) to ease the visualisation. The map modified to suit        ward to include this safety boundary as the full environ-
+3D path planning by setting safety boundary parameter          mental map is continously maintained. The drawback
+dsaf ety of 5m is shown in (e) and (f). Note that (c)-(f) is   however, is that for every new sensor information, not
+just for visualisation purpose. There is no need to con-       only the grids that the beam passes through but also the
+struct the full map for online path planning application.      grids within the safety boundary of the obstacle point
+                                                               have to be updated, which is an expansive and redun-
+                                                               dant process and as well scales badly with the increase in
+                                                               workspace dimension. Our method directly embed this
+                                                               safety boundary feature in the training dataset extrac-
+[Visual content - page 4: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 5]
+tion process, flexibly controlled by the only parameter          The main requirement in the planning process is the
+dsaf ety with no induce cost while transitioning from 2D      ability to perform collision check. Given a path, tradi-
+to 3D workspace.                                              tional grid-based method is to discretise the path into n
+                                                              number of points, associate these points into their near-
+3     3D Dynamic Path Planning                                est grid cell, and decide if a point is collision-free based
+                                                              on the status in that cell. The process is similar in the
+This section briefly describes our previous work on 3D
+                                                              GP map approach, but instead of associating points into
+dynamic path planning and clearly indicates where the
+                                                              cells, the query points are directly passed into the GP
+GP map fits within it. We firstly reason our choice of
+                                                              map collision-check toolbox that extract corresponding
+RRT as a path planner, follow by path smoothing strate-
+                                                              sparse training data, apply GP regression, transform into
+gies using Bezier curves taking into account vehicle kine-
+                                                              valid probability, and further get classified as collision
+matic and dynamic constraints. We then address replan-
+                                                              or non-collision based on a user defined threshold, as
+ning strategy based on probability of collision along the
+                                                              depicted in Figure 5 block diagram.
+path given by the GP map. The reader is suggested to
+refer to [Yang and Sukkarieh, 2008] for more detailed
+information.
+
+3.1    RRT Path Planning
+RRT is firstly suggested in [LaValle, 1998] as an alter-
+native to perform path planning and its popularity has
+significantly increased since then. It is claimed as a com-
+putationally efficient tool for higher degree of freedom
+configurations. The planning process is merely a ran-
+dom exploration of the space which means the solution
+is suboptimal. Having said that, its randomise prop-
+                                                              Figure 5: GP Occupancy Map: The entire map is fully
+erty granted it as a continous planner, continous in here
+                                                              described by the collected sensor database, covariance
+means the ability to explore a path in the full configura-
+                                                              function and the hyperparameters. Its main function-
+tion space, which is in a perfect match to the continous
+                                                              ality here is to perform collision check. Whenever the
+property of the GP map.
+                                                              path planner requests the occupancy condition of a query
+                                                              point, the local dataset about this point is extracted, fol-
+                                                              lowed by GP regression and sigmoid function to produce
+                                                              a valid probability of collision. This probability is then
+                                                              thresholded into binary class label, i.e. collision or free
+
+
+                                                              3.2    Bézier Path Smoothing
+
+                                                                                                        P3
+                                                                              250
+
+
+                                                                              200
+
+
+Figure 4: This figure demonstrates the results of RRT                         150
+                                                                                                                    E0
+
+path planning and G2-continuous Cubic Bezier Path                             100
+
+
+smoothing in a fully known cluttered environment. The                          50
+
+
+blue lines are the branches of the tree; the red line shows                     0
+                                                                                                                         β               γ
+the extracted path from the tree; the pruned path is de-
+                                                                                    0   50   100        150   200            250   300
+
+
+                                                                              P1                   B0                              P2
+
+picted in green; and the black line illustrates the final
+smoothed path, which is collision-free based on the best      Figure 6: Two cubic Bézier spiral curves used to
+knowledge about the environment.                              smoothly connect two straightline segments. The re-
+                                                              sulting smoothed path is guaranteed to have position,
+  In Figure 4, the blue branches and red path depict          heading and curvature continuities that satisfies the plat-
+the standard RRT path planning algorithm in a fully           form maximum curvature constraint, effectively mini-
+known cluttered environment. We apply an efficient path       mizes and avoid undesirable platform control efforts.
+pruning procedure to remove the unnecessary waypoints
+and form a shorter path from the original RRT path,             The pruned path in Figure 4 is piecewise linear which
+represented as the green line in Figure 4.                    thus it is not a suitable path for a RUAV with kinematic
+
+[Page 6]
+and dynamic constraints. To achieve curvature conti-         sensor orientation to scan the area of low information.
+nuity, the position, heading and curvature values of the     In here, we employ it as an indicator for path replan-
+connecting linear paths must be the same at the joints.      ning. From (a)-(c) in Figure 7 shows the change in path
+The continuous curvature curve which satisfies the maxi-     probability of collision before and after sensing an ob-
+mum curvature constraint can be obtained using the two       stacle correspondingly. Replanning takes place in these
+cubic Bézier spiral curves as shown in Figure 6. With       situations by fixing the path to maintain collision-free.
+proper design parameter setting [Yang and Sukkarieh,
+2008], the generated path is guaranteed to have posi-        4   Simlation Results
+tion, heading and curvature continuities that satisfies      In this section we present our GP map based online path
+the platform maximum curvature constraint. The final         planning results for a RUAV in a simulated environ-
+smoothed path is illustrated in black in Figure 4.           ment. The RUAV platform dynamics are represented by
+                                                             a 6DOF small helicopter model suggested by Mettler et
+3.3   Adaptive Dynamic Replanning
+                                                             al. [Mettler et al., 1999]. High performance path track-
+                                                             ing is managed using a linear explicit Model Predictive
+                                                             Controller (MPC) that we have previously developed in
+                                                             [Yang et al., 2009].
+                                                                The environment is sparsely clusttered with obstacles,
+                                                             displayed as the red blocks in Figure 8. The RUAV starts
+                                                             at the origin with no prior information about the en-
+                                                             vironment and the goal is located at [100,100,5]. The
+                                                             RUAV is operating at a constant speed of 5m/s with a
+                                                             fixed 3D laser sensor operating at 1Hz, having a max-
+            (a)                          (b)                 imum range of 40m and a field of view of 180 degrees
+                                                             in both pan and tilt directions, consisting a total of 121
+                                                             laser beams uniformly distributed within it.
+                                                                From (a) to (d) illustrate four snapshots of path re-
+                                                             planning after the sensor detected obstacles along the
+                                                             path ahead of the vehicle. In here we use a greediness
+                                                             threshold of 0.6 to further classify the probability of col-
+                                                             lision into binary labels, i.e. a path can exist in any
+                                                             region that has a probability value less than 0.6. It can
+                                                             be clearly seen that the probability of collisions along
+                           (c)                               the path after replanning always stay below this thresh-
+                                                             old, which is expected. Note that the replanned paths
+Figure 7: Adaptive Replanning: (a) shows the vehicle         in (a) and (b) penetrate through some obstacles on the
+reference path before sensing the obstacle. The proba-       field. This is inevitable as these obstacles have not been
+bility of collision is depicted by the color on the path     detected, and this has been reflected on the probability
+and its value is updated with new perceptual informa-        along the path, which has a value of about 0.5 for re-
+tion. Once a collision is detected along the path, as        gions with no information. Note that it is important to
+indicated in (b) by the yellow circle, replanning is trig-   choose a threshold that includes zero information area
+gered to form a new collision-free path, depicted in (c).    into possible planning region during the platform explo-
+Note that this new path penatrates through the obstacle      ration stage. But for some stages where the platform
+as the sparse laser beams have only detected the front       needs to revisit an area that it has previously explored,
+side of the obstacle.                                        a more robust path can be obtained by lowering this
+                                                             threshold value, effectively limiting the planned path to
+  A path generated based on GP map is more than just a       lie within the previously explored, low path uncertainty
+physical path for the platform to follow. It comprises the   region. Figure 8(e) is to prove that the map and planner
+probability of collision along the path, depicted by the     are able to operate in the full 3D workspace. Although
+colored path in Figure 7. This information can be appli-     not shown in here, the planner has the ability to plan a
+cable to the other system modules. For example, a guid-      path the goes over the top of an obstacle.
+ance module can implement this into a reactive platform
+speed controller, travelling faster along low probability    5   Conclusion and Future Work
+path segments. Also, a perception module can use it to       This paper has explored the use of Gaussian Process oc-
+perform active sensing decisions, reactively changing the    cupancy map as a more promising tool for path planning
+
+[Page 7]
+in 3D space. Results have been demonstrated with its
+                                                             application to a RUAV performing 3D online path plan-
+                                                             ning in a simulated unknown naturally cluttered environ-
+                                                             ment. Our final goal is to embed these algorithms and
+                                                             demonstrate them on our RUAV platforms performing
+                                                             real missions.
+                                                                Ongoing work includes research on a robust informa-
+                                                             tion management for the GP map. The accuracy of in-
+                                                             ference in Gaussian Process framework is all based on
+   (a) Top view: t = 4sec      (b) Top view: t = 16sec       the amount of informativeness of its collected training
+                                                             datasets. Applying GP map in an online fasion is ex-
+                                                             pected to have a growing database along with the per-
+                                                             ception of new sensory information. Without proper in-
+                                                             formation management, the GP database will grow with-
+                                                             out bound which eventually leads to memory failure. A
+                                                             possible research area is to apply information theory to
+                                                             this problem, i.e. only the most informative datasets are
+                                                             to be remained in memory.
+   (c) Top view: t = 25sec     (d) Top view: t = 33sec          Furthermore, information rich sensors such as a
+                                                             monocular vision camera can be introduced to further
+                                                             classify the obstacles into dynamic and static classes
+                                                             which then the covariance function can be modified to in-
+                                                             clude additional temporal correlations between datasets
+                                                             from different timeframe to account for over confidence
+                                                             while performing GP inference in a dynamic obstacle en-
+                                                             vironment.
+
+                                                             References
+                 (e) Side view: t = 33sec                    [Carsten et al., 2006] J. Carsten, D. Ferguson, and
+                                                               A. Stentz. 3D Field D: Improved Path Planning and
+                                                               Replanning in Three Dimensions. In 2006 IEEE/RSJ
+Figure 8: Above diagrams depict the snapshots taken            International Conference on Intelligent Robots and
+for a 6DOF RUAV performing online 3D path planning             Systems, pages 3381–3386, 2006.
+and following in a naturally cluttered environment from      [Ferguson and Stentz, 2006] D. Ferguson and A. Stentz.
+the origin to a goal position located at [100,100,5]. The
+                                                               Using interpolation to improve path planning: The
+RUAV is operating at a constant speed of 5m/s with a
+                                                               Field D* algorithm.       Journal of Field Robotics,
+fixed 3D laser sensor operating at 1Hz, having a maxi-
+                                                               23(2):79–101, 2006.
+mum range of 40m and a field of view of 180 degrees in
+both pan and tilt directions (semisphere), consisting a      [Garrido et al., 2008] S. Garrido, L. Moreno, and
+total of 121 laser beams uniformly distributed within it.      D. Blanco. Exploration of a cluttered environment us-
+The obstacles are simulated as cubic blocks. The color-        ing Voronoi Transform and Fast Marching. Robotics
+bar corresponds to the probability of collision. A clas-       and Autonomous Systems, 56(12):1069–1081, 2008.
+sification threshold of 0.6 is set to distinguish between    [Hrabar, 2008] S. Hrabar. 3D path planning and stereo-
+possible planning region and obstacles region. Probabil-       based obstacle avoidance for rotorcraft UAVs. In
+ities above this threshold is wrapped and illustrated as       IEEE/RSJ International Conference on Intelligent
+those non-uniform boundaries around the obstacles. The         Robots and Systems, 2008. IROS 2008, pages 807–814,
+RUAV traversed path is shown in red (not related to col-       2008.
+orbar) whilst the planned path ahead of the UAV is por-      [Hwangbo et al., 2007] M. Hwangbo, J. Kuffner, and
+trayed with the probability of collision along the path.       T. Kanade. Efficient two-phase 3d motion planning
+This information can be further utilized by a higher level     for small fixed-wing uavs. In 2007 IEEE International
+planner such as platform speed control based, intelligent      Conference on Robotics and Automation, pages 1035–
+information gathering, situation awareness, path replan-       1041, 2007.
+ning strategies etc.                                         [LaValle, 1998] S.M. LaValle. Rapidly-exploring ran-
+                                                               dom trees: A new tool for path planning. In, 1998.
+
+[Page 8]
+[LaValle, 2006] S.M. LaValle.     Planning algorithms.
+  Cambridge Univ Pr, 2006.
+[Mettler et al., 1999] B. Mettler, M.B. Tischler, and
+  T. Kanade. System identification of small-size un-
+  manned helicopter dynamics.       In Annual Forum
+  Proceedings- American Helicopter Society, volume 2,
+  pages 1706–1717, 1999.
+[O’Callaghan et al., 2009] S. O’Callaghan, F. T. Ramos,
+  and H. Durrant-Whyte. Contextual Occupancy Maps
+  using Gaussian Processes. In 2009 IEEE Interna-
+  tional Conference on Robotics and Automation,(ICRA
+  2009). Proceedings, 2009.
+[Rasmussen and Williams, 2006] C.E. Rasmussen and
+  C.K.I. Williams. Gaussian processes for machine
+  learning. 2006.
+[Yang and Sukkarieh, 2008] K. Yang and S. Sukkarieh.
+  3D smooth path planning for a UAV in cluttered natu-
+  ral environments. In IEEE/RSJ International Confer-
+  ence on Intelligent Robots and Systems, 2008. IROS
+  2008, pages 794–800, 2008.
+[Yang et al., 2009] K. Yang, S.K. Gan, and S. Sukkarieh.
+  An Efficient Path Planning and Control Algorithm for
+  RUAV’s in Unknown and Cluttered Environments. In
+  International Symposium on Unmanned Aerial Vehi-
+  cles, 2009. UAV09, 2009.

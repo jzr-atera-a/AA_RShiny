@@ -1,0 +1,1040 @@
+[Document properties] Title: book.dvi
+
+[Page 1]
+Chapter 2
+
+Probability and Information
+
+     Tomorrow we will have learned to understand and express all of physics in
+     the language of information.
+     - John Wheeler. 1989
+
+    Uncertainty lies at the heart of all descriptions of the sensing and data fusion
+process. An explicit measure of this uncertainty must be provided to enable sensory
+information to be fused in an eﬃcient and predictable manner. Although there are
+many methods of representing uncertainty, probabilistic models provide the most com-
+prehensive and convincing model of uncertainty. There is a huge wealth of experience
+and methods associated with the development of probabilistic models of environments
+and information. Probabilistic models provide a powerful and consistent means of de-
+scribing uncertainty in a broad range of situations and leads naturally into ideas of
+information fusion and decision making.
+    This section begins by brieﬂy introducing the essential elements of probabilistic
+modeling; probability densities, conditional densities, and Bayes theorem. With these
+elements, the basic data fusion problem is described and it is shown how information
+can be combined in a probabilistic manner. From this, the construction of various data
+fusion architectures is described. It is demonstrated how the mathematics required
+for data fusion in these architectures can be developed and implemented directly from
+Bayes theorem. This methodology underlies many of the decentralised data fusion
+algorithms developed in the remainder of the this book. The idea of entropy and
+information are then introduced. Entropy measures are a natural way of describing
+the ﬂow of ‘information’ in diﬀerent data fusion architectures. It is demonstrated how
+these information measures can be used to predict, control and manage the data fusion
+process. These methods, together with the information form of the Kalman ﬁlter are
+the underlying basis for the decentralised data fusion methods developed in this book.
+
+
+                                          6
+
+[Page 2]
+7
+
+
+2.1      Probabilistic Models
+In the following, familiarity with essential probability theory is assumed, and some
+simple notation and rules to be used throughout this course are introduced. There
+are many excellent books on basic probabilistic methods where a more comprehensive
+background can be sought [?, ?].
+    A probability density function (pdf ) Py (·) is deﬁned on a random variable y, gen-
+erally written as Py (y) or simply P (y) when the dependent variable is obvious. The
+random variable may be a scalar or vector quantity, and may be either discrete or
+continuous in measure. Random variables will be denoted by a bold face font, x for
+example. Speciﬁc values, taken by the random variable will be denoted by normal
+fonts, x = x for example,.
+    The pdf is considered as a (probabilistic) model of the quantity y; observation or
+state. The pdf P (y) is considered valid if;
+
+   1. It is positive; P (y) ≥ 0 for all y, and
+
+   2. It sums (integrates) to a total probability of 1;
+                                               
+                                                    P (y)dy = 1.
+                                                y
+
+
+The joint distribution Pxy (x, y) is deﬁned in a similar manner.
+   Integrating the pdf Pxy (x, y) over the variable x gives the marginal pdf Py (y) as
+                                                   
+                                     Py (y) =           Pxy (x, y)dx,                         (2.1)
+                                                    x
+
+and similarly integrating over y gives the marginal pdf Px (x). The joint pdf over n
+variables, P (x1 , · · · , xn ), may also be deﬁned with analogous properties to the joint pdf
+of two variables.
+    The conditional pdf P (x | y) is deﬁned by
+
+                                                           P (x, y)
+                                        P (x | y) =                  ,                        (2.2)
+                                                             P (y)
+
+and has the usual properties of a pdf with x the dependent variable given that y takes
+on speciﬁc ﬁxed values. The conditional pdf P (y | x) is similarly deﬁned.
+   The chain-rule of conditional distributions can be used to expand a joint pdf in
+terms of conditional and marginal distributions. From Equation 2.2,
+
+                                     P (x, y) = P (x | y)P (y).                               (2.3)
+
+The chain-rule can be extended to any number of variables in the following form
+
+                P (x1 , · · · , xn ) = P (x1 | x2 · · · , xn ) · · · P (xn−1 | xn )P (xn ),   (2.4)
+
+[Page 3]
+8
+
+
+where the expansion may be taken in any convenient order. Substitution of Equation
+2.3 into Equation 2.1 gives an expression for the marginal distribution of one variable
+in terms of the marginal distribution of a second variable as
+                                       
+                            Py (y) =        Px|y (y | x)Px (x)dx.                   (2.5)
+                                        x
+
+This important equation is known as the total probability theorem or the Chapman-
+Kolmogrov Equation . It states that the total probability in a state y can be obtained
+by considering the ways in which y can occur given that the state x takes a speciﬁc
+value (this is encoded in Px|y (y | x)), weighted by the probability that each of these
+values of x is true (encoded in Px (x)).
+   If it happens that knowledge of the value of y does not give us any more information
+about the value of x then x and y are said to be independent as
+                                    P (x | y) = P (x).                              (2.6)
+With Equation 2.6 substituted into Equation 2.3
+                                 P (x, y) = P (x)P (y).                             (2.7)
+A weaker form of independence can be deﬁned through the important idea of condi-
+tional independence. Given three random variables x, y and z, the conditional distri-
+bution of x given both y and z is deﬁned as P (x | y, z). If knowledge of the value of
+z makes the value of x independent of the value of y then
+                                P (x | y, z) = P (x | z).                           (2.8)
+This may be the case for example if z indirectly contains all the information contributed
+by y to the value of x. Conditional independence can be exploited in a number of
+diﬀerent ways. In particular, applying the chain-rule to the joint probability density
+function on three random variables x, y, and z
+                        P (x, y, z) = P (x, y | z)P (z)
+                                                                                    (2.9)
+                                    = P (x | y, z)P (y | z)P (z),
+together with the conditional independence result of Equation 2.8 the intuitive result
+                            P (x, y | z) = P (x | z)P (y | z),                    (2.10)
+is obtained. That is, if x is independent of y given knowledge of z then the joint
+probability density function of x and y conditioned on z is simply the product of the
+marginal distributions of x and y each conditioned on z, analogously to Equation 2.7.
+    The idea of conditional independence underlies many data fusion algorithms. Con-
+sider the state of a system x and two observations of this state z1 and z2 . It should be
+clear that the two observations are not independent,
+                                P (z1 , z2 ) = P (z1 )P (z2 ),
+
+[Page 4]
+9
+
+
+as they must both depend on the common state x. Indeed, if the two observations
+were independent (were unrelated to each other), there would be little point fusing
+the information they contain ! Conversely, it is quite reasonable to assume that the
+only thing the two observations have in common is the underlying state, and so the
+observations are independent once the state is known; that is, the observations are
+conditionally independent given the state as
+
+                          P (z1 , z2 | x) = P (z1 | x)P (z2 | x).
+
+Indeed, for the purposes of data fusion, this would not be a bad deﬁnition of the state;
+simply what the two information sources have in common.
+
+
+2.2     Probabilistic Methods
+2.2.1    Bayes Theorem
+Bayes theorem is arguably the most important result in the study of probabilistic
+models. Consider two random variables x and z on which is deﬁned a joint probability
+density function P (x, z). The chain-rule of conditional probabilities can be used to
+expand this density function in two ways
+
+                              P (x, z) = P (x | z)P (z)
+                                       = P (z | x)P (x).                          (2.11)
+
+Rearranging in terms of one of the conditional densities, Bayes theorem is obtained
+                                             P (z | x)P (x)
+                               P (x | z) =                  .                     (2.12)
+                                                 P (z)
+The value of this result lies in the interpretation of the probability density functions
+P (x | z), P (z | x), and P (x). Suppose it is necessary to determine the various like-
+lihoods of diﬀerent values of an unknown state x ∈ X . There may be prior beliefs
+about what values of x might be expected, encoded in the form of relative likelihoods
+in the prior probability density function P (x). To obtain more information about
+the state x an observation z ∈ Z is made. The observations made are modeled as a
+conditional probability density function P (z | x) which describes, for each ﬁxed state
+of nature x ∈ X , the probability that the observation z ∈ Z will be made; the prob-
+ability of z given x. The new likelihoods associated with the state of nature x must
+now be computed from the original prior information and the information gained by
+observation. This is encoded in the posterior distribution P (x | z) which describes
+the likelihoods associated with x given the observation z. The marginal distribution
+P (z) simply serves to normalize the posterior. The value of Bayes theorem is now
+clear, it provides a direct means of combining observed information with prior beliefs
+about the state of the world. Unsurprisingly, Bayes theorem lies at the heart of many
+data fusion algorithms.
+
+[Page 5]
+10
+
+
+    The conditional distribution P (z | x) serves the role of a sensor model. This distri-
+bution can be thought of in two ways. First, in building a sensor model, the distribution
+is constructed by ﬁxing the value of x = x and then asking what pdf in the variable z
+results. Thus, in this case, P (z | x) is considered as a distribution on z. For example,
+if we know the true range to a target (x), then P (z | x) is the distribution on the ac-
+tual observation of this range. Conversely, once the sensor model exists, observations
+(numbers, not distributions) are made and z = z is ﬁxed. From this however, we want
+to infer the state x. Thus the distribution P (z | x) is now a measure of the relative
+likelihood of possible values of x. Note that the function P (z | x) is not a valid pdf
+as it is not required to integrate to 1. The function P (z | x) is called the Likelihood
+Function on x. The dependence on x is often made clear by writing Λ(x) = P (z | x).
+    In a practical implementation of Equation 2.12, P (z | x) is constructed as a function
+of both variables (or a matrix in discrete form). For each ﬁxed value of x, a distribution
+in z is deﬁned. Therefore as x varies, a family of distributions in z is created. The
+following two examples, one in continuous variables and one in discrete variables, makes
+these ideas clear.
+
+Example 1
+    Consider a continuous valued state x, the range to target for example, and an
+observation z of this state. A commonly used model for such an observation is where
+the observation made of true state is Normally (Gaussian) distributed with mean x and
+a variance σz2 as                                           
+                                       1          1 (z − x)2
+                        P (z | x) =        exp −              .                (2.13)
+                                      2πσz2       2 σz2
+
+It should be clear that this is a simple function of both z and x. If we know the true
+value of the state, x = x, then the distribution is a function of z only; describing the
+probability of observing a particular value of range (Normally distributed around the
+true range x with variance σz2 ). Conversely, if we make a speciﬁc observation, z = z,
+then the distribution is a function of x only; describing the probability of the true range
+value (Normally distributed around the range observation z with variance σz2 ). In this
+case, the distribution is the Likelihood Function.
+    Now assume that we have some prior belief about the true state x encoded in a
+Gaussian prior as                                             
+                                      1           1 (x − xp )2
+                           P (x) =        exp −                 .
+                                     2πσx2        2     σx2
+
+Note, this is a function of a single variable x (with xp ﬁxed). Bayes theorem can
+be directly applied to combine this prior information with information from a sensor,
+modeled by 2.13. First, an observation z is made and instantiated in Equation 2.13.
+Both the resulting likelihood and the prior are now deﬁned on x only. The prior and
+sensor model are now multiplied together and re-normalised to produce a posterior
+
+[Page 6]
+11
+
+
+distribution which is a function of x as
+                                                                              
+                           1       1 (x − z)2      1          1 (x − xp )2
+       P (x | z) = C        exp −            .        exp −
+                       2πσz2       2 σz2          2πσx2       2    σx2
+                                                                                     (2.14)
+                                                    
+                         1          1 (x − x)2
+                  = √         exp −                                                  (2.15)
+                        2πσ 2       2 σ2
+
+where C is a constant independent of x chosen to ensure that the posterior is appro-
+priately normalized, and x and σ 2 are given by
+
+                                         σx2           σz2
+                                x=             z +           xp ,
+                                     σx2 + σz2     σx2 + σz2
+and                                                              −1
+                                2  σz2 σx2           1    1
+                               σ = 2       =            + 2
+                                  σz + σx2            2
+                                                     σz  σx
+Thus the posterior is also Gaussian with a mean that is the weighted average of the
+means for the original prior and likelihood, and with a variance equal to the parallel
+combination of the original variances.
+
+
+Example 2
+    Consider a simple example of the application of Bayes theorem to estimating a
+discrete parameter on the basis of one observation and some prior information. The
+environment of interest is modeled by a single state x which can take on one of three
+values:
+    x1 : x is a type 1 target.
+    x2 : x is a type 2 target.
+    x3 : No visible target.
+A single sensor observes x and returns three possible values:
+    z1 : Observation of a type 1 target.
+    z2 : Observation of a type 2 target.
+    z3 : No target observed.
+The sensor model is described by the likelihood matrix P1 (z | x):
+
+                                            z1    z2         z3
+
+                                     x1 0.45 0.45 0.1
+                                     x2 0.45 0.45 0.1
+                                     x3 0.15 0.15 0.7
+
+Note that this likelihood matrix is a function of both x and z. For a ﬁxed value of the
+true state (a particular row of this matrix), it describes a valid pdf on the observations.
+
+[Page 7]
+12
+
+
+When a speciﬁc observation is made (a particular column of this matrix), it describes
+a likelihood on possible states. However, the resulting Likelihood Function Λ(x) is not
+a pdf as the sum over the column is not equal to one.
+    The posterior distribution of the true state x after making an observation z = zi is
+given by
+                               P (x | zi ) = αP1 (zi | x)P (x)
+where α is simply a normalizing constant set by requiring the sum, over x, of posterior
+probabilities to be equal to 1.
+    In the ﬁrst instance it is assumed that there is no prior information about the
+possible likelihood of target types 1 and 2, and so the prior probability vector is set to
+P (x) = (1/3, 1/3, 1/3). If we now observe z = z1 , then then the likelihood on x is
+P (z1 | x) = (0.45, 0.45, 0.15). The normalised point-wise product of the prior and the
+likelihood is the posterior distribution P (x | z1 ) = (0.4286, 0.4286, 0.1429).
+    If now we subsequently use this posterior distribution as the prior for a second
+observation P (x) = (0.4286, 0.4286, 0.1429), and we again make the observation z = z1 ,
+then the new posterior distribution will be given by
+
+              P (x | z1 ) = αP1 (z1 | x)P (x)
+                          = α × (0.45, 0.45, 0.1) ⊗ (0.4286, 0.4286, 0.1429)
+                          = (0.4737, 0.4737, 0.0526).
+
+(where the notation ⊗ denotes an element-wise product).
+    Notice that the result of this integration process is to increase the probability in both
+type 1 and type 2 targets at the expense of the no-target hypothesis. Clearly, although
+this sensor is good at detecting targets, it is not good at distinguishing between targets
+of diﬀerent types.
+
+
+2.2.2     Data Fusion using Bayes Theorem
+It is straight-forward to apply Bayes theorem directly to the integration of observations
+from several diﬀerent sources. Consider the set of observations
+                                 
+                             Zn = {z1 ∈ Z 1 , · · · , zn ∈ Z n } .
+
+It is desired to use this information to construct a posterior distribution P (x | Zn )
+describing the relative likelihoods of the various values of the state of interest x ∈ X
+given the information obtained. In principle, Bayes theorem can be directly employed
+to compute this distribution function from
+
+                                        P (Zn | x)P (x)
+                          P (x | Zn ) =
+                                            P (Zn )
+                                        P (z1 , · · · , zn | x)P (x)
+                                      =                              .                (2.16)
+                                            P (z1 , · · · , zn )
+
+[Page 8]
+13
+
+
+In practice it would be diﬃcult to do this because it requires that the joint distribution
+P (z1 , · · · , zn | x) is known completely; that is, the joint distribution of all possible
+combinations of observations conditioned on the underlying state1 . However, it is
+usually quite reasonable to assume that given the true state x ∈ X , the information
+obtained from the ith information source is independent of the information obtained
+from other sources. The validity of this assumption is discussed below. With this
+assumption, Equation 2.8 implies that
+
+                       P (zi | x, z1 , · · · , zi−1 , zi+1 , · · · , zn ) = P (zi | x),              (2.17)
+
+and from Equation 2.10 this gives
+                                                                                 
+                                                                                 n
+                P (z1 , · · · , zn | x) = P (z1 | x) · · · P (zn | x) =                P (zi | x).   (2.18)
+                                                                                 i=1
+
+Substituting this back into Equation 2.16 gives
+                                                                  
+                                                                  n
+                          P (x | Zn ) = [P (Zn )]−1 P (x)               P (zi | x).                  (2.19)
+                                                                  i=1
+
+Thus the updated likelihoods in the state, the posterior distribution on x, is simply
+proportional to the product of prior likelihood and individual likelihoods from each
+information source. The marginal distribution P (Zn ) simply acts as a normalising
+constant. Equation 2.19 provides a simple and direct mechanism for computing the
+relative likelihood in diﬀerent values of a state from any number of observations or
+other pieces of information.
+    Equation 2.19 is known as the independent likelihood pool [11]. In practice, the con-
+ditional probabilities P (zi | x) are stored a priori as functions of both zi and x. When
+an observation sequence Zn = {z1 , z2 , · · · , zn } is made, the observed values are instan-
+tiated in this probability distribution and likelihood functions Λi (x) are constructed,
+which are functions only of the unknown state x. The product of these likelihood func-
+tions with the prior information P (x), appropriately normalised, provides a posterior
+distribution P (x | Zn ), which is a function of x only for a speciﬁc observation sequence
+{z1 , z2 , · · · , zn } . Figure 2.1 shows the structure of the independent likelihood pool in
+a centralised architecture.
+    The eﬀectiveness of Equation 2.19 relies crucially on the assumption that the infor-
+mation obtained from diﬀerent information sources is independent when conditioned
+on the true underlying state of the world; this is deﬁned in Equation 2.17. It would be
+right to question if this assumption is reasonable. It is clearly unreasonable to state
+that the information obtained is unconditionally independent;
+
+                                P (z1 , · · · , zn ) = P (z1 ) · · · P (zn ),                       (2.20)
+   1
+     In Example 2 above, this would require the construction of likelihood matrix of size mn where m
+is the number of possible outcomes for each observation and where n is the number of observations
+made.
+
+[Page 9]
+14
+
+
+                        Central
+                                                                                       P(x)
+                       Processor
+
+                                                              n
+                                             P(x|Z n)=C P( x) Π Λ i(x)
+                                                                 i=1
+
+
+                                    Λ 1(x)         Λ i (x)               Λ n(x)
+
+                        P(z 1 |x)                     P(z i|x)                     P(z n |x)
+
+
+                                                       zi                     zn
+                              z1
+
+
+                                                             X
+
+
+Figure 2.1: The centralised implementation of the independent likelihood pool as a method
+for combining information from a number of sources. The central processor maintains a model
+of each sensor i in terms of a conditional probability distribution Pi (zi | x), together with any
+prior probabilistic knowledge P (x). On arrival of a measurement set Zn , each sensor model
+is instantiated with the associated observation to form a likelihood Λi (x). The normalised
+product of these yields the posterior distribution P (x | Zn ).
+
+
+because each piece of information depends on a common underlying state x ∈ X .
+It is precisely because the information obtained is unconditionally dependent on the
+common underlying state that fusion of this information makes sense. Conversely,
+it is generally quite reasonable to force the deﬁnition of the underlying state to be
+exactly what the observations have in common. This means, the observations will be
+conditionally independent given this underlying state
+
+                         P (z1 , · · · , zn | x) = P (z1 | x) · · · P (zn | x).                (2.21)
+
+There will be cases where it may not be easy to elucidate the state which makes
+observations conditionally independent, although practically, these cases can be dealt
+with reasonably easily.
+
+Example 3
+   Consider again Example 2 of the discrete observation of target type. A second
+sensor is obtained which makes the same three observations as the ﬁrst sensor, but
+
+[Page 10]
+15
+
+
+whose likelihood matrix P2 (z2 | x) is described by
+
+                                         z1    z2     z3
+
+                                   x1 0.45 0.1 0.45
+                                   x2 0.1 0.45 0.45
+                                   x3 0.45 0.45 0.1
+
+Whereas the ﬁrst sensor was good at detecting targets but not at distinguishing between
+diﬀerent target types, this second sensor has poor overall detection probabilities but good
+target discrimination capabilities. So for example, with a uniform prior, if we observe
+z = z1 with this second sensor, the posterior distribution on possible true states will
+be given by P (x | z1 ) = (0.45, 0.1, 0.45) (in this case the ﬁrst column of the likelihood
+matrix as the columns coincidentally sum to one).
+    We could proceed with sensor 2 and make continued observations as was done with
+sensor 1 in Example 2. However, it clearly makes sense to combine the information
+from both sensors to provide a system with both good detection and good discrimi-
+nation capabilities. From Equation 2.19, the product of the two likelihood functions
+gives us an overall likelihood function for the combined system as P12 (z1 , z2 | x) =
+P1 (z1 | x)P2 (z2 | x). It is instructive to explicitly compute the joint conditional density
+P12 (z1 , z2 | x):
+                          x = x1
+                                    z2 =        z1        z2     z3
+
+                                 z1 = z1 0.2025 0.0450 0.2025
+                                 z1 = z2 0.2025 0.0450 0.2025
+                                 z1 = z3 0.0450 0.0100 0.0450
+
+
+                        x = x2
+                                 z2 =         z1       z2       z3
+
+                                 z1 = z1 0.0450 0.2025 0.2025
+                                 z1 = z2 0.0450 0.2025 0.2025
+                                 z1 = z3 0.0100 0.0450 0.0450
+
+
+                        x = x3
+                                 z2 =         z1       z2       z3
+
+                                 z1 = x1 0.0675 0.0675 0.0150
+                                 z1 = x2 0.0675 0.0675 0.0150
+                                 z1 = x3 0.3150 0.3150 0.0700
+
+[Page 11]
+16
+
+
+For each state x = {x1 , x2 , x3 }, each sub-matrix represents the joint probability of the
+pair of observations {zi ∈ z1 , zj ∈ z2 } being made. Note, each sub-matrix sums to one
+and so is indeed a valid pdf .
+    If we observe z1 = z1 using the ﬁrst sensor, and z2 = z1 with the second sensor
+(assuming a uniform prior), then the posterior distribution on x is given by
+                 P (x | z1 , z1 ) =   αP12 (z1 , z1 | x)
+                                  =   αP1 (z1 | x)P2 (z1 | x)
+                                  =   α × (0.45, 0.45, 0.15) ⊗ (0.45, 0.1, 0.45)
+                                  =   (0.6429, 0.1429, 0.2143)
+Comparing this to taking two observations of z1 with sensor 1 (in which the resulting
+posterior was (0.4737, 0.4737, 0.0526)) it can be seen that sensor 2 adds substantial
+target discrimination power at the cost of a slight loss of detection performance for the
+same number of observations.
+    Repeating this calculation for each z1 , z2 observation pair, results in the complete
+posterior distribution matrix P (x | z1 , z2 )
+                           z1 = z1
+                                      z2 =      z1       z2        z3
+
+                                      x1     0.6429 0.1429 0.4821
+                                      x2     0.1429 0.6429 0.4821
+                                      x3     0.2143 0.2143 0.0357
+
+                           z1 = z2
+                                      z2 =      z1       z2        z3
+
+                                      x1     0.6429 0.1429 0.4821
+                                      x2     0.1429 0.6429 0.4821
+                                      x3     0.2143 0.2143 0.0357
+
+                           z1 = z3
+                                      z2 =      z1       z2        z3
+
+                                      x1     0.1216 0.0270 0.2813
+                                      x2     0.0270 0.1216 0.2813
+                                      x3     0.8514 0.8514 0.4375
+The combined sensor provides substantial improvements in overall system performance2 .
+If for example we observe target 1 with the ﬁrst sensor (the array block z1 = z1 ) and
+   2
+    Note that the sum of any column is one; that is the matricies are a valid pdf on the state x.
+However, summing over rows is not a valid pdf . In practical implementations, it is often suﬃcient
+to encode relative likelihoods of diﬀerent events and to normalize only when computing the posterior
+distribution.
+
+[Page 12]
+17
+
+
+again observe target 1 with the second sensor (the ﬁrst column of this block), then the
+posterior distribution in the three hypotheses is
+
+                   P (x | z1 = z1 , z2 = z1 ) = (0.6429, 0.1429, 0.2143),
+
+and so target 1 is clearly the most probable target. If however, we observe a type 2
+target with the second sensor after having observed a type 1 target with the ﬁrst sensor,
+a similar calculation gives the posterior as (0.1429, 0.6429, 0.2143), that is target type
+2 has high probability. This is because although sensor 1 observed a type 1 target, the
+likelihood function for sensor 1 tells us that it is poor at distinguishing between target
+types and so sensor 2 information is used for this purpose. If now we observe no target
+with sensor 2, having detected target type 1 with the ﬁrst sensor, the posterior given
+both observations is given by (0.4821, 0.4821, 0.0357). That is we still believe that there
+is a target (because we know sensor 1 is much better at target detection than sensor
+2), but we still have no idea which of target 1 or 2 it is as sensor 2 has been unable to
+make a valid detection. The analysis for sensor 1 detecting target 2 is identical to that
+for detection of target 1. Finally, if sensor 1 gets no detection, but sensor 2 detects
+target type 1, then the posterior likelihood is given by (0.1216, 0.0270, 0.8514). That is
+we still believe there is no target because we know sensor 1 is better at providing this
+information (and perversely, sensor 2 conﬁrms this even though it has detected target
+type 1).
+    Practically, the joint likelihood matrix is never constructed (it is easy to see why
+here, with n = 3 sensors, and m = 3 possible observations and k = 3 possible outcomes,
+the dimension of the joint likelihood matrix has k × mn = 27 entries.) Rather, the
+likelihood matrix is constructed for each sensor and these are only combined when
+instantiated with an observation. Storage then reduces to n arrays of dimension k × m,
+at the cost of a k dimensional vector multiply of the instantiated likelihood functions.
+This is clearly a major saving in storage and complexity and underlines the importance
+of the conditional independence assumption to reduction in computational complexity.
+
+
+2.2.3     Recursive Bayes Updating
+The integration of information using Equation 2.19 would, in principle, require that
+all past information is remembered and, on arrival of new information in the form
+P (zk | x), that the total likelihood be recomputed based on all information gathered
+up to this time. However, Bayes theorem, in the form of Equation 2.19, also lends itself
+to the incremental or recursive addition of new information in determining a revised
+                                              
+posterior distribution on the state. With Zk = {zk , Zk−1 }
+
+                        P (x, Zk ) = P (x | Zk )P (Zk )                             (2.22)
+                                   = P (zk , Zk−1 | x)P (x)
+                                   = P (zk | x)P (Zk−1 | x)P (x),                   (2.23)
+
+[Page 13]
+18
+
+
+where it is assumed conditional independence of the observation sequence. Equating
+both sides of this expansion gives
+
+                  P (x | Zk )P (Zk ) = P (zk | x)P (Zk−1 | x)P (x)                  (2.24)
+                                     = P (zk | x)P (x | Zk−1 )P (Zk−1 ).            (2.25)
+
+Noting that P (Zk )/P (Zk−1 ) = P (zk | Zk−1 ) and rearranging gives
+
+                                        P (zk | x)P (x | Zk−1 )
+                           P (x | Z ) =
+                                      k
+                                                                .                   (2.26)
+                                            P (zk | Zk−1 )
+The advantage of Equation 2.26 is that we need compute and store only the posterior
+likelihood P (x | Zk−1 ) which contains a complete summary of all past information.
+When the next piece of information P (zk | x) arrives, the previous posterior takes on
+the role of the current prior and the product of the two becomes, when normalised, the
+new posterior. Equation 2.26 thus provides a signiﬁcant improvement in computational
+and memory requirements over Equation 2.19.
+
+Example 4
+    An important example of the recursive application of Bayes theorem is in the calcu-
+lation of the posterior distribution of a scalar x under the assumption that the likelihood
+function for the observations given the true state is Gaussian with known variance σ 2 ;
+                                                                    
+                                      1          1 (zk − x)2
+                       P (zk | x) = √      exp −             .
+                                     2πσ 2       2     σ2
+If we assume that the posterior distribution in x after taking the ﬁrst k −1 observations
+                                                  2
+is also Gaussian with mean xk−1 and variance σk−1     ,
+                                                                        
+                                          1        1 (xk−1 − x)2
+                    P (x | Zk−1 ) =         exp −        2
+                                                                 .
+                                         2         2    σk−1
+                                      2πσk−1
+
+then the posterior distribution in x after the ﬁrst k observations is given by
+                                                                                 
+                      1          1 (zk − x)2       1          1 (xk−1 − x)2
+   P (x | Zk ) = K √       exp −             .         exp −        2
+                     2πσ 2       2     σ2            2
+                                                 2πσk−1       2    σk−1
+                                                                                    (2.27)
+                                                   
+                                                2
+                       1              1 (xk − x)
+                =            exp −                                                 (2.28)
+                      2πσk2           2     σk2
+
+where K is a constant independent of x chosen to ensure that the posterior is appro-
+priately normalized, and xk and σk2 are given by
+                                      2
+                                     σk−1            σ2
+                           xk =    2
+                                             zk +  2
+                                                            xk−1 ,                  (2.29)
+                                  σk−1  + σ2      σk−1 + σ2
+
+[Page 14]
+19
+
+
+and
+                                                                 2
+                                                            σ 2 σk−1
+                                                  σk2 =            2
+                                                                                                     (2.30)
+                                                          σ 2 + σk−1
+The most important point to note about the posterior is that it too is a Gaussian;
+the product of two Gaussian distributions is itself Gaussian. Distributions that have
+this symmetry property are known as conjugate distributions. Given this property, it is
+clearly not necessary to go through the process of multiplying distributions together as it
+is suﬃcient to simply compute the new mean and variance recursively from Equations
+2.29 and 2.30 as these completely characterize the associated Gaussian distribution.
+With these simple recursion equations any number of observations may be fused in a
+simple manner.
+
+
+Example 5
+    Quite general prior and likelihood distributions can be handled by direct application
+of Bayes Theorem deﬁned on a spatial grid. Consider the problem in which we are
+required to determine the location (x, y) of a target in a deﬁned area. Figure 2.2(a)
+shows a general prior probability distribution deﬁned on the search area. The distribu-
+tion P (x, y) is simply deﬁned as a set of probability values P (xi , yj ) deﬁned at a grid
+points xi , yj , of “area” δxi , δyj . The only constraints placed on this distribution are
+that
+                                   P (xi , yj ) > 0, ∀xi , yj
+and that                              
+                                                   P (xi , xj )δxi δyi = 1
+                                         i    j
+
+(which can easily be satisﬁed by appropriate normalisation.)
+    A passive sensor (sensor 1) located at xs1 = 15, ys1 = 0km, measures bearings to
+the target. The sensor is modeled by a conditional probability distribution P1 (z1 | x, y)
+which describes, for each possible true target location (x = xi , y = yj ), a probability
+distribution on observed bearings. In general this conditional density requires a func-
+tion on z1 to be deﬁned for each possible target location3 . In practice however, these
+functions normally take x and y as parametric inputs, for example, deﬁning
+                                                              y − ys1
+                                             Θ = arctan
+                                                              x − xs1
+a possible sensor model might be
+                                                                                                  
+                          α      1 (zk − Θ)2                       1−α          1 (zk − Θ − B)2
+   P (z1 | x, y) =        exp −                                 +       exp −                 .
+                     2πσa2       2     σa2                          2πσb2       2       σb2
+
+   3
+     In the discrete case this requires a three dimensional matrix deﬁning a probability
+P1 (z1 = z1 | x = xi , y = yi ) for each combination of (z1 , xi , yi ); with some clear computational conse-
+quences.
+
+[Page 15]
+20
+
+                                                             Prior Location Density
+                                                                                                                                                                          Location likelihood from Sensor 1
+
+
+                      −3
+                x 10
+        6                                                                                                             0.04
+
+                                                                                                                      0.03
+        4
+
+                                                                                                                      0.02
+        2
+                                                                                                                      0.01
+
+        0                                                                                                               0
+      50                                                                                                              50
+
+
+                40                                                                                                           40
+
+
+                       30                                                                                                         30
+
+
+                                20                                                                                                     20
+                                                                                                                 50                                                                                                                          50
+                                                                                                            40                                                                                                                40
+                                      10                                                       30                                             10                                                               30
+      Y Range (km)                                                              20                                    Y Range (km)                                                               20
+                                                                 10                                                                                                                10
+                                             0                                                                                                          0
+                                                  0                            X Range (km)                                                                      0                              X Range (km)
+
+
+                                                                   (a)                                                                                                                (b)
+                                           Posterior location density after one observation from sensor 1                                          Posterior location density after two observations from sensor 1
+
+
+       0.06                                                                                                            0.1
+
+                                                                                                                      0.08
+       0.04
+                                                                                                                      0.06
+
+                                                                                                                      0.04
+       0.02
+                                                                                                                      0.02
+
+            0                                                                                                           0
+       50                                                                                                             50
+
+
+                 40                                                                                                          40
+
+
+                           30                                                                                                     30
+
+
+                                 20                                                                                                    20
+                                                                                                                 50                                                                                                                          50
+                                                                                                            40                                                                                                                40
+                                      10                                                        30                                            10                                                               30
+       Y Range (km)                                                              20                                   Y Range (km)                                                               20
+                                                                  10                                                                                                               10
+                                              0                                                                                                         0
+                                                   0                            X Range (km)                                                                     0                              X Range (km)
+
+
+                                                                   (c)                                                                                                                (d)
+
+                                                        Location likelihood from Sensor 2                                                                                        Posterior location density following update from sensor 2
+
+
+       0.04                                                                                                                                   1
+
+                                                                                                                                            0.8
+       0.03
+                                                                                                                                            0.6
+       0.02
+                                                                                                                                            0.4
+       0.01                                                                                                                                 0.2
+
+            0                                                                                                                                 0
+       50                                                                                                                                   50
+
+
+                 40                                                                                                                                40
+
+
+                           30                                                                                                                               30
+
+
+                                20                                                                                                                                   20
+                                                                                                                 50                                                                                                                                     50
+                                                                                                            40                                                                                                                                    40
+                                      10                                                       30                                                                          10                                                      30
+       Y Range (km)                                                             20                                                          Y Range (km)                                                            20
+                                                                  10                                                                                                                                  10
+                                              0                                                                                                                                   0
+                                                   0                            X Range (km)                                                                                            0                           X Range (km)
+
+
+                                                                   (e)                                                                                                                                  (f )
+
+
+Figure 2.2: Generalised Bayes Theorem. The ﬁgures show plots of two-dimensional distri-
+bution functions deﬁned on a grid of x and y points: (a) Prior distribution; (b) likelihood
+function for ﬁrst sensor; (c) posterior after one application of Bayes Theorem; (d) posterior
+after two applications; (e) likelihood function for second sensor; (f) ﬁnal posterior.
+
+[Page 16]
+21
+
+
+This density consist of a weighted sum of two Gaussians, each with diﬀerent variances
+and one with a ﬁxed bias B. The model is parametrised by the true target bearing Θ.
+    As in earlier examples, when a speciﬁc observation z1 = z1 is made, this is sub-
+stituted into the sensor model which becomes the likelihood function on Θ, or x and
+y, only. Practically in this example, the likelihood function is obtained by simply sub-
+stituting in the value of the observation, then computing and assigning the probability
+value P1 (z1 | xi , yj ) for each possible (xi , yj ) combination by direct substitution into
+the sensor model. Figure 2.2(b) shows a likelihood function computed in this man-
+ner. The likelihood shows that the bearing resolution of the sensor is high, whereas
+it has almost no range accuracy (the likelihood is long and thin with probability mass
+concentrated on a line running from sensor to target). The posterior distribution can
+now be easily computed by simply taking the product of the prior probability P (x, y)
+with the likelihood P1 (z1 | x, y) at each of the discrete locations (x = xi , y = yj ) and
+normalising. The result of this is shown in Figure 2.2(c). It can be seen that the dis-
+tribution deﬁning target location is now approximately restrained to a line along the
+detected bearing. Figure 2.2(d) shows the posterior P (x, y| z1 , z2 ) following a second
+observation z2 by the same sensor. This is again computed by point-wise multiplication
+of the likelihood P1 (z2 | x, y) with the new prior (the posterior from the previous obser-
+vation P (x, y | z1 )). It can be seen that there is little improvement in location density
+following this second observation; this is to be expected as there is still little range data
+available.
+    A second sensor (sensor 2) now takes observations of the target from a location
+xs2 = 50, ys2 = 20. Figure 2.2(e) shows the target likelihood P2 (z3 | x, y) following
+an observation z3 by this sensor. It can be seen that this sensor (like sensor 1), has
+high bearing resolution, but almost no range resolution. However, because the sensor is
+located at a diﬀerent site, we would expect that the combination of bearing information
+from the two sensors would provide accurate location data. Indeed, following point-
+wise multiplication of the second sensor likelihood with the new prior (the posterior
+P (x, y | z1 , z2 ) from the previous two observations of sensor 1), we obtain the poste-
+rior P (x, y | z1 , z2 , z3 ) shown in Figure 2.2(f ) which shows all probability mass highly
+concentrated around a single target location.
+    The general approach demonstrated in this example has broad appeal in situations
+where case-speciﬁc prior knowledge can be obtained. By way of example, if the problem
+we are interested in is tracking in an underwater environment, with passive accoustics
+for example, then we could add knowledge about no-go areas (such as land forms) by
+simply setting the prior to be zero in these areas; P (x = xland , y = yland ) = 0. In other
+examples, constraints such as road-ways could be used. This methodology is developed
+in [55].
+
+[Page 17]
+22
+
+
+2.2.4     Bayesian Filtering
+Filtering is concerned with the sequential process of maintaining a probabilistic model
+for a state which evolves over time and which is is periodically observed by a sensor.
+The general ﬁltering problem can be formulated in Bayesian form. This is signiﬁcant
+because it provides a common representation for a range of discrete and continuous
+data fusion problems without recourse to speciﬁc target or observation models. The
+general Bayesian ﬁltering representation forms a “base class” from which speciﬁc data
+fusion, tracking and identiﬁcation tasks can be derived. Bayesian ﬁltering methods also
+form the fundamental basis from which data fusion algorithms for sensor networks can
+be formulated and, from these, speciﬁc decentralised data fusion algorithms derived.
+    Consider a state xt which is generally taken to be a function of time t. This may,
+for example, describe a target to be tracked, the state of a process being monitored, or
+the location of a platform for which navigation data is required. For convenience, and
+                                                                                
+without loss of generality, time is deﬁned at discrete (asynchronous) times tk = k. At
+a time instant k, the following quantities are deﬁned:
+   • xk : The state vector to be estimated at time k.
+   • uk : A control vector, assumed known, and applied at time k − 1 to drive the
+     state from xk−1 to xk at time k.
+   • zk : An observation taken of the state xk at time k.
+In addition, the following sets are also deﬁned:
+   • The history of states: Xk = {x0 , x1 , · · · , xk } = {Xk−1 , xk } .
+   • The history of control inputs: Uk = {u1 , u2 , · · · , uk } = {Uk−1 , uk } .
+   • The history of state observations: Zk = {z1 , z2 , · · · , zk } = {Zk−1 , zk } .
+   In probabilistic form, the general data fusion problem aims to ﬁnd the posterior
+density
+                                 P (xk | Zk , Uk , x0 ).                     (2.31)
+for all times k. This is the posterior density of the state (at time k) given the recorded
+observations and control inputs up to and including time k together (possibly) with
+knowledge of the initial state x0 .
+    In general, a recursive solution to this data fusion problem is desirable. Starting
+with an estimate for the distribution P (xk−1 | Zk−1 , Uk−1 ) at time k − 1, the joint
+posterior, following a control uk and observation zk , is to be computed using Bayes
+Theorem. This computation requires that a state transition model and an observation
+model are deﬁned describing the eﬀect of the control input and observation respectively.
+    The observation model describes the probability of making an observation zk when
+the true state x(k) is known, and is generally described in the form
+                                         P (zk | xk ).                                  (2.32)
+
+[Page 18]
+23
+
+
+It is reasonable to assume that observations are conditionally independent given knowl-
+edge of the current state so that
+                                        
+                                        k                      
+                                                               k
+                       P (Zk | Xk ) =         P (zi | Xk ) =         P (zi | xi ).          (2.33)
+                                        i=1                    i=1
+
+The state transition model can be described in terms of a probability distribution in
+the form
+                                 P (xk | xk−1 , uk ).                          (2.34)
+That is, the state transition may reasonably be assumed to be a Markov process in
+which the next state xk depends only on the immediately proceeding state xk−1 and
+the applied control uk , and is independent of both the observations and preceding
+states. With these deﬁnitions and models, Bayes Theorem may be employed to deﬁne
+a recursive solution to Equation 2.31.
+    To derive a recursive update rule for the posterior, the chain rule of conditional
+probability is employed to expand the joint distribution of the state and observation
+in terms of the state
+
+       P (xk , zk | Zk−1 , Uk , x0 ) = P (xk | zk , Zk−1 , Uk , x0 )P (zk | Zk−1 , Uk , x0 )
+                                     = P (xk | Zk , Uk , x0 )P (zk | Zk−1 Uk ),              (2.35)
+
+and then in terms of the observation
+
+       P (xk , zk | Zk−1 , Uk , x0 ) = P (zk | xk , Zk−1 , Uk , x0 )P (xk | Zk−1 , Uk , x0 )
+                                     = P (zk | xk )P (xk | Zk−1 , Uk , x0 )                  (2.36)
+
+where the last equality employs the assumptions established for the sensor model in
+Equation 2.32. Equating Equations 2.35 and 2.36 and rearranging gives
+                                              P (zk | xk )P (xk | Zk−1 , Uk , x0 )
+                  P (xk | Zk , Uk , x0 ) =                                         .        (2.37)
+                                                      P (zk | Zk−1 , Uk )
+The denominator in Equation 2.37 is independent of the state and can therefore be set
+to some normalising constant C.
+    Equation 2.37 is the observation update step for the full Bayes data fusion algorithm.
+A graphical description of this equation is shown in Figure 2.3.
+    The total probability theorem can be used to rewrite the second term in the nu-
+merator of Equation 2.37 in terms of the state transition model and the joint posterior
+from time-step k − 1 as
+                               
+  P (xk | Zk−1 , Uk , x0 ) =       P (xk , xk−1 | Zk−1 , Uk , x0 )dxk−1
+                               
+                           =       P (xk | xk−1 , Zk−1 , Uk , x0 )P (xk−1 | Zk−1 , Uk , x0 )dxk−1
+                               
+                           =       P (xk | xk−1 , uk )P (xk−1 | Zk−1 , Uk−1 , x0 )dxk−1     (2.38)
+
+[Page 19]
+24
+
+
+                                                                         P(zk xk = x1)
+
+  1.2
+                                                                            P(zk xk = x2)
+    1
+
+  0.8
+                                                                                          P(zk= x1  xk)
+  0.6
+
+                                                                                                P( xk−)
+  0.4
+
+  0.2
+
+    0
+
+         15
+                                                                                               50
+                  10
+                                                                                    40
+                             5                                            30
+                                                                20
+                                    0
+                                                        10
+                                                0
+                         Z                                           X
+
+Figure 2.3: Observation update for the full Bayes ﬁlter. Prior to observation, an observation
+model in the form of the conditional density P (zk | xk ) is established. For a ﬁxed value of xk ,
+equal to x1 or x2 for example, a density function P (zk | xk = x1 ) or P (zk | xk = x2 ) is deﬁned
+describing the likelihood of making the observation zk . Together the density P (zk | xk ) is then
+a function of both zk and xk . This conditional density then deﬁnes the observation model.
+Now, in operation, a speciﬁc observation zk = x1 is made and the resulting distribution
+P (zk = x1 | xk ) deﬁnes a density function (now termed the likelihood function) on xk . This
+density is then multiplied by the prior density P (x−k ) and normalised to obtain the posterior
+distribution P (xk | zk ) describing knowledge in the state after observation.
+[Visual content - page 19: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 20]
+25
+
+
+                                                          P(xk−1,xk)
+
+                                  ∫ P(xk,xk−1)dxk−1
+  1.2                                                                       P(xk−1)
+    1
+
+  0.8
+                           P(x )
+                              k
+  0.6
+
+  0.4
+
+  0.2 P(x x      )                                                                   ∫ P(xk,xk−1)dxk
+          k     k−1
+    0
+
+    50
+                                                              xk=f(xk−1,Uk)
+           40
+
+                      30                                                                15
+
+                              20                                              10
+
+                                       10                      5
+                       xk−1                    0      0                xk
+
+
+Figure 2.4: Time update step for the full Bayes ﬁlter. At a time k − 1, knowledge of the
+state xk−1 is summarised in a probability distribution P (xk−1 ). A vehicle model, in the form
+of a conditional probability density P (xk | xk−1 ), then describes the stochastic transition of
+the vehicle from a state xk−1 at a time k − 1 to a state xk at a time k. Functionally, this
+state transition may be related to an underlying kinematic state model in the form xk =
+f (xk−1 , uk ). The ﬁgure shows two typical conditional probability distributions P (xk | xk−1 )
+on the state xk given ﬁxed values of xk−1 . The product of this conditional distribution with
+the marginal distribution P (xk−1 ), describing the prior likelihood of values of xk , gives the the
+joint distribution P (xk , xk−1 ) shown as the surface in the ﬁgure. The total marginal density
+P (xk ) describes knowledge of xk after state transition has occurred. The marginal density
+P (xk ) is obtained by integrating (projecting) the joint distribution P (xk , xk−1 ) over all xk−1 .
+Equivalently, using the total probability theorem, the marginal density can be obtained by
+integrating (summing) all conditional densities P (xk | xk−1 )weighted by the prior probability
+P (xk−1 ) of each xk−1 . The process can equally be run in reverse (a retroverse motion model)
+to obtain P (xk−1 ) from P (xk ) given a model P (xk−1 | xk ).
+[Visual content - page 20: coloured chart, diagram or picture. See the original file for the visual itself.]

@@ -1,0 +1,611 @@
+[Document properties] Title: crfmatching.dvi
+
+[Page 1]
+CRF-Matching: Conditional Random Fields for
+            Feature-Based Scan Matching
+                        Fabio Ramos∗                        Dieter Fox†                   Hugh Durrant-Whyte∗
+          ∗ ARC Centre of Excellence for Autonomous Systems                    † Dept. of Computer Science & Engineering
+                   Australian Centre for Field Robotics                                  University of Washington
+                        The University of Sydney                                           Seattle, WA, USA
+                        Sydney, NSW, Australia
+
+
+   Abstract— Matching laser range scans observed at different         transformation estimates when the initial offset between the
+points in time is a crucial component of many robotics tasks,         scans is large. This is in part caused by the association
+including mobile robot localization and mapping. While existing       cost function that does not take into account higher-level
+techniques such as the Iterative Closest Point (ICP) algorithm
+perform well under many circumstances, they often fail when the       information from the data, such as shape descriptions. Second,
+initial estimate of the offset between scans is highly uncertain.     ICP does not provide adequate means of fusing data collected
+This paper presents a novel approach to 2D laser scan matching.       by multiple types of sensors to improve matching. Third, ICP
+CRF-Matching generates a Condition Random Field (CRF) to              provides only limited support for estimating the uncertainty
+reason about the joint association between the measurements           of the resulting transformation. Such uncertainty estimates are
+of the two scans. The approach is able to consider arbitrary
+shape and appearance features in order to match laser scans.          important in the context of tasks such as robot localization or
+The model parameters are learned from labeled training data.          mapping using Bayes filters [21].
+Inference is performed efficiently using loopy belief propagation.       This paper presents CRF-Matching, an alternative procedure
+Experiments using data collected by a car navigating through          for laser scan matching based on Conditional Random Fields
+urban environments show that CRF-Matching is able to reliably         (CRFs) [8]. CRFs are undirected graphical models that are
+and efficiently match laser scans even when no a priori knowledge
+about their offset is given. They additionally demonstrate that our   very powerful for modeling relational information (spatial data
+approach can seamlessly integrate camera information, thereby         for example). By directly modeling the conditional probability
+further improving performance.                                        of the hidden states given the observations rather than the joint
+                                                                      probability, CRFs avoid the difficult task of specifying a gener-
+                       I. I NTRODUCTION                               ative model for observations, as necessary in techniques such
+    Many robotics tasks require the association of sensor data        as Hidden Markov Models (HMMs) or Markov Random Fields
+observed at different points time. For instance, in mobile robot      (MRFs). As a result, CRFs can handle arbitrary dependencies
+mapping, a robot needs to be able to accurately determine the         between observations, which gives them substantial flexibility
+spatial relationship between different laser scans. While this        in using high-dimensional feature vectors.
+task is rather straightforward if enough prior knowledge about           CRF-Matching focuses on the problem of data association
+the relative location of the scans is given, it becomes more          between two laser scans. This is accomplished by converting
+challenging when no knowledge about the spatial relationship          the individual measurements of one laser scan into hidden
+is available. Given two scans of sensor measurements, the             nodes of a CRF. The states of each node range over all
+matching problem can be defined as finding a transformation           measurements in the other scan. The CRF models arbitrary
+that best matches one scan to another. For example, when              information about local appearance and shape of the scans.
+laser range finders are used in mobile robotics, such a transfor-     Consistency of the association is achieved by connections
+mation corresponds to the movement performed by the robot             between nodes in the CRF. CRF-Matching learns model
+between scans. To find the transformation between two scans,          parameters discriminatively from sets of aligned laser scans.
+it is necessary to associate the individual measurements in one       When applied to a new pair of scans, maximum a posteriori
+scan with the corresponding measurements in the other scan.           estimation is used to determine the data association, which in
+    The most widely used algorithm for matching range sensors         turn specifies the spatial transformation between the scans.
+in robotics is the Iterative Closest Point (ICP) algorithm               Extensive experiments show that CRF-Matching signifi-
+[5]. ICP alternates between nearest neighbor association and          cantly outperforms ICP when matching laser range-scans with
+least-squares optimization to compute the best transformation         large spatial offset. Furthermore, they show that our approach
+between the laser scans given the most recent association.            is able to reliably match scans without a priori information
+Although ICP and its extensions are fast and in general               about their spatial transformation, and to incorporate visual
+produce good results, simple nearest neighbor association has a       information to further improve matching performance.
+number of drawbacks. First, ICP frequently generates incorrect           This paper is organized as follows. After discussing related
+
+[Page 2]
+work in Section II, we provide an overview of Conditional           hidden states [18]. Due to this structure, CRFs can handle
+Random Fields in Section III. CRF-Matching is introduced            arbitrary dependencies between the observations z, which
+in Section IV, followed by an experimental evaluation in            gives them substantial flexibility in using high-dimensional
+Section V. We conclude in Section VI.                               feature vectors.
+                                                                       The nodes in a CRF represent hidden states, denoted x =
+                     II. R ELATED W ORK                             hx1 , x2 , . . . , xn i, and data, denoted z. The nodes xi , along
+   ICP has been applied to robotics quite successfully, how-        with the connectivity structure represented by the undirected
+ever, it does not explicitly account for sensor rotation since it   edges between them, define the conditional distribution p(x|z)
+uses the Euclidean distance to compute the nearest neighbor.        over the hidden states x. Let C be the set of cliques (fully
+To overcome this limitation, [12] combines the normal NN            connected subsets) in the graph of a CRF. Then, a CRF
+with angular constraints in the Iterative Dual Correspondence       factorizes the conditional distribution into a product of clique
+(IDC). The algorithm uses two types of correspondences              potentials φc (z, xc ), where every c ∈ C is a clique in the graph
+(translation and rotation) and at each iteration performs two       and z and xc are the observed data and the hidden nodes
+optimizations. [12] also proposes the interpolation of lines        in the clique c, respectively. Clique potentials are functions
+between laser points to improve robustness for large trans-         that map variable configurations to non-negative numbers.
+formations. Although these extensions improve the basic ICP         Intuitively, a potential captures the “compatibility” among the
+algorithm, they do not eliminate the chance the algorithm           variables in the clique: the larger the potential value, the
+reaches a poor local minima.                                        more likely the configuration. Using clique potentials, the
+   Methods for computing the transformation uncertainty from        conditional distribution over hidden states is written as
+ICP were also proposed [2], [17]. However, they do not                                                  1 Y
+take into account the association uncertainty between pairs of                         p(x | z) =                φc (z, xc ),       (1)
+                                                                                                       Z(z)
+                                                                                                             c∈C
+measurements. This can cause large errors in the uncertainty                             P Q
+estimation for the transformation since weak associations can       where Z(z) = x c∈C φc (z, xc ) is the normalizing partition
+equally contribute to the overall estimate.                         function. The computation of this partition function can be
+   Shape matching has been a long-standing problem espe-            exponential in the size of x. Hence, exact inference is possible
+cially for the computer vision community (see [22] for a            for a limited class of CRF models only.
+review). Various techniques have been applied to represent             Potentials φc (z, xc ) are described by log-linear combina-
+shape including Fourier descriptors [20], parametric curves         tions of feature functions fc , i.e.,
+[13], and geodesic distances [9]. We use some of these ideas                                                                
+                                                                                      φc (z, xc ) = exp wcT · fc (z, xc ) ,         (2)
+in this work to encode shape and image properties.
+   A similar probabilistic model for 3D matching of non-            where wcT is a weight vector, and fc (z, xc ) is a function that
+rigid surfaces was proposed by [1]. The model is trained            extracts a vector of features from the variable values. Using
+generatively and assumes a large number of range points in          feature functions, we rewrite the conditional distribution (1)
+the objects for accurate results. The main feature employed         as
+                                                                                                     (                     )
+is the geodesic distance which performs well when there                                      1         X
+is a well-defined object structure. However, in unstructured                p(x | z) =           exp      wcT · fc (z, xc )      (3)
+                                                                                           Z(z)
+environments this assumption is not valid. For this reason we                                            c∈C
+
+employ several features for shape description with the addition     B. Inference
+of image features when convenient.                                     Inference in CRFs can estimate either the marginal distribu-
+   Loop closure detection in outdoor environments was inves-        tion of each hidden variable xi or the most likely configuration
+tigated in [15]. A combined laser and image matching was            of all hidden variables x (i.e., MAP estimation), as defined
+proposed with a vocabulary of features. In this paper, we           in (3). Both tasks can be solved using belief propagation
+also combine laser and camera information for loop closure          (BP), which works by sending local messages through the
+detection as a possible application for our technique. The key      graph structure of the model. Each node sends messages to
+benefit of our method is the deployment of a single proba-          its neighbors based on messages it receives and the clique
+bilistic model able to fuse and provide uncertainty estimation      potentials, which are defined via the observations and the
+in a natural manner.                                                neighborhood relation in the CRF.
+                                                                       BP generates exact results in graphs with no loops, such
+                     III. P RELIMINARIES
+                                                                    as trees or polytrees. However, since the models used in
+A. Conditional Random Fields (CRF)                                  our approach contain various loops, we apply loopy belief
+   Conditional random fields (CRFs) are undirected graphi-          propagation, an approximate inference algorithm that is not
+cal models developed for labeling sequence data [8]. CRFs           guaranteed to converge to the correct probability distribu-
+directly model p(x|z), the conditional distribution over the        tion [14]. In our experiments, we compute the MAP labeling
+hidden variables x given observations z. This is in contrast        of a scan match using max-product loopy BP. Fortunately,
+to generative models such as Hidden Markov Models or                even when the algorithm failed to converge, our experiments
+Markov Random Fields, which apply Bayes rule to infer               showed reasonable results.
+
+[Page 3]
+x1        x2         x3        x4         x5             xn−4       xn−3      xn−2       xn−1       xn
+
+
+                         z1        z2         z3        z4         z5              zn−4      zn−3      zn−2       zn−1       zn
+
+Fig. 1. Graphical representation of the CRF-Matching model. The hidden states xi indicate the associations between the points in the different scans. The
+observations zi corresponds to shape or visual appearance information extracted from the two laser scans.
+
+
+C. Pseudo-Likelihood Parameter Learning                                       The nodes zi in Figure 1 correspond to features associated
+   The goal of CRF parameter learning is to determine the                     with the individual laser points. These features describe local
+weights of the feature functions used in the conditional                      appearance properties of the laser scans. In order to achieve
+likelihood (3). CRFs learn these weights discriminatively by                  global consistency between the individual data associations,
+maximizing the conditional likelihood of labeled training data.               each hidden node is connected to other hidden nodes in the
+While there is no closed-form solution for optimizing (3),                    network. We now describe the individual features used in the
+it can be shown that (3) is convex relative to the weights                    clique potentials of the CRF model.
+wc . Thus, the global optimum of (3) can be found using a
+numerical gradient algorithm. Unfortunately, this optimization                B. Local Features
+runs an inference procedure at each iteration, which can be         CRF-Matching can employ arbitrary local features to de-
+intractably inefficient in our case.                             scribe shape, image properties, or any particular aspect of
+   We therefore resort to maximizing the pseudo-likelihood       the data. Since our focus is on associating points in scan A
+of the training data, which is given by the sum of local         to similar points in scan B, our features describe differences
+likelihoods p(xi | MB(xi )), where MB(xi ) is the Markov         between data points. The learning algorithm provides means
+blanket of variable xi : the set of the immediate neighbors of xito weight each of the resulting features to best associate the
+in the CRF graph [4]. Optimization of this pseudo-likelihood     data. The local features are described as follows:
+is performed by minimizing the negative of its log, resulting    Spatial distance: This feature measures the distance between
+in the following objective function:                             points in one scan w.r.t. points in the other scan. This is the
+             Xn
+                                          (w− w)   T
+                                                e (w− w) e       basic feature used in ICP, which rather than representing the
+L(w) = −         log p(xi | MB(xi ), w) +            2
+                                                             (4) shape of the scan, accounts for small position transformations.
+                                                 2σ
+             i=1                                                 If we denote the locations of individual points in scan A and
+   Here, the terms in the summation correspond to the negative   B  by zA,i and zB,j , respectively, then the feature fd for point
+pseudo log-likelihood and the right term represents a Gaussian   i in scan A can be defined as
+                                              2
+                             e and variance σ . Without addi-
+shrinkage prior with mean w                                                                                         2
+                                                                                                     kzA,i − zB,j k
+tional information, the prior mean is typically set to zero. In                fd (i, j, zA , zB ) =                  ,        (5)
+our approach, we use unconstrained L-BFGS [11], an efficient                                               σ2
+gradient descent method, to optimize (4). The key advantage where σ 2 is the variance of the distances in the training data.
+of maximizing pseudo-likelihood rather than the likelihood Note that the value of this feature depends on the point j to
+(3) is that the gradient of (4) can be computed extremely which i is associated. The reader may also notice that this
+efficiently, without running an inference algorithm. Learning feature is only useful if the initial offset and rotation between
+by maximizing pseudo-likelihood has been shown to perform the two scans is small.
+very well in different domains; see [7], [19], [6].              Shape difference: These features capture how much the local
+                                                                 shape of the laser scans differs for each possible association.
+                      IV. CRF-M ATCHING
+                                                                 While local shape can be captured by various types of features,
+A. Model Definition                                              we chose to implement very simple shape features measuring
+   In order to find the association between a laser scan A distance, angle, and geodesic distance along the scans.
+and another scan B, CRF-Matching generates a CRF that               To generate distance features, we compute for each point
+contains a hidden node xi for each laser point in scan A. in scan A its distance to other points in scan A. These other
+Such a CRF is shown in Figure 1. For now, we assume that points are chosen based on their relative indices in the scan.
+each point in scan A can be associated to a point in scan The same distances can be computed for points in scan B,
+B; outliers will be discussed at the end of this section. To and the resulting feature is the difference between the distance
+reason about associations between the two scans, each hidden values in A and B. To see, let k be an index offset for the
+state xi of the CRF ranges over all points in laser scan B. distance feature. The feature value corresponding to points i
+
+[Page 4]
+and j is computed as follows:                                            C. Pairwise Features
+                                                                            The following features are used to define the clique poten-
+        fdist (i, j, k, zA , zB ) =
+                                                              2
+                                                                         tials of nodes connected in the CRF.
+                kkzA,i − zA,i+k k − kzB,j − zB,j+k kk                    Association: The main purpose of this feature is to ensure con-
+                                                      .           (6)
+                                  σ2                                     sistency (avoiding crossover labels for example) and enforce
+In our implementation this feature is computed for index                 sequential labeling: If a measurement i in A is associated to
+offsets k ∈ {−1, 1, −3, 3, −5, 5}. The reader may notice that            measurement j in B, its neighbor i + 1 has a high chance
+this feature is based on the assumption that the two scans               of being associated to j + 1 in B. To measure consistency,
+have similar densities. However, even though this assumption             we define a function ∆ = xi+k − xi that determines the
+is often violated, we found this feature to be very valuable to          difference between the hidden states of two nodes xi and xi+k .
+increase consistency of data associations.                               When ∆ = k, then the associations of xi and xi+k are fully
+   Another way to consider local shape is by computing the               consistent. We convert ∆ into ten different binary features,
+difference between the angles of points in both scans w.r.t their        corresponding to different ∆ values.
+neighbors. The angle of a point zA,i is defined as the angle             Pairwise distance: This feature is very similar to fdist de-
+between the segments connecting the point to its neighbors,              scribed above. However, instead of being defined over a single
+where k indicates the index offset to the neighbor. This feature         hidden node xi only, it measures the consistency between the
+is defined as:                                                           associations of two hidden nodes xi and xj :
+                                                                                  fpair (i, j, m, n, zA, zB ) =
+fangle (i, j, k, zA , zB ) =                                                                                                2
+                                                                  2                         kkzA,i − zA,j k − kzB,m − zB,n kk
+k6 (zA,i−k zA,i , zA,i zA,i+k ) − 6 (zB,j−k zB,j , zB,j zB,j+k )k                                                             .    (10)
+                                                                (7)                                          σ2
+                                σ2
+                                                                         Here, i and j are the indices of points in scan A, and m and
+   As with the distance feature, we compute the difference of            n are values of their hidden nodes. In essence, this feature
+angles for neighbors 1, 3 and 5 points apart.                            assumes that the two scans have the same shape and scale. In
+   The geodesic distance provides additional shape information           contrast to fdist , however, it does not assume that the scans
+as it is defined as the sum of Euclidean distances between               have the same spatial resolution. Such a feature has been
+points along the scan. As with the previous features, it can be          shown to be very valuable for matching camera images [3].
+calculated for different neighborhoods representing local or
+long-term shape information. Given points zA,i and zB,j and              D. Outlier Detection
+a neighborhood k, the geodesic distance feature is computed                 So far we assumed that every point in scan A can be asso-
+as:                                                                      ciated to a point in scan B. However, such an approach cannot
+                                                                         handle changes in an environment or partially overlapping
+ fgeo (i, j, k, zA , zB ) =                                              laser scans. In order to deal with such cases, the hidden state
+    Pi+k−1                        Pj+k−1                                 of each node contains one additional value that corresponds
+       l=i      kzA,l+1 − zA,l k − l=j   kzB,l+1 − zB,l k
+                                                                  .(8)   to “outlier”. Unfortunately, most of the features discussed so
+                                  σ2                                     far can and should not be computed if one of the involved
+[1] used such a feature for matching 3D laser scans.                     hidden nodes is an outlier. For instance, the pairwise distance
+Visual appearance: When camera data is available, it can                 feature fpair cannot be computed if the hidden value m is
+be integrated with shape information from the scans to help              set to “outlier”, since there is no associated laser point zB,m
+with the association. The projection of laser points into the            to which the distance can be computed. Fortunately, CRFs
+camera image is used to extract an image patch for each laser            are extremely well suited for handling such cases. We simply
+point. We use Principal Components Analysis to reduce the                define two additional binary feature functions that are true
+dimensionality of image features. The feature is then computed           whenever the value of an involved hidden node is “outlier”
+as the Euclidean distance between the principal components               (we get one function for local features and one function
+            I
+of a patch zA,i                 I
+                in scan A and zB,j  in scan B:                           for pairwise features). Whenever such a feature is true, the
+                                                                         values of all corresponding feature functions are set to zero.
+                                         I      I     2                  When learning the weights of the different feature values, the
+                         I    I
+                                       zA,i − zB,j
+             fPCA i, j, zA , zB       =                   .       (9)    algorithm automatically learns weights for the binary outlier
+                                             σ2
+                                                                         features that result in most consistent data associations.
+All features described so far are local features in that they only
+depend on a single hidden state i in scan A (indices j and k             E. Boosting Features
+in the features define nodes in scan B and neighborhood size).             CRFs are able to directly incorporate the local, continuous
+The main purpose of these features is to associate scan points           features described above. However, in order to model more
+that have similar appearance. However, in order to generate              complex, nonlinear relationships between hidden states and
+consistent associations it is necessary to define features that          feature values, it is advantageous to discretize the features.
+relate the hidden states in the CRF to each other.                       Recently, Friedman and colleagues [6] showed that it is
+
+[Page 5]
+50                                                                                            20
+
+
+possible to learn AdaBoost classifiers from labeled training               40                                                                                            15
+
+
+data and to use the resulting classifier outputs as features in a
+                                                                           30                                                                                            10
+
+CRF. We apply their approach by learning boosted classifiers
+                                                                           20                                                                                             5
+
+that combine the local features described above.
+
+
+                                                                    (m)
+
+
+                                                                                                                                                                  (m)
+                                                                           10                                                                                             0
+
+   To train Adaboost, each pair of laser points is labeled
+as "associated" or "not associated". Adaboost then generates                0                                                                                           −5
+
+
+a discretization of the continuous features and an initial                −10                                                                                           −10
+
+
+classification of pairs of laser points (whether or not they              −20
+                                                                                0        5       10       15         20
+                                                                                                                    (m)
+                                                                                                                               25        30        35        40
+                                                                                                                                                                        −15
+                                                                                                                                                                              0   5   10    15    20
+                                                                                                                                                                                                       (m)
+                                                                                                                                                                                                             25     30   35    40    45
+
+                                                                           60                                                                                            30
+
+should be associated). The output value of Adaboost, which                                                                                                               25
+                                                                           50
+
+is a non-linear combination of the learned features, is used               40
+                                                                                                                                                                         20
+
+
+as an observation in the CRF. Note that this "observation"                 30
+                                                                                                                                                                         15
+
+
+is different for each possible hidden state in the CRF (each                                                                                                             10
+
+
+                                                                    (m)
+
+
+                                                                                                                                                                  (m)
+                                                                           20
+
+
+hidden state gives a different association of laser points).               10
+                                                                                                                                                                          5
+
+
+                                                                                                                                                                          0
+
+The CRF then learns a weight for the Adaboost output in                     0
+                                                                                                                                                                        −5
+
+combination with the other weights (pairwise feature weights              −10                                                                                           −10
+
+
+and outlier feature weight). For the experiments Adaboost was             −20
+                                                                           −10      −5       0        5        10    15   20        25        30        35   40
+                                                                                                                                                                        −15
+                                                                                                                                                                          −5      0    5    10    15         20     25   30    35    40
+                                                                                                                    (m)                                                                                (m)
+
+trained with 50 decision stumps.
+                                                                    Fig. 2. Two examples of the scans used in the experiments. Original pairs
+F. Position estimation                                              of scans (top) are rotated and translated. CRF matching and ICP are applied
+                                                                    to the new configuration. The bottom pictures show the MAP correspondence
+  To compute the spatial transformation between two laser           obtained with CRF-Matching.
+scans, CRF-Matching uses the uncertainty over the association
+obtained. The uncertainty is incorporated in a least squared               Offset                      1              2               3                   4                5           6          7                8      9         10
+optimization problem for the non-outlying points:                          X(m)                       0.1           0.25             0.5                 1.0              1.5         2.0        2.5              3.0    3.5        4.0
+                                                                           Y(m)                       0.1           0.25             0.5                 1.0              1.5         2.0        2.5              3.0    3.5        4.0
+                   n
+                   X                                                      θ(Deg.)                      1              5              10                  15               20          25         30               40     50         60
+                                                   2
+           Err =         wi zA,i R + T − zB,a(i)        ,                                                                                           TABLE I
+                   i=1
+                                                                                T RANSLATION AND ROTATION OFFSETS USED IN THE EXPERIMENTS .
+where a(i) is the point in scan B associated with point i,
+and R and T are the rotation and translation matrices respec-
+tively. The weight wi corresponds to the probability of the                                                                         V. E XPERIMENTS
+association for point i obtained with belief propagation. Using        We performed experiments with outdoor data collected
+this approach, points that are more likely to have the correct      with a modified car travelling at 0 to 40 km/h. The car
+association have more importance on position estimation. The        performed several loops around the university campus which
+same does not occur in ICP where each point has the same            has structured areas with buildings, walls and cars, and areas
+contribution.                                                       less structured with bush, trees and lawn fields. 20 pairs
+                                                                    of scans obtained at different points of the trajectory were
+G. Algorithm Overview and Performance                               used for training and 50 different pairs were used for testing.
+   CRF-Matching converts the matching problem into a proba-         The scans of each pair are taken approximately 0.25 second
+bilistic inference procedure on a CRF where the hidden states       apart while the car is in movement. To further evaluate the
+correspond to association hypotheses. Outliers are handled          robustness of the algorithm, the scans are translated and rotated
+explicitly by an additional “outlier” state. We defined various     using 10 different offsets. The translation offsets ranged from
+local shape and appearance features. Instead of using these         0.1m to 4m in x and y direction, and the rotations ranged
+features directly in the CRF, we first train boosted classifiers    from 1o to 60o degrees. Table I shows the ten different offsets
+in order to model more complex relationships between the            used. Since we know the additional translation and rotation,
+features. The weights of all local and pairwise features are        the ground truth can be estimated from the association over
+learned from labeled training scans using pseudo-likelihood         the original scans by running ICP multiple times for different
+maximization. During testing, we apply loopy belief propaga-        outlier thresholds. For each offset, a CRF model is trained
+tion (LBP) to compute the maximum a posteriori association          using the training set with 20 pairs of scans. In all experiments,
+for the complete scan. This association can then be used to         90 beams per laser scan are associated (results achieved with
+determine the spatial transformation between the two scans.         180 beams are virtually identical).
+   The computational complexity of loopy belief propagation
+is linear in the number of hidden nodes (points in scan A), and     A. Laser-based Matching
+the complexity of computing each message is quadratic in the           In this experiment, we compare the robustness of ICP and
+number of hidden states (points in scan B). In our experiments      CRF for laser scan matching. We have also tested the IDC
+LBP converges in 0.1 second in scans with 90 beams and 1            algorithm with mutual closest point and trimming with similar
+second in scans with 180 beams.                                     results to ICP. The experiment is illustrated in Figure 2: a
+
+[Page 6]
+Position Estimation Error                                                                         Rotation Estimation Error
+            20                                                                                                                                70
+
+                                                CRF
+                                                                                                                                              60            CRF
+                                                ICP
+                                                                                                                                                            ICP
+            15                                                                                                                                50
+
+
+                                                                                                                                              40
+
+
+            10                                                                                                                                30
+
+
+                                                                                                                           Error (degrees)
+Error (m)
+
+
+                                                                                                                                              20
+
+
+                   5                                                                                                                          10
+
+
+                                                                                                                                               0
+
+
+                   0                                                                                                                         −10
+
+
+                                                                                                                                             −20
+
+
+            −5                                                                                                                               −30
+                            0               2               4                    6                  8       10        12                           0    2         4              6                8   10   12
+                                                                               Offset                                                                                          Offset
+
+
+Fig. 4. Translation estimate error (top) and rotation estimate error (bottom) for 90-point scans. While ICP error increases significantly after the 5th offset,
+CRF matching error is constant for all configurations tested.
+
+
+                                                                     Association Error                                                       independently of the offset. This indicates the main benefit
+                                  0.5
+                                                                                                                                             of our approach; the algorithm is able to associate points by
+                                                          ICP
+                                                          CRF
+                                                                                                                                             shape when it is necessary or by distance when this feature is
+                                 0.45
+                                                          CRF nodist                                                                         more relevant.
+                                                          CRF noout
+                                                                                                                                                Figure 4 shows the spatial transformation errors. As can
+                                  0.4
+            Error (percentage)
+
+
+                                                                                                                                             be seen, for small offsets, the translation and rotation errors
+                                                                                                                                             of ICP and CRF-Matching are very low (graphs labeled ICP
+                                 0.35
+                                                                                                                                             and CRF). While CRF-Matching maintains this low error for
+                                                                                                                                             larger offsets, the performance of ICP degrades significantly.
+                                  0.3                                                                                                        In order to evaluate the ability of CRF-Matching to align scans
+                                                                                                                                             without prior knowledge about the relative locations of laser
+                                 0.25                                                                                                        scans, we removed the distance feature defined in (5) from
+                                                                                                                                             the feature set of CRF-Matching. The resulting graph, labeled
+                                  0.2                                                                                                        “CRF nodist” in Figure 3, indicates that CRF-Matching can
+                                        1   2         3         4         5             6       7       8   9    10
+                                                                              Offset                                                         globally match laser scans. The graph labeled “CRF noout”
+                                                                                                                                             shows the performance when the CRF does not contain the
+Fig. 3. Correspondence error for ICP and CRF matching for 90-point laser                                                                     outlier state. In this case, the association error increases,
+scans. The performance of ICP degrades after offset 5 while CRF matching                                                                     which shows that explicit outlier handling is important for
+remains constant.
+                                                                                                                                             real outdoor laser data.
+                                                                                                                                                We also performed experiments removing classes of features
+pair of scans is obtained during the trajectory and artificially                                                                             to evaluate the importance of each feature for the overall
+rotated and translated. ICP and CRF matching are then applied                                                                                performance. When we removed the local shape features or
+and compared. To guarantee ICP reaches its best output, the                                                                                  the image features the performance was 10% worse (measured
+algorithm is computed twice, for a threshold of 20 metres                                                                                    by the association error). Removing the pairwise features and
+and for a threshold of 5 metres (ICP treats nearest neighbor                                                                                 making the matching entirely based on the output of Adaboost
+distances beyond the threshold as outliers). In each case 100                                                                                resulted in error rates three times as high as CRF-Matching.
+ICP iterations are performed.                                                                                                                This indicates the importance of the joint reasoning of CRFs.
+   Figure 3 summarizes the results of this experiment. For                                                                                   Overall, the most important component of the network is
+each offset, it shows the fraction of measurements that are                                                                                  the pairwise distance feature fpair , which models the rigidity
+not identical to the “ground truth” association computed with                                                                                of the transformation. Leaving this feature out results in
+ICP on the non-shifted scans. It can be noticed that the per-                                                                                60% increase in the association error. Removing the pairwise
+formance of ICP degrades significantly for translations larger                                                                               association features resulted in a relative increase of 30%.
+than 1.5 meter combined with rotation of 20 degrees (offset                                                                                     For trajectory estimation, the benefits of CRF matching are
+5). In contrast, CRF matching keeps the same performance                                                                                     more evident. The key property of weighting each association
+
+[Page 7]
+0
+                                                                                       incorporate arbitrary features describing the shape and visual
+                                                                                       appearance of laser scans. The parameters of the model are
+                 −20                                                                   learned efficiently from labeled training data. Maximum a pos-
+                                                                                       teriori data association computed via loopy belief propagation
+                                                                                       is used to determine the transformation between laser scans.
+                 −40
+                                                                                          Our experiments show that CRF-Matching clearly outper-
+Log−likelihood
+
+
+                                                                                       forms ICP on scan matching tasks that involve large uncertain-
+                 −60
+                                                                                       ties in the relative locations of scans. Our approach is able to
+                                                                                       consistently match laser scans in real time without any infor-
+                 −80                                                                   mation about their relative locations. Additional experiments
+                                                                                       using camera information indicate that the performance of our
+                                                                                       approach increases as richer sensor data becomes available.
+                 −100
+                                                                                          We consider these results extremely encouraging. In future
+                                                                                       work we will investigate various extensions to the basic CRF-
+                 −120
+                        0   10   20   30   40       50       60   70   80   90   100
+                                                                                       Matching described here. In addition to developing different
+                                            Reference Sequence
+                                                                                       feature functions, we plan to integrate CRF-Matching into an
+                                                                                       outdoor SLAM technique. Since CRF-Matching computes full
+Fig. 5. Log-likelihood of the matching between a reference scene and scenes
+from a sequence used to detect loop closure. The log-likelihood was computed           distributions over data associations, it is possible to estimate
+from the MAP association of CRF-Matching.                                              the uncertainty of the resulting spatial transformations (for
+                                                                                       instance by sampling data associations). This uncertainty can
+                                                                                       be used directly by a SLAM approach.
+according to their matching probability significantly improves                            Our current approach considers outliers as the only alter-
+the performance. It also demonstrates that especially for rota-                        native to matching a measurement. However, one can extend
+tion, ICP suffers a severe degradation for large offsets.                              CRF-Matching to additionally model different types of objects
+B. Loop Closure Detection with Laser and Camera Data                                   such as cars, buildings, trees, and bushes. Such a model could
+                                                                                       also perform improved data association for moving obstacles.
+   Loop closure detection is a key challenge for reliable si-
+                                                                                       The key advantage of our technique is the development of a
+multaneous localization and map building (SLAM) [16], [15].
+                                                                                       framework for performing all these reasoning steps within a
+In this preliminary experiment, we show that CRF matching
+                                                                                       single model, in contrast to existing techniques.
+can be employed to detect loop closure in urban environments
+using both laser and camera. The data was acquired using an                               We will also investigate the application of CRF-Matching to
+adapted car travelling at 30 km/h approximately. We use the                            the more challenging problem of underwater mapping. Here,
+approach described in [23] to compute the correct extrinsic                            the observations are camera images annotated with 3D depth
+calibration of these two sensors.                                                      information provided by sonar. We hope that the ability of our
+   To detect the loop closure, a reference scene (camera and                           approach to incorporate arbitrary features and to jointly reason
+laser data) from the initial position of the vehicle is matched                        about complete data associations will allow it to perform
+against a sequence of scenes. To compare different matches,                            significantly better than current approaches. To make CRF-
+the log-likelihood from the MAP association is computed. The                           Matching applicable to 3D scans with many thousands of
+maximum of this scoring function indicates the most probable                           points, we intend to develop a hierarchical technique that
+location where the loop was closed. Figure 5 shows the log-                            automatically selects increasingly large subsets of points for
+likelihood for all scenes. The peak is clearly visible at scene                        matching. Such an approach could include classifiers that are
+91 which indicates the best match for the reference scene.                             trained not to associate but to select good points for matching.
+Figure 6 shows the reference image and image 91 where the                              Finally, we will investigate the application of Virtual Evidence
+loop closure was detected. It should be noted that even though                         Boosting, which has recently been shown to provide superior
+the images look rather similar, the actual laser scans differ                          feature selection capabilities for CRFs [10].
+substantially between the two scenes (Figure 7).
+                            VI. C ONCLUSIONS AND F UTURE W ORK                                             ACKNOWLEDGMENTS
+   We introduced CRF-Matching, a novel approach to match-
+ing laser range scans. In contrast to existing scan matching                             This work is partly supported by the ARC Centres of
+techniques such as ICP, our approach takes shape information                           Excellence programme funded by the Australian Research
+into account in order to improve the matching quality. Addi-                           Council (ARC) and the New South Wales State Government,
+tionally, CRF-Matching explicitly reasons about outliers and                           by the University of Sydney Visiting Collaborative Research
+performs a joint estimation over the data associations of all                          Fellowship Scheme, and by DARPA’s ASSIST and CALO
+beams in a laser scan. By using a Conditional Random Field                             Programmes (contract numbers: NBCH-C-05-0137, SRI sub-
+as the underlying graphical model, our approach is able to                             contract 27-000968).
+
+[Page 8]
+Fig. 6. Reference scene (left) and scene 91 (right) with projected laser point (gray/yellow crosses). CRF matching identifies this scene as the best match
+indicating the most probable position where the loop closure occurred. Note that the laser scans are substantially different.
+
+
+                                                                                   [7] S. Kumar and M. Hebert. Discriminative random fields: A discriminative
+                                                                                       framework for contextual interaction in classification. In Proc. of the
+                                                                                       International Conference on Computer Vision (ICCV), 2003.
+           15                                                                      [8] J. Lafferty, A. McCallum, and F. Pereira. Conditional random fields:
+                                                                                       Probabilistic models for segmenting and labeling sequence data. In
+                                                                                       Proc. of the International Conference on Machine Learning (ICML),
+           10                                                                          2001.
+                                                                                   [9] M. Leventon, E. Grimson, and O. Faugeras. Statistical shape influence
+                                                                                       in geodesic active contours. In Proc. of the IEEE Computer Society
+            5                                                                          Conference on Computer Vision and Pattern Recognition (CVPR), 2001.
+                                                                                  [10] L. Liao, T. Choudhury, D. Fox, and H. Kautz. Training conditional ran-
+    (m)
+
+
+                                                                                       dom fields using virtual evidence boosting. In Proc. of the International
+            0
+                                                                                       Joint Conference on Artificial Intelligence (IJCAI), 2007.
+                                                                                  [11] D. Liu and J. Nocedal. On the limited memory BFGS method for large
+                                                                                       scale optimization. Math. Programming, 45(3, (Ser. B)), 1989.
+          −5
+                                                                                  [12] F. Lu and E. Milios. Robot pose estimation in unknown environments
+                                                                                       by matching 2D range scans. Journal of Intelligent and Robotic Systems,
+          −10
+                                                                                       18, 1997.
+                                                                                  [13] D. Metaxas. Physics-Based Deformable Models. Kluwer Academic,
+                                                                                       1996.
+          −15                                                                     [14] K. Murphy, Y. Weiss, and M. Jordan. Loopy belief propagation for
+                   5         10        15        20         25        30               approximate inference: An empirical study. In Proc. of the Conference
+                                       (m)                                             on Uncertainty in Artificial Intelligence (UAI), 1999.
+                                                                                  [15] P. Newman, D. Cole, and K. Ho. Outdoor SLAM using visual
+Fig. 7. Matched laser scans from Figure 6. The black crosses are points                appearance and laser ranging. In Proc. of the IEEE International
+from the reference scene and the gray/green circles are points from scene 91.          Conference on Robotics & Automation (ICRA), Orlando, USA, 2006.
+The dark lines indicate the camera field of view.                                 [16] P. Newman and K. Ho. SLAM - loop closing with visually salient
+                                                                                       features. In Proc. of the IEEE International Conference on Robotics &
+                                                                                       Automation (ICRA), Barcelona, Spain, 2005.
+                                                                                  [17] S. Pfister, K. L. Kriechbaum, S. I. Roumeliotis, and J. W. Burdick.
+                              R EFERENCES                                              Weighted range sensor matching algorithms for mobile robot displace-
+                                                                                       ment estimation. In Proc. of the IEEE International Conference on
+ [1] D. Anguelov, P. Srinivasan, D. Koller, S. Thrun, J. Rodgers, and J. Davis.
+                                                                                       Robotics & Automation (ICRA), 2002.
+     SCAPE: Shape completion and animation of people. ACM Transactions
+                                                                                  [18] L. R. Rabiner. A tutorial on hidden Markov models and selected
+     on Graphics (Proc. of SIGGRAPH), 24(3), 2005.
+                                                                                       applications in speech recognition. In Proceedings of the IEEE. IEEE,
+ [2] O. Bengtsson and A. J. Baerveldt. Localization in changing environ-
+                                                                                       1989. IEEE Log Number 8825949.
+     ments - estimation of a covariance matrix for the IDC algorithm. In          [19] M. Richardson and P. Domingos. Markov logic networks. Machine
+     Proc. of the IEEE/RSJ International Conference on Intelligent Robots
+                                                                                       Learning, 62(1-2), 2006.
+     and Systems (IROS), 2001.
+                                                                                  [20] L. H. Staib and J. S. Duncan. Boundary finding with parametrically
+ [3] A. Berg, T. Berg, and J. Malik. Shape matching and object recognition
+                                                                                       deformable models. IEEE Transactions on Pattern Analysis and Machine
+     using low distortion correspondences. In Proc. of the IEEE Com-                   Intelligence (PAMI), 14(11):1061–1075, 1992.
+     puter Society Conference on Computer Vision and Pattern Recognition          [21] S. Thrun, W. Burgard, and D. Fox. Probabilistic Robotics. MIT Press,
+     (CVPR), 2005.                                                                     Cambridge, MA, September 2005. ISBN 0-262-20162-3.
+ [4] J. Besag. Statistical analysis of non-lattice data. The Statistician, 24,    [22] R. Veltkamp and M. Hagedoorn. State-of-the-art in shape matching.
+     1975.                                                                             Technical Report UU-CS-1999-27, Utrecht University, Netherlands,
+ [5] P. J. Besl and McKay N. D. A method for registration of 3-d                       1999.
+     shapes. IEEE Transactions on Pattern Analysis and Machine Intelligence       [23] Q. Zhang and R. Pless. Extrinsic calibration of a camera and laser
+     (PAMI), 14(2):239–256, 1992.                                                      range finder (improves camera calibration). In Proc. of the IEEE/RSJ
+ [6] S. Friedman, D. Fox, and H. Pasula. Voronoi random fields: Extracting             International Conference on Intelligent Robots and Systems (IROS),
+     the topological structure of indoor environments via place labeling. In           Sendai, Japan, 2004.
+     Proc. of the International Joint Conference on Artificial Intelligence
+     (IJCAI), 2007.
+[Visual content - page 8: dense graphics or full-page image. See the original file for the visual itself.]

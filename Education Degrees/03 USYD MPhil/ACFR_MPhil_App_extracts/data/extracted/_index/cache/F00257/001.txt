@@ -1,0 +1,754 @@
+[Document properties] Title: Robust Autonomous Flight Demonstrator (RAFD) | Author: Durrant-Whyte
+
+[Bookmarks / table of contents]
+
+- Efficient and Robust SLAM
+
+- Overview
+
+- EKF-SLAM Computation Costs
+
+- EKF Augmentation
+
+- Covariance Augmentation
+
+- Slide 6
+
+- EKF Marginalisation
+
+- EKF Fusion
+
+- General Form of EKF Augment
+
+- Computation
+
+- General Information-Form Augment
+
+- Sparse Information-Form SLAM
+
+- Problems with Information Form
+
+- Partitioned Updates
+
+- Constrained Local Submap Filter
+
+- CLSF Registration
+
+- CLSF Global Estimate
+
+- Submap Methods
+
+- Globally-Referenced Submaps
+
+- Non-linearity
+
+- Locally-Referenced Submaps
+
+- Topological Navigation
+
+- Particle Filter SLAM
+
+- FastSLAM
+
+- Problem with FastSLAM
+
+- Hybrid SLAM
+
+- What about Data Association?
+
+- Data Association for SLAM
+
+- Data Association
+
+- One-at-a-Time Validation Gating
+
+- Batch Validation Gating
+
+- Correspondence Graph
+
+- Correct Match
+
+- Bad Match
+
+- Appearance Information
+
+- Multi-hypothesis Data Association
+
+- Environment Representation
+
+- Partial Observability
+
+- Indoor Laser Features
+
+- Outdoor Features: Tree Trunks
+
+- Tree Features
+
+- Generalised Landmark Models
+
+- Scan-SLAM
+
+- Mapping Auxiliary Information
+
+- Appearance-Based SLAM
+
+- 3-D SLAM
+
+- More SLAM Research
+
+- Conclusion
+
+[Page 1]
+Efficient and Robust SLAM
+
+
+                         Tim Bailey
+
+              Australian Centre for Field Robotics
+                   tbailey@acfr.usyd.edu.au
+
+
+Tim Bailey                                           SLAM   1
+[Visual content - page 1: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 2]
+Overview
+
+   • Efficient SLAM
+        – Simplifications in the Prediction and Update Stages
+        – Sparse Information-form SLAM
+        – Partitioned SLAM
+        – Submaps
+        – FastSLAM
+   • Robust Data Association
+        – Batch Gating
+        – FastSLAM
+   • Environment Representation
+        – Generalised Features
+        – Dense Maps
+   • SLAM Website: openslam.org
+
+
+Tim Bailey                                                      SLAM   2
+[Visual content - page 2: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 3]
+EKF-SLAM Computation Costs
+
+• Storage requirements are O(N2) for the covariance matrix.
+
+• The prediction step is O(N3) if implemented naively.
+    – F*P*FT is a cubic operation
+
+• The update step is O(N2).
+
+• The augmentation step (ie., adding new landmarks) is O(N 2) if
+  implemented naively.
+
+• These costs limit the scale of the map that can be represented
+  and maintained in real-time.
+    – We can reduce cost of prediction and augmentation to O(N)
+    – Prediction operation is, in fact, a special case augmentation operation
+
+Tim Bailey                                                              SLAM    3
+[Visual content - page 3: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 4]
+EKF Augmentation
+
+   • Add new pose (adding new landmarks is the same)
+        – Compute mean vector directly from non-linear model
+
+
+        – Compute covariance by linearisation
+
+Tim Bailey                                                     SLAM   4
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+Covariance Augmentation
+
+   • Need Jacobians of vehicle motion model with
+     respect to all uncertain variables
+        – Presume, without loss of generality, that all motion uncertainty is
+          contained in control variables uk and has covariance Uk
+
+
+   • To simplify notation on
+      next slide, let
+
+
+Tim Bailey                                                                SLAM   5
+[Visual content - page 5: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+Covariance Augmentation
+
+    • Covariance before augmentation
+
+
+    • After augmentation
+
+
+Tim Bailey                             SLAM   6
+[Visual content - page 6: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 7]
+EKF Marginalisation
+
+
+   • Marginalisation of covariance-form Gaussian
+     is entirely trivial: just extract relevant parts
+
+
+Tim Bailey                                     SLAM     7
+[Visual content - page 7: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 8]
+EKF Fusion
+
+
+   • Presume we have a non-linear model with
+     additive noise r that has covariance R
+
+
+   • Standard EKF update step: an N2 operation
+
+
+Tim Bailey                                SLAM   8
+[Visual content - page 8: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 9]
+General Form of EKF Augment
+
+
+Tim Bailey                                 SLAM   9
+[Visual content - page 9: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 10]
+Computation
+
+• Optimal EKF-SLAM has an O(N2) update step.
+    – Quadratic cost in computation and storage.
+
+
+• This limits the scale of the map that can be
+  represented and maintained in real-time.
+
+• Various solutions to this cost
+    – Sparse information form SLAM
+    – Submap methods
+    – FastSLAM
+
+Tim Bailey                                         SLAM   10
+[Visual content - page 10: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 11]
+General Information-Form Augment
+
+
+Tim Bailey                                  SLAM   11
+[Visual content - page 11: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 12]
+Sparse Information-Form SLAM
+
+
+Tim Bailey                                  SLAM   12
+[Visual content - page 12: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 13]
+Problems with Information Form
+
+• Need to recover mean for model linearisation.
+• Need to recover mean and covariance for data
+  association.
+    – Potentially very expensive (N3).
+• There exist fast ways to recover moment form
+  information of selected marginals.
+    – Takahashi sparse inverse
+    – Column-wise covariance recovery (and partial column
+      recovery)
+
+
+Tim Bailey                                          SLAM    13
+[Visual content - page 13: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 14]
+Partitioned Updates
+
+• For traditional EKF-SLAM, a quadratic update
+  step is required for each observation.
+    – Updates are a high-frequency operation.
+• It is possible to partition the map to perform a
+  global update less frequently.
+    – High frequency update on Na features where Na << N.
+    – Low frequency update on full map of N features.
+• Two types of partitioning algorithm
+    – Global (CEKF, Postponement)
+    – Relative (CLSF, Local map sequencing)
+Tim Bailey                                              SLAM   14
+[Visual content - page 14: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 15]
+Constrained Local Submap Filter
+
+
+Tim Bailey                                     SLAM   15
+[Visual content - page 15: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 16]
+CLSF Registration
+
+
+Tim Bailey                       SLAM   16
+[Visual content - page 16: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 17]
+CLSF Global Estimate
+
+
+Tim Bailey                          SLAM   17
+[Visual content - page 17: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 18]
+Submap Methods
+
+• Partitioning methods are still quadratic; albeit
+  with low frequency full updates.
+• Submapping methods perform optimal SLAM
+  in submaps and cheaper suboptimal SLAM at
+  a global level.
+    – Can deliver linear-time or even constant-time
+      computational complexity at a global scale.
+• Two basic types of submaps.
+    – Global submaps (address computation)
+    – Relative submaps (address computation and non-
+      linearity)
+
+Tim Bailey                                            SLAM   18
+[Visual content - page 18: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 19]
+Globally-Referenced Submaps
+
+
+             • Eg, RLR (Guivant), CTS (Leonard)
+
+Tim Bailey                                        SLAM   19
+[Visual content - page 19: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 20]
+Non-linearity
+
+• Another problem of scale is non-linearity.
+    – SLAM non-linearities accumulate and large heading
+      errors (or attitude errors in 3D) cause the map estimate
+      to become inconsistent.
+
+
+• One solution is to avoid a single global
+  coordinate frame
+    – Build map as a graphical network of smaller submaps
+
+
+Tim Bailey                                             SLAM      20
+[Visual content - page 20: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 21]
+Locally-Referenced Submaps
+
+
+             • Eg, ATLAS (Bosse), NCFM (Bailey)
+
+Tim Bailey                                        SLAM   21
+[Visual content - page 21: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 22]
+Topological Navigation
+
+
+Tim Bailey                            SLAM   22
+[Visual content - page 22: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 23]
+Particle Filter SLAM
+
+   • The FastSLAM algorithm introduced by
+     Montemerlo and Thrun
+   • Rao-Blackwellised particle filter
+        – Particles for vehicle pose states
+        – Each particle represents an entire pose history or
+          trajectory
+        – Each particle has bank of independent EKFs for
+          landmark states
+   • Deals well with non-linear vehicle motion
+     model and ambiguous data association
+
+Tim Bailey                                               SLAM   23
+[Visual content - page 23: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 24]
+FastSLAM
+• Each particle
+  simulates a
+  trajectory.
+• Given a trajectory,
+  the landmarks are
+  independent.
+• The set of all
+  trajectories
+  represents the
+  pose and map
+  distributions.
+
+
+Tim Bailey                         SLAM   24
+[Visual content - page 24: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 25]
+Problem with FastSLAM
+
+   • Suffers from a problem common to all
+     particle filter estimators with stationary
+     parameters.
+   • Particle weights diverge over successive
+     observations (weight degeneracy)
+        – Left with a single particle of significant weight
+   • Weight degeneracy mitigated by resampling
+        – Causes loss of historical diversity
+   • Poor statistical quality over time
+
+Tim Bailey                                                    SLAM   25
+[Visual content - page 25: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 26]
+Hybrid SLAM
+
+
+   • Combine FastSLAM and EKF-SLAM using
+     submapping methods (Brooks 08)
+   • FastSLAM frontend
+        – Deals with nonlinearities and data association
+   • EKF backend
+        – Retains long term correlation information
+
+
+Tim Bailey                                                 SLAM   26
+[Visual content - page 26: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 27]
+What about Data Association?
+
+• Data association is the problem of assigning a given
+  measurement to a particular portion of the state
+  vector (eg, which landmark was observed?)
+• Is in fact a model selection problem
+• Fits properly into the Bayesian framework as discrete
+  probabilities.
+    – We have a finite set of observation models assigning a
+      measurement to each landmark, including a previously unseen
+      landmark.
+• Full evaluation hard. Usually approximate:
+    – Validation gating (eg, JCBB, CCDA)
+         • Note: one should always reject ambiguous measurements, never do
+           nearest neighbour association
+    – Multi-hypothesis (eg, FastSLAM)
+
+
+Tim Bailey                                                         SLAM      27
+[Visual content - page 27: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 28]
+Data Association for SLAM
+
+• Tradition SLAM is fragile due to dependence
+  on validation gating from target-tracking
+  literature.
+    – A single mis-association can cause SLAM to diverge.
+    – Closing large loops is particularly hard as the vehicle
+      uncertainty is very high.
+
+• Recent Improvements.
+    – Batch validation gating.
+    – Appearance measures.
+    – Multiple hypotheses (including null hypothesis).
+
+Tim Bailey                                               SLAM   28
+[Visual content - page 28: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 29]
+Data Association
+
+• Mahalanobis
+  distance
+  between
+  predicted and
+  observed
+  measurement.
+• Bound on
+  distance is a
+  validation gate.
+
+
+Tim Bailey                        SLAM   29
+[Visual content - page 29: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 30]
+One-at-a-Time Validation Gating
+
+
+Tim Bailey                                     SLAM   30
+[Visual content - page 30: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 31]
+Batch Validation Gating
+
+• Joint Compatibility Branch and Bound (JCBB)
+    – Tree search.
+    – Find sets of compatible states satisfying a joint gate.
+• Combined Constraint Data Association
+  (CCDA)
+    – Graph search.
+    – Find cliques in the correspondence graph.
+
+
+Tim Bailey                                               SLAM   31
+[Visual content - page 31: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 32]
+Correspondence Graph
+
+
+Tim Bailey                          SLAM   32
+[Visual content - page 32: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 33]
+Correct Match
+
+
+Tim Bailey                   SLAM   33
+[Visual content - page 33: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 34]
+Bad Match
+
+
+Tim Bailey               SLAM   34
+[Visual content - page 34: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 35]
+Appearance Information
+
+• Data association need not be determined on
+  spatial distance alone.
+• Other discriminative information is available.
+    – Colour and texture.
+    – Shape (eg., tree trunk radius).
+    – Appearance signature measures.
+
+
+Tim Bailey                                  SLAM   35
+[Visual content - page 35: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 36]
+Multi-hypothesis Data
+                      Association
+• Best practice in target tracking literature.
+• Currently too expensive for SLAM.
+    – Each hypothesis requires its own version of the map.
+• Tractable versions may be possible using
+  either information-form or submaps.
+    – Remove links with large residuals.
+• FastSLAM permits per-particle data
+  association.
+    – This is a simple type of multi-hypothesis.
+    – Each particle has its own map.
+Tim Bailey                                           SLAM    36
+[Visual content - page 36: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 37]
+Environment Representation
+
+• Interpreting sensor information is difficult.
+    – Visual data.
+    – Laser scan slices of a 3D world.
+    – Coping with moving objects.
+
+
+• Representing landmarks, features, surfaces
+  remains a key research issue for SLAM.
+
+
+Tim Bailey                                   SLAM   37
+[Visual content - page 37: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 38]
+Partial Observability
+
+
+Tim Bailey                           SLAM   38
+[Visual content - page 38: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 39]
+Indoor Laser Features
+
+• Clustering of laser
+  returns.
+• Extraction and
+  labelling of different
+  feature types.
+• Indoor features tend to
+  be quite stable due to
+  flat terrain and slow
+  vehicle motion.
+
+
+Tim Bailey                           SLAM   39
+[Visual content - page 39: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 40]
+Outdoor Features: Tree Trunks
+
+
+                                    1.6
+
+                       in
+                                    1.5
+
+
+                                    1.4
+                            Trunk
+ Laser
+                                    1.3
+
+                  ii                1.2
+
+
+                                    1.1
+
+
+                                     1
+
+
+                                    0.9
+
+                                          3   3.1   3.2   3.3   3.4   3.5   3.6   3.7   3.8   3.9
+
+
+Tim Bailey                                                                               SLAM       40
+[Visual content - page 40: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 41]
+Tree Features
+
+• What if the tree
+  trunk is not
+  circular?
+
+
+Tim Bailey                       SLAM   41
+[Visual content - page 41: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 42]
+Generalised Landmark Models
+
+
+Tim Bailey                                 SLAM   42
+[Visual content - page 42: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 43]
+Scan-SLAM
+
+
+Tim Bailey               SLAM   43
+[Visual content - page 43: no text layer (scanned or image-only page); its text cannot be read without OCR. See the original file for the visual itself.]
+
+[Page 44]
+Mapping Auxiliary Information
+
+• Often want to generate a map of spatially
+  located information in addition to just
+  localisation.
+    – Eg., Soil salinity, temperature, terrain traversability, …
+• DenseSLAM (Nieto et al.) is a way to embed
+  auxiliary information in a SLAM map.
+    – Data does not participate in SLAM (except, perhaps to
+      assist data association).
+    – Data’s spatial location moves if local SLAM features
+      move. It is assumed to shift and warp linearly with local
+      SLAM adjustment.
+
+Tim Bailey                                                SLAM     44
+[Visual content - page 44: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 45]
+Appearance-Based SLAM
+• The previous SLAM solutions rely exclusively on
+  proximity measures to perform data association.
+• Can be difficult to determine when you have returned
+  to an old region via a large loop
+• The loop closure problem: Given my current pose
+  estimate,
+    – Find candidate matches to older mapped places
+    – Confirm a match hypothesis
+• Detecting and confirming revisitation has been
+  addressed by matching appearance rather than
+  proximity estimates
+    – FAB-Map
+    – Mike Bosse’s keypoints
+
+Tim Bailey                                            SLAM   45
+[Visual content - page 45: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 46]
+3-D SLAM
+
+• More complicated motion model.
+• More difficult feature extraction.
+• Well suited to IMU and vision.
+• Not suited to 2-D scanning laser – need to
+  reconstruct 3-D image
+    – Use an downward-tilted laser to map ground surface.
+    – Use a pan-tilt head.
+
+
+Tim Bailey                                          SLAM    46
+[Visual content - page 46: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 47]
+More SLAM Research
+         • Active SLAM: Link control with navigation.
+         • Multiple Vehicle SLAM.
+         • SLAM in Dynamic Environments.
+         • Many variations of SLAM theme:
+             – Tree-SLAM
+             – Thin junction-tree SLAM
+             – Trajectory-based SLAM; (many variations)
+                 •   Graph-SLAM
+                 •   Frame SLAM
+                 •   TORO
+                 •   iSAM
+             – Particle filter grid SLAM
+             – Topological SLAM
+         • SLAM is an active and ongoing research problem.
+Tim Bailey                                                SLAM   47
+[Visual content - page 47: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 48]
+Conclusion
+• SLAM is closer than ever to being solved.
+    – Computation
+    – Non-linearity
+    – Features and environment modelling
+    – Dynamic environments
+• Implementations do not yet exist demonstrating very
+  long-term reliability in a wide range of environments.
+    – But several compelling implementations are showing a high level
+      of robustness.
+• Assumptions are becoming more relaxed and models
+  more realistic.
+
+
+Tim Bailey                                                    SLAM      48
+[Visual content - page 48: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]

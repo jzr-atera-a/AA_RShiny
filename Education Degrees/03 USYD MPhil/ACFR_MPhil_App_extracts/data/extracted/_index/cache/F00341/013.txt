@@ -1,0 +1,952 @@
+[Page 241]
+212                                                                         Chapter 7.        Logical Agents
+
+                       All of the logical equivalences in Figure 7.11 can be used as inference rules. For exam-
+                ple, the equivalence for biconditional elimination yields the two inference rules
+                                a! ++ P                and      ( a =+ P ) /I(P =+ a )
+                       (a *     P ) A (P =+ a )                        a @ P
+               Not all inference rules work in both directions like this. For example, we cannot run Modus
+               Ponens in the opposite direction to obtain a + P and a from 0.
+                      Let us see how these inference rules and equivalences can be used in the wumpus world.
+               We start with the knowledge base containing Rl through R5, and show how to prove T P ~ , ~ ,
+               that is, there is no pit in [1,2]. First, we apply biconditional elimination to R 2 to obtain
+
+
+               Then we apply And-Elimination to R6 to obtain
+
+
+               Logical equivalence for contrapositives gives
+
+
+               Now we can apply Modus Ponens with Rs and the percept R4 (i.e., lB1,1), to obtain
+
+
+               Finally, we apply De Morgan's rule, giving the conclusion
+
+
+               That is, neither [1,2] nor [2,1] contains a pit.
+                      The preceding derivation-a sequence of applications of inference rules-is called a
+PROOF          proof. Finding proofs is exactly like finding solutions to search problems. In fact, if the
+               successor function is defined to generate all possible applications of inference rules, then all
+               of the search algorithms in Chapters 3 and 4 can be applied to find proofs. Thus, searching
+               for proofs is an alternative to enumerating models. The search can go forward from the
+               initial knowledge base, applying inference rules to derive the goal sentence, or it can go
+               backward from the goal sentence, trying to find a chain of inference rules leading from the
+               initial knowledge base. Later in this section, we will see two families of algorithms that use
+               these techniques.
+                      The fact that inference in propositional logic is NP-complete suggests that, in the worst
+               case, searching for proofs is going to be no more efficient than enumerating models. In many
+               practical cases, however, finding a proof can be highly efficient simply because it can ignore
+               irrelevant propositions, no matter how many of them there are. For example, the proof given
+               earlier leading to         A 1P2,1  does not mention the propositions B2,1,       P2,2,or P3,1.
+               They can be ignored because the goal proposition,            appears only in sentence R4; the
+               other propositions in R4 appear only in R4 and R2; so R1, R3, and R5 have no bearing on
+               the proof. The same would hold even if we added a million more sentences to the knowledge
+               base; the simple truth-table algorithm, on the other hand, would be overwhelmed by the
+               exponential explosion of models.
+                     This property of logical systems actually follows from a much more fundamental prop-
+MONOTONICITY   erty called monotonicity. Monotonicity says that the set of entailed sentences can only in-
+
+[Page 242]
+Section 7.5.    Reasoning Patterns in Propositional Logic                                                        213
+
+               crease as information is added to the knowledge base.'' For any sentences a and P,
+                     if   K B k a then K B ~ 4 ? k a .
+               For example, suppose the knowledge base contains the additional assertion P stating that there
+               are exactly eight pits in the world. This knowledge might help the agent draw additional con-
+               clusions, but it cannot invalidate any conclusion a already inferred-such as the conclusion
+               that there is no pit in [1,2]. Monotonicity means that inference rules can be applied whenever
+               suitable premises are found in the knowledge base-the conclusion of the rule must follow
+               regardless of what else is in the knowledge base.
+
+               Resolution
+               We have argued that the inference rules covered so far are sound, but we have not discussed
+               the question of completeness for the inference algorithms that use them. Search algorithms
+               such as iterative deepening search (page 78) are complete in the sense that they will find
+               any reachable goal, but if the available inference rules are inadequate, then the goal is not
+               reachable-no proof exists that uses only those infereince rules. For example, if we removed
+               the biconditional elimination rule, the proof in the preceding section would not go through.
+               The current section introduces a single inference rule, resolution, that yields a complete
+               inference algorithm when coupled with any complete search algorithm.
+                     We begin by using a simple version of the resolution mule in the wumpus world. Let us
+               consider the steps leading up to Figure 7.4(a): the agent retilrns from [2,1] to [1,1] and then
+               goes to [1,2], where it perceives a stench, but no breeze. We add the following facts to the
+               knowledge base:
+
+
+               By the same process that led to Rlo earlier, we can now derive the absence of pits in [2,2]
+               and [I,3] (remember that [I,11 is already known to be pitless):
+
+
+               We can also apply biconditional elimination to R3, followed by modus ponens with R5, to
+               obtain the fact that there is a pit in [1,1], [2,2], or [3,1]:
+
+
+               Now comes the first application of the resolution rule: the literal 1P2,2in R13 resolves with
+               the literal P 2 , 2 in R15 to give
+
+
+               In English; if there's a pit in one of [],I], [2,2], and [3,1], and it's not in [2,2], then it's in
+                                                             ~ R1 resolves with the literal P1,1in R16 to give
+               [l,1]or [3,2]. Similarly, the literal l P 1 , in
+
+
+               lo Nonmonotonic logics, which violate the monotonicity property, capture a common property of human rea-
+               soning: changing one's mind. They are discussed in Section 10.7.
+
+[Page 243]
+Chapter 7.            Logical Agents
+
+                    In English: if there's a pit in [1,1] or [3,1], and it's not in [1,1], then it's in [3,1]. These last
+ UNlT RESOLUTION    two inference steps are examples of the unit resolution inference rule,
+
+
+COMPLEMENTARY
+LITERALS           where each t is a literal and ti and m are complementary literals (i.e., one is the negation
+CLAUSE             of the other). Thus, the unit resolution rule takes a clause-a disjunction of literals-and a
+                   literal and produces a new clause. Note that a single literal can be viewed as a disjunction of
+UNlT CLAUSE        one literal, also known as a unit clause.
+RESOLUTION                The unit resolution rule can be generalized to the full resolution rule,
+
+
+                   where Qi and mi are complementary literals. If we were dealing only with clauses of length
+                   two we could write this as
+
+
+                   That is, resolution takes two clauses and produces a new clause containing all the literals of
+                   the two original clauses except the two complementary literals. For example, we have
+
+
+                   There is one more technical aspect of the resolution rule: the resulting clause should contain
+FACTORING          only one copy of each literal.'' The removal of multiple copies of literals is called factoring.
+                   For example, if we resolve (A V B) with (A V TB),       we obtain (A V A), which is reduced to
+                   just A.
+                          The soundness of the resolution rule can be seen easily by considering the literal ti.If
+                   ti is true, then mj is false, and hence ml V . . . V mj-1 V mj+l V - .. V m, must be true,
+                   because ml V - . . V m, is given. If ti is false, then el V . . . V ti-I V l i + I V . . . V tk must
+                   be true because tl V . . . V Qk is given. Now ti is either true or false, so one or other of these
+                   conclusions holds-exactly as the resolution rule states.
+                          What is more surprising about the resolution rule is that it forms the basis for a family of
+                   complete inference procedures. Any complete search algorithm, applying only the resolution
+                   rule, can derive any conclusion entailed by any knowledge base in propositional logic. There
+                   is a caveat: resolution is complete in a specialized sense. Given that A is true, we cannot use
+                   resolution to automatically generate the consequence A V B. However, we can use resolution
+REFUTATION
+COMPLETENESS       to answer the question of whether A V B is true. This is called refutation completeness,
+                   meaning that resolution can always be used to either confirm or refute a sentence, but it
+                   cannot be used to enumerate true sentences. The next two subsections explain how resolution
+                   accomplishes this.
+
+                   l1 If a clause is viewed as a set of literals, then this restriction is automatically respected. Using set notation for
+                   clauses makes the resolution rule much cleaner, at the cost of introducing additional notation.
+
+[Page 244]
+Section 7.5.     Reasoning Patterns in Propositional Logic                                                  215
+
+               Conjunctive normal form
+               The resolution rule applies only to disjunctions of literals, so it would seem to be relevant only
+               to knowledge bases and queries consisting of such disjunctions. How, then, can it lead to a
+               complete inference procedure for all of propositional logic? The answer is that every sentence
+               of propositional logic is logically equivalent to a conjunction of disjunctions of literals. A
+               sentence expressed as a conjunction of disjunctions of literals is said to be in conjunctive
+CONJUNCTIVE
+NORMALFORM
+               normal form or CNF. We will also find it useful later tot consider the restricted family of
+K-CNF          k-CNF sentences. A sentence in k-CNF has exactly k literals per clause:
+                      (el,l v . .. V!l,h) A . . . A    v . .. V t n , h ) .
+               It turns out that every sentence can be transformed into a 3-CNF sentence that has an equiva-
+               lent set of models.
+                      Rather than prove these assertions (see Exercise 7. lo), we describe a simple conversion
+               procedure. We illustrate the procedure by converting R2,the sentence B 1 , %    ~       V P2,~),
+               into CNF. The steps are as follows:
+                  1. Eliminate W, replacing a % ,8 with ( a =+ P ) A (P + a).
+                            (B1,l =+ (P1,2V P2,l))A ((Pl,2V P2,l) =+ & , l ) .
+                  2. Eliminate +,replacing a =+ with l a V P:
+                                       I V P2,1) A (7(P1,2V P2,1) V BI ,1 ) .
+                            ( ~ B IV, P1,2
+                  3. CNF requires to appear only in literals, so vve "move 1inwards" by repeated appli-
+                                      1
+
+
+                                       --
+                     cation of the following equivalences from Figure 7.11:
+                          ~ ( 7 a=) a (double-negation elimination)
+                          ' ( a A p) ( l aV         (De Morgan)
+                          1 ( a V /3) ( l a A 7,8) (De Morgan)
+                     In the example, we require just one application of the last rule:
+                            ( l B 1 , 1V P1,2 V P2,1) A ((7P1,2A 7P2;1:1
+                                                                       V &,I)     .
+                  4. Now we have a sentence containing nested A and V operators applied to literals. We
+                     apply the distributivity law from Figure 7.11, distributing V over A wherever possible.
+                             ('B1,l   V P1,2 V P2,1)                        V B1,l) .
+                                                       (7P1,2V B1,l) A (7P2,1
+               The original sentence is now in CNF, as a conjunction of three clauses. It is much harder to
+               read, but it can be used as input to a resolution procedure.
+
+                A resolution algorithm
+                Inference procedures based on resolution work by using the principle of proof by contra-
+                diction discussed at the end of Section 7.4. That is, to show that KB       +
+                                                                                            a, we show that
+                (KB A l a ) is unsatisfiable. We do this by proving a contradiction.
+                      A resolution algorithm is shown in Figure 7.12. First, ( K B A l a ) is converted into
+                CNF. Then, the resolution rule is applied to the resulting clauses. Each pair that contains
+                complementary literals is resolved to produce a new clause, which is added to the set if it is
+                not already present. The process continues until one of two things happens:
+
+[Page 245]
+216                                                                     Chapter    7.    Logical Agents
+
+
+         function PL-RESOLUTION(KB,       a ) returns true or false
+           inputs: KB, the knowledge base, a sentence in propositional logic
+                   a, the query, a sentence in propositional logic
+           clauses +- the set of clauses in the CNF representation of KB A l a :
+           new +- { )
+           loop do
+              for each Ci, Cj in clauses do
+                  resolvents +- PL-RESOLVE(C~,     Cj)
+                  if resolvents contains the empty clause then return true
+                  new +- new U resolvents
+              if new C clauses then return false
+              clauses +-clauses U new
+
+           Figure 7.12 A simple resolution algorithm for propositional logic. The function
+           PL-RESOLVEreturns the set of all possible clauses obtained by resolving its two inputs.
+
+
+           Figure 7.13 Partial application of PL-RESOLUTION        to a simple inference in the wumpus
+           world. 7P1,2is shown to follow from the first four clauses in the top row.
+
+
+            there are no new clauses that can be added, in which case KB does not entail a; or,
+            two clauses resolve to yield the empty clause, in which case KB entails a.
+      The empty clause-a disjunction of no disjuncts-is equivalent to False because a disjunction
+      is true only if at least one of its disjuncts is true. Another way to see that an empty clause
+      represents a contradiction is to observe that it arises only from resolving two complementary
+      unit clauses such as P and 1 P .
+            We can apply the resolution procedure to a very simple inference in the wumpus world.
+      When the agent is in [l ,I], there is no breeze, so there can be no pits in neighboring squares.
+      The relevant knowledge base is
+
+
+      and we wish to prove a which is, say, Y P ~ ,When  ~ . we convert ( K B A l a ) into CNF, we
+      obtain the clauses shown at the top of Figure 7.13. The second row of the figure shows all the
+      clauses obtained by resolving pairs in the first row. Then, when      is resolved with - - I P ~ , ~ ,
+      we obtain the empty clause, shown as a small square. Inspection of Figure 7.13 reveals that
+
+[Page 246]
+Section 7.5.    Reasoning Patterns in Propositional Logic                                                      217
+
+               many resolution steps are pointless. For example, the clause Bill V 1 B l j 1V is equivalent
+               to True V P1,2 which is equivalent to True. Deducing that True is true is not very helpful.
+               Therefore, any clause in which two complementary literals appear can be discarded.
+
+               Completeness of resolution
+               To conclude our discussion of resolution, we now show why PL-RESOLUTION               is complete.
+RESOLUTION
+CLOSURE        To do this, it will be useful to introduce the resolution closure R C ( S )of a set of clauses S,
+               which is the set of all clauses derivable by repeated application of the resolution rule to clauses
+               in S or their derivatives. The resolution closure is what PL-RESOLUTION           computes as the
+               final value of the variable clauses. It is easy to see that RC(S) must be finite, because there
+               are only finitely many distinct clauses that can be constructed aut of the symbols PI,. . . , Pk
+               that appear in S . (Notice that this would not be true without the factoring step that removes
+               multiple copies of literals.) Hence, PL-RESOLUTION        always terminates.
+                     The completeness theorem for resolution in prlopositional logic is called the ground
+GROUND
+RESOLUTION
+THEOREM
+               resolution theorem:
+                     If a set of clauses is unsatisfiable, then the resolution closure of those clauses
+                     contains the empty clause.
+               We prove this theorem by demonstrating its contrapolsitive: if the closure R C ( S ) does not
+               contain the empty clause, then S is satisfiable. In fact, we can construct a model for S with
+               suitable truth values for P I ,. . . , Pk. The construction procedure is as follows:
+                     For i from 1 to k,
+                        - If there is a clause in RC(S)containing the literal l P i such that all its other literals
+                          are false under the assignment chosen for P I ,. . . , Pi-l, then assign false to Pi.
+                        - Otherwise, assign true to Pi.
+               It remains to show that this assignment to P I ,. . . , Pk is a model of S , provided that R C ( S )
+               is closed under resolution and does not contain the ein~ptyclause. The proof of this is left as
+               an exercise.
+
+               Forward and backward chaining
+               The completeness of resolution makes it a very importaint inference method. In many practical
+               situations, however, the full power of resolution is not needed. Real-world knowledge bases
+ HORNCLAUSES   often contain only clauses of a restricted kind called Horn clauses. A Horn clause is a
+               disjunction of literals of which at most one is po~itiv~e.  For example, the clause ( T L ~V , ~
+               lBreezeVBl,l),where L1,l means that the agent's location is; [1,1], is a Horn clause, whereas
+               ( 7 B 1 ,V~              J )not.
+                                V P ~ , is
+                     The restriction to just one positive literal may seem sonnewhat arbitrary and uninterest-
+               ing, but it is actually very important for three reasons:
+                  1. Every Horn clause can be written as an implicatilon whose premise is a conjunction of
+                     positive literals and whose conclusion is a single positive literal. (See Exercise 7.12.)
+                                                            ~
+                     For example, the Horn clause ( l L 1 ,VlBreeze~B1,1)    can be written as the implication
+
+[Page 247]
+218                                                                                Chapter 7.         Logical Agents
+
+                           ( L 1 ,A~Breeze) + B 1 , ~In. the latter form, the sentence is much easier to read: it says
+                          that if the agent is in [1,1] and there is a breeze, then [1,1] is breezy. People find it easy
+                          to read and write sentences in this form for many domains of knowledge.
+ DEFINITE CLAUSES             Horn clauses like this one with exactly one positive literal are called definite clauses.
+ HEAD                     The positive literal is called the head and the negative literals form the body of the
+BODY                      clause. A definite clause with no negative literals simply asserts a given proposition-
+FACT                      sometimes called a fact. Definite clauses form the basis for logic programming,
+                          which is discussed in Chapter 9. A Horn clause with no positive literals can be writ-
+                          ten as an implication whose conclusion is the literal False. For example, the clause
+                          ( T W ~ V, J~ W ~ , ~ ) - t hwumpus
+                                                        e      cannot be in both [1,1] and [1,2]-is equivalent to
+INTEGRIN
+CONSTRAINTS               W l j lA Wl,z+ False. Such sentences are called integrity constraints in the database
+                          world, where they are used to signal errors in the data. In the algorithms that follow,
+                          we assume for simplicity that the knowledge base contains only definite clauses and no
+                          integrity constraints. We say these knowledge bases are in Horn form.
+FORWARD CHAINING       2. Inference with Horn clauses can be done through the forward chaining and backward
+BACKWARD
+CHAINING                  chaining algorithms, which we explain next. Both of these algorithms are very natural,
+                          in that the inference steps are obvious and easy to follow for humans.
+                       3. Deciding entailment with Horn clauses can be done in time that is linear in the size of
+                          the knowledge base.
+                    This last fact is a pleasant surprise. It means that logical inference is very cheap for many
+                    propositional knowledge bases that are encountered in practice.
+                           The forward-chaining algorithm PL-FC-ENTAILS?(KB,q) determines whether a sin-
+                    gle proposition symbol q-the query-is entailed by a knowledge base of Horn clauses. It
+                    begins from known facts (positive literals) in the knowledge base. If all the premises of an
+                    implication are known, then its conclusion is added to the set of known facts. For example, if
+                    Ll,l and Breeze are known and (L1,1A Breeze) + Bltl is in the knowledge base, then B J , ~
+                    can be added. This process continues until the query q is added or until no further inferences
+                    can be made. The detailed algorithm is shown in Figure 7.14; the main point to remember is
+                    that it runs in linear time.
+                           The best way to understand the algorithm is through an example and a picture. Fig-
+                    ure 7.15(a) shows a simple knowledge base of Horn clauses with A and B as known facts.
+ANWR    GRAPH       Figure 7.15(b) shows the same knowledge base drawn as an AND-OR graph. In AND-OR
+                    graphs, multiple links joined by an arc indicate a conjunction--every link must be proved-
+                    while multiple links without an arc indicate a disjunction-any link can be proved. It is easy
+                    to see how forward chaining works in the graph. The known leaves (here, A and B ) are set,
+                    and inference propagates up the graph as far as possible. Wherever a conjunction appears,
+                    the propagation waits until all the conjuncts are known before proceeding. The reader is
+                    encouraged to work through the example in detail.
+                           It is easy to see that forward chaining is sound: every inference is essentially an appli-
+                    cation of Modus Ponens. Forward chaining is also complete: every entailed atomic sentence
+                    will be derived. The easiest way to see this is to consider the final state of the inferred table
+FIXED POINT         (after the algorithm reaches a fixed point where no new inferences are possible). The table
+
+[Page 248]
+Section 7.5.    Reasoning Patterns in Propositional Logic                                                        219
+
+
+                function P L - F C - E N T A I L S ? ( K B ,q) returns true or false
+                  inputs: K B , the knowledge base, a set of proposition(a1Honl clauses
+                          q , the query, a proposition symbol
+                  local variables: count, a table, indexed by clause, initially the number of premises
+                                       inferred, a table, indexed by symbol, each entry initially false
+                                       agenda, a list of symbols, initially the symbols known to be true in KB
+                   while agenda is not empty do
+                       p +- P ~ ~ ( a g e n d a )
+                      if p = q then return true
+                      unless inferred[p] do
+                           inferred [ p ] + true
+                           for each Horn clause c in whose premise p appears do
+                               decrement count [ c ]
+                               if count[c] = 0 then
+                                                         ],
+                                    P U S H ( H E A D [ ~agenda)
+                   return false
+                                                                         --
+                   Figure 7.14 The forward-chaining algorithm for piroposit ional logic. The agenda keeps
+                   track of symbols known to be true but not yet "processed." The count table keeps track of
+                   how many premises of each implication are as yet unknown. Whenever a new symbol p from
+                   the agenda is processed, the count is reduced by one for eaclh implication in whose premise
+                   p appears. (These can be identified in constant time if K B is indexed appropriately.) If a
+                   count reaches zero, all the premises of the implication are hewn so its conclusion can be
+                   added to the agenda. Finally, we need to keep track of which symbols have been processed;
+                   an inferred symbol need not be added to the agenda if it has been processed previously. This
+                   avoids redundant work; it also prevents infinite loops that could be caused by implications
+                   such as P + Q and Q + P.
+
+
+               contains true for each symbol inferred during the process, and false for all other symbols.
+               We can view the table as a logical model; moreover, every deiinite clause in the original KB is
+               true in this model. To see this, assume the opposite, namely that some clause a1 A . . .Ask + b
+               is false in the model. Then a1 A . . . A a k must be true in the model and b must be false in
+               the model. But this contradicts our assumption that the algorithm has reached a fi xed point!
+               We can conclude, therefore, that the set of atomic sentences inferred at the fi xed point defi nes
+               a model of the original KB. Furthermore, any atomic sentence q that is entailed by the KB
+               must be true in all its models and in this model in particular. Hence, every entailed sentence
+               q must be inferred by the algorithm.
+DATA-DRIVEN           Forward chaining is an example of the general concept of data-driven reasoning-that
+               is, reasoning in which the focus of attention starts with the known data. It can be used within
+               an agent to derive conclusions from incoming percepts, often without a specific query in
+               mind. For example, the wumpus agent might T ELL its percepts to the knowledge base using
+               an incremental forward-chaining algorithm in which new facts can be added to the agenda to
+                                                  -   -
+
+
+               initiate new inferences. In humans, a certain amount of data-driven reasoning occurs as new
+
+[Page 249]
+220                                                                           Chapter 7.        Logical Agents
+
+
+                                P a Q
+                                LAM   P
+                                BAL + M
+                                A A P +- L
+                                AAB + L
+                                A
+                                B
+                                                                                        A          B
+                                      (a>                                              (b)
+                     Figure 7.15    (a) A simple knowledge base of Horn clauses. (b) The corresponding AND-
+                     OR graph.
+
+
+                information arrives. For example, if I am indoors and hear rain starting to fall, it might occur
+                to me that the picnic will be canceled. Yet it will probably not occur to me that the seventeenth
+                petal on the largest rose in my neighbor's garden will get wet; humans keep forward chaining
+                under careful control, lest they be swamped with irrelevant consequences.
+                       The backward-chaining algorithm, as its name suggests, works backwards from the
+                query. If the query q is known to be true, then no work is needed. Otherwise, the algorithm
+                finds those implications in the knowledge base that conclude q. If all the premises of one of
+                those implications can be proved true (by backward chaining), then q is true. When applied
+                to the query Q in Figure 7.15, it works back down the graph until it reaches a set of known
+                facts that forms the basis for a proof. The detailed algorithm is left as an exercise; as with
+                forward chaining, an efficient implementation runs in linear time.
+GOAL-DIRECTED
+REASONING
+                       Backward chaining is a form of goal-directed reasoning. It is useful for answering
+                specific questions such as "What shall I do now?" and "Where are my keys?" Often, the
+                cost of backward chaining is much less than linear in the size of the knowledge base, because
+                the process touches only relevant facts. In general, an agent should share the work between
+                forward and backward reasoning, limiting forward reasoning to the generation of facts that
+                are likely to be relevant to queries that will be solved by backward chaining.
+
+
+7.6 EFFECTIVE PROPOSITIONAL I N F E R E N C E
+
+                In this section, we describe two families of efficient algorithms for propositional inference
+                based on model checking: one approach based on backtracking search, and one on hillclimb-
+                ing search. These algorithms are part of the "technology" of propositional logic. This section
+                can be skimmed on a first reading of the chapter.
+
+[Page 250]
+Section 7.6.    Effective propositional inference                                                            221
+
+                     The algorithms we describe are for checking sa~tisfiability.We have already noted the
+               connection between finding a satisfying model for a logical sentence and finding a solution
+               for a constraint satisfaction problem, so it is perhaps not surprising that the two families
+               of algorithms closely resemble the backtracking algorithms of Scction 5.2 and the local-
+               search algorithms of Section 5.3. They are, however, extremely important in their own right
+               because so many combinatorial problems in computer science can be reduced to checking the
+               satisfiability of a propositional sentence. Any improvement in satisfiability algorithms has
+               huge consequences for our ability to handle comp1exil.y in general.
+
+               A complete backtracking algorithm
+DAVIS-PUTNAM   The first algorithm we will consider is often called the Davis-Putnam algorithm, after the
+ALGORITHM
+               seminal paper by Martin Davis and Hilary Putnam (1960). The algorithm is in fact the version
+               described by Davis, Logemann, and Loveland (1962), so we will call it DPLL after the initials
+               of all four authors. DPLL takes as input a sentence in conjunctive normal form-a set of
+               clauses. Like B ACKTRACKING-S EARCH and TT-ENTAILS?,it is essentially a recursive,
+               depth-first enumeration of possible models. It embodies three improvements over the simple
+               scheme of TT-ENTAILS?:
+                  a Early termination: The algorithm detects whether the sentence must be true or false,
+                     even with a partially completed model. A clause is true if any literal is true, even if
+                     the other literals do not yet have truth values; hence, the sentence as a whole could be
+                     judged true even before the model is complete. For example, the sentence ( A V B) A
+                     ( A V C) is true if A is true, regardless of the values of B and C. Similarly, a sentence
+                     is false if any clause is false, which occurs when each of its literals is false. Again, this
+                     can occur long before the model is complete. Early termination avoids examination of
+                     entire subtrees in the search space.
+PURE SYMBOL        a Pure symbol heuristic: A pure symbol is a symbol that always appears with the same
+                     "sign" in all clauses. For example, in the three clauses (A V l B ) , (1BV l C ) , and
+                     (C V A), the symbol A is pure because only the positive literal appears, B is pure
+                     because only the negative literal appears, and C is impure. It is easy to see that if
+                     a sentence has a model, then it has a model with the pure symbols assigned so as to
+                     make their literals true, because doing so can never make a clause false. Note that, in
+                     determining the purity of a symbol, the algorithm can ignore clauses that are already
+                     known to be true in the model constructed so far. For example, if the model contains
+                     B =false, then the clause (1BV 1 C ) is already true, and C becomes pure because it
+                     appears only in (C V A).
+                     Unit clause heuristic: A unit clause was defined earlier as a clause with just one lit-
+                     eral. In the context of DPLL, it also means clauses in which all literals but one are
+                     already assigned false by the model. For example, if the model contains B = false,
+                     then (B V 47)becomes a unit clause because it is equivalent to (False V l C ) , or just
+                      1 C . Obviously, for this clause to be true, C must be set to false. The unit clause
+                     heuristic assigns all such symbols before branching on the remainder. One important
+                     consequence of the heuristic is that any attempt 1.0 prove (by refutation) a literal that is
+
+[Page 251]
+222                                                                                   Chapter 7.         Logical Agents
+
+
+                       function DPLL-SATISFIABLE?(S)        returns true or false
+                         inputs: s , a sentence in propositional logic
+                         clauses t the set of clauses in the CNF representation of s
+                         symbols c a list of the proposition symbols in s
+                         return DPLL(clauses, symbols,     [I)
+                   I   function DPLL(clauses, symbols, model) returns true or false
+                         if every clause in clauses is true in model then return true
+                         if some clause in clauses is false in model then return false
+                                                                         ~ ~ ~ ~ ~model)
+                         P, value +- F I N D - P U R E - S Y M B O L ( Sclauses,   S,
+                         if P is non-null then return DPLL(clauses, symbols - P , E x T E N D ( P ,value, model)
+                         P , value c F I N D - U N I T - C L A ~ ~ E (model)
+                                                                        ~~~US~~,
+                         if P is non-null then return DPLL(clauses, symbols - P , E X T E N D ( Pvalue,
+                                                                                                   ,      model)
+                                                  o l s+
+                         P t F ~ ~ ~ ~ ( s y m b rest  ) ; REs~(symbo1s)
+                                                                     P , model)) or
+                         return DPLL(clauses, rest, E X T E N D ~ true,
+                                                                     ,
+                                 DPLL(clauses, rest, E X T E N D ( Pfalse, model))
+
+                         Figure 7.16 The D P L L algorithm for checking satisfiability of a sentence in propositional
+                         logic. F IND -P URE -S YMBOL and F IND -U NIT -C LAUSE are described in the text; each returns
+                         a symbol (or null) and the truth value to assign to that symbol. Like TT-ENTAILS?,it operates
+                         over partial models.
+
+
+                          already in the knowledge base will succeed immediately (Exercise 7.16). Notice also
+                          that assigning one unit clause can create another unit clause-for example, when C is
+                          set to false, (C V A) becomes a unit clause, causing true to be assigned to A. This
+UNIT PROPAGATION          "cascade" of forced assignments is called unit propagation. It resembles the process
+                          of forward chaining with Horn clauses, and indeed, if the CNF expression contains only
+                          Horn clauses then DPLL essentially replicates forward chaining. (See Exercise 7.17.)
+                   The DPLL algorithm is shown in Figure 7.16. We have given the essential skeleton of the al-
+                   gorithm, which describes the search process itself. We have not described the data structures
+                   that must be maintained in order to make each search step efficient, nor the tricks that can
+                   be added to improve performance: clause learning, variable selection heuristics, and random-
+                   ized restarts. When these are included DPLL is one of the fastest satisfiability algorithms
+                   yet developed, despite its antiquity. The CHAFF implementation is used to solve hardware
+                   verification problems with a million variables.
+
+                   Local-search algorithms
+                   We have seen several local-search algorithms so far in this book, including HILL-CLIMBING
+                   (page 112) and S IMULATED-A NNEALING (page 116). These algorithms can be applied di-
+                   rectly to satisfiability problems, provided that we choose the right evaluation function. Be-
+                   cause the goal is to find an assignment that satisfies every clause, an evaluation function that
+                   counts the number of unsatisfied clauses will do the job. In fact, this is exactly the measure
+
+[Page 252]
+Section 7.6.    Effective propositional inference                                                             223
+
+
+                                                   e smax-flips)
+                function W A ~ ~ S A T ( c l a u s p, ,          returns a satisfying model or failure
+                  inputs: clauses, a set of clauses in propositional logic
+                          p, the probability of choosing to do a "randorn walk" move, typically around 0.5
+                          max-flips, number of flips allowed before giving up
+                   model c a random assignment of truelfalse to the symbols in clauses
+                   for i = 1 to max-flips do
+                       if model satisfies clauses then return model
+                       clause +- a randomly selected clause from c1ause.s that is false in model
+                       with probability p flip the value in model of a randomly selected symbol from clause
+                       else flip whichever symbol in clause maximizes the number of satisfied clauses
+                   return failure
+
+                   Figure 7.17 The WALKSATalgorithm for checking satisfiability by randomly flipping
+                   the values of variables. Many versions of the algorithm exist.
+
+
+               used by the M IN-C ONFLICTS algorithm for CSPs (page 151). All these algorithms take steps
+               in the space of complete assignments, flipping the truth value of one symbol at a time. The
+               space usually contains many local minima, to escape from which various forms of random-
+               ness are required. In recent years, there has been a great deal of experimentation to find a
+               good balance between greediness and randomness.
+                       One of the simplest and most effective algorithms to ernerge from all this work is called
+               WALKSAT(Figure 7.17). On every iteration, the algorithm picks an unsatisfied clause and
+               picks a symbol in the clause to flip. It chooses randomly between two ways to pick which
+               symbol to flip: (1) a "min-conflicts" step that minimizes the number of unsatisfied clauses in
+               the new state, and (2) a "random walk" step that picks the symbol randomly.
+                       Does WALKSATactually work? Clearly, if it returns ii model, then the input sentence
+               is indeed satisfiable. What if it returns failure? Unfortunately, in that case we cannot tell
+                whether the sentence is unsatisfiable or we need to give the algorithm more time. We could
+               try setting max-flips to infinity. In that case, it is easy to show that WALKSATwill eventually
+               return a model (if one exists), provided that the probability p > 0. This is because there is
+               always a sequence of flips leading to a satisfying assignment, and eventually the random
+               walk steps will generate that sequence. Alas, if rnax-j%ps is infinity and the sentence is
+                unsatisfiable, then the algorithm never terminates!
+                       What this suggests is that local-search algorithms such as WALKSATare most useful
+                when we expect a solution to exist-for example, the problenls discussed in Chapters 3 and 5
+                usually have solutions. On the other hand, local search cannot always detect unsatisJiability,
+                which is required for deciding entailment. For example, an agent cannot reliably use local
+                search to prove that a square is safe in the wumpus worl~d.Inst:ead, it can say, "I thought about
+                it for an hour and couldn't come up with a possible world in which the square isn't safe." If
+                the local-search algorithm is usually really fast at finding a model when one exists, the agent
+                might be justified in assuming that failure to find a model indicates unsatisfiability. This isn't
+                the same as a proof, of course, and the agent should think twice before staking its life on it.
+
+[Page 253]
+224                                                                                      Chapter 7.           Logical Agents
+
+                Hard satisfiability problems
+
+                 We now look at how DPLL and WALKSATperform in practice. We are particularly inter-
+                 ested in hard problems, because easy problems can be solved by any old algorithm. In Chap-
+                 ter 5, we saw some surprising discoveries about certain kinds of problems. For example, the
+                 n-queens problem-thought to be quite tricky for backtracking search algorithms-turned
+                 out to be trivially easy for local-search methods, such as rnin-conflicts. This is because solu-
+                 tions are very densely distributed in the space of assignments, and any initial assignment is
+UNDERCONSTRAINED guaranteed to have a solution nearby. Thus, n-queens is easy because it is underconstrained.
+                       When we look at satisfiability problems in conjunctive normal form, an undercon-
+                 strained problem is one with relatively few clauses constraining the variables. For example,
+                 here is a randomly generated123-CNF sentence with five symbols and five clauses:
+
+
+                 16 of the 32 possible assignments are models of this sentence, so, on average, it would take
+                 just two random guesses to find a model.
+                       So where are the hard problems? Presumably, if we increase the number of clauses,
+                keeping the number of symbols fixed, we make the problem more constrained, and solutions
+                 become harder to find. Let m be the number of clauses and n be the number of symbols.
+                Figure 7.18(a) shows the probability that a random 3-CNF sentence is satisfiable, as a func-
+                tion of the clause/symbol ratio, m/n, with n fixed at 50. As we expect, for small m l n the
+                probability is close to 1, and at large m / n the probability is close to 0. The probability drops
+CRITICALPOINT   fairly sharply around m / n = 4.3. CNF sentences near this critical point could be described
+                as "nearly satisfiable" or "nearly unsatisfiable." Is this where the hard problems are?
+                       Figure 7.18(b) shows the runtime for DPLL and WALKSATaround this point, where
+                we have restricted attention to just the satisjable problems. Three things are clear: First,
+                problems near the critical point are much more difficult than other random problems. Second,
+                even on the hardest problems, DPLL is quite effective-an average of a few thousand steps
+                compared with 250 z 1015 for truth-table enumeration. Third, WALKSATis much faster
+                than DPLL throughout the range.
+                       Of course, these results are only for randomly generated problems. Real problems do
+                not necessarily have the same structure-in terms of proportions of positive and negative liter-
+                als, densities of connections among clauses, and so on-as random problems. Yet, in practice,
+                WALKSATand related algorithms are very good at solving real problems too-often as good
+                as the best special-purpose algorithms for those tasks. Problems with thousands of symbols
+                and millions of clauses are routinely handled by solvers such as CHAFF. These observa-
+                tions suggest that some combination of the min-conflicts heuristic and random-walk behavior
+                provides a general-purpose capability for resolving most situations in which combinatorial
+                reasoning is required.
+
+                l 2 Each clause contains three randomly selected distinct symbols, each of which is negated with 50% probability.
+
+[Page 254]
+Section 7.7.    Agents Based on Propositional Logic                                                                  225
+                                                                      --
+
+
+                      0     1   2   3     4     5     6   7   8            0   1   2    3    4     5    6    7   8
+                                Clauselsymbol ratio mln                            Clause/symbol ratio mln
+                                          (a)                                                (b)
+
+                   Figure 7.18 (a) Graph showing the probability that: a random 3-CNF sentence with n = 50
+                   symbols is satisfiable, as a function of the clauselsyrnlbolratio mln. (b) Graph of the median
+                   runtime of DPLL and WALKSATon 100 satisJiable randoin 3-CNF sentences with n = 50,
+                   for a narrow range of m/n around the critical point.
+                                                                        --
+
+
+               In this section, we bring together what we have learined so far in order to construct agents
+               that operate using propositional logic. We will look; at two kinds of agents: those which
+               use inference algorithms and a knowledge base, like the generic knowledge-based agent in
+               Figure 7.1, and those which evaluate logical expressions directly in the form of circuits. We
+               will demonstrate both kinds of agents in the wumpus worlid, and will find that both suffer
+               from serious drawbacks.
+
+               Finding pits and wumpuses using logical inference
+               Let us begin with an agent that reasons logically about the location of pits, wumpuses, and
+               safe squares. It begins with a knowledge base that stat~esthe "physics" of the wumpus world.
+               It knows that [1,1] does not contain a pit or a wumpus; that is, lPl,l and 1Wlj1.For every
+               square [x, y], it knows a sentence stating how a breeze arises:
+                     Bz,y   *             v
+                                (Pz,y+l pz,y-1        v Pz+l,y v pz-1,y) .                                       (7.1)
+               For every square [x, y], it knows a sentence stating hovv a stench arises:
+                     Sqy    *   (Wz,y+l    v wz,y-lv wz+l,yv Wz-l,?J).                                 (7.2)
+               Finally, it knows that there is exactly one wumpus. This is expressed in two parts. First, we
+               have to say that there is at least one wumpus:
+                     W1,l   v W1,2 v . ' . v w4,3 v w4,4 .
+               Then, we have to say that there is at most one wumpus. One way to do this is to say that
+               for any two squares, one of them must be wumpus-free. With n squares, we get n(n- 1)/2
+
+[Page 255]
+226                                                                           Chapter 7.          Logical Agents
+
+
+                                                       r c e p t )an action
+         function p L - W ~ ~ ~ u s - A ~ E ~ T ( p ereturns
+           inputs: percept, a list, [stench,breeze,glitter]
+           static: KB, a knowledge base, initially containing the "physics" of the wumpus world
+                   x , y , orientation, the agent's position (initially 1,I) and orientation (initially right)
+                   ,visited, an array indicating which squares have been visited, initially false
+                   action, the agent's most recent action, initially null
+                   plan, an action sequence, initially empty
+           update x, y ,orientation, visited based on action
+           if stench then TELL(KB,S,,,) else TELL(KB,1 S,,,)
+           if breeze then TELL(KB,B,,,) else TELL(KB,1B,,,)
+           if glitter then action +- grab
+           else if plan is nonempty then action t P o ~ @ l a n )
+           else if for some fringe square [ i , j ] ,AsK(KB, Pi,j A 1W i , j ) )is true or
+                                                              (7
+
+                   for some fringe square [ i , j ] ,AsK(KB, (Pi,j V Wi,j))is false then do
+                plan t A*-GRAPH-SEARCH(ROUTE-PROBLEM([X,~],              orientation, [i,j],visited))
+               action + P o ~ ( p 1 a n )
+           else action +a randomly chosen move
+           return action
+
+           Figure 7.19 A wumpus-world agent that uses propositional logic to identify pits, wum-
+           puses, and safe squares. The subroutine ROUTE-PROBLEM constructs a search problem
+           whose solution is a sequence of actions leading from [ x ,y] to [ i , j ] and passing through only
+           previously visited squares.
+
+
+      sentences such as T W ~V ,T~W ~ ,For         ~ .a 4 x 4 world, then, we begin with a total of 155
+      sentences containing 64 distinct symbols.
+            The agent program, shown in Figure 7.19, T ELLS its knowledge base about each new
+      breeze and stench percept. (It also updates some ordinary program variables to keep track of
+      where it is and where it has been-more on this later.) Then, the program chooses where to
+      look next among the fringe squares-that is, the squares adjacent to those already visited. A
+      fringe square [ i , j ] is provably safe if the sentence (1Pij A lWij ) is entailed by the knowl-
+      edge base. The next best thing is apossibly safe square, for which the agent cannot prove that
+      there is a pit or a wumpus-that is, for which (PiljV Wij ) is not entailed.
+            The entailment computation in A SK can be implemented using any of the methods
+      described earlier in the chapter. TT-ENTAILS?(Figure 7.10) is obviously impractical, since
+      it would have to enumerate 264 rows. DPLL (Figure 7.16) performs the required inferences
+      in a few milliseconds, thanks mainly to the unit propagation heuristic. WALKSATcan also
+      be used, with the usual caveats about incompleteness. In wumpus worlds, failures to find a
+      model, given 10,000 flips, invariably correspond to unsatisfiability, so no errors are likely due
+      to incompleteness.
+            PL-WUMPUS-AGENT             works quite well in a small wumpus world. There is, however,
+      something deeply unsatisfying about the agent's knowledge base. KB contains "physics"
+      sentences of the form given in Equations (7.1) and (7.2) for every single square. The larger
+
+[Page 256]
+Section 7.7.    Agents Based on Propositional Logic                                                                        227
+
+               the environment, the larger the initial knowledge base needs to be. We would much prefer
+               to have just two sentences that say how breezes and stenches arise in all squares. These are
+               beyond the powers of propositional logic to express. In the next chapter, we will see a more
+               expressive logical language in which such sentences are easy to express.
+
+               Keeping track of location and orientation
+               The agent program in Figure 7.19 "cheats" because it keeps track of location outside the
+               knowledge base, instead of using logical reasoning.13 To do it "properly," we will need
+               propositions for location. One's first inclination might be to use a symbol such as L1,1 to
+               mean that the agent is in [I ,I]. Then the initial knowledge base might include sentences like
+                      LI,J A FacingRight A Forward + L 2 , .~
+               Instantly, we see that this won't work. If the agent starts in [1,1] facing right and moves
+                                                                    ~ original location) and L 2 , (the
+               forward, the knowledge base will entail both L 1 , (th~e                               ~ new
+               location). Yet these propositions cannot both be true! The problem is that the location propo-
+               sitions should refer to two different times. We need       to mean that the agent is in [1,1] at
+               time 1, L& to mean that the agent is in [2,1] at time 2, and so on. The orientation and action
+               propositions also need to depend on time. Therefore, the correct sentence is
+
+
+               and so on. It turns out to be quite tricky to build a c:omplete and correct knowledge base
+               for keeping track of everything in the wumpus world; we will defer the full discussion until
+               Chapter 10. The point we want to make here is that the initial knowledge base will contain
+               sentences like the preceding two examples for every time t , as well as for every location. That
+               is, for every time t and location [x, y], the knowledge base contains a sentence of the form
+
+
+               Even if we put an upper limit on the number of time steps allowed-100, perhaps-we end
+               up with tens of thousands of sentences. The same problem arises if we add the sentences
+               "as needed for each new time step. This proliferation of clauses makes the knowledge base
+               unreadable for a human, but fast propositional solvers can still handle the 4 x 4 Wumpus
+               world with ease (they reach their limit at around 100 x 100). The circuit-based agents in
+               the next subsection offer a partial solution to this clause proliferation problem, but the full
+               solution will have to wait until we have developed first-order logic in Chapter 8.
+
+               Circuit-based agents
+AGENT          A circuit-based agent is a particular kind of reflex ageint with state, as defined in Chapter 2.
+SEQUENTIAL
+CIRCUIT        The percepts are inputs to a sequential circuit-a network of gates, each of which imple-
+GATES          ments a logical connective, and registers, each of which stores the truth value of a single
+REGISTERS      proposition. The outputs of the circuit are registers corresponding to actions-for example,
+               l 3 The observant reader will have noticed that this allowed us to finesse the connection between the raw percepts
+               such as Breeze and the location-specific propositions such as BlI1.
+
+[Page 257]
+228                                                                            Chapter 7.         Logical Agents
+
+
+                           Breeze    17                                                     IFonvardl
+
+                           Stench
+
+
+                           Glitter
+
+
+                            Bump
+
+
+                          Scream
+
+
+                  Figure 7.20 Part of a circuit-based agent for the wumpus world, showing inputs, outputs,
+                  the circuit for grabbing the gold, and the circuit for determining whether the wumpus is alive.
+                  Registers are shown as rectangles and one-step delays are shown as small triangles.
+
+
+              the Grab output is set to true if the agent wants to grab something. If the Glitter input is
+             connected directly to the Grab output, the agent will grab the goal whenever it sees it. (See
+             Figure 7.20.)
+DATAFLOW            Circuits are evaluated in a dataflow fashion: at each time step, the inputs are set and
+             the signals propagate through the circuit. Whenever a gate has all its inputs, it produces an
+             output. This process is closely related to the process of forward chaining in an AND-OR
+             graph such as Figure 7.15(b).
+                    We said in the preceding section that circuit-based agents handle time more satisfac-
+             torily than propositional inference-based agents. This is because the value stored in each
+             register gives the truth value of the corresponding proposition symbol at the current time t ,
+             rather than having a different copy for each different time step. For example, we might have
+             an Alive register that should contain true when the wumpus is alive and false when it is dead.
+             This register corresponds to the proposition symbol Alivet, so on each time step it refers to
+             a different proposition. The internal state of the agent-i.e., its memory-is maintained by
+DELAY LINE   connecting the output of a register back into the circuit through a delay line. This delivers the
+             value of the register at the previous time step. Figure 7.20 shows an example. The value for
+             Alive is given by the conjunction of the negation of Scream and the delayed value of Alive
+             itself. In terms of propositions, the circuit for Alive implements the biconditional
+
+
+             which says that the wumpus is alive at time t if and only if there was no scream perceived
+             at time t (from a scream at t - 1) and it was alive at t - I. We assume that the circuit is
+             initialized with Alive set to true. Therefore, Alive will remain true until there is a scream,
+             whereupon it will become false and stay false. This is exactly what we want.
+
+[Page 258]
+Section 7.7.    Agents Based on Propositional Logic                                                            229
+
+
+                           Breeze
+
+
+                            Glitter   17
+
+                            Bump
+                                                                                         p q
+                           Scream
+                                                                         -                         J
+
+
+                   Figure 7.21     The circuit for determining whether the agent is at [1,1]. Every location and
+                   orientation register has a similar circuit attached.
+
+
+                     The agent's location can be handled in much the same way as the wumpus's health. We
+               need an L,,, register for each x and y; its value shoul~dbe true if the agent is at [x, y]. The
+               circuit that sets the value of L,,, is, however, much inore complicated than the circuit for
+               Alive. For example, the agent is at [1,1] at time t if (a) it was there at t - 1 and either didn't
+               move forward or tried but bumped into a wall; or (b) it was (at [1,2] facing down and moved
+               forward; or (c) it was at [2,1] facing left and moved forward:
+
+
+               The circuit for Llll is shown in Figure 7.21. Every location register has a similar circuit
+               attached to it. Exercise 7.13(b) asks you to design a circuit for the orientation propositions.
+                     The circuits in Figures 7.20 and 7.21 maintain tlhe correct truth values for Alive and
+               L,,, for all time. These propositions are unusual, however, in that their correct truth values
+               can always be ascertained. Consider instead the proposition B4,4:square [4,4] is breezy.
+               Although this proposition's truth value remains fixed, the agent cannot learn that truth value
+               until it has visited [4,4] (or deduced that there is an adjacent pit). Propositional and first-
+               order logic are designed to represent true, false, and unknown propositions automatically,
+               but circuits are not: the register for B4,4must contain some value, either true or false, even
+               before the truth has been discovered. The value in the register might well be the wrong one,
+               and this could lead the agent astray. In other words, we need to represent three possible states
+               (B4,4is known true, known false, or unknown) and we only have one bit to do it with.
+                      The solution to this problem is to use two bits instead of one. B4,4is represented by two
+               registers that we will call K(B4,4)and K(1B4,4),where K stands for "known.". (Remember
+               that these are still just symbols with complicated names, even though they look like structured
+
+[Page 259]
+230                                                                        Chapter 7.       Logical Agents
+
+              expressions!) When both K(B4,4)and K(1B4,4)are false, it means the truth value of B4,4
+              is unknown. (If both are true, there's a bug in the knowledge base!) Now whenever we would
+              use B4,4in some part of the circuit, we use K(B4,4)instead ; and whenever we would use
+              1B4,4,we use K(lB4,4).In general, we represent each potentially indeterminate proposition
+KNOWLEDGE
+PROPOSITION   with two knowledge propositions that state whether the underlying proposition is known to
+              be true and known to be false.
+                    We will see an example of how to use knowledge propositions shortly. First, we need to
+              work out how to determine the truth values of the knowledge propositions themselves. Notice
+              that, whereas B4,4has a fixed truth value, K(B4,4)and K(7B4,4)do change as the agent
+              finds out more about the world. For example, K (B4,4)starts out false and then becomes true
+              as soon as B4,4can be determined to be true-that is, when the agent is in [4,4] and detects a
+              breeze. It stays true thereafter. So we have
+
+
+              A similar equation can be written for K ( T B ~ , ~ ) ~ .
+                     Now that the agent knows about breezy squares, it can deal with pits. The absence of a
+              pit in a square can be ascertained if and only if one of the neighboring squares is known not
+              to be breezy. For example, we have
+
+
+              Determining that there is a pit in a square is more difficult-there must be a breeze in an
+              adjacent square that cannot be accounted for by another pit:
+
+
+              While the circuits for determining the presence or absence of pits are somewhat hairy, they
+              have only a constant number of gates for each square. This property is essential if we are
+              to build circuit-based agents that scale up in a reasonable way. It is really a property of
+              the wumpus world itself; we say that an environment exhibits locality if the truth of each
+              proposition of interest can be determined looking only at a constant number of other propo-
+              sitions. Locality is very sensitive to the precise "physics" of the environment. For example,
+              the minesweeper domain (Exercise 7.11) is nonlocal because determining that a mine is in
+              a given square can involve looking at squares arbitrarily far away. For nonlocal domains,
+              circuit-based agents are not always practical.
+ACYCLICITY          There is one issue around which we have tiptoed carefully: the question of acyclicity.
+              A circuit is acyclic if every path that connects the output of a register back to its input has
+              an intervening delay element. We require that all circuits be acyclic because cyclic circuits,
+              as physical devices, do not work! They can go into unstable oscillations resulting in un-
+              defined values. As an example of a cyclic circuit, consider the following augmentation of
+              Equation (7.6):
+                               o
+                    ~ ( ~ 4 . 4 ) K~ ( B ~ , ~ ) 'V
+                                                  - '(L;,, h ~reeze')V ~          4 ) ~ .
+                                                                           ( ~ 3V K(p4,3)'             (7.9)
+                                                           ~ ) ~the
+              The extra disjuncts, K(P3,4)tand K ( P ~ , allow   , agent to determine breeziness from
+              the known presence of adjacent pits, which seems entirely reasonable. Now, unfortunately,
+
+[Page 260]
+Section 7.7.     Agents Based on Propositional Logic                                                                       231
+
+               breeziness depends on adjacent pits, and pits depend on adjacent breeziness through equations
+               such as Equation (7.8). Therefore, the complete circuit would contain cycles.
+                      The difficulty is not that the augmented Equation (7.9') is incorrect. Rather, the prob-
+               lem is that the interlocking dependencies represented by these equations cannot be resolved
+               by the simple mechanism of propagating truth values in the corresponding Boolean circuit.
+               The acyclic version using Equation (7.6), which determines breeziness only from direct ob-
+               servation, is incomplete in the sense that at some points the circuit-based agent might know
+               less than an inference-based agent using a complete inference procedure. For example, if
+               there is a breeze in [I, 11, the inference-based agent can conclude that there is also a breeze in
+                [2,2], whereas the acyclic circuit-based agent using Equation (7.6) cannot. A complete circuit
+               can be built-after all, sequential circuits can emulate any digital computer-but it would be
+               significantly more complex.
+
+               A comparison
+               The inference-based agent and the circuit-based agent represent the declarative and procedu-
+               ral extremes in agent design. They can be compared along several dimensions:
+                     Conciseness: The circuit-based agent, unlike the inference-based agent, need not have
+                     separate copies of its "knowledge" for every time step. Instead, it refers only to the
+                     current and previous time steps. Both agents need copies of the "physics" (expressed
+                     as sentences or circuits) for every square and therefore do not scale well to larger en-
+                     vironments. In environments with many objects related in complex ways, the number
+                     of propositions will swamp any propositional agent. Such environments require the ex-
+                     pressive power of first-order logic. (See Chapter 13.) Propositional agents of both lunds
+                     are also poorly suited for expressing or solving the: problem of finding a path to a nearby
+                     safe square. (For this reason, PL-WUMPUS-AGENT            falls back on a search algorithm.)
+                     Computational eficiency: In the worst case, inference can take time exponential in the
+                     number of symbols, whereas evaluating a circuit takes time linear in the size of the
+                     circuit (or linear in the depth of the circuit if realized as a physical device). In practice,
+                     however, we saw that DPLL completed the required inferences very quickly.14
+                   e Conzpleteness: We suggested earlier that the circuit-based agent might be incomplete
+                     because of the acyclicity restriction. The reasons for incompleteness are actually more
+                     fundamental. First, remember that a circuit executes in time linear in the circuit size.
+                     This means that, for some environments, a circuit that is complete (i.e., one that com-
+                     putes the truth value of every determinable proposition) must be exponentially larger
+                     than the inference-based agent's KB. Otherwise, we would have a way to solve the
+                     propositional entailment problem in less than exponential time, which is very unlikely.
+                     A second reason is the nature of the internal statle of the agent. The inference-based
+                     agent remembers every percept and knows, either implicitly or explicitly, every sen-
+                      tence that follows from the percepts and initial KB. For example, given Bltl,it knows
+                                                      , which B2,2follows. The circuit-based agent, on the
+                     the disjunction P1,2 V P z , ~from
+                l4 In fact, all the inferences done by a circuit can be done in linear time by DPLL! This is because evaluating a
+                circuit, like forward chaining, can be emulated by DPLL using the unit propagation rule.

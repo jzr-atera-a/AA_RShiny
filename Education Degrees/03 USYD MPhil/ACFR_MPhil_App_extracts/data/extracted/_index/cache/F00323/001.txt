@@ -1,0 +1,541 @@
+[Document properties] Title: Bayes Meets Bellman: The Gaussian Process Approach to Temporal Difference Learning | Author: Yaakov Engel, Shie Mannor, and Ron Meir | Subject: Proceedings of the Twentieth International Conference on Machine Learning | Keywords: Compilation copyright ©2003, American Association for Artificial Intelligence. All rights reserved. 
+
+[Page 1]
+154
+
+
+Bayes Meets Bellman:                   The Gaussian Process                    Approach to Temporal
+                                        Difference Learning
+
+
+Yaakov Engel                                                                             YAKI~AL1CE.NC.IIUJI.AC.IL
+Interdisciplinary   Center for Neural Computation, HebrewUniversity, Jerusalem 91904, Israel
+Shie Mannor                                                                                        SHIE~.MIT. EDU
+Laboratory for Information and Decision Systems, Massachusetts Institute        of Technology, Cambridge, MA02139
+Ron Melr                                                                                            IL
+                                                                                RMEIR~--~EE.TECtlNION.AC.
+Departmentof Electrical Engineering, TechnionInstitute of Technology,IIaifa 32000, Israel
+                      Abstract                              in ~d. In this case each instantiation of the process
+                                                            F is simply a function f : li~ d --+ I~, and F(x) is
+    Wepresent a novel Bayesian approach to the              random variable whose distribution is jointly Gaus-
+    problem of value function estimation in con-            sian with the other components of the process1. The
+    tinuous state spaces. Wedefine a probabilis-            prior distribution of the process is fully specified by
+    tic generative modelfor the value function by
+                                                            its mean, which we take to be zero, and its covari-
+    imposing a Gaussian prior over value func-
+    tions and assuming a Gaussian noise model.              ance E(F(x)F(x’)) d~f k(x,x’), where E(.)
+                                                            expectation. In order for k(., .) to be a legitimate co-
+    Due to the Gaussian nature of the random
+    processes involved, the posterior distribution          variance function it is required to be symmetric and
+    of the value function is also Gaussian and is           positive-definite. Interestingly, these are exactly the
+    therefore described entirely by its meanand             requirements made of Mercer kernels, used extensively
+                                                            in kernel machines (Sch61kopf & Smola, 2002).
+    covariance. Wederive exact expressions for
+    the posterior process moments,and utilizing             Reinforcement Learning (RL) is a field of machine
+    an efficient sequential sparsification method,          learning concerned ~dth problems that can be formu-
+    we describe an on-line algorithm for learn-             lated as Markov Decision Processes (MDPs) (Bert-
+    ing them. Wedemonstrate the operation of                sekas & Tsitsiklis, 1996; Sutton & Barto, 1998). An
+    the algorithm on a 2-dimensional continuous             MDPis a tuple {S,A,R,p} where S and A are the
+    spatial navigation domain.                              state and action spaces, respectively; R : S x S --+ L~
+                                                            is the immediate reward which may be a random pro-
+                                                            cess2; p : S x A× S --> [0, 1] is the conditionaltransition
+1. Introduction                                             distribution. A stationary policy 7r : S × A ~ [0, 1] is
+                                                            a mappingfrom st’ares to action selection probabili-
+Gaussian Processes (GPs) have been used extensively         ties. The objective in RLproblemsis usually to learn
+in recent years in supervised learning tasks such as        an optimal or good suboptimal policy, based on simu-
+classification and regression (e.g. Gibbs &MacKay,          lated or real experience, but without exact knowledge
+1997; Williams, 1999). Based on a probabilistic gener-      of the MDP’stransition model {p,R}. Optimality is
+ative model, GPmethodsare theoretically attractive          defined with respect to a value function. The value
+since they allow a Bayesian treatment of these prob-        V(x) of a state x is defined (for somefixed policy
+lems, yielding a full posterior distribution rather than    as the total expected, possibly discounted payoff col-
+a point estimate as in non-Bayesian methods. More-
+over, the Ganssian structure often yields closed form         XHereand in the sequel weuse capital letters to denote
+expressions for the posterior moments,thus completely      randomvariables and processes (e.g. F(x) and F, respec-
+                                                           tively) and lowercase letters for their instantiations (e.g.
+avoiding the difficulties associated with optimization     f, f(x)). Bold lower case letters denote vectors (e.g.
+algorithms and their convergence behavior. A Gaus-         with indexed lower case components(e.g. xi); 0 denotes
+sian process is a (finite, countably, or uncountablyin-    a vector or a matrix of zeros whosedimensionsshould be
+finite) set of jointly Gaussian randomvariables.           clear fromthe context.
+special case, which is our main focus here is the case        2Thegeneral case is/g : S x Ax S --r R; to simplifythe
+                                                           exposition we ignore the dependenceon the action.
+where the random variables are indexed by a vector
+
+
+Proceedingsof the Twentieth International Conferenceon MachineLearning (ICML-2003),WashingtonDC,2003.
+
+[Page 2]
+155
+
+
+leered along trajectories starting at that state 3. The             which normally requires on-line operation. As fax
+value function of a policy ~r is defined as                         as we are aware the only exception is Dietterich and
+                                                                    ~¥ang(2001) in which the value function is estimated
+                                                                    off-line using a support vector machine.
+     V(x) = E (fi 7tR(xt’xt+l)’x°             ’ t =o       (1.1)
+                                                                    The rest of the paper is organized as follows. In the
+                                                                    following section we present our generative modelfor
+where the expectation is taken over the policy de-
+                                                                    the value function and derive the exact posterior value
+pendent state transition      distribution  p~(xqx)
+                                                                    distribution. In Section 3 we describe our on-line spar-
+~.~c~p(x’lu, x)~r(ulx). Here 7 e [0, 1] is a discount
+factor 4, and/~(xt, xt+l) is the expected reward.                   sification method;Section 4 unifies the results of the
+                                                                    two preceding sections in the description of an on-line
+The value function can be shownto be the solution to                sparse algorithm for GP temporal difference (GPTD)
+the Bellmanequation, which should be satisfied for all              learning. In Section 5 we present experiments with
+s,
+xE2d                                                                GPTDon continuous 2-dimensional mazes, and we
+                                                                    conclude in Section 6.
+ V(x) = fx, exP~(X’[X)(/~(x,x ’) +TV(x’))dx’. (1.2)
+                                                                    2.    Gaussian     Processes          for   TD Learning
+If the state space is finite the integral in Eq. (1.2)
+replaced by a sum over x’ C 2(. Generally speak-                    In analogy to GP regression we impose a Ganssian
+ing, RLis concerned with finding a policy r* deliver-               prior overvalue functions,i.e., V ..~ A/’(0, k(., .)), which
+ing the highest possible total payoff from each state.              means that V is a GPfor which, a priori, E(V(x))
+Manyalgorithms for solving this problem are based on                and E(V(x)V(x’)) = k(x,x’) for all x,x’
+the policy iteration method, in which the value func-               form of the function k should reflect our prior knowl-
+tion must be estimated for a sequenceof fixed policies,             edge concerning the similarity of states in the do-
+makingvalue estimation a crucial algorithmic compo-                 main at hand. Recalling the definition of the temporal
+nent. Undoubtedly, the best knownmethod for value                   differences (1.3), we propose the following generative
+estimation is a family of algorithms knownas TD(A)                  model for the sequence of rewards corresponding to
+(Sutton, 1988) which utilize temporal differences                   the trajectory Xl, x2,. ¯ ¯, xt:
+makeon-line updates to their estimate 9 of the value
+                                                                         -R(xi, x~+l) = Y(xi) - 7Y(xi+l) + Y(xi)
+function. The simplest memberof the TD(,~) family
+is TD(0). The TD(0) update at the transition from                   where N is a white Gaussian noise process that does
+to xt+l is simply                                                   not depend on V but may be input dependent, i.e.,
+                                                                    N ,,~ iV’(0, ~) with ~(x,x’) = ao(x)26(x - x’),
+          ~(xt)      := 9(xt)      +r/tSt    , where
+                                                                      denotes the Dirac delta function. To simplify mat-
+              (~1~    = rt   ¯   "~V(Xt+I)   --   ?)(xt)            ters we will assumethat ao (x) is constant over ,Y and
+                                                                    denote it simply by ao. Eq. (2.4) may be viewed as
+is the 1-step temporal difference at time t, rt is the
+                                                                    latent variable modelin which the value process plays
+reward sampled in the transition and ~t is a time de-
+                                                                    the role of the latent or hidden variable while the re-
+pendent learning rate.
+                                                                    ward process plays the role of the observable output
+Up to now, kernel methods have been largely ignored                 variable. For a finite trajectory of length t we define
+in the field of RL. This is due to two reasons. First               the (finite dimensional) randomprocesses
+and foremost, kernel algorithms generally scale super-
+linearly in the number of samples, both in terms of                                    =           -*   ,R(x,))
+space and time. Second, most of these algorithms re-                                 v, =                V(x,)),
+quire random and/or repeated access to training sam-                                                 -r
+                                                                                  Nt=(N(xl),..., N(x,))           ,       (2.5)
+ples. For these reasons, kernel algorithms, GPs in-
+cluded, were considered ill-fitting  to the RLdomain                and the vector and matrices (respectively)
+    SThevalue should strictly be denoted as V~; however,
+since mostof this paperdeals with a fixed policy (with the                     k,(x)                       k(x,, x)),
+exceptionof Section 5), weretain the simpler notation V.                         Kt = [kt(xl),..., kt(xt)]
+   ¯ 4.When3’ = 1 the policy mustbe proper, see Bertsekas
+and Tsitsiklis (1996).                                                           E]t = diag(ao2,..., a2),                 (2.6)
+    5Thisis a degeneratespecial case of the Bellmanequa-
+tion which results from our problem statement, namely               where diag(.) denotes a diagonal matrix whose diago-
+evaluatingthe value functionof a fixed policy.                      nal is the argumentvector. Using these definitions we
+
+[Page 3]
+156
+
+
+ may write                                                          (2.4). Equating the expressions for V(xi) from these
+                                                                    two equations we get
+        Nt                 0         Et         0
+                                                          (2.7)
+                                                                    N(xi)       f             -       -
+ Defining the (t- 1) x t matrix
+                                                                    +       f       -     -       x’))dx’.
+                  1   -7     0     ...      0
+                  0    1                    0                      Whenstate transitions axe deterministic p~(x’[x)
+                            -7     ...
+        H
+        t                                                 (2.8)    5(x~- xi+l), the first integral ~lishes and we are left
+                                                                   with
+                  0   0     ...     1      -7                                N(xi) [~(xl, xi+l) - R(xi, X/ q-l) ,
+ we maywrite (2.4) concisely                                       which       is      exact      if    R(x, x’)         ~
+                                                                   Af{/~(x,x’),a02(x)} Vx, x’. As the state transi-
+                  Rt-1 ---- HtVt-F Nt-1 ¯                 (2.9)    tions move away from determinicity this equality
+                                                                   turns into an approximation. In Section 5 we experi-
+Using standard results on jointly               Ganssian random    mentally demonstrate the effect of non-deterministic
+variables (Scharf, 1991) we obtain                                 transitions on the value estimate.
+                                                                   Finally, we note that computingthe exact GPestima-
+         Rt-1
+                                                                   tors is computationallyunfeasible in all but the small-
+         v(x) )                                                    est and simplest domains, since we need to compute
+             0                           Et-t                      and store (~t (t x 1) and Ct (t x t), incurring a
+                                                                   of O(t3) time and O(t2) space (The O(ts) dependence
+                                                                   arises from inverting the matrix Qt). In the following
+and the posterior distribution of the value at some
+                                                                   section we describe an efficient on-line sparsification
+point x, conditioned on the observed sequence of re-               method that reduces this computational burden to a
+wards rt-! = (rl .... ,rt_l) T is given by
+                                                                   level that allows us to computea good approximation
+                                                                   of the GPposterior on-line.
+    (V(x)[Rt_1 = rt-1) -.~ Af {~t(x),pt(x)}              (2.10)
+where                                                              3. On-Line       Sparsification
+
+         ~t(x)    = kt(x)TH~qtrt_l,                                 In order to render the algorithm described above prac-
+         pt(x)                                                      tical we need to reduce the computational burden as-
+                  = k==- kt(x)TH+t qtHtkt(x)
+                                                                   sociated with the computationof the functions ~)t and
+     with Qt      = (HtKtH/+ Et_l) -1 ,                            Pt in (2.11). In Engel et al. (2002) an on-line spax-
+     and k==      = k(x,x).                  (2.11)                sification methodfor kernel algorithms was proposed
+                                                                   in the context of Support Vector Regression. This
+The expressions above can be written in a somewhat                 method is based on the following observation: Due
+more familiar way, by separating the input dependent               to Mercer’s Theoremthe kernel function k(.,.) may
+term kt(x) from the learned terms:                                 be viewedas an inner product in a high (possibly in-
+                                                                   finite) dimensional Hilbert space 7-t (see Schhlkopf
+  vt (x) = kt (x) Tat, Pt (X) kzz - kt(x)T Ctkt(x),                Smola, 2002 for details). This meansthat there exists
+                                                        (2.12)     a generally non-linear mapping¢ : X --+ ?-I for which
+where c~t = Ht-I-Qtrt-1        and Ct = H/QtHt.
+                                                                   (¢(x),¢(x’)} n = k(x,x’). Although the dimension
+While this concludes the derivation of the value GP                of 7/ maybe exceedingly high, the effective dimen-
+posterior, there are several points worth noting. First,           sionality of the manifold spanned by the set of vec-
+note that in addition to the value estimate ’St (x) we are         tors {¢(xi)}~=1 is at most t, and maybe significantly
+provided with an uncertainty measure pt(x) for that                lower. Consequently, any expression describable as a
+estimate. This opens the way to a wide range of pos-               linear combinationof these vectors maybe expressed,
+sibilities, someof which we touch upon in Section 6.               to arbitrary accuracy, by a smaller set of linearly inde-
+Second, the assumptions we make on the noise process               pendent feature vectors which approximately span this
+N seem to be questionable. Let us consider the valid-              6.
+                                                                   manifold
+ity of these assumptions. The value process satisfies                 ~Basedon similar ideas, several other sparsification al-
+the Bellman equation (1.2) while we assume the model               gorithmshave beenpreviouslyproposed,e.g. Burges,1996;
+
+[Page 4]
+157
+
+Taking advantage of this insight we maintain a dictio-           Defining the matrices ~ [At]ij = aij, ’~t =
+nary of samples that suffice to approximateany train-            [¢(xi),...,¢(xt)],    ’I)~ ’es = [¢~es,...,¢[es] we
+ing sample (in feature space) up to some predefined              maywrite Eq. (3.15) for all time-steps up to t, con-
+accuracy threshold. Our method starts with an empty              cisely as
+dictionary :Do = {}. It observes the sequence of states                             Ct = ~,,A: + ~’e’.              (3.17)
+xi,x2,.., one state at a time, and admits xt into the            By pre-multiplying (3.17) with its transpose we obtain
+dictionary only if its feature space image ¢(xt) can-
+                                                                 a decomposition of the full t x t kernel matrix Kt =
+not be approximatedsufficiently well by combiningthe
+                                                                 @tT@tinto two matrices"
+images of states already in :Dt-i = {.~i,...,~m,_,}.
+Given the set of mt-i linearly independent feature                                  es                               (3.18)
+                                                                                    Kt , = AtktA[   + K[
+vectors corresponding to the dictionary states at time
+t - 1, {¢(xj)}j=, , we seek the least squares approx-            where I~t = ~:~t. The matrix AtI~:tA~ is a rank
+imation of ¢(xt) in terms of this set. It can be easily
+                                                                 mt approximation of Kt. It can be shown that the
+verified that this approximation is given by the solu-
+                                                                 norm of the residual matrix K~e8 is bounded above
+tion to the following quadratic problem:                         by a factor linear in v. Consequently we make the
+     m~n {aTI~t_la - 2aTkt-l(xt)                + ku}, (3.13)    following approximations:
+
+where I~t-1 is the kernel matrix of the dictionary                       Kt ~ AtITQAT, kt(x) w., A~kt(x).           (3.19)
+states atime t-1 (i.e., [I~t-i]i,j = k(~i,~j) with i,j =         The symbol ~ implies that the difference between the
+1,...,mr-i),    T
+                kt-l(x) = (k(xi,x),...,k(xm,_,,x))               two sides of the equation is O(v). Wenote that the
+and ktt = k(xt,xt). The solution to (3.13) at =                  computational cost per time step of this sparsification
+I~t_iii’Ct_l(Xt) and substituting it back to (3.13)              algorithm is O(m~) which, assuming mt does not de-
+obtain the minimal squared error incurred by the ap-             pend asymptotically on t, is independent of times, al-
+proximation,                                                     lowing this algorithm to operate on-line. Our on-line
+8t -- ]gtt-kt-1 (xt)Tat ---- ktt-]<$-I (xt)TI~t__llkt-1(xt).     version of the GPTDalgorithm draws its computa-
+                                                      (3.14)     tional leverage from the low rank approximation pro-
+If St > v, where v is an accuracy threshold parameter,           vided by this sparsification algorithm. In the next sec-
+T
+we add xt to the dictionary and we set at -- (0,..., 1)          tion we show how.
+since Yt is exactly represented by itself. If st _< v
+the dictionary remains unchanged. Either way we are              4.     On-Line       GPTD
+assured that all the feature vectors corresponding to
+states seen until time t can be approximated by the              Weare now ready to combine the ideas developed in
+dictionary at time t with a maximum       squared error v,       the last two sections. Substituting the approximations
+              rrt~                                               (3.19) into the exact GPsolution (2.12) we obtain
+ ¢(x~) = Ea~,j¢(:~j)           + ¢~es, where IlCresH 2 < v.
+              j-----1
+                                                                              t(x) =
+                                                (3.15)                       pt(x) = k==- f,t(x)S tf, t(x), (4.20)
+In order to be able to compute at at each time step,
+we need to update I~t i whenever the dictionary is               where we define
+appended with a new state. This is done via the par-
+titioned matrix inversion formula (Scharf, 1991):
+                                                                               I=It= HtAt ,
+                                                                                   =        +                 ,
+        I~t        =    kt-1   (x/)   T   kit                                      =         ,
+                                                                                   = H tH,.                          (4.21)
+      K~-i-= st1[E~I~.J  ’(3"16
+                     i_a[+&ta:                     l-&t]
+                                                                 Note that the parameters we axe required to store and
+                                                                 update in order to evaluate the posterior mean and
+                        Notethatat equalsthe
+whereat = I~t-_iik~-i(x~).
+vectorat computed
+                in solving
+                         (3.13),
+                               so thereis                             7Dueto the sequential nature of the algorithm, for j >
+needto recompute
+               it.                                               mi, [At]~,i = O.
+                                                  SWecan boundmt under mild assumptions on the ker-
+Smola& Bartlett,
+              2001;Williams
+                          & Seeger,
+                                  2001;Csat6
+                                           &   nel and the space 2d, however space does not allow us
+Opper,2001,
+          tomention            allbutthelatter to pursue this and other interesting issues concerningour
+                  a few.However,
+areinapplicable
+            totheon-line
+                       setting.                sparsification methodany further here.
+
+[Page 5]
+158
+
+                                                                               where   Aktt a~_{aT_l (A~{t_ 1 --    3’~,_l(X/)    ) .}_3’2kit,      De-
+ covariance are now 6t and Ct whose dimensions are
+ mtx 1 and rnt x mr, respectively. Wewill now derive
+ recursive update formulas for 5q and Ct. At each time                         noting gt = a~ + Aktt - Al<Tt_lCt_lAkt_~ and using
+ step t we maybe faced with either one of the following                        again the partitioned matrix inversion formula we get
+ twocases. Either 7:) t = 7:)t_1 or 7)t = 7:)t-1 U{xt}.                                              1 stQt-1      +gtg[
+ Case 1. 7:)t = ©t-l: Hence I~t = I~t-1,
+                                                                                                      [
+                                                                                             5-~t = -z-st -gt~                   -gt
+                                                                                                                                 1     ]
+                                                                             with gt as before. Defining at = ~It-lgt                   - at-i, we
+                                                                             can now compute &t and Ct:
+ Defining ht = at-t - 3"at,
+
+
+                                                                                                                                                 (4.24)
+
+                                    Tfi[ :t-1fit + ooJ]"
+Defining Afq_1 ~ Kt-lflt = l~t-t (xt-t) - 3"f¢t-t(xt),                                                                     ct
+we get                                                                                  Ct     =   Ct-1 + -Kctct                                 (4.25)
+
+
+              (I-"It-lA]{t-1)         y }’ttZA~:t-1               ]
+                                                          Jr" 0.2 J ’
+                                                                             At any point in time (say t) we can computethe pre-
+                                                                             diction for the value and its variance at somearbitrary
+                                                                             state x using the analog of (2.12):
+Weobtain (~t using the partitioned matrix inversion
+formula.                                                                       9t(x) = l{t(x)-C&t, pt(x) kzz - l{,(x)TCtl~t(x) ¯
+                 1 [ stQt-l+gtg[   -gt ]                                                                                       (4.26)
+         rQ t = s~ - g -t                                                    Note that the Akt’_l~t_~ -rt-t term appearing in the
+                                   1      ’                                  update rules for &t (4.22) and (4.24) is (up to a
+                                                                             the temporal difference 5t-~ defined in (1.3). Another
+wheregt = Qt-jI:-It_lAkt_l, st = 0.~ - c/Al<t_l and                          point worth noting is that evaluating ~)t(x) and pt(x)
+ct = Ht-tgt - hr. Let us now compute at.                                     costs only O(rnt) and O(rn~t) time, respectively. Table
+                                                                             1 outlines the algorithm is pseudo-code.
+   _ 1 [i:i[_ 1 ~t] [ stQt_l +gtg-[ lgt                                      So far we have described the on-line GPTDalgorithm
+                                                                             for infinite horizon discounted problems.It is straight-
+                                                                             forward to modify the algorithm to handle episodic
+   =a,-1+8t                                           ¯               (4.22) tasks. In this kind of tasks the learning agent’s ex-
+                                                                             perience is composedof a series of learning episodes
+Similarly, we get                                                            or trials. At the beginning of each trial the agent
+                                                                             is normally placed at a random starting position and
+                                                                            then follows sometrajectory until it reaches one of the
+                Ct = Ct-1 + l--ctc[               ¯                (4.23)
+                                        8t                                  absorbing terminal states (i.e., having a zero outgo-
+                                                                            ing transition probability), and whose value is fixed
+Case 2. Dt = T~t-1 U {xt}: Here, I~t is given by                            to zero. Algorithmically,all that is required is to tern-
+(3.16). Furthermore, at = (0,..., 1) T since ¢(xt)                          porarily set 3" to zero whena goMstate is reached, and
+exactly representable by itself; therefore                                  makea zero-reward transition to the starting point of
+                                                                            the next trial. The extension to semi-Markovdeci-
+                                                                            sion processes, where transitions mayrequire different
+   At   = T
+          0                                                                 amountsof time, is also possible.
+                          ]     ’              a~-t         -3’       "
+Going through the algebra we get                                            5. Experiments
+     qtl =          t-I                                                     In this section we present several experiments meant
+               (I=It-iAkt-i)            T Aktt + 02               ’         to demonstrate the strengths and weaknesses of the
+
+[Page 6]
+159
+
+
+                                                              visited including a final goal state. This exampleillus-
+         Table 1. The On-Line GPTDAlgorithm                   trates the efficiency of the algorithm whenthe kernel
+                                                              function is chosen judiciously. As can be seen at the
+    Parameters: v, ao, 7                                      bottomof Fig. 1 a single policy iteration sweep(i.e.,
+    Initialize: Dt = {x~}, &~= 0, (31 = 0, I~l 1 ~--- 1/kn
+    for ~ = 2, 3,...                                          choosing the greedy action with respect to the value
+      Observetransition: xt, rt-x                             function estimate) extracts a near-optimal policy for
+      Sparsification test:                                    a large section of the mazesurrounding the states vis-
+        if ¢, > v (3.14) %add x, to dictionary                ited. Lookingat the variance mapit can be seen that
+                                                              in the proximity of the visited states the uncertainty
+          ComputeI~71 (3.16)                                  in the value prediction is significantly lower than in
+          Compute&t, C~(4.24,4.25)
+        else % dictionary unchanged                           other regions.
+          Compute~t, (~ (4.22,4.23)                           As we mentioned in the introduction, a value func-
+                                                              tion estimation algorithm is usually a component in
+                                                              a larger RLsystem whose aim is to learn the optimal
+                                                              policy, namely, the one maximizing the total payoff
+                                                              per trial, or in our case, the one minimizingthe time
+                                                              it takes the agent to reach a goal region. Onesuch RL
+GPTDalgorithm. We start with a simple maze in                 algorithm that has workedsurprisingly well in certain
+order to demonstrate GPTD’sability to provide an              domains (e.g. Tesanro, 1995), although it possess
+uncertainty measure for the value estimate, and its           theoretical guarantees for convergence, is Optimistic
+data efficiency, i.e. its ability to extract reasonable       Policy Iteration (OPI) (Bertsekas &Tsitsildis, 1996).
+value maps from very little data. Wethen move be-             In OPI the agent does not follow a fixed stationary
+yond value estimation to the more challenging task            policy; instead, at each time step it utilizes a modelof
+of learning the optimal policy (or a good approxima-          its environmentand its current value estimate to guess
+tion thereof). Weuse a more difficult maze and ex-            the expected payoff for each of the actions available to
+periment with both deterministic and stochastic state         it. It then greedily chooses the highest ranking action.
+transitions.                                                  Weran an agent utilizing OPI on the maze shown in
+                                                              Fig. 2 for 100 trials, once with deterministic transi-
+Our experimental test-bed is a continuous 2-
+                                                              tions, and a second time with the noisy transitions
+dimensional square world with unit-length sides. An
+                                                              described above. The kernel we used here was Gaus-
+agent roaming this world maybe located at any point,
+                                                              sian k(x,x’) = exp ([[x - x’[[2/(2a2)), where ak
+but can perform only a finite numberof actions. The
+                                                              The feature space induced by this choice is infinite-
+actions are 0.l-long steps in one of the 8 major compass
+                                                              dimensional (SchSlkopf & Smola, 2002). The value
+winds, with an added Gaussian noise with a standard
+                                                              maps learned madtheir corresponding greedy policies
+deviation of 0.05. Timeis also discrete t = 1, 2,3, ....
+                                                              are shown in Fig. 2. Note that while the policies
+In this world there may be one or more rectangular
+                                                              learned are both similar and quite close to optimal,
+goal regions and possibly also obstacles - piecewiselin-
+                                                              the value estimates are different. More specifically,
+ear curves, which the agent cannot cross. As long as
+                                                              the value estimates in the stochastic case seem to be
+the agent is not in a goal region it receives a rewardof
+                                                              dampened. The variance maps are omitted, since over
+-1 per time-step. Uponreaching a goal state the agent
+                                                              the entire mazethe variance estimate is close to zero.
+is given a zero reward and is then placed at someran-
+domstate to begin a new trial.
+Webegin with a simple experiment. The maze, shown             6. Discussion
+in Fig. 1, has a single goal region stretching the en-
+tire length of the south wall of the maze(from y=0 to         Wepresented a novel temporal difference learning al-
+y=0.1). We chose the non-homogeneous polynomial               gorithm based on Gaussian processes and an efficient
+kernel k(x,x’) = ((x, t) +1) 5, which corresponds to          sparsification scheme. Using these two essential ingre-
+features that are monomialsof up to degree 5 in the co-       dients we were able to suggest a practical and efficient
+ordinates (SchSlkopf & Smola, 2002), and subtracted           methodfor value function approximation in large and
+0.5 from each coordinate to avoid any asymmetricbias.         eveninfinite state spaces.
+The exploration policy is a stochastic one in which a
+southward moveis taken with probability 0.8, other-           Several approaches to RL in continuous space were
+                                                              considered to date, mostly using parametric function
+wise a random moveis performed. In Fig. 1 we show
+the results after a single trial in which12 states were       approximation architecture that are usually employed
+
+[Page 7]
+160
+
+
+                                        Value                                                                         Value
+
+
+                                                                                                    .-.,t-.
+
+
+                                                                                                    ~E-- ~
+                                                                                                              --+--
+ 0.4
+
+
+  0
+   0    0.I 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9                                             I
+
+
+                                 Variance
+                              Value
+
+
+ 0.8                 ,             ,            ,                       ~          \
+
+
+  0     0.1 0.2 03           0.4 0.5 0.6 0.7 0.8 0.9
+                                                                                       i
+                                       Polic
+                                                    ~1--\\I111
+
+
+          | i i     ~N I    I i        NNI
+                                                      I     I
+          I ¢ l      i     ~1 I    i    ~1            |     I
+                                                      l     I|
+          111              I--              1         t     tt          ~11111/
+          111              1            1             I     lll~tlll/
+          I11              11111
+          111              ;1111
+          I11              Ilill                            I1              11
+          1;I              I1111                            li              ill
+                I          11111                            ;I              II1|
+  I       II               11i1¢
+          i                liill                                            ||II1~
+
+
+                                                                                            Figure 2. Theresults after 100 trials on the moredifficult
+                                                                                            maze showIl in the figures. GPTDwith OPI is used to
+Figure 1. Theresults of a single 12-step trial on the simple                                find a llear-optimal policy. Theuppertwo figures showthe
+mazeshown in the figures, sampled on a 30 by 30 grid.                                       results for deterministic state transition while the lower two
+Fromtop to bottom: Top - the points visited during the                                      for stochastic ones. For each pair the final value function
+trial and contourlin~ of the value fimction estimate. Cen-                                  is shownat the top and its correspondinggreedy policy at
+ter - The variance of the value estimates. Bottom - A                                       the bottom. The results shown are samples over a 30 by
+greedy policy with respect to the value estimate.                                           30 grid.
+
+[Page 8]
+161
+
+
+in conjunction with gradient based learning rules (e.g.        References
+Neural networks, CMACs,see Bertsekas and Tsitsiklis            Bertsekas, D., g~ Tsitsiklis, J. (1996). Neuro-dynamicpro-
+(1996); Sutton and Barto (1998) for a review). In                gramming. Athena Scientific.
+architectures one must choose the complexity (i.e., the
+                                                               Burges, C. J. C. (1996). Simplified support vector deci-
+number of tunable parameters) of the model a priori.             sion rules. Proceedings of the Thirteenth International
+Other approximation methods include fuzzy sets, hard              Conference on Machine Learning (pp. 71-77).
+and soft state aggregation, and non-parametric meth-
+                                                               Csat6, L., & Opper, M. (2001). Sparse representation for
+ods such as variable resolution, instance-based learn-           Gaussian process models. Advances in Neural Informa-
+ing, viscosity solutions (Munos, 2000) and local aver-           tion Processing Systems 13 (pp. 444-450).
+aging (Ormoneit & Sen, 2002) (We refer the reader
+Sutton and Barto (1998) for a review of all but the           Dearden, R., ~iedman, N., & Russell, S. J. (1998).
+                                                                Bayesian Q-Learning. Proceedings of the Fifteenth Na-
+last two of these methods).                                     tional Conference on Artificial Intelligence (pp. 761-
+Our approach is fundamentally       different     from the      768).
+above. We postulate a probabilistic      generative model     Dietterich, T. G., & Wang,X. (2001). Batch value function
+for the value and use Bayesian analysis to extract              approximation via support vectors. Advances in Neural
+a posterior    model. Moreover, our approach is non-            Information Processing Systems 14 (pp. 1491-1498).
+parametric - the complexity of the value representa-          Engel, Y., Mannor, S., & Meir, R. (2002). Sparse online
+tion (the size of the dictionary) is adapted on-line            greedy support vector regression. 13th European Con-
+match the task at hand. Our method goes beyond Re-              ference on Machine Learning (pp. 84-96).
+inforcement Learning and can be also applied to solve         Gibbs, M., & MacKay,D. (1997). Efficient     implementation
+control problem when the dynamics are known but dif-            of Gaussian processes. Draft.
+ficult to capture. Specifically, our method can replace
+                                                              Munos, R. (2000). A study of reinforcement learning
+discretization  based methods (see, e.g. Rust, 1997 and        the continuous case by the meansof viscosity solutions.
+references therein),                                           Machine Learning, 40, 265-299.
+A significant   advantage of the Gaussian process ap-         Ormoneit, D., & Sen, S. (2002). Kernel-based reinforce-
+proach is that an error estimate is provided at no ex-          ment learning. Machine Learning, ~9~ 161-178.
+tra cost. Apart from the benefit of having confidence         Rust, J. (1997). Using randomization to break the curse
+intervals for the value estimate, there are several other       dimensionality. Econometrica, 65, 487-516.
+ways in which this may be put into use. For instance,
+the RL agent may use this information to actively di-         Scharf, L. L. (1991). Statistical signal processing. Addison-
+                                                                Wesley.
+rect its exploration (see Dearden et al., 1998); another
+possibility would be to use the confidence measure to         Sch61kopf~B., & Smola, A. J. (2002). Learning with ker-
+provide stopping conditions for trials in episodic tasks,       nels. MITPress.
+as suggested by Bertsekas and Tsitsildis (1996).              Smola, A. J., & Bartlett, P. L. (2001). Sparse greedy Gaus-
+                                                                sian process regression. Advances in Neural Information
+There are several natural directions for future research.       Processing Systems 13 (pp. 619-625).
+First, an extension of GPTDto GPTD(A)is called for.
+Weconjecture that such aa extension will help allevi-         Sutton, R. (1988). Learning to predict by the methods
+                                                                temporal differences. Machine Learning, 3, 9-44.
+ate the problems experienced with GPTDin stochastic
+environments. Second, as mentioned above, we plan to          Sutton, R., & Barto, A. (1998). Reinforcement learning.
+test new RL methods that make use of the value uncer-           MIT Press.
+tainty measure provided by GPTD. Third, we would              Tesauro, G. (1995). Temporal difference learning and TD-
+like to establish convergence guarantees in the spirit          Ga.mmon. Comm. ACId, 38, 58-68.
+of Tsitsiklis   and Van-Roy (1997). Finally, we aim
+                                                              Tsitsiklis, J. N., & Van-Roy, B. (1997). An analysis
+reliably solving the complete RL problem, i.e., finding         temporal-difference learning with function approxima-
+the optimal policy. This may be achieved using an               tion. IEEE Trans. on Automatic Control, ~2, 674-690.
+Actor-Critic architecture (Sutton & Barto, 1998).
+                                                              Williams, C. (1999). Prediction with Ganssian pro-
+Acknowledgments The authors      are grateful   to N.           cesses: from linear regression to linear prediction and
+Shimkin and I. Menache for helpful discussions.   S.M.          beyond. Learning in Graphical Models. Cambridge, Mas-
+                                                               sachusetts.
+was partially  supported by the MIT-Merrill Lynch
+Partnership.                                                  Williams, C., & Seeger, M. (2001). Using the NystrSm
+                                                               method to speed up kernel machines. Advances in Neural
+                                                                Information Processing Systems 13 (pp. 682-688).

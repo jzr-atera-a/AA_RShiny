@@ -1,0 +1,643 @@
+[Page 1]
+Modeling and Decision Making in Spatio-Temporal Processes for
+                          Environmental Surveillance
+                   Amarjeet Singh∗ , Fabio Ramos† , Hugh Durrant Whyte† , and William J Kaiser‡
+                                    ∗ Indraprastha Institute of Information Technology, Delhi
+                                  † Australian Center for Field Robotics, University of Sydney
+                         ‡ Department of Electrical Engineering, University of California, Los Angeles
+
+
+   Abstract— The need for efficient monitoring of spatio-            Initially known as kriging, the technique has its roots in
+temporal dynamics in large environmental surveillance ap-            geostatistics where it was mainly used for resource estima-
+plications motivates the use of robotic sensors to achieve           tion of mineral resources [9]. In a machine learning context,
+sufficient spatial and temporal coverage. A common approach
+in machine learning to model spatial dynamics is to use the non-     GPs are specified by a mean and a covariance function,
+parametric Bayesian framework known as Gaussian Processes            and a set of (hyper) parameters which can be determined
+(GPs) (c.f., [1]) which are fully specified by a mean and            from a training set. The learning procedure maximises
+a covariance function. However, defining suitable covariance         a Bayesian quantity (marginal likelihood) that naturally
+functions that are able to appropriately model complex space-        handles overfitting by possessing the Occam Razor’s
+time dependencies in the environment is a challenging task.
+In this paper, we develop a generic approach for constructing        principle (simpler models are always preferable) [10].
+several classes of covariance functions for spatio-temporal             However, a major difficulty for modeling spatio-temporal
+GP modeling. The GP models are then extended to perform              stochastic processes with GPs is the definition of a
+efficient path planning in continuous space while maximizing         valid covariance function that can accurately account
+the information gain. Extensive empirical evaluation for the         for space-time dependencies. In this paper, we study a
+different classes of covariance functions using real world sensing
+datasets is discussed, including experiments on a tethered           generic approach for creating several classes of valid
+robotic system - Networked Info Mechanical System (NIMS).            non-stationary, spatio-temporal GP models. After learning
+                                                                     the parameters associated with the corresponding covariance
+                      I. I NTRODUCTION                               model, we propose an efficient path planning strategy in
+   A broad class of environmental monitoring applications,           continuous domains that maximizes the information gain.
+including meteorology and climatology, epidemiology, ecol-           We present extensive empirical evaluation comparing several
+ogy, demography, forestry, fishery and others, require dis-          classes of GP models using different real world sensing
+tributed sensing capabilities [2] due to the dynamics exhib-         datasets. Finally, we validate the proposed methodology of
+ited in both space and time. Understanding and modeling              model learning and path planning using a Networked Info
+such complex space time dynamics with only static sensors            Mechanical System (NIMS, a tethered robotic system).
+would require an impractically large number of sensors
+to be distributed across the complete spatial extent of the                              II. R ELATED W ORK
+observed environment. Mobile robots equipped with sensors               Using GP models for environmental surveillance has been
+offer an alternative to a network of static sensing elements         studied in a number of previous applications. In [3] a mutual
+for high spatial coverage but at the cost of increased delay         information criterion was used to perform efficient path
+(sampling latency). Several path planning approaches have            planning for multiple robots with strong approximation guar-
+been proposed in the literature to adaptively sample the             antees. Although, they used empirically learned covariance
+environment to reduce the latency while still providing high         model, their path planning algorithm is independent of the
+fidelity sampling [3]–[6].                                           covariance model. This work was extended in [11] to perform
+   At the core of each path planning approach is a model             non-myopic path planning for a finite time horizon account-
+representing the space-time dependencies. Learning such              ing for temporal correlations. However, for each of these
+complex and non-deterministic spatio-temporal dynamics,              algorithms, path planning is performed over a discrete set of
+for accurate predictions, is challenging. A typical modeling         observation locations distributed throughout the search space.
+procedure adopted in the field of environmental science is           The time complexity of these approaches will be intractable
+to manually specify partial differential equations governing         for performing path planning in a continuous space (with
+the behavior of the observed phenomena [7]. This, however,           presumably infinite possible observation locations to select
+relies on experts and usually requires time consuming                from). However, learning a suitable covariance function, as
+validation experiments [8].                                          outlined in this work, is tangential to their work and can help
+   In this paper we consider a machine learning approach to          improve the empirical performance of such path planning
+the problem where a spatio-temporal Gaussian process model           algorithms even in the discrete domain.
+is learned through an optimization procedure. The model is                 [12] proposed a decentralized approach for
+then used for autonomous path planning for mobile robots.            simultaneously learning the GP model and performing
+Gaussian processes (GPs) are a very popular non-parametric           path planning. Their algorithm also constrains path planning
+Bayesian technique for modeling spatially correlated data.           to discrete observation locations while studying only a
+[Visual content - page 1: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 2]
+specific class of covariance function (Matérn class). Our             From Equation 2, it can be observed that the
+approach for efficient computation of predicted distribution        predictive mean is a linear combination of N kernel
+(discussed in Section III-C) can be easily applied to                     PN each centered on an observed location, xi−1
+                                                                    functions,                                             , i.e.
+efficient decentralized model learning. The generic approach        µ∗ = i=1 αi k (xi , x∗ ), with α = K (X, X) + σn2 I       y.
+for constructing diverse classes of covariance functions            Therefore, a GP can also be viewed as a best unbiased
+discussed here will also help in selecting a suitable               linear estimator [17], [18] in the mean squared error sense.
+covariance function for the observed environment.
+   GPs were also used to model the gas distribution in              A. Covariance Function
+confined and open environments with a mobile robot                     For k to be a valid covariance function, it must satisfy the
+in [13], and WiFi signal strength in [14]. The methodology          condition of positive-definitiveness i.e., for any x1 , . . . , xm ,
+presented here extends these approaches by explicitly               any real a1 , . . . , am , and any positive integer m, k must
+modeling the time domain (dynamics), comparing different            satisfy the condition:
+                                                                                          m X m
+covariance functions (stationary, non-stationary, separable,                             X
+non-separable), and presenting a path planning algorithm                                         ai aj k(xi , xj ) ≥ 0.              (3)
+                                                                                       i=1 j=1
+maximizing the information gain.
+   Kriged Kalman filters have been used in geostatistics            Satisfying the necessary condition of positive definiteness
+to model the spatio-temporal distribution of dynamic                makes the specification of covariance functions non-trivial.
+environments [15], [16]. While being similar to modeling            Often, for simplicity, the covariance functions are assumed
+stochastic processes with spatio-temporal covariance                to be stationary i.e. only a function of x − x0 . A common
+functions, kriged kalman filter involves learning many more         choice for a stationary covariance function is the squared
+parameters which might lead to overfitting.                         exponential:
+                                                                                                                       
+           III. G AUSSIAN P ROCESS M ODELING                                                      1
+                                                                           k(x, x0 ) = σf2 exp − (x − x0 )T M (x − x0 )      (4)
+   In this section we introduce notation and review                                               2
+Gaussian Processes models for regression. We consider the           with M = diag(l)−2 wherein l being a vector of positive
+supervised learning problem where a set of observations             numbers representing the length-scales in each dimension.
+S = {xi , yi }N i=1 consisting of N input locations xi ∈ R
+                                                               D
+                                                                    In this paper, we also study a non-stationary neural network
+and the corresponding outputs yi ∈ R is given. A Gaussian           covariance function [19] described as:
+process model places a multivariate Gaussian distribution                                                                 !
+over the space of function variables f (x) mapping input to                 0    2    −1            β +2xTMx0
+                                                                      k(x,x ) = σf sin                                       (5)
+output spaces i.e. f (x) ∼ GP (m(x), k(x, x0 )), where m(x)
+                                                                                         p
+                                                                                            (1+β +2xTMx)(1+β +2x0TMx0)
+specifies a mean function and k(x, x0 ) specifies a covariance
+                                                                      Additionally, for each covariance model, we assumed a
+function (also called kernel). Using the learned GP model
+                                                                    zero mean observation noise  with variance σn2 , thereby
+from the observations, the objective is to compute the pre-
+                                                                    writing the final covariance matrix as K(X, X) + σn2 I.
+dictive distribution f (x∗ ) at a new unobserved location x∗ .
+   Typically, the observations in the real environment are          B. Learning Hyper-Parameters
+noisy observations of the underlying model. Observations
+                                                                       Commonly, the covariance function k(x, x0 ) is defined
+are assumed made to be made as per y = f (x) + ,
+                                                                    by a set of hyper-parameters θ, and written as k (x, x0 | θ),
+where  is the zero mean Gaussian noise with variance
+                                                                    once these hyper-parameters are known. For example, in
+σn2 . The set of locations, model output and observations
+                                                                    the case of the squared-exponential covariance function
+at the observed locations is represented as (X, f , y) =
+                     N                                              (as given in Eq. (4)), θ ∈ {σf , M, σn } and in the
+({xi }, {fi }, {yi })i=1 , and at the unobserved locations as       case of neural network covariance function (as given in
+                                             N
+(X∗ , f∗ , y∗ ) = ({x∗,i }, {f∗,i }, {y∗,i })i=1 . The zero mean    Eq. (5)), θ ∈ {σf , M, β, σn }. Thus, learning a GP model
+(m(x) = 0) joint Gaussian distribution can then be written as       is equivalent to determining the hyper-parameters of the
+                                                                    covariance function from some training dataset consisting
+                       K(X, X) + σn2 I K(X, X∗ )
+                                                     
+      y
+            ∼ N 0,                                          , (1)   of observations available at a set of given locations. In a
+      f∗                   K(X∗ , X)         K(X∗ , X∗ )
+                                                                    Bayesian framework this can be performed by maximising
+where N (µ, Σ) represents a multivariate Gaussian                   the log of the marginal likelihood
+distribution with mean µ and covariance Σ, and K represents
+                                                                                        1             1           N
+the covariance matrix computed between all input locations.           log p(y|X, θ) = − yTKy−1y − log|Ky | −        log 2π, (6)
+                                                                                        2             2           2
+Conditioning on the observed locations, the predictive
+distribution at the unobserved locations can be obtained as:        where Ky = K(X, X) + σ 2 I is the covariance matrix for
+                                                                    the observations y made at locations X and where θ(= θ)
+            p (f∗ | X∗ , X, y) = N (µ∗ , Σ∗ ) ,     (2)             represents a set of hyper-parameters specified according
+                                  −1
+                                                                    to a given covariance function. The marginal likelihood
+ µ∗ = K (X∗ , X) K (X, X) + σn2 I      y,                           has three terms (from left to right), the first accounts
+                                               −1
+ Σ∗ = K(X∗ ,X∗ )−K(X∗ ,X) K(X,X)+σn2 I K(X,X∗ )                     for the data fit; the second is a complexity penalty term
+[Visual content - page 2: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 3]
+(encoding the Occam’s Razor principle) and the last is                   covariance function, it must satisfy the condition of positive-
+a normalisation constant. Maximization of the marginal                   definitiveness (c.f., Eq. (3)). Additionally, if k has a set of
+likelihood requires the computation of partial derivatives               parameters, we can write a covariance function stationary in
+w.r.t the hyper-parameters θ i (see [1] for further details).            space and time as cov(y(s; t), y(s+h; t+u)) = k 0 (h; u | θ),
+                                                                         where k 0 satisfies Eq. (3) for all θ ∈ Θ ⊂ Rp , where Θ
+C. Online Covariance Matrix Update                                       represents the superset of all possible parameter assignments
+   Assume that Xi represents the set of observation locations            in the p dimension domain.
+x1 , . . . , xi . After making a new observation at xi+1 the new            To simplify the computational effort, another assumption
+set can then be represented as Xi+1 . If we were to update               regularly taken in modeling the spatio-temporal covariance
+the predicted distribution at unobserved locations X∗ , as               functions is to assume separability i.e. the dynamics across
+in Eq. (2), after making each new observation, we would                  space and time are assumed to be independent as:
+have to compute the matrix inverse K(Xi, Xi )−1 ∀i ∈ N .
+This requires computation effort of O N 3 if implemented                             k 0 (h; u | θ) = k 1 (h | θ1 )k 2 (u | θ2 ),    (7)
+naı̈vely. Instead, following a combination of the matrix                 where k 1 is a positive definite function in RD , k 2 is
+inversion lemma and submatrix inversion, the inverse can                 a positive definite function in R1 , and θ =< θ1 , θ2 >.
+be computed efficiently.                                                 Separable functions are often chosen for their convenience
+   After making a new observation at xi+1 , the covariance               but they fail to model interaction across space-time.
+matrix for the observation locations (Xi+1 ) can be written as
+                                                                       A. Non-Separable Spatio-Temporal Covariance Functions
+                              K(Xi , Xi )    K(Xi , xi+1 )                  To construct non-separable covariance functions we follow
+  K(Xi+1 , Xi+1 ) =                                           .
+                             K(xi+1 , Xi ) K(xi+1 , xi+1 )               the procedure proposed in [20]. Assume that the stationary
+                                                                         spatio-temporal covariance function k(h; u) is continuous
+To compute the predicted covariance at unobserved locations
+                                                                         and integrable. Then, by Bochner’s Theorem [21], its spectral
+X∗ , we now need to calculate the inverse covariance
+                                                                         density is a positive and finite measure, obtained through the
+matrix K(Xi+1 , Xi+1 )−1 . Instead of calculating the inverse
+                                                                         Fourier transform
+covariance matrix from scratch, we can calculate this inverse                                        Z Z
+                                                                                                               0
+using submatrix inversion and the matrix inversion lemma as:                 g(ω; τ ) = (2π)−D−1           e−ih ω−iuτ k(h; u)dhdu
+                                                        −1                                      Z
+                −1       K(Xi , Xi )     K(Xi , xi+1 )                                = (2π)   −1
+                                                                                                    e−iuτ h(ω; u)du,                (8)
+K(Xi+1 , Xi+1 ) =
+                        K(xi+1 , Xi ) K(xi+1 , xi+1 )
+                                                                                                         Z
+                                                                         where                                  0
+                                                                                    h(ω; u) = (2π)−D e−ih ω k(h; u)dh.
+                                      
+                         F11 −F12
+                   =        T      −1
+                        −F12     F22
+                                                                           We can then construct k, or equivalently g by specifying
+                                                    −1                   appropriate models for h(ω; u). If h(ω; u) is defined as
+F22 = K(xi+1 , xi+1 )−K(xi+1 , Xi )K(Xi , Xi )           K(Xi , xi+1 )
+                                                     −1
+   F11 = K(Xi , Xi )−1 + K(Xi , Xi )−1 K(Xi , xi+1 )F22                                    h(ω; u) = ρ(ω; u)ϕ(ω),
+
+                   K(xi+1 , Xi )K(Xi , Xi )−1                            then for k(h; u) to be a valid (i.e. positive definite)
+                                                                         continuous spatiotemporal function on RD × R, the
+                                              −1
+            F12 = K(Xi , Xi )−1 K(Xi , xi+1 )F22 .                       following two conditions need to be satisfied:
+This shows that the new inverse covariance matrix after mak-                C1    For each ω ∈ RDR, ρ(ω; .) is a continuous autocor-
+ing a new observation, K(Xi+1 ,Xi+1 )−1, can be easily cal-                       relation
+                                                                                  R        function, ρ(ω; u)du < ∞ and ϕ(ω) > 0.
+culated from the previous inverse, K(Xi ,Xi )−1, in O N 2 .
+                                                                           C2      ϕ(ω) < ∞.
+                                                                            Using this generic approach, the following stationary
+  IV. C ONSTRUCTING SPATIO - TEMPORAL COVARIANCE                         spatio-temporal covariance functions can be constructed:
+                            FUNCTIONS                                    Example 1: Let ρ(ω; u) = exp{−kωku2 } and ϕ =
+   We now consider spatio-temporal stochastic processes,                 exp{−c0 kωk}; c0 > 0. Then the stationary, non-separable
+y = f (x) + , where the inputs consist of both space and                spatio-temporal covariance function (substituting c0 = 1,
+time coordinates, such that x = (s; t) where s ∈ RD ; t ∈ R              without loss of generality) is given by
+and  is again assumed to be zero mean Gaussian noise
+with variance σn2 . Similar to the definition of GPs for spatial                                        σ 2 (a2 u2 + 1)
+                                                                               k(h; u | θ) =                                    ,    (9)
+process we define a mean for the spatio-temporal stochastic                                    [(a2 u2 + 1)2 + b2 khk2 ](D+1)/2
+process as m(s; t) ≡ E [y(s; t)] and the covariance function
+                                                                         where θ = (a, b, σ 2 ) are the hyper-parameters with a ≥ 0
+as k((s; t), (s0 ; t0 )) ≡ cov (y(s; t), y(s0 ; t0 )) ; s, s0 ∈ D, t >
+                                                                         and b ≥ 0. Removing the time correlation (substituting a =
+0, t0 > 0.
+                                                                         c = 0), the covariance function reduces to a stationary spatial
+   A covariance function is stationary in space if it is a
+                                                                         covariance function with
+function of h = s−s0 and stationary in time if it is a function                                             σ2
+                                                                                       k(x, x0 ) =                       .         (10)
+of u = t − t0 . In these cases we can simplify notation by                                               2
+                                                                                                   [1 + b khk2 ](D+1)/2
+writing k((s; t), (s0 ; t0 )) = k(h; u). Again, for k to be a valid      Example 2: Let
+[Visual content - page 3: coloured chart, diagram or picture. See the original file for the visual itself.]
+
+[Page 4]
+0.1                                                                     20
+
+                              0.2                                                                     40
+
+            Space (10e−2 m)   0.3                                                                     60
+
+                              0.4                                                                     80
+
+
+                                                                                         Space (m)
+                              0.5                                                                    100
+
+                              0.6                                                                    120
+
+                              0.7                                                                    140
+
+                              0.8                                                                    160
+
+                              0.9                                                                    180
+
+                              1.0                                                                    200
+                                         0.2       0.4              0.6   0.8      1.0                            40           80              120       160       200
+                                                         Time (s)                                                                   Time (s)
+
+                               (a) Example 1 output with, σ = 1, a = 2 and b = 2            (b) Example 2 output with, σ = 1, a = 0.01 and b = 0.01
+
+Fig. 1: Covariance function output for variations in time and space. Note that in Example 1 (non-separable, non-stationary), the plot is
+not symmetric, indicating space-time dependencies not possible to exist in Example 2 (separable, non-stationary).
+
+                       D/2
+                                           kωk2        kωk2
+                                                           
+                      c0                                                                        Proof of this theorem follows from the proof for creating
+  ρ(ω; u) =                     exp   −              +
+                  (u2 + c0 )D/2          4(u2 + c0 )    4c0                                  stationary, spatio-temporal covariance functions [20] and
+                                     2
+                                                                                            the proof of Corollary 1 as given in [22]. The proof is
+and                              kωk
+                 ϕ(ω) = exp −             ; c0 > 0.                                          omitted here due to space constraints. This theorem allows
+                                  4c0
+                                                                                             several classes of spatio-temporal covariance functions to
+Then the four parameter, non-separable spatio-temporal co-                                   be constructed. Specifically, the following are examples of
+variance function is given as:                                                               separable, non-separable and non-stationary spatio-temporal
+                                                                                             covariance functions extending the stationary spatio-temporal
+  k(h; u | θ) = σ 2 exp{−a2 u2 − b2 khk2 − cu2 khk2 } (11)
+                                                                                             covariance functions presented in Section IV-A:
+where θ = (a, b, c, σ 2 ) are the hyper-parameters with a ≥ 0,                               Example 1: Non-separable, non-stationary model
+b ≥ 0 and c ≥ 0. Substituting c = 0, we obtain a stationary,
+                                                                                                                                                 σ 2 (a2 (t + t0 )2 + 1)
+separable spatio-temporal covariance function. It is important                                        k(s, s0 ; t, t0 | θ) =                                               D+1
+to note that if we also remove the time correlation (substitut-                                                      [(a2 (t + t0 )2 + 1)2 + b2 ks + s0 k2 ] 2
+ing a = 0), this expression reduces to the squared-exponential                                                          σ 2 (a2 (t − t0 )2 + 1)
+                                                                                                         +                                            D+1    (12)
+covariance function (Eq. (4)).                                                                               [(a2 (t − t0 )2 + 1)2 + b2 ks − s0 k2 ] 2
+B. Non-Stationary Spatio-Temporal Covariance Functions
+                                                                                            "                                                                   #
+                                                                                                    σ 2 (a2 t2 + 1)                  σ 2 (a2 t02 + 1)          2
+   The following corollary (Corollary 3.1 in [22]) provides a                             −2                            D+1 +                           D+1 −σ    .
+                                                                                             [(a2 t2 +1)2 +b2 ksk2 ] 2        [(a2 t02 +1)2 +b2 ks0 k2 ] 2
+mechanism for constructing non-stationary spatio-temporal
+covariance functions from a spatio-temporal covariance                                       Example 2: Separable, non-stationary model
+function stationary in both space and time:
+                                                                                                      k(s, s0 ; t, t0 | θ) = σ 2 exp{−b2 ks + s0 k2 − a2 (t + t0 )2 }
+   Corollary 1: If k(s−s0 ; t−t0 ) is a spatio-temporal covari-
+ance function in RD × R which is stationary in both space                                                              + σ 2 exp{−b2 ks − s0 k2 − a2 (t − t0 )2 }          (13)
+and time, then the function k(s+s0 ; t+t0 )+k(s−s0 ; t−t0 )−
+                                                                                          −2[σ 2 exp{−b2 ksk2−a2(t)2}+σ 2 exp{−b2 ks0 k2−a2(t0 )2 }−σ 2 ].
+2[k(s; t)+k(s0 ; t0 )−k(0; 0)] represents a valid non-negative,
+non-stationary covariance function in RD × R.                                                   One of the reasons for using non-separable covariance
+   Combining the above corollary with the proposed ap-                                       functions is to be able to model complex space and time
+proach for creating non-separable, stationary spatio-temporal                                dependencies. An example of these dependencies occurs
+covariance functions (discussed in Section IV-A), we prove:                                  when monitoring temperatures in indoor environments over
+   Theorem 2: Combining a continuous autocorrelation                                         an extensive period of time. Regions closer to windows
+function ρ(ω; u) satisfying C1 and a function ϕ(ω) satis-                                    will exhibit larger temperature variations during the day as
+fying C2, one can construct a spectral density h(ω; u) =                                     the sunlight will heat up the surfaces nearby. At night, a
+ρ(ω; u)ϕ(ω), representing a continuous and integrable func-                                  more homogenous distribution is expected as the amount
+tion k(h; u) which can then be used to form a valid non-                                     of energy received in the environment is more equally
+stationary spatio-temporal covariance function in RD × R as                                  distributed. By modeling the space-time dependencies, it is
+k(s+s0 ; t+t0 )+k(s−s0 ; t−t0 )−2[k(s; t)+k(s0 ; t0 )−k(0; 0)],                              possible to predict when and where the temperature will be
+where s, s0 ∈ D ⊂ RD and t, t0 ∈ [0, ∞).                                                     higher over the period of the day.
+[Visual content - page 4: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 5]
+Non-stationarity can add another level of complexity to                log |K(X∗ , X∗ |Xi+1 )|. The contribution to the entropy
+the model. There is a vast number of non-stationary kernels               from the new observation location can be computed as:
+ranging from the simple linear kernel (k(x, x0 ) = x · x0 )
+to complex kernels obtained through process convolutions
+                                                                             Ixi+1 = log |K(X∗ , X∗ |Xi+1 )| − log |K(X∗ , X∗ |Xi )|
+as in [?]. In the later case, the kernel can have parameters                                                                    
+that vary locally according to the expected values of the                                                    |K(X∗ , X∗ |Xi+1 )|
+                                                                                                    = log                          .
+outputs, providing extreme flexibility to model complex phe-                                                  |K(X∗ , X∗ |Xi )|
+nomenons. For computational reasons the examples above                      To minimize the posterior entropy after making the new
+employed a different (simpler) non-stationarity formulation.              observation, the next observation location is selected as:
+The non-stationarity property is obtained by summing and
+subtracting kernels, as motivated by the Brownian motion.                                                                     
+                                                                                                         |K(X∗ , X∗ |(Xi ∪xj)|
+   Fig.(1a) and Fig.(1b) show the output values for the two               xi+1 = argminxj ∈RD ×R\Xi log                         . (14)
+covariance functions above for variations in time (x-axis) and                                             |K(X∗ , X∗ |Xi )|
+space (y-axis). Fig.(1a) depicts a non-uniform dependence                    Since this is a non-convex optimization, we use gradient
+between space and time as a result of the non-separability in             ascent to find a local minimum which calculates the local
+Example 1. In Fig. (1b) variations in position are not depen-             gradient of the objective function. The gradient of the above
+dent on variations in time and the resulting plot is symmetric.           function can be easily computed both analytically as well as
+This demonstrates the separability behavior in Example 2.                 numerically. For our experiments in Section VI, we compute
+Note that both cases exhibit non-stationary properties as their           the gradient numerically. If the next selected location is
+behavior change depending on the particular position or time              farther than the maximum distance traversable by the robot
+coordinate.                                                               in a single timestep, the robot is moved in the direction of
+                            V. PATH P LANNING                             maximum gradient by the maximum distance.
+   In this section we propose an example path planning                       We note that such path planning is an open loop path
+approach in continuous domain that can exploit the Gaussian               planning, wherein the next observation location is selected
+Process based modeling approach to guide informative sens-                only based on the locations of previously visited locations
+ing. Our proposed greedy path planning algorithm uses infor-              while the actual observations made at the previously visited
+mation gain as the objective function. We assume that Xt =                locations are not taken into account. Hence such planning
+(s1 ; t1 ), . . . , (sN ; tN ) be the training set of N observation lo-   can also be performed offline.
+cations, available to learn the hyper-parameters of the covari-                                VI. E XPERIMENTS
+ance function. With the learned hyper-parameters, the trained                Prediction using Gaussian Process depends on effective
+model is used for testing on the spatio-temporal dataset. We              modeling of the covariance structure for the phenomena
+define a timestep to be an instance of the environment during             of interest. As discussed in the motivating applications, to
+which the observed phenomena is assumed to be static.                     represent the spectrum of modeling approaches from simple
+   During the testing phase, we assume that a maximum                     spatial models to complex non-stationary, non-separable
+of m observations can be obtained in a single timestep;                   spatio-temporal models, following classes of covariance
+constrained by the rate at which the observed phenomena                   functions were empirically compared :
+is varying and constraints of the robotic system (such as                    1) Stationary spatial covariance functions as given in
+speed). For simplicity, we assume m = 1 in the following. A                      Eq. (4) (Spatial-SqExp) and Eq. (10) (Spatial-S3).
+similar analysis will hold true for m ≥ 1. At each timestep                  2) Non-stationary spatial covariance function (Spatial-
+i, we have a set of locations that are already observed in the                   NN), as given in Eq. (5).
+previous timesteps, given by Xi = x1 , . . . , xi . The predicted            3) Stationary, non-separable, spatio-temporal covariance
+covariance at some set of unobserved locations X∗ after mak-                     function (ST-NonSep) as given in Eq. (9).
+ing these observations will be given by K(X∗ , X∗ |Xi ) =                    4) Stationary, separable, spatio-temporal covariance func-
+K(X∗ , X∗ ) − K(X∗ , Xi )K(Xi , Xi )−1 K(X∗ , Xi )T . The                        tion (ST-Sep) as given in Eq. (11) (with c = 0).
+locations X∗ can be chosen to be either uniformly spaced                     5) Non-stationary, non-separable, spatio-temporal covari-
+or randomly distributed so as to be a representative set                         ance function (ST-NS-NonSep) as given in Eq. (12).
+for the corresponding dynamics in the environment. A                         6) Non-stationary, separable, spatio-temporal covariance
+more sophisticated approach such as that of selecting                            function (ST-NS-Sep) as given in Eq. (13).
+active set in [23] can also be used to chose X∗ . The                     Real world sensing datasets were used to compare these
+entropy of the phenomena can now be calculated using                      different classes of covariance functions both in simulation
+the log determinant of this predicted covariance matrix;                  and using a real robotic system. For each of the dataset
+H(X∗ |Xi ) ∝ log |K(X∗ , X∗ |Xi )|.                                       and the class of covariance function, we first learned the
+   Let xi+1 be the next observation location selected at                  corresponding set of hyper-parameters from a subset of
+timestep i + 1. Since we have assumed m = 1, the time                     collected dataset. A timestep is considered as instance of
+component of xi+1 will be i + 1. The new set of observed                  the environment during which the observed phenomena
+locations is Xi+1 = Xi ∪ xi+1 . The new entropy after                     is assumed to be static. In the case of spatial covariance
+making observation at xi+1 is given by H(X∗ |Xi+1 ) ∝                     functions, we used the mean temperature (from all the
+[Visual content - page 5: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+−0.5                                                                    20                       −0.5                                                                      18
+                                                                                                        −1                                                                                               −1
+                                                                                                                                                                               18
+                                                                                                       −1.5                                                                                             −1.5                                                                      16
+
+
+                                                                                   Distance (meters)
+
+
+                                                                                                                                                                                    Distance (meters)
+                                                                                                        −2                                                                     16                        −2
+                                                                                                                                                                                                                                                                                  14
+                                                                                                       −2.5                                                                    14                       −2.5
+
+                                                                                                        −3                                                                                               −3                                                                       12
+                                                                                                                                                                               12
+                                                                                                       −3.5                                                                                             −3.5
+                                                                                                                                                                               10                                                                                                 10
+                                                                                                        −4                                                                                               −4
+
+                                                                                                       −4.5                                                                                             −4.5
+                                                                                                           0                        10       20        30           40                                      0                           10       20        30           40
+                                                                                                                                         Distance (meters)                                                                                   Distance (meters)
+
+               (a) Satellite view of the deployment site                                       (b) Temperature distribution during first scan                                                  (c) Temperature distribution during fifth scan
+                            5
+                                        Spatial−S3                                                                                        Starting                                                                                            Starting
+                                                                                                                              −1          Location                                                                                 −1         Location
+   Root mean square error
+
+
+                            4          Spatial−SqExp
+
+
+                                                                                                          Distance (meters)
+
+
+                                                                                                                                                                                                               Distance (meters)
+                                                                                                                                                         Observed                                                                                        Observed
+                            3                        ST−Sep                                                                   −2                                                                                                   −2
+                                                                                                                                                         Locations                                                                                       Locations
+                                                              ST−NonSep
+                                                                                                                                                                                                                                                                  Training
+                            2                                       ST−NS−NonSep                                              −3                                                                                                   −3                            Locations
+                                                                                                                                                          Training
+                                                                                                                                                         Locations
+                            1
+                                                                                                                              −4                                                                                                   −4
+                                 Spatial−NN               ST−NS−Sep
+                            0
+                             0          2        4          6             8   10                                               0     5   10   15 20 25 30            35   40   45                                                   0        10         20        30         40
+                                              Number of timesteps                                                                               Distance (meters)                                                                                   Distance (meters)
+
+                                   (d) Performance comparison                                                                      (e) Selected path for Spatial-NN                                                                     (f) Selected path for ST-NS-Sep
+Fig. 2: Results from lake temperature measurement (data collected using NIMS [24] at Lake Fulmor, San Jacinto Mountain Reserve).
+
+timesteps) at the selected subset of observation locations                                                                                                nearest location for which a data sample was obtained. This
+while for learning the spatio-temporal covariance functions                                                                                               constraint does not come from the proposed path planning
+we used the data across all the individual timesteos. Using                                                                                               method but is only due to the limited sensing dataset avail-
+the learned parameters (trained model), we then perform                                                                                                   able. Such a constraint does not occur while performing path
+path planning in the continuous domain as discussed in                                                                                                    planning using actual systems (as discussed in Section VI-B).
+Section V. Root mean square error between the predicted                                                                                                       For learning the hyper-parameters, we selected a subset
+observations and the actual observations at a set of grid                                                                                                 of 50 uniformly spaced observation locations from the total
+locations, specific to each dataset, was then computed and                                                                                                of 197 locations. These locations are illustrated as points
+used as the parameter for performance comparison.                                                                                                         in Fig. (2e). For the path planning algorithm, we assumed
+                                                                                                                                                          the starting location to be one end of the cross-section (for
+A. Simulation experiments                                                                                                                                 practical purpose). We further assumed that the path planning
+   Real world temperature measurements made in a cross-                                                                                                   algorithm can observe at a maximum of 5 locations for each
+section of Lake Fulmor, located in a sub alpine coniferous                                                                                                timestep. Fig. (2d) compares all the classes of covariance
+forest within the San Jacinto mountains of Southern                                                                                                       models in terms of their prediction accuracy. X-axis in the
+California were used to perform simulation experiments.                                                                                                   plot represent the timestep and Y-axis represent the root mean
+Fig. (2a) displays satellite view of Lake Fulmor marked                                                                                                   square error for the corresponding timestep. Since there is
+with the observed cross-section. The motivation for studying                                                                                              little variation across the different timesteps, which is learnt
+temperature distribution in a lake environment comes from                                                                                                 by the spatio-temporal models during the process of learning
+the dependency of phytoplankton growth on temperature.                                                                                                    the parameters, prediction accuracy for simple spatial models
+Phytoplankton form the largest source of oxygen and the                                                                                                   and complex spatio-temporal models is comprable.
+foundation of the food web in most aquatic ecosystems.                                                                                                        Fig. (2e) and Fig. (2f) display a path selected for Spatial-
+Understanding the phytoplankton dynamics is dependent                                                                                                     NN and ST-NS-Sep covariance functions respectively during
+on characterizing several related parameters of which                                                                                                     the testing phase (after the parameters have been learned
+temperature is one of the most critical. Dense scans                                                                                                      from the subset of the data). It is interesting to note that
+were performed using Networked Info-Mechanical System                                                                                                     since the temperature distribution is much more uniform
+(NIMS), a tethered robotic system [24].                                                                                                                   across horizontal direction (c.f. Fig. (2b) and Fig. (2c),
+   During the deployment, NIMS observed temperature at                                                                                                    path planning based on both the spatial and spatio-temporal
+197 locations across the lake cross-section (illustrated in                                                                                               covariance functions select more locations along the vertical
+Fig. (2b)). Each dense scan of the cross-section took approx-                                                                                             direction, with path planning based on the spatio-temporal
+imately 1.5 hours and 10 such scans were taken sequentially                                                                                               covariance functions even preferring to remain on one side
+from midnight to 4 pm. Fig. (2b) and Fig. (2c) display the                                                                                                of the lake and only making observations along the depth.
+temperature distribution during the first and the fifth scan.
+                                                                                                                                                          B. System experiments
+Since measurements in this dataset are only available at
+specific locations, the selected locations during path planning                                                                                             In addition to using real world sensing dataset in
+(as per Eq. (14)) in continuous domain is approximated to the                                                                                             simulation, we also compared the performance of different
+[Visual content - page 6: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 7]
+Photodiode                                                  1
+                                                                                                                                                                      3                          1
+                                                                                                                                                                                                                                                             3
+                                  BlueTooth                                                                0.8                                                        2.5
+                                                                                                                                                                                                                                                             2.5
+
+
+                                                                                                                                                                            Distance (meters)
+                                  ADC Module                                                                                                                                                    0.8
+                                                                                                                                                                      2
+                                                                                                                                                                                                                                                             2
+                                                                                                           0.6
+                                                                                                                                                                      1.5                       0.6                                                          1.5
+
+                                                                                                                                                                      1                                                                                      1
+                                                                                                           0.4                                                                                  0.4
+                                                                                                                                                                      0.5                                                                                    0.5
+                                                               Motor Control Box                                                                                                                                                                             0
+                                                                                                           0.2                                                        0                         0.2
+                           Actuator Cases                                                                    0.2        0.4       0.6        0.8              1                                   0.2          0.4          0.6       0.8            1
+                                                                                                                                                                                                                      Distance (meters)
+
+                           (a) NIMSPL Schematic - measuring light                                     (b) Intensity distribution during first scan                            (c) Intensity distribution during sixth scan
+
+                           1.6                                                                                                                                                                  1.1
+                                                                                                            1                                                                                     1
+                                              Spatial−NN             Spatial−S3                                               Starting location                                                                          Starting location
+  Root mean square error
+
+
+                           1.4                                                                                                                                                                  0.9
+
+
+                                                                                       Distance (meters)
+
+
+                                                                                                                                                                            Distance (meters)
+                                                  Spatial−SqExp
+                                                                                                                                                  Observed
+                                                                                                           0.8                                    locations                                     0.8
+                           1.2
+                                                            ST−NonSep                                                                                                                           0.7
+                                                                                                           0.6                                                                                  0.6
+                            1        ST−NS−Sep
+                                                                                                                                                                                                0.5
+                                                                                                           0.4                                                                                  0.4                         Training         Observed
+                           0.8                                                                                                Training                                                                                      locations        locations
+                                                                                                                              locations                                                         0.3
+                                                      ST−Sep      ST−NS−NonSep
+                                                                                                           0.2                                                                                  0.2
+                             0   1    2     3   4    5     6    7    8    9       10                         0.2        0.4        0.6        0.8                 1                               0.2    0.3    0.4    0.5 0.6 0.7 0.8            0.9    1   1.1
+                                             Number of timesteps                                                               Distance (meters)                                                                         Distance (meters)
+
+                                 (d) Performance comparison                                                        (e) Selected path for Spatial-S3                                                   (f) Selected path for ST-NS-NonSep
+                                                           Fig. 3: Results from system experiments - measuring light intensity using NIMSPL.
+
+covariance functions on an actual robotic system for a                                                                                    data, at each of the 225 locations, collected using NIMSPL
+critical application of monitoring light intensity in the                                                                                 during first and sixth scan respectively. All the observed
+forest understory. Networked InfoMechanical System for                                                                                    locations are also marked in Fig. (3b). As illustrated
+Planar actuation (NIMS-PL), a four cable based robotic                                                                                    by the two intensity distribution plots (corresponding to
+system, was used for performing the system experiments                                                                                    light intensity distribution as captured after a separation
+[25]. NIMS-PL consists of four tension controlled cables                                                                                  of 50 minutes), the phenomena displays considerable
+capable of actuating a generic sensor to provide planar                                                                                   dynamics and hence it is of potential interest to quantify
+spatial coverage. A schematic of NIMS-PL system actuating                                                                                 the effectiveness of spatio-temporal covariance functions in
+a light sensor in a vertical plane is shown in Fig. (3a).                                                                                 Gaussian Process regression.
+   A critical issue of global climate change in the world                                                                                    We used a subset of 112 of these 225 locations to
+today is that of understanding and modeling carbon sources                                                                                learn the hyper-parameters of the covariance functions.
+and sinks. One of the most significant components of                                                                                      These 112 locations are marked in Fig. (3e). In this case,
+carbon pools and fluxes is the role of tropical forests (and in                                                                           observations were allowed to be obtained anywhere in
+particular the small plants growing in the forest understory),                                                                            the continuous domain and were not constrained to grid
+which hold large amounts of biomass [26]. A key challenge                                                                                 locations. Since the path planning algorithm is optimizing
+in understanding the CO2 sink (or the photosynthetic rate) of                                                                             a non-convex optimization problem, if it is not able to find
+plants in the understory is to characterize the dynamic light                                                                             an appropriate next location to observe, we move it to the
+intensity patterns that exist in that environment. We used                                                                                nearest unobserved location from the 225 grid locations.
+our study of spatio-temporal covariance functions to analyze                                                                              The path planning algorithm was allowed to observe a
+the effectiveness of modeling light intensity as Gaussian                                                                                 maximum of 10 locations for each timestep (making a total
+Processes with spatio-temporal covariance functions.                                                                                      of 100 observations for 10 timesteps).
+   A series of 10 images were collected to capture the light                                                                                 Fig. (3d) compares the root mean square error (Y-axis) for
+distribution under a tree canopy in San Jacinto mountains                                                                                 each covariance function for the corresponding timestep (X-
+reserve (Southern California) [27] using a downlooking                                                                                    axis). The spatio-temporal covariance functions - ST-Sep, ST-
+camera. These images were captured approximately every 10                                                                                 NonSep, ST-NS-Sep, ST-NS-NonSep provide better prediction
+minutes from circa 8:40 am to 10:10 am. Then, we projected                                                                                accuracy compared to spatial covariance functions - Spatial-
+these images onto a screen to be sampled using a light sensor                                                                             S3, Spatial-SqExp, Spatial-NN. Within the spatio-temporal
+attached to NIMS-PL. There is an ongoing work in corre-                                                                                   covariance functions, the stationary non-separable covariance
+lating light intensity data collected using such approaches                                                                               function (ST-NonSep) provides the best performance.
+with photosynthetically active radiation that is important for                                                                               Fig. (3e) and Fig. (3f) display the path selected for Spatial-
+understanding the photosynthetic rate. We collected light                                                                                 S3 and ST-NS-NonSep covariance functions respectively.
+intensity data at a uniform grid of 15x15 for each projected                                                                              With ST-NonSep covariance function learning the time corre-
+image. The data is transmitted over bluetooth to the motor                                                                                lations, more number of observations are made in the region
+controller, to synchronize the sensor location and sensor data.                                                                           with high variance (light spots arriving for a short duration
+   Fig. (3b) and Fig. (3c) illustrate the interpolated intensity                                                                          during the complete time duration represented by the upper
+[Visual content - page 7: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 8]
+left corner as illustrated in Fig. (3c)). The simple spatial                               ACKNOWLEDGMENT
+covariance function, Spatial-S3, makes uniform observations           This work is supported by the ARC Centres of Excel-
+across the complete area. Further, both the paths tend to take     lence programme funded by the Australian Research Council
+a significant number of observations along the edge. Since         (ARC) and the New South Wales State Government.
+we used the actual light sensor to measure the intensity                                R EFERENCES
+of the projected image, the locations along the edge had
+                                                                    [1] C. E. Rasmussen and C. K. I. Williams, Gaussian Processes for
+significant noise from the ambient light. Large noise, increase         Machine Learning. MIT Press, 2006.
+the entropy of such locations along the edge and hence the in-      [2] D. Estrin, G. Pottie, , and M. Srivastava, “Instrumenting the world with
+crease in the corresponding reward achieved by visiting such            wireless sensor networks,” in Internatinal Conference on Acoustics
+                                                                        Speech and Signal Processing, 2001, pp. 2033–2036.
+locations (by minimizing the overall entropy as per Eq. (14)).      [3] A. Singh, A. Krause, C. Guestrin, W. J. Kaiser, and M. A. Batalin,
+                                                                        “Efficient planning of informative paths for multiple robots,” in IJCAI,
+                     VII. C ONCLUSION                                   2007, pp. 2204–2211.
+                                                                    [4] M. Rahimi, R. Pon, W. J. Kaiser, G. S. Sukhatmes, D. Estrin, and
+   This paper presented a detailed study on modeling spatio-            M. Srivastavan, “Adaptive sampling for environmental robotics,” in
+temporal dynamics using Gaussian Process regression. In                 IROS, April, 2004, pp. 3537–3544.
+particular, the following contributions were made:                  [5] S. T. Dmitri Dolgov, “Detection of principle directions in unknown
+                                                                        environments for autonomous navigation,” in RSS, 2008.
+   1) A generic framework was developed to address one              [6] D. F. Maxim Likhachev, “Planning long dynamically-feasible maneu-
+of the most difficult problems in GP regression - creat-                vers for autonomous vehicles,” in RSS, 2008.
+ing valid covariance functions that exploit space and time          [7] R. H. Jones and Y. Zhang, “Models for continuous stationary space-
+                                                                        time processes,” in Modelling Longitudinal and Spatially Correlated
+inter-dependencies. The proposed approach can be used to                Data, Lecture Notes in Statistics, no. 122, 1997, pp. 289–298.
+create complex - non-stationary, non-separable, covariance          [8] P. J. Brown, N. D. Lee, and J. V. Zidek, “Multivariate spatial
+functions for accurately modeling the environments while                interpolation and exposure to air pollutants,” The Canadian Journal
+                                                                        of Statistics, vol. 22, no. 4, pp. 489–509, 1994.
+avoiding overfitting (learning the functions using marginal         [9] G. Matheron, “The intrinsic random functions and their applications,”
+likelihood naturally handles overfitting by possessing the              Advances in Applied Probability, vol. 5, pp. 439–468, 1973.
+Occam Razor’s principle).                                          [10] D. J. C. MacKay, Information Theory, Inference, and Learning Algo-
+                                                                        rithms. Cambridge University Press, 2003.
+   2) A greedy algorithm for path planning in continuous           [11] A. Meliou, A. Krause, C. Guestrin, and J. M. Hellerstein, “Nonmyopic
+domain was proposed. The algorithm selects observation                  informative path planning in spatio-temporal models,” in AAAI, 2007.
+locations that increase information gain the most (i.e.            [12] R. Stranders, A. Rogers, and N. R. Jennings, “A decentralized, on-
+                                                                        line coordination mechanism for monitoring spatial phenomena with
+reducing the overall entropy by the maximum amount).                    mobile sensors,” Second International Workshop on Agent Technology
+   3) Extensive empirical evaluations were performed,                   for Sensor Networks, 2008.
+comparing several classes of covariance functions -                [13] C. Stachniss, C. Plagemann, A. Lilienthal, and W. Burgard, “Gas
+                                                                        distribution modeling using sparse gaussian process mixture models,”
+stationary spatial, non-stationary spatial, stationary separable        in RSS, 2008.
+spatio-temporal, stationary non-separable spatio-temporal,         [14] B. Ferris, D. Haehnel, and D. Fox, “Gaussian processes for signal
+non-stationary separable spatio-temporal and non-stationary             strength-based location estimation,” in RSS, 2006.
+                                                                   [15] K. Mardia, C. Goodall, E. Redfern, and F. Alonso, “The kriged kalman
+non-separable spatio-temporal. Real world sensing dataset               filter,” Journal of the Spanish Society of Statistics and Operations
+(observing temperature distribution in a lake environment),             Research, vol. 7, no. 2, pp. 217–282, 1998.
+was used to compare the performance of the path planning           [16] S. K. Sahu and K. V. Mardia, “A bayesian kriged kalman model for
+                                                                        short-term forecasting of air pollution levels,” Journal Of The Royal
+algorithm with these classes for modeling the observed                  Statistical Society Series C, vol. 54, no. 1, pp. 223–244, 2005.
+environment. Further, a real robotic system, NIMSPL                [17] N. Cressie, Statistics for Spatial Data. Wiley, 1993.
+was used to run the path planning algorithm for the                [18] P. K. Kitanidis, Introdcution to Geostatistics: Applications in Hydro-
+                                                                        geology. Cambridge University Press, 1997.
+critical application of monitoring light intensity in the forest   [19] C. K. I. Williams, “Computation with infinite neural networks,” Neural
+understory. The application of light monitoring demonstrates            Computation, pp. 1203–1216, 1998.
+complementary characteristics of high temporal variation           [20] N. Cressie and H. Huang, “Classes of nonseparable, spatio-temporal
+                                                                        stationary covariance functions,” Journal of the American Statistical
+compared to our lake temperature dataset with low temporal              Association, vol. 94, pp. 1330–1340, 1999.
+variation. High temporal variation results in a different          [21] S. Bochner, Harmonic Analysis and the Theory of Probability. Uni-
+class of covariance functions performing well for this                  versity of California Press, 1955.
+                                                                   [22] C. Ma, “Nonstationary covariance functions that model space-time
+application. This further necessitates the applicability of             interactions,” Statistics and Probability Letters, vol. 61, pp. 411–419,
+such an approach that can provide covariance functions                  2003.
+suited for specific application characteristics.                   [23] N. Lawrence, M. Seeger, and R. Herbrich, “Fast sparse gaussian pro-
+                                                                        cess methods: The informative vector machine,” in Neural Information
+   We believe that the methods presented here have a broad              Processing Systems (NIPS), 2003.
+area of application in both robotics and sensor networks           [24] B. L. Jordan, M. A. Batalin, and W. J. Kaiser, “NIMS RD: A rapidly
+and will contribute to the development and analysis of                  deployable cable based robot,” in ICRA, 2007.
+                                                                   [25] P. H. Borgstrom, A. Singh, B. L. Jordan, G. S. Sukhatme, M. A.
+efficient modeling and path planning algorithms for complex             Batalin, and W. J. Kaiser, “Energy based path planning for a novel
+problems in dynamic and continuous domains. The study                   cabled robotic system,” in IROS, 2008.
+of spatial-temporal statistical models is of key importance        [26] R. A. Houghton, “Aboveground forest biomass and the global carbon
+                                                                        balance,” Global Change Biology, vol. 11, no. 6, pp. 945–958, 2005.
+for environment monitoring and this paper is an initial step       [27] (2005) James san jacinto mountains reserve. [Online]. Available:
+towards unifying decision making and statistical modeling in            www.jamesreserve.edu
+robotic systems.
+[Visual content - page 8: coloured chart, diagram or picture; dense graphics or full-page image. See the original file for the visual itself.]

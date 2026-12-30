@@ -1,0 +1,458 @@
+[Document properties] Title: Recongnising and Segmenting Objects in Natural Environments | Author: IEEE/RSJ IROS2006 Publication Committee
+
+[Bookmarks / table of contents]
+
+- MAIN MENU
+
+- PREVIOUS MENU
+
+- ---------------------------------
+
+- Search
+
+  - Next Document
+
+  - Next Result
+
+  - Previous Result
+
+  - Previous Document
+
+- Print
+
+[Page 1]
+Proceedings of the 2006 IEEE/RSJ
+    International Conference on Intelligent Robots and Systems
+                October 9 - 15, 2006, Beijing, China
+
+
+     Recognising and Segmenting Objects in Natural
+                     Environments
+                          Fabio T. Ramos Ben Upcroft Suresh Kumar Hugh F. Durrant-Whyte
+                                    ARC Centre of Excellence for Autonomous Systems
+                               Australian Centre for Field Robotics, The University of Sydney
+                                               Sydney, NSW 2006, Australia
+                            {f.ramos,b.upcroft,suresh,hugh}@acfr.usyd.edu.au
+
+
+   Abstract— This paper presents an algorithm for recognition        computation which is usually not tractable due to the need
+and segmentation of natural features in unstructured environ-        to integrate over models and parameters. The situation be-
+ments. By providing a Bayesian solution for the density estimation   comes even more difficult when the problem includes hid-
+problem, the algorithm needs significantly less training data than
+conventional techniques and is applicable to different environ-      den variables. A number of approximation techniques have
+ments. The algorithm is based on colour and wavelet convolution      been applied to this problem. These include Laplace [16],
+of image patches to model the information contained in natural       Bayesian Information Criterion (BIC) [17], Cheeseman-Stutz
+features. Dimensionality reduction techniques are applied to map     [5], Markov Chain Monte Carlo (MCMC) and variational
+data points to a lower dimensional space where Bayesian density      methods [11], [10], [1], [2]. For robotics problems, the Laplace
+estimation is computed. Experiments were performed in under-
+water, aerial and terrestrial domains demonstrating the accuracy     approximation is not suitable since good approximations are
+and generalisation properties of the algorithm for recognition and   only obtained for large numbers of samples. MCMC is slow
+segmentation. Comparisons with conventional density estimation       and does not scale well with feature dimensionality. Of the
+techniques are provided to illustrate the benefits of the new        other three, variational methods seems to outperform BIC and
+approach.                                                            the Cheeseman-Stutz approximation [3], [13], with the advan-
+                                                                     tage of having the same time complexity as the conventional
+                         I. I NTRODUCTION
+                                                                     Expectation Maximisation (EM) methods.
+   Recognising environmental features is a common require-              In this paper the variational Bayesian Expectation Max-
+ment in robotics tasks such as localisation, mapping and data        imisation (VBEM) approach for learning Gaussian mixture
+association. Such tasks require an accurate probabilistic model      models (GMMs) is combined with dimensionality reduction to
+of features to be able to cope with uncertainty and to provide       create generative models of object appearances. Classification
+reasonable generalisation over feature classes. Current density      using mixtures learnt through VBEM provides a non-linear
+estimation techniques are based on maximum-likelihood (ML)           decision boundary between the classes and is less noisy sen-
+or maximum a posteriori (MAP) approaches that usually                sitive than discriminative models [21]. Models learnt through
+yield acceptable estimators as the number of training features       this approach are used for recognition and image segmentation
+increases [12]. However, these techniques have many practical        of natural features in three different environments: underwater,
+drawbacks. Firstly, they estimate parameters examining prob-         terrestrial and aerial. Experiments demonstrate that the algo-
+ability density rather than mass and therefore may disregard         rithm can be applied to both environments without modifica-
+important information. Secondly, they are not suitable for           tions or adjustments. Comparisons with other techniques show
+model selection since more complex models produce higher             that the proposed algorithm almost always outperform them in
+likelihoods for the same data. Thirdly, they can overfit the data    terms of classification performance.
+and reach suboptimal solutions.
+   Bayesian learning can be used to address these problems                    II. G ENERAL V IEW OF THE A LGORITHM
+by modelling both models and parameters given the observed              Recognising and segmenting objects from images generally
+data. All possible models are represented with probabilistic         involves hundreds of manual segmentation of objects in the
+distributions over structures and parameters, making possible        training set [24], [23], [20]. Such task is very time consuming
+the identification of optimal solutions. Bayesian learning takes     and not suitable for autonomous robot applications due to the
+into account the uncertainty about the model, while ML and           degree of supervision. The algorithm described here overcome
+MAP approaches only evaluate how well the model fits the             some of these problems by requiring minimal supervision.
+dataset for a given structure. Additionally, Bayesian learning       It can be trained with few images, and has essentially the
+methods allow the inclusion of priors over parameters that can       same implementation for two different tasks, recognition and
+model any a priori knowledge about the context or properties         segmentation.
+of observed data.                                                       The algorithm has three main steps to be described as
+   The main caveat regarding Bayesian learning is its exact          follows. In the first, the image is divided into small nonoverl-
+
+1-4244-0259-X/06/$20.00 ©2006 IEEE
+                                                                 5866
+
+[Page 2]
+Image                                        environment, without the object. The algorithm will then learn
+                                                  I
+                                                                                   two densities p(z | z, object) and p(z | z, no object) which
+                                                                                   are generative models of the object and background appear-
+                               Division into patches                               ances. Having these two models learnt, object recognition from
+                                                                                   generic images can be compute as described in Section IV.
+                                                                                      For segmentation, only one generative model needs to be
+                                                                                   learnt from a training set containing images of the object to
+                                                                                   be segmented. Once learnt, components associated with object
+                                                                                   patches are manually selected. Thus, the learning process
+                                                                                   for segmentation is semi-supervised. There is no need to
+                                                                                   manually segment objects in training images, only components
+                                                                                   associated with the particular object need to be informed.
+                                                                                   Indicating the object components is simple by plotting the
+                                                                                   weights of the components for image patches with and without
+                                                                                   the object. This process is performed rapidly and once for each
+                           Gabor wavelet convolution
+                                                                                   object class.
+                                                                                      Both recognition and segmentation can be computed in real-
+                                                  Z
+                                                      I                            time once models are learnt. The online process consists of
+                                                                                   Gabor wavelet convolution, dimensionality reduction with the
+                                      PCA
+                                                                                   eigenvectors obtained by PCA, and likelihood computation of
+                                                  zI
+                                                                                   image patches.
+                                      VBEM                                                 III. VBEM FOR M IXTURES OF G AUSSIANS
+                                                                                      In this section, the variational approach for Bayesian learn-
+                                                                                   ing of a mixture of Gaussians is presented. As an algorithm
+                                                                                   proposed in a Bayesian framework, VBEM has to work
+                                                                                   with prior distributions over parameters. These distributions
+               p(z |m5)   p(z |m4)    p(z |m3)            p(z |m2)   p(z |m1)
+                                                                                   specify the uncertainty on the parameters of the model. For
+                                                                                   any choice of prior distributions, the lower bound on the
+                                                                                   marginal likelihood is guaranteed to increase in each iteration.
+                                      p(z’ | z,I object)
+                                                                                   However, the choice of those prior distributions can severely
+Fig. 1. Block diagram of our algorithm. Given an image with an object,             influence the performance of the algorithm as a whole, since
+VBEM is used to discover the number of components and their parameters.            the convergence speed can vary drastically. In the particular
+Different models are evaluated and the selected one is returned with the
+estimated parameters of the density p(z | z, object).
+                                                                                   case of exponential family distributions, there is a convenient
+                                                                                   class of subjective priors, known as conjugate priors [4],
+                                                                                   that often lead to analytically tractable integrals and have
+laping patches of the same size (see Figure 1). Each patch is                      an intuitive interpretation as expressing previous observations
+then convolved with multiple Gabor wavelets[9] at different                        under the model.
+positions and orientations to encode texture information. An                       A. Previous Work on Estimating the Number of Components
+                                                               I
+image
+ I II is thus       I
+                        represented as a set of n patches Z =                        Mixture models have been used in robotics for some time
+  Z1 , Z2 , . . . , Zn . The dimensionality of this set is usually
+too large for direct density estimation1 . Thus, the dimension-                    (see [22] for a summary). However, there are two main
+ality is reduced by applying principal components analysis                         reasons why they are not popular for representing densities:
+(PCA) [7] which projects         points into a d-dimensional space                First, parameter estimation is usually done by using ML
+                                                                                  techniques such as EM, which can be slow to converge and
+zI = zI1 , zI2 , . . . , zIn - in the experiments PCA was used
+but other dimensionality reduction techniques could also be                        can not guarantee a global maximum. Second, the number of
+applied. In the last step, VBEM is used to estimate the                            components in the mixture is commonly unknown and it has
+probability density of the training dataset, where the number of                   to be specified a priori, by some expert.
+components and the parameters of the GMM are automatically                            Previous approaches on automatically identifying the num-
+computed (Figure 1).                                                               ber of components try to evaluate different models using a
+   For recognition, two sets of data are provided to the                           scoring function that takes into account how well a model fits
+algorithm. The first contains images with instances of the                         the data while penalising complexity. In this sense, EM can be
+object to be recognised while the second only images of the                        used with different scoring functions and heuristics to make the
+                                                                                   searching process more efficient. In X-means [15], the central
+  1 For instance, patches of 7 pixels of side convolved with 4 wavelets and        idea is to extend the well known K-means [7], [12] to a soft K-
+with 3 colours would have dimensionality of 7 × 7 × (3 + 4) = 343.                 means (which is similar to EM) and evaluate models using the
+
+
+                                                                                5867
+
+[Page 3]
+Bayesian Information Criterion (BIC) scoring function2. This                    lower bound by using variational calculus techniques [11],
+approach has two main problems; (i) for every split operation,                  [13], [3].
+K-means has to be re-executed, making the algorithm slow;                       Introducing
+                                                                                              a free distribution q over s and θ, with
+(ii) the formulation only considers spherical Gaussians. With                        s q (s, θ) dθ = 1, and applying the Jensen’s inequality
+this assumption it is not possible to encode correlations                       [6], it is possible to compute a lower bound on the log of
+between different dimensions, which are commonly present                        the marginal likelihood:
+                                                                                                        
+in perception and state estimation problems.                                                                              p (s, z, θ | M )
+                                                                                       ln p (z | M ) ≥        q (s, θ) ln                  dθ. (2)
+   The VBEM algorithm overcomes most problems of these                                                     s
+                                                                                                                              q (s, θ)
+alternative methods. First, VBEM is not constrained to using
+                                                                                Maximising this lower bound with respect to the free distri-
+only spherical Gaussians, thus, being able to deal with fully
+                                                                                bution q (s, θ) is difficult. A better strategy is to factorise this
+populated covariance matrices. Second, it does not suffer from
+                                                                                free distribution to yield a variational approximation in which
+the overfitting problem since the Bayesian learning formula-
+                                                                                q (s, θ) ≈ qs (s) qθ(θ):
+tion implicitly (through the Occam Razor property) penalises                                                                p (s, z, θ | M )
+complexity. Third, the search for the best model starts with                       ln p (z | M ) ≥          qs (s) qθ (θ) ln                  dθ (3)
+                                                                                                         s
+                                                                                                                              qs (s) qθ (θ)
+simpler models, and more complex cases are evaluated after.
+In the case of mixture of Gaussians, the first model evaluated                                        = FM (qs (s) , qθ (θ) , z)                    (4)
+will be a single Gaussian. Further models are computed
+by splitting previous models, thus saving time and memory.                      The quantity FM is a functional of the free distributions qs (s)
+Fourth, by using priors on the distributions, expert knowledge                  and qθ (θ) and is known as the negative free energy. The
+or past observations can significantly reduce the amount of                     variational Bayesian algorithm iteratively maximises FM with
+training data necessary to obtain a good representation. In                     respect to the free distributions until the function reaches a
+image recognition, past images of chairs can constitute a                       stationary value. By taking the functional derivatives of FM
+good prior knowledge for representing couches. Instead of                       with respect to qs (s) and qθ (θ), and equating them to zero,
+                                                                                   ∂                                 ∂
+hundreds of images of couches, five to ten are enough for                       ∂qs (s) FM (qs (s) , qθ (θ)) = 0, ∂qθ (θ) FM (qs (s) , qθ (θ)) = 0,
+good object representation. This property is very important in                  produces:
+object recognition tasks as shown in [8].                                       VB-E Step:                                                
+                                                                                         (t+1)                                     (t)
+                                                                                        qs     (s) ∝ exp      ln p (s, z | θ, M ) qθ (θ) dθ     (5)
+B. Bayesian formulation for GMM
+  The training data consisting of image patches projected in a                  VB-M Step:
+low-dimensional space is used to learn generative models for                       (t+1)
+                                                                                                                  
+                                                                                qθ         (θ) ∝ p (θ | M ) exp       ln p (s, z | θ, M ) qs(t+1) (s) .
+objects. This problem is formulated in a Bayesian framework
+                                                                                                                  s
+where the model selection task consists of calculating the                                                                                        (6)
+posterior distribution over a set of models (which in this case                 An interesting implementation of VBEM can use conjugate
+will be GMMs with different numbers of components) given                        priors that are analytically tractable and easy to interpret. Thus,
+the prior knowledge and the dataset. Denoting s for the hidden                  Dirichlet, Normal and Wishart multivariate distributions [14]
+variable representing the weights, z for a observed patches, θ                  are used as priors over weights, means and covariances. They
+for the parameters of a model M and p(M ), p (θ | M ) for                       are denoted as D (π; λ), N x; µ, Σ−1 and W (Γ; α, B) and
+the prior over models and their parameters respectively, the                    are functions of their hyperparameters. Also, a multivariate
+posterior over models M given these observations is given                       Student-t distribution S (x; ρ, Λ, ω) is used to represent the
+by:                                                                             predicted density.
+                                                                                Assuming a particular model M , the Gaussian mixture model
+                                    p (z | M ) p (M )
+                   p (M | z) =                        .                  (1)    has S components, where each component has weight given
+                                           p (z)                                by πs , mean µs and covariance Γs . The set of parameters
+The best model M is the one that maximises this posterior.                      can be written as θ = {π, µ, Γ} where π = {π1 , π2 , . . . , πS },
+The first term in Equation 1 is known as marginal likelihood                    µ = {µ1 , µ2 , . . . , µS } and Γ = {Γ1 , Γ2 , . . . , ΓS }.
+and is the key expression in the Bayesian formulation for                       Given these parameters and the model, the likelihood of an
+model selection, since it represents an average of how good                     observation (an individual patch) zi in a d-dimensional space
+a particular model fits the observations over all possible                      can be written as
+                                                                                                            S
+parametrisation, convoluted by the prior. This quantity permits                        p (zi | θ, M ) =        p (sn = s | π) p (zi | µs , Γs ) , (7)
+the comparison of different models given the data by having                                               s=1
+the Occam’s Razor property. However, analytical solutions
+                                                                                where each component is a Gaussian with p (zi | µs , Γs ) =
+are intractable so that the idea of the variational Bayesian
+                                                                                N (zi ; µs , Γs ) and p (sn = s | π) is a multinomial distribution
+approach is to approximate the marginal likelihood with a
+                                                                                representing the probability of the observation zi be associated
+   2 The BIC scoring function is also the negative of the minimum description   with component s.
+length approach [18].                                                           The prior over the parameters is given by
+
+
+                                                                            5868
+
+[Page 4]
+p (θ | M ) = p (π)            p (Γs ) p (µs | Γs )       (8)        IV. R ECOGNISING AND S EGMENTING WITH VBEM
+                                       s
+                                                                                Object recognition is the task of identifying objects in
+where the weight prior is a symmetric Dirichlet p (π) =                      images given a set of training images with instances of the
+D (π; λ0 I), the prior over each covariance matrix is a Wishart              objects of interest. The algorithm presented in Section II uses
+p (Γs ) = W (Γ; α0 , B0 ) and the prior over the means given                 VBEM to learn a probabilistic density from the training data.
+the covariance matrices is a multivariate normal p (µs | Γs ) =              In this section, it is explained how those models can be used
+N (µs ; m0 , β0 Γs ). The joint likelihood of the data, assuming             for object recognition and segmentation.
+the samples are independent and identically distributed (i.i.d.),
+                                                                                Recall that for recognition two models are learnt, p(z |
+can be computed as
+                             N
+                                                                             z, object) is the generative model of the object and p(z |
+       p (z, s | θ, M ) =         p (sn = s | π) p (zi | µs , Γs )    (9)    z, noObject) is the generative model of the background
+                            i=1
+                                                                             (environment). Recognition is then computed by a Bayesian
+                                                                             decision where presence is assigned to images that makes the
+where z = {z1 , z2 , . . . , zN } and s = {s1 , s2 , . . . , sS }.           relation R larger than a threshold
+The variational approximation for the log marginal likelihood
+leads to the following free densities q:
+                                                                                                 p (object | z , z)
+   • For the covariance matrices, q (Γ) =                   s q (Γs ) with             R   =
+     q (Γs ) = W (Γ; αs , Bs );                                                                 p (noObject | z , z)
+                                                 
+   • For the means, q (µ | Γ)             =                                                         p(z | z, object)p(object)
+                                                     s q (µs | Γs ) with                   =                                   .         (11)
+     q (µs | Γs ) = N (x; m0 , βs Γs );                                                         p(z | z, noObject)p(noObject)
+   • For the mixing coefficients, q (π) = D (π; λ), where λ =
+     {λ1 , λ2 , . . . , λs };                                                   The predictive densities p(z | z, object) and p(z |
+                                                                            z, noObject) are given in Equation 10. Setting the relation
+   • For the hidden variable s, q (s) =             s q (ss ).
+                                                                             p (object) /p (noObject) to one and considering that the sam-
+Taking the functional derivatives of the free energy with
+                                                                             ples (patches on the image) are (i.i.d), the relation between the
+respect to the free densities q produces the update rules of
+                                                                             likelihoods using the model learnt with and without the object
+VBEM for the mixture of Gaussians case. In the VBE-Step the
+                                                                             of interest is given by
+weights of the hidden variable are calculated and in the VBM-
+Step parameters and hyperparameters are updated. These rules
+are omitted here for brevity but can be found in [2].                                      N Sobj obj        obj   obj  obj
+                                                                                          i=1 s=1 π̄s S zi ; ρs , Λs , ωs
+                                                                             R=                                                      .
+                                                                                     N SnoObj noObj
+Once parameters and the model were obtained, the predictive
+density for a particular patch p (zi | z, M ) has a close-form                      i=1 s=1  π̄s    S zi ; ρnoObj
+                                                                                                              s     , ΛnoObj
+                                                                                                                       s     , ωsnoObj
+solution of a mixture of Student-t distributions,                                                                                        (12)
+                                S                                              Segmentation is performed by classifying each individual
+            p (zi | z, M ) =      π̄s S (zi ; ρs , Λs , ωs ) ,      (10)   patch separately. This implies the i.i.d assumption for patches
+                                 s=1                                         which is clearly a simplification of the problem by not
+with ωs = αs +1−d degrees of freedom, where the means are                    modelling spatial correlations. However, this results in a much
+ρs = ms and the covariances are Λs = ((βs + 1) /βs ωs ) Bs .                 faster algorithm that performs well for objects without a
+The weights are computed based on thehyperparameters of                     well-defined geometry like trees, pieces of coral, etc. Given
+the Dirichlet distribution with π̄s = λs / s λs .                          the learnt probabilistic density from VBEM and a set of
+                                                                             components corresponding to object patches, a patch zi is
+C. Heuristic for Searching                                                   classified as object if
+   VBEM allows direct model comparison by evaluating the
+free energy function for mixtures with different number of                           args max π̄sobj S zi ; ρobj  obj   obj
+                                                                                                              s , Λs , ω s   ∈ Sobj ,    (13)
+components. Theoretically, there is no limit for the number
+of components and the search for the best model can be                       where Sobj are the components previously assigned to the
+cumbersome. To cope with this problem, an heuristic based on                 object by an expert after the learning phase.
+birth and death of components is used. This heuristic seems
+to be appropriate for robotics problems since simpler models                                       V. E XPERIMENTS
+are evaluated before more complex ones, which minimises the
+computational cost.                                                             The algorithm was tested with images obtained from terres-
+   The heuristic used here has the same stopping and splitting               trial, underwater and aerial vehicles at 640 × 480 resolution.
+criteria as in [3] for mixtures of factor analysers. The selection           Patches were extracted at 11 × 11 pixels and convolved with
+for splitting is based on the component with the smallest                    a bank of Gabor wavelets, at 2 scales and 2 orientations,
+individual free energy. The search ends when all existent                    resulting in a dimensionality of 847. The dimensionality was
+components were divided but none of those divisions resulted                 reduced to 5 with PCA and VBEM trained with the resulting
+in free energy improvement.                                                  dataset.
+
+
+                                                                         5869
+
+[Page 5]
+Dataset    N. Training Images     N. Testing Images      AROC
+       Lakes               6                    569             94.49
+       Fences              6                    345             68.72
+        Trees             10                    173             96.31
+       Corals              8                   3566             93.33
+                                  TABLE I                                                                            (i)
+    R ECOGNITION PERFORMANCE OF THE PROPOSED ALGORITHM FOR
+                      DIFFERENT DATASETS .
+
+
+                                                                                                                     (ii)
+
+
+                                                                                                                    (iii)
+                                                                                 Fig. 3. Segmentation results for tree/bush in a farm environment (i); roads
+                                                                                 from an aerial images (ii) and a piece of coral in an underwater environment
+                                                                                 (iii).
+
+
+                                                                                 taken from an unmanned aerial vehicle (UAV) were used
+                                                                                 for training while other 300 images were used for testing.
+                                                                                 In the last experiment, an autonomous underwater vehicle
+                                                                                 (AUV) was used to take 5 images of a specific piece of coral
+                                                                                 for training. The vehicle used the segmentation algorithm to
+Fig. 2. Example of images from the lake dataset (top), fence dataset (second     recover the individual coral from a sequence of other 3000
+from the top), tree dataset (third from the top), and coral dataset (bottom).    images.
+Some of the images have the object (feature) of interest while others just the
+background.                                                                         Figure 3 shows segmentation results from two images
+                                                                                 of each experiment. For the tree/bush case, the algorithm
+                                                                                 also tried to distinguish between trees and bush patches -
+A. Recognition Performance                                                       a very difficult problem considering that bush and trees are
+   Recognition performance was measured by the area under                        very similar. The results show that the algorithm is correctly
+the receiver-operating characteristic (AROC). Recognition is                     segmenting bush, with few missassigments of bush to parts
+performed by computing Equation 12 which takes 0.6 second                        of the trees (orange patches represents trees and red patches
+per image in a Pentium M 1.7GHz. The performance is shown                        bush). Roads were correctly segmented with few problems
+in Table I for four different datasets (example images of those                  cause by shadows. In the coral dataset, the pink coral was
+datasets are shown in Figure 2). The proposed algorithm com-                     selected for segmentation. It was successfully segmented even
+pares favourably with current object recognition techniques                      with pieces of coral of similar colour nearby.
+[8], [20] with the advantages of requiring very small datasets
+and being able to perform segmentation. The only dataset                         C. Comparison with VBEM x EM
+whose performance was under 70% was the fence dataset.
+The reason is that the fences in the dataset are of very small                      VBEM and EM were compared in terms of recognition
+size in the images which make the recognition problem very                       performance for two different problems. In the first, the
+difficult. In the other three datasets the performance was over                  number of components was fixed to evaluate how accurate
+90% which is exceptional considering the complexity of the                       they perform in parameter estimation. The results are shown
+natural environments (shadows, view points with different in-                    in Table II. VBEM outperforms EM in almost all cases except
+clinations, blurring caused by the robots moving on a irregular                  for 15 components in the mixture.
+terrain, etc).                                                                      In the second problem VBEM and EM with BIC (similar
+                                                                                 approach than x-means [15]) were used for parameter and
+B. Segmentation Performance                                                      number of components estimation. The results are shown in
+   Segmentation was tested in three different domains, for                       Table III. VBEM outperforms EM-BIC in both cases being
+three natural features. In the first experiment, the algorithm                   7% better for the tree dataset. This proves the benefits of the
+was presented with 10 images of trees and bush for training.                     Bayesian approach in detection tasks with few training images.
+It was then evaluated with 173 images taken from a farm                          By averaging over prior distributions, the Bayesian solution is
+environment. In the second experiment, 10 images of roads                        of better quality and more robust than the classical EM-BIC.
+
+
+                                                                             5870
+[Visual content - page 5: dense graphics or full-page image. See the original file for the visual itself.]
+
+[Page 6]
+N. comp.      VBEM      EM
+                                                                                                     R EFERENCES
+                        25         95.57    89.12
+                        20         95.25    87.15                       [1] H. Attias. Inferring parameters and structure of latent variable models
+                        15         95.55    96.69                           by variational bayes. In Proceedings of the Fifteenth Conference on
+                        10         93.81    90.36                           Uncertainty in Artificial Intelligence, pages 21–30, San Francisco, USA,
+                         5         96.42    93.55                           1999. Morgan Kaufmann.
+                         3         89.87    83.59                       [2] H. Attias. A variational bayesian framework for graphical models. In
+                         1         94.70    94.70                           Proceedings of Neural Information Processing Systems 12, Cambridge,
+                                                                            MA, USA, 2000. MIT Press.
+                                TABLE II                                [3] M. J. Beal. Variational Algorithms for Approximate Bayesian inference.
+ R ECOGNITION PERFORMANCE OF VBEM AND EM (AROC) IN FITTING                  PhD thesis, The Gatsby Computational Neuroscience Unit, University
+                                                                            College London, May 2003.
+   MIXTURES WITH DIFFERENT NUMBER OF COMPONENTS . T HE TREES            [4] J. M. Bernardo and A. F. M. Smith. Bayesian Theory. Wiley, New York,
+              DATASET WAS USED IN THIS EXPERIMENT.                          USA, 1994.
+                                                                        [5] P. Cheeseman and J. Stutz. Bayesian classification (Autoclass): Theory
+                                                                            and results. Advances in Knowledge Discovery and Data Mining, pages
+                                                                            153–180, 1996.
+ Dataset   N. Training Images     N. Testing Images   EM-BIC   VBEM     [6] T. M. Cover and J. A. Thomas. Elements of Information Theory. John
+  Tree             10                    173           89.59   96.31        Wiley & Sons, Inc, New York,USA, 1991.
+  Coral             8                   3566           91.85   93.33    [7] R. Duda, P. Hart, and D. Stork. Pattern Classification. Wiley-
+                                                                            Interscience, New York, USA, second edition, 2001.
+                                TABLE III                               [8] L. Fei Fei, R. Fergus, and P. Perona. A Bayesian approach to
+C OMPARISON BETWEEN EM-BIC AND VBEM FOR OBJECT RECOGNITION                  unsupervised one-shot learning of object categories. In Proceedings of
+         (AROC) FOR THE TREE AND THE CORAL DATASETS .                       the International Conference on Computer Vision (ICCV), Nice, France,
+                                                                            2003.
+                                                                        [9] D. J. Field. Relations between the statistics of natural images and the
+                                                                            response properties of cortical cells. Journal of the Optical Society of
+                                                                            America, 4(12):2379–2394, 1987.
+                                                                       [10] T. S. Jaakkola and M. I. Jordan. Bayesian parameter estimation via
+                       VI. C ONCLUSION                                      variational methods. Statistics and Computing, 10:25–37, 2000.
+                                                                       [11] M. I. Jordan, Z. Ghahramani, T. Jaakkola, and L. K. Saul. An
+                                                                            introduction to variational methods for graphical models. Machine
+   This paper has presented a Bayesian learning approach to                 Learning, 37(2):183–233, 1999.
+density estimation applied to object recognition and object            [12] D. J. C. Mackay. Information Theory, Inference, and Learning Algo-
+segmentation. The resulting algorithm outperforms current                   rithms. Cambridge University Press, Cambridge, UK, 2003.
+                                                                       [13] T. P. Minka. Using lower bounds to approximate integrals. Informal
+techniques and can be used to both recognition and segmen-                  notes available at http://www.stat.cmu.edu/minka/papers/learning.html,
+tation problems.                                                            2001.
+   The experiments show good results for recognition per-              [14] R. J. Muirhead. Aspects of Multivariate Statistical Theory. Wiley, New
+                                                                            York, USA, 1982.
+formance of different objects in unstructured environment.             [15] D. Pelleg and A. Moore. X-means: Extending K-means with efficient
+The performance could be even better had Isomap [19] or                     estimation of the number of clusters. In Proc. 17th International Conf. on
+other neighbourhood preserving technique for dimensionality                 Machine Learning, pages 727–734. Morgan Kaufmann, San Francisco,
+                                                                            CA, 2000.
+reduction been used. However, the choice of the dimension-             [16] S. J. Roberts, D. Husmeier, I. Rezek, and W. Penny. Bayesian approaches
+ality reduction method does not affect the quality of the                   to Gaussian mixture modeling. IEEE Transactions on Pattern Analysis
+density estimation itself which can provide good estimations                and Machine Intelligence, 20(11), November 1998.
+                                                                       [17] G. Schwarz. Estimating the dimension of a model. The Annals of
+for different datasets.                                                     Statistics, 6:461–464, 1978.
+   Potential applications of the algorithm, especially in field        [18] J. Suzuki. Learning Bayesian belief networks based on the MDL
+                                                                            principle: An efficient algorithm using the branch and bound technique.
+robotics, vary from data association to topological localisation            IEICE Transactions on Information and Systems, E81-D(12), December
+and object modelling. For future work, it is intended to apply              1998.
+the algorithm to the simultaneous localisation and mapping             [19] J. Tenenbaum, V. DeSilva, and J. C. Langford. A global geometric
+                                                                            framework for nonlinear dimensionality redution. Science, 290:2319–
+(SLAM) problem where it will be used for data association.                  2323, 2000.
+As the algorithm also provides probabilistic distributions of the      [20] A. Torralba, K. Murphy, and W. Freeman. Sharing features: efficient
+models, it can be integrated in data fusion tasks and in sensor             boosting procedures for multiclass object detection. In Proc. IEEE
+                                                                            Conference on Computer Vision and Pattern Recognition (CVPR),
+networks. By incorporating prior knowledge and being able to                Washington, USA, 2004.
+learn models online/sequentially, parameters can be updated            [21] I. Ulusoy and C. M. Bishop. Generative versus discriminative methods
+with new observations as they arise with time. This is very                 for object recognition. In Proc. IEEE Conference on Computer Vision
+                                                                            and Pattern Recognition, San Diego, USA, 2005.
+convenient for exploration and perception problems where               [22] B. Upcroft, S. Kumar, M. Ridley, S. Ong, and H. Durrant-Whyte. Fast
+priors can be obtained from previous models and updated as                  Parameter Estimation for General Bayesian Filters in Robotics. In
+data arises.                                                                Proceedings of Australian Conf. on Robotics and Automation, 2004.
+                                                                       [23] M. Vidal-Naquet and S. Ullman. Object recognition with informative
+                                                                            features and linear classification. In Proc. IEEE Conference on Computer
+                                                                            Vision and Pattern Recognition, 2003.
+                      ACKNOWLEDGMENT                                   [24] P. Viola and M. Jones. Robust real-time object detection. International
+                                                                            Journal of Computer Vision, 57(2):137–154, 2004.
+  This work is supported by the ARC Center of Excellence
+programme, funded by the Australian Research Council (ARC)
+and the New South Wales (NSW) State Government.
+
+
+                                                                   5871

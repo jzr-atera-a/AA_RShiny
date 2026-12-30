@@ -1,0 +1,926 @@
+[Page 781]
+752                                                               Chapter 20.          Statistical Learning Methods
+
+                when mapped back to the original input space, can correspond to arbitrarily wiggly, nonlinear
+                boundaries between the positive and negative examples.
+                      We mentioned in the preceding section that kernel machines excel at handwritten digit
+                recognition; they are rapidly being adopted for other applications-especially those with
+                many input features. As part of this process, many new kernels have been designed that
+                work with strings, trees, and other non-numerical data types. It has also been observed that
+                the kernel method can be applied not only with learning algorithms that find optimal linear
+                separators, but also with any other algorithm that can be reformulated to work only with dot
+                products of pairs of data points, as in Equations 20.17 and 20.18. Once this is done, the dot
+KERNELIZATION   product is replaced by a kernel function and we have a kernelized version of the algorithm.
+                This can be done easily for k-nearest-neighbor and perceptron learning, among others.
+
+
+                Recognizing handwritten digits is an important problem with many applications, including
+                automated sorting of mail by postal code, automated reading of checks and tax returns, and
+                data entry for hand-held computers. It is an area where rapid progress has been made, in part
+                because of better learning algorithms and in part because of the availability of better training
+                sets. The United States National Institute of Science and Technology (NIST) has archived a
+                database of 60,000 labeled digits, each 20 x 20 = 400 pixels with 8-bit grayscale values. It
+                has become one of the standard benchmark problems for comparing new learning algorithms.
+                Some example digits are shown in Figure 20.29.
+
+
+                    Figure 20.29 Examples from the NIST database of handwritten digits. Top row: examples
+                    of digits 0-9 that are easy to identify. Bottom row: more difficult examples of the same digits.
+
+                       Many different learning approaches have been tried. One of the first, and probably the
+                simplest, is the 3-nearest-neighbor classifier, which also has the advantage of requiring no
+                training time. As a memory-based algorithm, however, it must store all 60,000 images, and
+                its runtime performance is slow. It achieved a test error rate of 2.4%.
+                      A single-hidden-layer
+                            -                  neural network was designed for this problem with 400 input
+                units (one per pixel) and 10 output units (one per class). Using cross-validation, it was found
+                that roughly 300 hidden units gave the best performance. With full interconnections between
+                layers, there were a total of 123,300 weights. This network achieved a 1.6% error rate.
+
+[Page 782]
+Section 20.7.        Case Study: Handwritten Digit Recognition                                                  753
+                                                                           --
+
+
+                         A series of specialized neural networks called LeNel. were devised to take advantage
+                  of the structure of the problem-that the input consists of pixels in a two-dimensional array,
+                  and that small changes in the position or slant of an image are unimportant. Each network
+                  had an input layer of 32 x 32 units, onto which the 20 x 20 pixels were centered so that each
+                  input unit is presented with a local neighborhood of pixels. This was followed by three layers
+                  of hidden units. Each layer consisted of several planes of 71, x n arrays, where n is smaller
+                  than the previous layer so that the network is down-sampling the input, and where the weights
+                  of every unit in a plane are constrained to be identical, so that the plane is acting as a feature
+                  detector: it can pick out a feature such as a long vertical line or EL short semi-circular arc. The
+                  output layer had 10 units. Many versions of this architecture were tried; a representative one
+                  had hidden layers with 768, 192, and 30 units, respectively. The training set was augmented
+                  by applying affine transformations to the actual inputs: shifting, slightly rotating, and scaling
+                  the images. (Of course, the transformations have to be small, or else a 6 will be transformed
+                  into a 9!) The best error rate achieved by LeNet was 0.9%.
+                          A boosted neural network combined three copies of the LeNet architecture, with the
+                  second one trained on a mix of patterns that the first one got 50% wrong, and the third one
+                   trained on patterns for which the first two disagreed. During testing, the three nets voted with
+                   their weights for each of the ten digits, and the scores are added to determine the winner. The
+                   test error rate was 0.7%.
+                          A support vector machine (see Section 20.6) with 25,000 support vectors achieved an
+                   error rate of 1.1%. This is remarkable because the ShTMtechnique, like the simplle nearest-
+                   neighbor approach, required almost no thought or iterated experimentation on the part of the
+                   developer, yet it still came close to the performance of LeN€t, which had had years of devel-
+                   opment. Indeed, the support vector machine makes no use of the structure of the. problem,
+                   and would perform just as well if the pixels were presented in a permuted order.
+VIRTUAL SUPPORT
+VECTOR MACHINE            A virtual support vector machine starts with a regular SVM and then irnproves it
+                   with a technique that is designed to take advantage of the structure of the problem. Instead of
+                   allowing products of all pixel pairs, this approach concentra1.e~on kernels formed from pairs
+                   of nearby pixels. It also augments the training set with1 transforrnation~of the examples, just
+                   as LeNet did. A virtual SVM achieved the best error rate recorded to date, 0.56%.
+                          Shape matching is a technique from computer vision used to align corresponding parts
+                   of two different images of objects. (See Chapter 24.) The idea is to pick out a set of points in
+                   each of the two images, and then compute, for each point in tlhe first image, which point in the
+                   second image it corresponds to. From this alignment, we then compute a transforrnation be-
+                   tween the images. The transformation gives us a measure of ihe distance between the images.
+                   This distance measure is better motivated than just counting the number of differing pixels,
+                   and it turns out that a 3-nearest neighbor algorithm using this distance measure performs very
+                   well. Training on only 20,000 of the 60,000 digits, and using 100 sample points per image
+                   extracted from a Canny edge detector, a shape matching classifier achieved 0.63% test error.
+                          Humans are estimated to have an error rate of about 0.2% on this problem. This figure
+                   is somewhat suspect because humans have not been tested as extensively as have machine
+                   learning algorithms. On a similar data set of digits from the United States Postal Service,
+                   human errors were at 2.5%.
+
+[Page 783]
+754                                                 Chapter 20.       Statistical Learning Methods
+
+            The following figure summarizes the error rates, runtime performance, memory require-
+      ments, and amount of training time for the seven algorithms we have discussed. It also adds
+      another measure, the percentage of digits that must be rejected to achieve 0.5% error. For ex-
+      ample, if the SVM is allowed to reject 1.8% of the inputs-that is, pass them on for someone
+      else to make the final judgment-then its error rate on the remaining 98.2% of the inputs is
+      reduced from 1.1% to 0.5%.
+            The following table summarizes the error rate and some of the other characteristics of
+      the seven techniques we have discussed.
+
+                                          3  300         Boosted      Virtual Shape
+                                         NN Hidden LeNet LeNet SVM SVM Match
+         Error rate (pct.)               2.4 1.6           0.7    1.1 0.56 0.63
+         Runtime (millisec/digit)       1000 10            50    2000 200
+         Memory requirements (Mbyte) 12      .49           .21    11
+         Training time (days)             0   7            30     10
+         % rejected to reach 0.5% error 8.1  3.2           0.5    1.8
+
+
+      Statistical learning methods range from simple calculation of averages to the construction
+      of complex models such as Bayesian networks and neural networks. They have applica-
+      tions throughout computer science, engineering, neurobiology, psychology, and physics. This
+      chapter has presented some of the basic ideas and given a flavor of the mathematical under-
+      pinnings. The main points are as follows:
+         a Bayesian learning methods formulate learning as a form of probabilistic inference,
+           using the observations to update a prior distribution over hypotheses. This approach
+           provides a good way to implement Ockham's razor, but quickly becomes intractable for
+           complex hypothesis spaces.
+           Maximum a posteriori (MAP) learning selects a single most likely hypothesis given
+           the data. The hypothesis prior is still used and the method is often more tractable than
+           full Bayesian learning.
+         a Maximum likelihood learning simply selects the hypothesis that maximizes the likeli-
+           hood of the data; it is equivalent to MAP learning with a uniform prior. In simple cases
+           such as linear regression and fully observable Bayesian networks, maximum likelihood
+           solutions can be found easily in closed form. Naive Bayes learning is a particularly
+           effective technique that scales well.
+         a When some variables are hidden, local maximum likelihood solutions can be found
+           using the EM algorithm. Applications include clustering using mixtures of Gaussians,
+           learning Bayesian networks, and learning hidden Markov models.
+
+[Page 784]
+Section 20.8.     Summary                                                                                 755
+                                                                       --
+
+
+                     Learning the structure of Bayesian networks is an example of model selection. This
+                     usually involves a discrete search in the space of structures. Some method is required
+                     for trading off model complexity against degree of fit.
+                     Instance-based models represent a distribution using the collection of training in-
+                     stances. Thus, the number of parameters grows with the training set. Nearest-neighbor
+                     methods look at the instances nearest to the point in question, whereas kernel methods
+                     form a distance-weighted combination of all the instances.
+                     Neural networks are complex nonlinear functions wnth many parameters. Their pa-
+                     rameters can be learned from noisy data and they hive been used for thousands of
+                     applications.
+                      A perceptron is a feed-forward neural network with no hidden units that can represent
+                     only linearly separable functions. If the data are line,arly separable, a simplle weight-
+                      update rule can be used to fit the data exactly.
+                      Multilayer feed-forward neural networks can represent any function, given enough
+                      units. The back-propagation algorithm implements a gradient descent in parameter
+                      space to minimize the output error.
+                Statistical learning continues to be a very active area of research. Enormous strides have been
+                made in both theory and practice, to the point where it is possible to learn almost any model
+                for which exact or approximate inference is feasible.
+
+
+                The application of statistical learning techniques in .41 was am active area of research in
+                the early years (see Duda and Hart, 1973) but became separated from mainstream A1 as the
+                latter field concentrated on symbolic methods. It continued in various forms-some explicitly
+                probabilistic, others not-in areas such as pattern recognition (Devroye et al., 1996) and
+                information retrieval (Salton and McGill, 1983). A resurgence of interest occurred shortly
+                after the introduction of Bayesian network models in the late 1980s; at roughly the same time,
+                a statistical view of neural network learning began to emerge. In the late 1990s, there was
+                a noticeable convergence of interests in machine learning, statistics, and neural networks,
+                centered oil methods for creating large probabilistic models from data.
+                       The naive Bayes model is one of the oldest and simplest forms of Bayesian network,
+                dating back to the 1950s. Its origins were mentioned in Chapter 13. Its surprising success is
+                partially explained by Domingos and Pazzani (1997). A boolsted form of naive Bayes learn-
+                ing won the first KDD Cup data mining competition (Elkan, 1997). Heckerman (1998) gives
+                an excellent introduction to the general problem of Bayes net learning. Bayesian pararne-
+                ter learning with Dirichlet priors for Bayesian networks was discussed by Spiegelhalter et al.
+                (1993). The B UGS software package (Gilks et al., 1994) incorporates many of these ideas and
+                provides a very powerful tool for formulating and learning complex probability mo~dels.The
+                first algorithms for learning Bayes net structures used conditional independence tests (Pearl,
+                1988; Pearl and Verma, 1991). Spirtes et al. (1993) develclped a comprehensive approach
+
+[Page 785]
+756                                                            Chapter 20.        Statistical Learning Methods
+
+                   and the T ETRAD package for Bayes net learning using similar ideas. Algorithmic improve-
+                   ments since then led to a clear victory in the 2001 KDD Cup data mining competition for a
+                   Bayes net learning method (Cheng et al., 2002). (The specific task here was a bioinformatics
+                   problem with 139,351 features!) A structure-learning approach based on maximizing like-
+                  lihood was developed by Cooper and Herskovits (1992) and improved by Heckerman et al.
+                   (1994). Friedman and Goldszmidt (1996) pointed out the influence of the representation of
+                  local conditional distributions on the learned structure.
+                         The general problem of learning probability models with hidden variables and missing
+                  data was addressed by the EM algorithm (Dempster et al., 1977), which was abstracted from
+                  several existing methods including the Baum-Welch algorithm for HMM learning (Baum
+                  and Petrie, 1966). (Dempster himself views EM as a schema rather than an algorithm, since a
+                  good deal of mathematical work may be required before it can be applied to a new family of
+                  distributions.) EM is now one of the most widely used algorithms in science, and McLachlan
+                  and Krishnan (1997) devote an entire book to the algorithm and its properties. The specific
+                  problem of learning mixture models, including mixtures of Gaussians, is covered by Titter-
+                  ington et al. (1985). Within AI, the first successful system that used EM for mixture modeling
+                  was A UTOCLASS (Cheeseman et al., 1988; Cheeseman and Stutz, 1996). AUTOCLASS               has
+                  been applied to a number of real-world scientific classification tasks, including the discovery
+                  of new types of stars from spectral data (Goebel et al., 1989) and new classes of proteins and
+                 introns in DNAJprotein sequence databases (Hunter and States, 1992).
+                        An EM algorithm for learning Bayes nets with hidden variables was developed by Lau-
+                 ritzen (1995). Gradient-based techniques have also proved effective for Bayes nets as well as
+                 dynamic Bayes nets (Russell et al., 1995; Binder et al., 1997a). The structural EM algorithm
+                  was developed by (Friedman, 1998). The ability to learn the structure of Bayesian networks is
+                 closely connected to the issue of recovering causal information from data. That is, is it possi-
+                 ble to learn Bayes nets in such a way that the recovered network structure indicates real causal
+                 influences? For many years, statisticians avoided this question, believing that observational
+                 data (as opposed to data generated from experimental trials) could yield only correlational
+                 information-after all, any two variables that appear related might in fact be influenced by
+                 third, unknown causal factor rather than influencing each other directly. Pearl (2000) has pre-
+                 sented convincing arguments to the contrary, showing that there are in fact many cases where
+CAUSAL NETWORK   causality can be ascertained and developing the causal network formalism to express causes
+                 and the effects of intervention as well as ordinary conditional probabilities.
+                        Nearest-neighbor models date back at least to (Fix and Hodges, 1951) and have been a
+                 standard tool in statistics and pattern recognition ever since. Within AI, they were popularized
+                 by (Stanfill and Waltz, 1986), who investigated methods for adapting the distance metric to
+                 the data. Hastie and Tibshirani (1996) developed a way to localize the metric to each point
+                 in the space, depending on the distribution of data around that point. Efficient indexing
+                 schemes for finding nearest neighbors are studied within the algorithms community (see,
+                 e.g., Indyk, 2000). Kernel density estimation, also called Parzen window density estimation,
+                 was investigated initially by Rosenblatt (1956) and Parzen (1962). Since that time, a huge
+                 literature has developed investigating the properties of various estimators. Devroye (1987)
+                 gives a thorough introduction.
+
+[Page 786]
+Section 20.8.      Summary                                                                                  757
+
+                       The literature on neural networks is rather too large (approximately 100,000 papers to
+                date) to cover in detail. Cowan and Sharp (198813, 1988a) survey the early history, beginning
+                with the work of McCulloch and Pitts (1943). Norbert Wiener, a pioneer of cybernetics and
+                control theory (Wiener, 1948), worked with McCulloch and Pitts and influenced a number of
+                young researchers including Marvin Minsky, who may have been the first to develop a work-
+                ing neural network in hardware in 1951 (see Minsky and Papert, 1988, pp. ix-x). Meanwhile,
+                in Britain, W. Ross Ashby (also a pioneer of cybernetics; see Ashby, 1940), Alan Turing,
+                Grey Walter, and others formed the Ratio Club for "those who had Wiener's ideas before
+                Wiener's book appeared." Ashby's Design for a Brazn (1948, 1952) put forth the idea that
+                intelligence could be created by the use of homeostatic devices containing appropriate feed-
+                back loops to achieve stable adaptive behavior. Turing (19443) wrote a research report titled
+                Intelligent Machinery that begins with the sentence "I propose lo investigate the question as
+                to whether it is possible for machinery to show intellig~sntbehaviour" and goes on to describe
+                a recurrent neural network architecture he called "B-type unorganized machines" and an ap-
+                proach to training them. Unfortunately, the report went unpublished until 1969, and was all
+                but ignored until recently.
+                       Frank. Rosenblatt (1957) invented the modern "perceptron" and proved the percep-
+                tron convergence theorem (1960), although it had been foreshadowed by purely mathemat-
+                ical work outside the context of neural networks (Agimon, 1954; Motzkin and Schoenberg,
+                 1954). Some early work was also done on multilayer networks, including Gamba percep-
+                 trons (Gamba et al., 1961) and madalines (Widrow, 1962). L,earning Machines (Nilsson,
+                 1965) covers much of this early work and more. The subsequent demise of early yerceptron
+                 research efforts was hastened (or, the authors later claimed, merely explained) by the book
+                 Perceptrons (Minsky and Papert, 1969), which lamented the field's lack of mathematical
+                 rigor. The book pointed out that single-layer perceptrons could represent only linearly sepa-
+                 rable concepts and noted the lack of effective learning algorithms for multilayer networks.
+                        The papers in (Hinton and Anderson, 1981), based on a conference in Sanl Diego in
+                 1979, can ble regarded as marking the renaissance of connectionism. The two-volume "PDP"
+                 (Parallel Distributed Processing) anthology (Rumelhart et al., 1986a) and a short article in
+                 Nature (Rumelhart et al., 1986b) attracted a great deal of attention-indeed, the number of
+                 papers on 'heural networks" multiplied by a factor of 200 ]between 1980-84 and 1990-94.
+                 The analysis of neural networks using the physical theory of magnetic spin glasses (Amit
+                 et al., 1985) tightened the links between statistical mechanics and neural network theory-
+                 providing not only useful mathematical insights but also respectability. The back-propagation
+                 technique had been invented quite early (Bryson and tIo,1969) but it was rediscovered several
+                 times (Werbos, 1974; Parker, 1985).
+                        Support vector rnachines were originated in the 1990s (Cortes and Vapnik, 1995) and
+                 are now the subject of a fast-growing literature, including textbooks such as Cristianini and
+                 Shawe-Tayllor (2000). They have proven to be very populair and effective for tasks such as
+                 text categorization (Joachims, 2001), bioinformatics research (Brown et al., 2000), and natu-
+                 ral language processing, such as the handwritten digit recognition of DeCoste and Scholkopf
+                 (2002). A related technique that also uses the "kernel t r i c k to implicitly represent an expo-
+                 nential feature space is the voted perceptron (Collins and Duffy, 2002).
+
+[Page 787]
+758                                                                Chapter 20.          Statistical Learning Methods
+
+                       The probabilistic interpretation of neural networks has several sources, including Baum
+                 and Wilczek (1988) and Bridle (1990). The role of the sigmoid function is discussed by
+                Jordan (1995). Bayesian parameter learning for neural networks was proposed by MacKay
+                 (1992) and is explored further by Neal (1996). The capacity of neural networks to represent
+                functions was investigated by Cybenko (1988, 1989), who showed that two hidden layers are
+                enough to represent any function and a single layer is enough to represent any continuous
+                function. The "optimal brain damage" method for removing useless connections is by LeCun
+                et al. (1989), and Sietsma and Dow (1988) show how to remove useless units. The tiling
+                algorithm for growing larger structures is due to Mkzard and Nadal (1989). LeCun et al.
+                (1995) survey a number of algorithms for handwritten digit recognition. Improved error rates
+                since then were reported by Belongie et al. (2002) for shape matching and DeCoste and
+                Scholkopf (2002) for virtual support vectors.
+                      The complexity of neural network learning has been investigated by researchers in com-
+                putational learning theory. Early computational results were obtained by Judd (1990), who
+                showed that the general problem of finding a set of weights consistent with a set of examples
+                is NP-complete, even under very restrictive assumptions. Some of the first sample complexity
+                results were obtained by Baum and Haussler (1989), who showed that the number of exam-
+                ples required for effective learning grows as roughly W log W, where W is the number of
+                weights.16 Since then, a much more sophisticated theory has been developed (Anthony and
+                Bartlett, 1999), including the important result that the representational capacity of a network
+               depends on the size of the weights as well as on their number.
+                      The most popular kind of neural network that we did not cover is the radial basis
+RADIAL BASIS
+FUNCTION       function, or RBF, network. A radial basis function combines a weighted collection of kernels
+               (usually Gaussians, of course) to do function approximation. RBF networks can be trained in
+               two phases: first, an unsupervised clustering approach is used to train the parameters of the
+               Gaussians-the means and variances-are trained, as in Section 20.3. In the second phase,
+               the relative weights of the Gaussians are determined. This is a system of linear equations,
+               which we know how to solve directly. Thus, both phases of RBF training have a nice benefit:
+               the first phase is unsupervised, and thus does not require labelled training data, and the second
+               phase, although supervised, is efficient. See Bishop (1995) for more details.
+                      Recurrent networks, in which units are linked in cycles, were mentioned in the chap-
+HOPFIELD
+NETWORKS       ter but not explored in depth. Hopfield networks (Hopfield, 1982) are probably the best-
+               understood class of recurrent networks. They use bidirectional connections with symmetric
+               weights (i.e., Wi,j = Wj,+),    all of the units are both input and output units, the activation
+               function g is the sign function, and the activation levels can only be &1.A Hopfield network
+ASSOCIATIVE
+MEMORY         functions as an associative memory: after the network trains on a set of examples, a new
+               stimulus will cause it to settle into an activation pattern corresponding to the example in the
+               training set that most closely resembles the new stimulus. For example, if the training set con-
+               sists of a set of photographs, and the new stimulus is a small piece of one of the photographs,
+               then the network activation levels will reproduce the photograph from which the piece was
+
+               l v h i s approximately confirmed "Uncle Bernie's rule." The rule was named after Bernie Widrow, who recom-
+               mended using roughly ten times as many examples as weights.
+
+[Page 788]
+Section 20.8.      Summary                                                                                   759
+
+                taken. Notice that the original photographs are not stored separately in the network; each
+                weight is a partial encoding of all the photographs. One of the most interesting theoretical
+                results is that Hopfield networks can reliably store up to 0.138N training examples, where N
+                is the number of units in the network.
+                       Boltzmann machines (Hinton and Sejnowski, 1983, 1986) also use symmetric weights,
+                but include hidden units. In addition, they use a stochastic activation function, such that
+                the probability of the output being 1 is some function of the total weighted input. Boltz-
+                mann machines therefore undergo state transitions that resemble a simulated annealing search
+                (see Chapter 4) for the configuration that best approxinlates 1.he training set. It turns out that
+                Boltzmann machines are very closely related to a special case of Bayesian networks evaluated
+                 with a stochastic simulation algorithm. (See Section 14.5.)
+                       The first application of the ideas underlying kernel machines was by Aizernnan et al.
+                 (1964), but the full development of the theory, under the heading of support vector machines,
+                 is due to Vladimir Vapnik and colleagues (Boser et al., 1992; Vapnik, 1998). Cristianini
+                 and Shawe-Taylor (2000) and Scholkopf and Smola (2002) provide rigorous introductions; a
+                 friendlier exposition appears in the A1 Magazine article by Cristianini and Scholkopf (2002).
+                      The material in this chapter brings together work from the fields of statistics, pattern
+                recognition, and neural networks, so the story has been told many times in many ways. Good
+                texts on Bayesian statistics include those by DeGroot (1970), 13erger (1985), ancl Gelman
+                et al. (1995). Hastie et al. (2001) provide an excellent introduction to statistical learning
+                methods. For pattern classification, the classic text for many years has been Duda and Hart
+                (1973), now updated (Duda et al., 2001). For neural nets, Bi~shop(1995) and Ripley (1996)
+                are the leading texts. The field of computational neuro,scienceis covered by Dayan~and Ab-
+                bott (2001). The most important conference on neural networks and related topics is the
+                annual NIPS (Neural information Processing Conference) conference, whose proceedings
+                are published as the series Advances in Neural Information Processing Systems. Papers on
+                learning Bayesian networks also appear in the Uncertainty in AI and Machine Learning con-
+                ferences and in several statistics conferences. Journals specific to neural networks include
+                Neural Computation, Neural Networks, and the IEEE Transactions on Neural Networks.
+
+
+                20.6 The data used for Figure 20.1 can be viewed as being generated by h5.For each of the
+                other four hypotheses, generate a data set of length 100 and plot the corresponding graphs for
+                P(hi(dl,.. . , d m ) and P(D,+l = limeldl,.. . , d m ) . Comment on your results.
+                20.2 Repeat Exercise 20.1, this time plotting the values of P(Dm+l= lime1hnlAp) and
+                P(Dmtl = limeIhM~).
+                20.3 Suppose that Ann's utilities for cherry and lime candies are c~ and Q A ,whereas Bob's
+                utilities are cg and Q B . (But once Ann has unwrappt:d a piece of candy, Bob won't buy
+                it.) Presumably, if Bob likes lime candies much more than .4nn, it would be wise for Ann
+
+[Page 789]
+760                                                             Chapter 20.        Statistical Learning Methods
+
+                 to sell her bag of candies once she is sufficiently sure of its lime content. On the other hand,
+                 if Ann unwraps too many candies in the process, the bag will be worth less. Discuss the
+                 problem of determining the optimal point at which to sell the bag. Determine the expected
+                 utility of the optimal procedure, given the prior distribution from Section 20.1.
+                 20.4 Two statisticians go to the doctor and are both given the same prognosis: A 40%
+                 chance that the problem is the deadly disease A, and a 60% chance of the fatal disease B.
+                 Fortunately, there are anti-A and anti-B drugs that are inexpensive, 100% effective, and free
+                 of side-effects. The statisticians have the choice of taking one drug, both, or neither. What
+                 will the first statistician (an avid Bayesian) do? How about the second statistician, who always
+                 uses the maximum likelihood hypothesis?
+                       The doctor does some research and discovers that disease B actually comes in two
+                 versions, dextro-B and levo-B, which are equally likely and equally treatable by the anti-B
+                 drug. Now that there are three hypotheses, what will the two statisticians do?
+                 20.5 Explain how to apply the boosting method of Chapter 18 to naive Bayes learning. Test
+                 the performance of the resulting algorithm on the restaurant learning problem.
+                 20.6 Consider m data points ( xj , yj ), where the yj s are generated from the xj s according to
+                 the linear Gaussian model in Equation (20.5). Find the values of 01,02,and CT that maximize
+                 the conditional log likelihood of the data.
+                 20.7 Consider the noisy-OR model for fever described in Section 14.3. Explain how to
+                 apply maximum-likelihood learning to fit the parameters of such a model to a set of complete
+                 data. (Hint:use the chain rule for partial derivatives.)
+                 20.8 This exercise investigates properties of the Beta distribution defined in Equation (20.6).
+                   a. By integrating over the range [0, 11, show that the normalization constant for the dis-
+                      tribution beta[a,b] is given by a = r ( a + b ) / r ( a ) r ( b )where r ( x ) is the Gamma
+GAMMA FUNCTION                                                                                       +
+                      function, defined by r ( x + 1)= x . r ( x ) and r(1)= 1. (For integer x , r ( x 1 ) = x!.)
+                                                   +
+                   b. Show that the mean is a / ( a b).
+                   c. Find the mode(s) (the most likely value(s) of 0).
+                   d. Describe the distribution beta[€,€1 for very small E . What happens as such a distribution
+                      is updated?
+
+                 20.9 Consider an arbitrary Bayesian network, a complete data set for that network, and the
+                 likelihood for the data set according to the network. Give a simple proof that the likelihood
+                 of the data cannot decrease if we add a new link to the network and recompute the maximum-
+                 likelihood parameter values.
+                 20.10 Consider the application of EM to learn the parameters for the network in Fig-
+                 ure 20.1 O(a), given the true parameters in Equation (20.7).
+                   a. Explain why the EM algorithm would not work if there were just two attributes in the
+                      model rather than three.
+                   b. Show the calculations for the first iteration of EM starting.from Equation (20.8).
+
+[Page 790]
+Section 20.8.     Summary                                                                                   761
+
+                  c. What happens if we start with all the parameters set lo the same value p? (Hint: you
+                     may find it helpful to investigate this empirically before deriving the general result.)
+                  d. Write out an expression for the log likelihood of the tabulated candy data on page 729 in
+                     terms of the parameters, calculate the partial derivatives with respect to each parameter,
+                     and investigate the nature of the fixed point reached in part (c).
+
+                20.11 Construct by hand a neural network that comj~utesthe XOR function of two inputs.
+                Make sure to specify what sort of units you are using.
+                20.12 Construct a support vector machine that computes the XOR function. It will be con-
+                venient to use values of 1 and -1 instead of 1 and 0 fair the inputs and for the outputs. So an
+                example looks like ( [-1, I],1) or ( [-1, - 11,-1). It is typical to map an input x irrto a space
+                consisting of five dimensions, the two original dimensions x 1 xld 22, and the three: combina-
+                tion x:, xz and XI 2 2 . But for this exercise we will coinsider only the two dimensions x l and
+                X I 2 2 . Draw the four input points in this space, and the maximal margin separator. What is
+                the margin? Now draw the separating line back in the original Eiuclidean input space.
+                20.13 A simple perceptron cannot represent XOR (or, generally, the parity function of its
+                inputs). Describe what happens to the weights of a four-input, step-function perceptron,
+                beginning with all weights set to 0.1, as examples of the parity function arrive.
+                20.14 Recall from Chapter 18 that there are 22n distinct Boolean functions of n inputs. How
+                many of these are representable by a threshold perceptron?
+                20.15 Consider the following set of examples, each with six inputs and one target output:
+
+
+                                            1 2 0 0 0 1 1 0 0 1 1 0 1 0 1 1
+                                            1 3 1 1 1 0 1 0 0 1 1 0 0 0 1 1
+                                            1 4 0 1 0 0 1 0 0 1 0 1 1 1 0 1
+                                            1 5 0 0 1 1 0 1 1 0 1 1 0 0 1 0
+                                            I f j 0 0 0 1 0 l 0 1 1 ~ 3 1 1 1 0
+                                                                         --
+
+
+                   a. Run the perceptron learning rule on these data arid show the final weights.
+                   b. Run the decision tree learning rule, and show the resulting decision tree.
+                   c. Comment on your results.
+
+                20.16 Starting from Equation (20.13), show that d L / a W j = Err x xj.
+                20.17 Suppose you had a neural network with linear activation functions. That is, for each
+                unit the output is some constant c times the weighted sum of'the inputs.
+                   a. Assume that the network has one hidden layer. For a given assignment to the weights
+                      W, write down equations for the value of the units in the output layer as a function of
+                      W and the input layer I, without any explicit mention to the output of the hidden layer.
+                      Show that there is a network with no hidden units that computes the same function.
+
+[Page 791]
+762                                                      Chapter   20.     Statistical Learning Methods
+
+              b. Repeat the calculation in part (a), this time for a network with any number of hidden
+                 layers. What can you conclude about linear activation functions?
+
+\@EJiG-F   20.18 Implement a data structure for layered, feed-forward neural networks, remembering
+           to provide the information needed for both forward evaluation and backward propagation.
+           Using this data structure, write a function N EURAL -N ETWORK -O UTPUT that takes an exam-
+           ple and a network and computes the appropriate output values.
+           20.19 Suppose that a training set contains only a single example, repeated 100 times. In
+           80 of the 100 cases, the single output value is 1; in the other 20, it is 0. What will a back-
+           propagation network predict for this example, assuming that it has been trained and reaches
+           a global optimum? (Hint:to find the global optimum, differentiate the error function and set
+           to zero.)
+           20.20 The network in Figure 20.24 has four hidden nodes. This number was chosen some-
+           what arbitrarily. Run systematic experiments to measure the learning curves for networks
+           with different numbers of hidden nodes. What is the optimal number? Would it be possible
+           to use a cross-validation method to find the best network before the fact?
+           20.21 Consider the problem of separating N data points into positive and negative examples
+           using a linear separator. Clearly, this can always be done for N = 2 points on a line of
+           dimension d = 1, regardless of how the points are labelled or where they are located (unless
+           the points are in the same place).
+             a. Show that it can always be done for N = 3 points on a plane of dimension d = 2, unless
+                they are collinear.
+             b. Show that it cannot always be done for N = 4 points on a plane of dimension d = 2.
+             c. Show that it can always be done for N = 4 points in a space of dimension d = 3, unless
+                they are coplanar.
+             d. Show that it cannot always be done for N = 5 points in a space of dimension d = 3.
+             e. The ambitious student may wish to prove that N points in general position (but not
+                N + 1 are linearly separable in a space of dimension N - 1. From this it follows that
+                the VC dimension (see Chapter 18) of linear halfspaces in dimension N - 1 is N.
+
+[Page 792]
+In which we examine how an agent can learn ffiom succe:i.s and failure, from re-
+     ward and punishment.
+
+
+Chapters 18 and 20 covered learning methods that learn f~inctionsand probability models
+from example. In this chapter, we will study how agents can learn what to do, particularly
+when there is no teacher telling the agent what action to take in each circumstance.
+      For example, we know an agent can learn to pllay chess by supervised learning-by
+being given examples of game situations along with the best moves for those situations. But
+if there is no friendly teacher providing examples, what can the agent do? By trying random
+moves, the agent can eventually build a predictive model of its environment: what the board
+will be like after it makes a given move and even how the opponent is likely to reply in a
+given situation. The problem is this: without some feedback about what is good and what is
+bad, the agent will have no grounds for deciding which move to make. The agent needs to
+know that something good has happened when it wins and that something bad has happened
+when it loses. This kind of feedback is called a reward, or reinforcement. In games like
+chess, the reinforcement is received only at the end of the game. In other environments, the
+rewards come more frequently. In ping-pong, each point scored can be considered a reward;
+when learnnng to crawl, any forward motion is an achievement. Our framework for agents
+regards the reward as part of the input percept, but the agent must be "hardwired to recognize
+that part as a reward rather than as just another sensory input. Thus, animals seem to be
+hardwired to recognize pain and hunger as negative rewards and pleasure and food intake as
+positive rewards. Reinforcement has been carefully studied by animal psychologists for over
+60 years.
+       Rewards were introduced in Chapter 17, where {.hey served to define optimal policies
+in Markov decision processes (MDPs). An optimal policy is a policy that maximizes the
+ expected total reward. The task of reinforcement learning is to use observed rewards to learn
+ an optimal (or nearly optimal) policy for the environment. Vu'hereas in Chapter 17 the agent
+
+[Page 793]
+764                                                                      Chapter 21.         Reinforcement Learning
+
+                    has a complete model of the environment and knows the reward function, here we assume no
+                    prior knowledge of either. Imagine playing a new game whose rules you don't know; after a
+                   hundred or so moves, your opponent announces, "You lose." This is reinforcement learning
+                   in a nutshell.
+                          In many complex domains, reinforcement learning is the only feasible way to train a
+                   program to perform at high levels. For example, in game playing, it is very hard for a human
+                   to provide accurate and consistent evaluations of large numbers of positions, which would be
+                   needed to train an evaluation function directly from examples. Instead, the program can be
+                   told when it has won or lost, and it can use this information to learn an evaluation function
+                   that gives reasonably accurate estimates of the probability of winning from any given position.
+                   Similarly, it is extremely difficult to program an agent to fly a helicopter; yet given appropriate
+                   negative rewards for crashing, wobbling, or deviating from a set course, an agent can learn to
+                   fly by itself.
+                          Reinforcement learning might be considered to encompass all of AI: an agent is placed
+                   in an environment and must learn to behave successfully therein. To keep the chapter man-
+                   ageable, we will concentrate on simple settings and simple agent designs. For the most part,
+                   we will assume a fully observable environment, so that the current state is supplied by each
+                   percept. On the other hand, we will assume that the agent does not know how the environ-
+                   ment works or what its actions do, and we will allow for probabilistic action outcomes. We
+                   will consider three of the agent designs first introduced in Chapter 2:
+                       a A utility-based agent learns a utility function on states and uses it to select actions that
+                        maximize the expected outcome utility.
+0-LEARNING            a A Q-learning agent learns an action-value function, or Q-function, giving the expected
+ACTION-VALUE            utility of taking a given action in a given state.
+                      a A reflex agent learns a policy that maps directly from states to actions.
+                   A utility-based agent must also have a model of the environment in order to make decisions,
+                   because it must know the states to which its actions will lead. For example, in order to make
+                   use of a backgammon evaluation function, a backgammon program must know what its legal
+                   moves are and how they affect the board position. Only in this way can it apply the utility
+                   function to the outcome states. A Q-learning agent, on the other hand, can compare the values
+                   of its available choices without needing to know their outcomes, so it does not need a model
+                   of the environment. On the other hand, because they do not know where their actions lead,
+                   Q-learning agents cannot look ahead; this can seriously restrict their ability to learn, as we
+                   shall see.
+PASSIVE LEARNING          We begin in Section 21.2 with passive learning, where the agent's policy is fixed and
+                   the task is to learn the utilities of states (or state-action pairs); this could also involve learning
+ACTIVELEARNING     a model of the environment. Section 21.3 covers active learning, where the agent must also
+EXPLORATION        learn what to do. The principal issue is exploration: an agent must experience as much as
+                   possible of its environment in order to learn how to behave in it. Section 21.4 discusses how
+                   an agent can use inductive learning to learn much faster from its experiences. Section 21.5
+                   covers methods for learning direct policy representations in reflex agents. An understanding
+                   of Markov decision processes (Chapter 17) is essential for this chapter.
+
+[Page 794]
+Section 21.2.      Passive Reinforcement Learning                                                               765
+
+
+                To keep things simple, we start with the case of a passive learning agent using a state-based
+                representation in a fully observable environment. In passivlelearning, the agent's policy T
+                                                                             . goal is simply to learn how good
+                is fixed: in state s , it always executes the action ~ ( s ) Its
+                the policy is-that is, to learn the utility function U T (s). We .will use as our example the
+                4 x 3 world. introduced in Chapter 17. Figure 21.1 slhows a policy for that world and the
+                corresponding utilities. Clearly, the passive learning ta.sk is similar to the policy evaluation
+                task, part of the policy iteration algorithm described in Section 17.3. The main difference
+                is that the passive learning agent does not know the transition model T(s,a, s'), which
+                specifies the probability of reaching state s' from state s after doing action a; nor does it
+                know the reward function R ( s ) , which specifies the reward for each state.
+
+
+                     Figure 21.1 (a) A policy .s? for the 4 x 3 world; this policy happens to be optimal with
+                     rewards of R ( s )= - 0.04 in the nonterminal states and no discounting. (b) The utilities of
+                     the states in the 4 x 3 world, given policy .rr.
+
+
+TRIAL                 The agent executes a set of trials in the environment using its policy T. In each trial, the
+                agent starts in state (1,l) and experiences a sequence olf state transitions until it reaches one
+                of the terminal states, (4,2) or (4,3). Its percepts supply both the current state and the reward
+                received in that state. Typical trials might look like this:
+
+                        (1,l)-.04+(1, 2)-.04-f(1,3)-.04-+(1,   2)-.04-+(l, 21)-.04-+(2,3)-.04~(3, 3)-.04c3(4, 3)+1
+                        ( I , l)-.04+(1,2)-.04+(1,3)-.04+(2,3)-.04~(3,3)-.04-+(3~ 2)-.04-+(3,3)-.04-+(4,3)+1
+                                                                    .
+                        (1,1)-.04+(~,~)-.~+(~,~)-.04+(~,~)-.04-+(~,~)-i
+
+                Note that each state percept is subscripted with the reward received. The object is to use the
+                information about rewards to learn the expected utility U T ( s ) associated with each nontermi-
+                nal state s . The utility is defined to be the expected surn of (discounted) rewards obtained if
+
+[Page 795]
+766                                                                        Chapter 21.   Reinforcement Learning
+
+             policy .ir is followed. As in Equation (17.3) on page 619, this is written as
+
+
+             We will include a discount factor y in all of our equations, but for the 4 x 3 world we will
+             set y = 1.
+
+             Direct utility estimation
+ESTIMATION   A simple method for direct utility estimation was invented in the late 1950s in the area
+ADAPTIVECONTROL
+THEORY      of adaptive control theory by Widrow and Hoff (1960). The idea is that the utility of a
+            state is the expected total reward from that state onward, and each trial provides a sample of
+            this value for each state visited. For example, the first trial in the set of three given earlier
+            provides a sample total reward of 0.72 for state (1,1), two samples of 0.76 and 0.84 for
+             (1,2), two samples of 0.80 and 0.88 for (1,3), and so on. Thus, at the end of each sequence,
+            the algorithm calculates the observed reward-to-go for each state and updates the estimated
+            utility for that state accordingly, just by keeping a running average for each state in a table.
+            In the limit of infinitely many trials, the sample average will converge to the true expectation
+            in Equation (21.1).
+                   It is clear that direct utility estimation is just an instance of supervised learning where
+            each example has the state as input and the observed reward-to-go as output. This means
+            that we have reduced reinforcement learning to a standard inductive learning problem, as
+            discussed in Chapter 18. Section 21.4 discusses the use of more powerful kinds of repre-
+            sentations for the utility function, such as neural networks. Learning techniques for those
+            representations can be applied directly to the observed data.
+                   Direct utility estimation succeeds in reducing the reinforcement learning problem to
+            an inductive learning problem, about which much is known. Unfortunately, it misses a very
+            important source of information, namely, the fact that the utilities of states are not indepen-
+            dent! The utility of each state equals its own reward plus the expected utility of its successor
+            states. That is, the utility values obey the Bellman equations for a fixed policy (see also
+            Equation (17.10)):
+
+                                   +
+                   u T ( s )= ~ ( s )   xs'
+                                              ~ ( sT (, s ) ,s l ) ~ I T ( s. f )                        (21.2)
+
+            By ignoring the connections between states, direct utility estimation misses opportunities for
+            learning. For example, the seconcl of the three trials given earlier reaches the state (3,2),
+            which has not previously been visited. The next transition reaches (3,3), which is known
+            from the first trial to have a high utility. The Bellman equation suggests immediately that
+            (3,2)is also likely to have a high utility, because it leads to (3,3), but direct utility estimation
+            learns nothing until the end of the trial. More broadly, we can view direct utility estimation
+            as searching in a hypothesis space for U that is much larger than it needs to be, in that it
+            includes many functions that violate the Bellman equations. For this reason, the algorithm
+            often converges very slowly.
+
+[Page 796]
+Section 21.2.        Passive Reinforcement Learning                                                                         767
+
+                 Adaptive dynamic programming
+                  In order to take advantage of the constraints between states, an agent must learn how states
+~   ~   ~   ~       & connected.
+                ~ are    ~    ~    ~ ~ AnM adaptive
+                                               I    C    dynamic programming (or AIDP) agent works by learning the
+                  transition model of the environment as it goes along and solving the corresponding Markov
+                  decision process using a dynamic programming method. For a passive learning agent, this
+                  means plugging the learned transition model T ( s , .ir( s ), s ) and the observed rewards R ( s )
+                  into the Bellman equations (21.2) to calculate the utilities of the states. As we remarked in
+                  our discussion of policy iteration in Chapter 17, these equations are linear (no maximization
+                  involved) so they can be solved using any linear algebra package. Alternatively, we can adopt
+                  the approach of modified policy iteration (see page 625), using a simplified value iteration
+                                                                                        f
+
+
+                  process to update the utility estimates after each change to the learned model. Because the
+                  model usually changes only slightly with each observation, the value iteration process can
+                   use the previous utility estimates as initial values and should converge quite quickly.
+                           The process of learning the model itself is easy. because the environment is fully ob-
+                   servable. This means that we have a supervised learning task where the input is a state-action
+                   pair and the output is the resulting state. In the simplest case, we can represent the tran-
+                   sition model as a table of probabilities. We keep traick of how often each action outcome
+                   occurs and estimate the transition probability T ( s ,a, s ) from the frequency with which s' is
+                   reached when executing a in s.' For example, in the three traces given on page 765, Right
+                   is executed three times in (1,3) and two out of three: times the resulting state is (2,3), so
+                   T ( ( 1 , 3 ) ,Right, ( 2 , 3 ) )is estimated to be 213.
+                                                                                   f
+
+
+                           The full agent program for a passive ADP agent is shown in Figure 21.2. Its perfor-
+                   mance on the 4 x 3 world is shown in Figure 21.3. In terms of how quickly its value estimates
+                   improve, the ADP agent does as well as possible, subject to its ability to learn the transition
+                   model. In this sense, it provides a standard against which to measure other reinforcement
+                   learning algorithms. It is, however, somewhat intractable for large state spaces. In backgam-
+                   mon, for example, it would involve solving roughly lo5' equations in lo5' unknowns.
+
+                  Temporal difference learning
+                  It is possible to have (almost) the best of both worlds; that is, one can approximate the con-
+                  straint equations shown earlier without solving them for all possible states. The key is to
+                  use the observed transitions to adjust the values of the observed states so that they agree
+                  with the corzstraint equations. Consider, for example, the transition from (1,3) to (2,3) in the
+                  second trial on page 765. Suppose that, as a result of the filrst trial, the utility estimates are
+                  U n ( 1 , 3 )= 0.84 and U T ( 2 , 3 ) = 0.92. Now, if this transition occurred all the time, we would
+                  expect the utilities to obey
+
+
+                  so U n ( 1 , 3 )would be 0.88. Thus, its current estimate of 0.84 might be a little low and should
+                  be increased. More generally, when a transition occurs from state s to state s', we apply the
+                    This is the maximum likelihood estimate, as discussed in Chapter 20. A. Bayesian update with a Dirichlet prior
+                  might work better.
+
+[Page 797]
+768                                                                                                                Chapter 21.        Reinforcement Learning
+
+
+       function P A S S I V E - A D P - A G E N T ( ~returns    ~ ~action
+                                                        ~ ~ C ~ an  )
+         inputs: percept, a percept indicating the current state st and reward signal r'
+         static: T , a fixed policy
+                 mdp, an MDP with model T, rewards R, discount y
+                 U , a table of utilities, initially empty
+                 N,,, a table of frequencies for state-action pairs, initially zero
+                 N,,,/, a table of frequencies for state-action-state triples, initially zero
+                 s, a, the previous state and action, initially null
+
+            if s is new then do U [ s ]t r ; R [ s ]c r'
+
+
+                                                                                          f
+            if s is not null then do
+                 increment N,,[s, a] and N,,,, [ s ,a, s ]
+                 for each t such that NSa,r[s,a, t ] is nonzero do
+                                                                                                  f
+
+
+                   f
+
+
+                     T [ s ,a, tI N s a s l [ ~a,, tI I Nsa[s,a]
+                                                      +
+                                                                           f
+
+
+                                                                                                      f
+
+
+             U c POLICY- EVALUATION(^, U , mdp)
+            if TERMINAL?[S']      then s, a t null else s, a t s , ~ [ s ' ]
+            return a
+
+            Figure 21.2 A passive reinforcement learning agent based on adaptive dynamic program-              f
+
+
+            ming. To simplify the code, we have assumed that each percept can be divided into a per-
+            ceived state and a reward signal.
+
+
+                                                                                                               0.6     -
+              1 .............................................................................
+                                                                        (4 3)
+                         -........................... :..................(3,3)
+                -_"_i..___.
+                    ----------------------------;                                                              0.5 .
+       -
+                  ,
+         2 0.8 .<                                   r\------- -. (13)                                     $
+         E                                                               (1,l)                            2 0.4 -
+      : . 0.6
+       e,
+             -    i                                   i ....... (3,2)                   I....
+                                                                                                          ' E 0.3 .
+       X
+                                                                                                          b'
+         0.4 - j
+       w
+
+
+       5                                                                                                  2 0.2 .
+
+                                                                                                                       -
+                                                                                                          Pi
+         0.2 - j                                                                                             0.1 -
+
+             0 1 '                                                                                                 0
+               0                  20               40    60       80                            100                    0   20     40       60       80   100
+                                                   Number of trials                                                              Number of trials
+                                                                  (a>                                                                   (b)
+
+            Figure 21.3     The passive ADP learning curves for the 4 x 3 world, given the optimal policy
+            shown in Figure 21.1. (a) The utility estimates for a selected subset of states, as a function of
+            the number of trials. Notice the large changes occurring around the 78th trial-this is the first
+            time that the agent falls into the -1 terminal state at (4,2). (b) The root-mean-square error in
+            the estimate for U(1, I),averaged over 20 runs of 100 trials each.
+
+[Page 798]
+Section 21.2.     Passive Reinforcement Learning                                                                   769
+                                                                                        --
+
+
+                 function PASSIVE-TD-                             p t ) an action
+                                            A ~ ~ N ~ ( p e r c ereturns
+                   inputs: percept, a percept indicating the current state s f and reward signal r'
+                   static: n-, a fixed policy
+                            U , a table of utilities, initially empty
+                           l\i,,a table of frequencies for states, initially zero
+                           s, a, r , the previous state, action, and reward, initially null
+                    if S' is new then U [ s 1 +-] r'
+                    if s is not null then do
+                         increment N , [ s ]
+                                          +
+                          U[sl+- U [ s ] a ( N s [ s ] ) ( r+ Y Ws'] - U [ s l )
+                    if TERMINAL?[S']     then s , a , r +null else s, a, r t s , , ~ [ s ' r] ,f
+
+
+                                                                                    f
+                    return a
+
+                    Figure 21.4 A passive reinforcement learning agent that learns utility estimates using tem-
+                    poral differences.
+
+
+                following update to U X( s ):
+
+
+                Here, a is the learning rate parameter. Because this update rule uses the difference in utilities
+TEMPORAL-
+DIFFERENCE      between successive states, it is often called the temporal-difference, or TD, equation.
+                      The basic idea of all temporal-difference methods is, first to define the conditions that
+                hold locally when the utility estimates are correct, and then, lo write an update equation that
+                moves the estimates toward this ideal "equilibrium"equation. In the case of passive learning,
+                the equilibrium is given by Equation (21.2). Now Equation (21.3) does in fact cause the agent
+                to reach the equilibrium given by Equation (21.2), but there is some subtlety involved. First,
+                notice that the update involves only the observed successor st, whereas the actual equilibrium
+                conditions involve all possible next states. One might think that this causes an improperly
+                large change in U" (s) when a very rare transition occurs; but, in fact, because rare transitions
+                occur only rarely, the average value of U T ( s )will converge to the correct value. Furthermore,
+                if we change a from a fixed parameter to a function that decreases as the number of times
+                a state has been visited increases, then U ( s )itself will converge to the correct value.2 This
+                gives us the agent program shown in Figure 21.4. Figuire 21.:i illustrates the performance of
+                the passive TD agent on the 4 x 3 world. It does not learn quite as fast as the ADP agent and
+                shows much higher variability, but it is much simpler and requires much less computation per
+                observation. Notice that TD does not need a model to pe$orm its updates. The environment
+                supplies the connection between neighboring states in the fonn of observed transitions.
+                      The ADP approach and the TD approach are actually closely related. Both try to make
+                local adjustments to the utility estimates in order to make each state "agree" with its succes-
+                sors. One difference is that TD adjusts a state to agree with its observed successor (Equa-
+                   Technically, we require that   xr=,  a(n)= cc and        xr=+
+                                                                          l a2( n ) < m. The decay a ( n )= 1/n satisfies
+                these conditions. In Figure 21.5 we have used a(n)= 60/(59 n)
+
+[Page 799]
+770                                                            Chapter     21.       Reinforcement Learning
+
+
+               0     100    200   300       400   500              0      20      40       60       80    100
+                             Number of trials                                    Number of trials
+                                   (a>                                                  (b)
+
+           Figure 21.5 The TD learning curves for the 4 x 3 world. (a) The utility estimates for a
+           selected subset of states, as a function of the number of trials. (b) The root-mean-square error
+           in the estimate for U ( 1 ,I), averaged over 20 runs of 500 trials each. Only the first 100 trials
+           are shown to enable comparison with Figure 21.3.
+
+
+      tion (21.3)), whereas ADP adjusts the state to agree with all of the successors that might
+      occur, weighted by their probabilities (Equation (21.2)). This difference disappears when
+      the effects of TD adjustments are averaged over a large number of transitions, because the
+      frequency of each successor in the set of transitions is approximately proportional to its prob-
+      ability. A more important difference is that whereas TD makes a single adjustment per ob-
+      served transition, ADP makes as many as it needs to restore consistency between the utility
+      estimates U and the environment model T. Although the observed transition makes only a
+      local change in T, its effects might need to be propagated throughout U . Thus, TD can be
+      viewed as a crude but efficient first approximation to ADP.
+             Each adjustment made by ADP could be seen, from the TD point of view, as a re-
+      sult of a "pseudo-experience" generated by simulating the current environment model. It
+      is possible to extend the TD approach to use an environment model to generate several
+      pseudo-experiences-transitionsthat the TD agent can imagine might happen, given its cur-
+      rent model. For each observed transition, the TD agent can generate a large number of imag-
+      inary transitions. In this way, the resulting utility estimates will approximate more and more
+      closely those of ADP-of course, at the expense of increased computation time.
+             In a similar vein, we can generate more efficient versions of ADP by directly approx-
+      imating the algorithms for value iteration or policy iteration. Recall that full value iteration
+      can be intractable when the number of states is large. Many of the adjustment steps, however,
+      are extremely tiny. One possible approach to generating reasonably good answers quickly is
+      to bound the number of adjustments made after each observed transition. One can also use
+      a heuristic to rank the possible adjustments so as to carry out only the most significant ones.
+      The prioritized sweeping heuristic prefers to make adjustments to states whose likely suc-
+      cessors have just undergone a large adjustment in their own utility estimates. Using heuristics
+      like this, approximate ADP algorithms usually can learn roughly as fast as full ADP, in terms
+
+[Page 800]
+Section 21.3.      Active R-einforcementLearning                                                              771
+
+                of the number of training sequences, but can be several orders of magnitude more efficient
+                in terms of computation. (See Exercise 21.3.) This enables them to handle state spaces that
+                are far too large for full ADP. Approximate ADP algorithms have an additional advantage:
+                in the early stages of learning a new environment, the environment model T often will be far
+                from correct, so there is little point in calculating an exact utility function to match it. An ap-
+                proximation algorithm can use a minimum adjustment ;sizeth~atdecreases as the environment
+                model becomes more accurate. This eliminates the very long value iterations that can occur
+                 early in learning due to large changes in the model.
+
+
+                A passive learning agent has a fixed policy that determines its behavior. An active agent must
+                decide what actions to take. Let us begin with the adaptive d:ynamnic programming (agentand
+                consider how it must be modified to handle this new freedom.
+                      First, the agent will need to learn a complete moldel wjth outcome probabilities for all
+                actions, rather than just the model for the fixed policy. The simple learning mechanism used
+                by P ASSIVE -ADP-A GENT will do just fine for this. Next, vie need to take into account the
+                fact that the agent has a choice of actions. The utiliti~esit needs to learn are those defined
+                by the optimal policy; they obey the Bellman equations given on[ page 619, which we repeat
+                here:
+                       U ( s )= R ( s )   + y max        T ( s ,a , s l ) U ( s l ).                         (21.4)
+                                                    S'
+
+
+                These equations can be solved to obtain the utility fuinction U using the value iteration or
+                policy iteration algorithms from Chapter 17. The final issue is what to do at each step. Having
+                obtained a utility function U that is optimal for the learned ]model, the agent can extract an
+                optimal action by one-step look-ahead to maximize the expected utility; alternatively, if it
+                uses policy iteration, the optimal policy is already available, so it should simply execute the
+                action the optimal policy recommends. Or should it?
+
+                Exploration
+                Figure 21.6 shows the results of one sequence of trials for an ADP agent that follows the
+                recommendation of the optimal policy for the learned model at each step. The agent does not
+                learn the true utilities or the true optimal policy! What happens instead is that, in the 39th
+                trial, it finds a policy that reaches the +1 reward along the lower route via (2,1), (3, I), (3,2),
+                and (3,3). (S'ee Figure 21.6.) After experimenting with minor variations, from the 276th trial
+                onward it sticks to that policy, never learning the utilities of th~eother states and never finding
+GREEDYAGENT     the optimal route via (1,2), (1,3), and (2,3). We call this agent the greedy agent. Repeated
+                experiments show that the greedy agent very seldom converges to the optimal policy for this
+                environment and sometimes converges to really horrenclous policies.
+                        How can it be that choosing the optimal action leads to suboptimal results? The answer
+                is that the learned model is not the same as the true environment; what is optim.al in the
